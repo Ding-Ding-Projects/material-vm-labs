@@ -14,7 +14,9 @@ $root = 'C:\MaterialVmLabs\roles'
 $media = Join-Path $root $Role
 New-Item -ItemType Directory -Path $media -Force | Out-Null
 $log = Join-Path $root "$Role.log"
-function Write-Log([string]$m) { Add-Content -LiteralPath $log -Value ("{0:yyyy-MM-dd HH:mm:ss} [{1}] {2}" -f (Get-Date), $Step, $m); Write-Output $m }
+# Write-Host, never Write-Output: a log line on the output pipeline became part of a function's return
+# value, so Get-Download returned the log line and the path together (seen 2026-11-30).
+function Write-Log([string]$m) { Add-Content -LiteralPath $log -Value ("{0:yyyy-MM-dd HH:mm:ss} [{1}] {2}" -f (Get-Date), $Step, $m); Write-Host $m }
 
 $Downloads = @{
     'vc2012.exe'        = 'https://download.microsoft.com/download/1/6/B/16B06F60-3B20-4FF2-B699-5E9B7962F9AE/VSU_4/vcredist_x64.exe'
@@ -47,9 +49,15 @@ function Get-Download([string]$Name) {
     }
     return $target
 }
-function Invoke-Checked([string]$File, [string[]]$Arguments, [int[]]$Ok = @(0, 3010)) {
+function Invoke-Checked([string]$File, [string[]]$Arguments, [int[]]$Ok = @(0, 3010), [int]$TimeoutMinutes = 180) {
+    # Every installer gets a deadline: one that waits for a window in this non-interactive session would
+    # otherwise hang the whole role forever (seen 2026-11-30 with the SQL Server download bootstrapper).
     Write-Log "running $(Split-Path $File -Leaf) $($Arguments -join ' ')"
-    $p = Start-Process -FilePath $File -ArgumentList $Arguments -Wait -PassThru -NoNewWindow
+    $p = Start-Process -FilePath $File -ArgumentList $Arguments -PassThru -NoNewWindow
+    if (-not $p.WaitForExit($TimeoutMinutes * 60000)) {
+        try { $p.Kill() } catch { }
+        throw "$(Split-Path $File -Leaf) did not finish within $TimeoutMinutes minutes and was stopped."
+    }
     if ($p.ExitCode -notin $Ok) { throw "$(Split-Path $File -Leaf) exited with $($p.ExitCode)." }
     return $p.ExitCode
 }
@@ -126,7 +134,13 @@ try {
                 # SQL Server 2022 Developer, Database Engine only, with the collation and memory Configuration Manager requires.
                 if (-not (Get-Service MSSQLSERVER -ErrorAction SilentlyContinue)) {
                     $sqlMedia = Join-Path $media 'sql'
-                    Invoke-Checked (Get-Download 'SQL2022-Dev.exe') @('/ACTION=Download', "/MEDIAPATH=$sqlMedia", '/MEDIATYPE=ISO', '/QUIET') | Out-Null
+                    # Known blocker (2026-11-30): this bootstrapper sat idle with no output when run through a
+                    # guest operation, even with /LANGUAGE=en-US. Fail after 20 minutes with that reason.
+                    New-Item -ItemType Directory -Path $sqlMedia -Force | Out-Null
+                    if (-not (Get-ChildItem -LiteralPath $sqlMedia -Filter '*.iso' -ErrorAction SilentlyContinue)) {
+                    try { Invoke-Checked (Get-Download 'SQL2022-Dev.exe') @('/ACTION=Download', "/MEDIAPATH=$sqlMedia", '/MEDIATYPE=ISO', '/LANGUAGE=en-US', '/QUIET') @(0) 20 | Out-Null }
+                    catch { throw "The SQL Server 2022 media download did not run unattended in this session ($($_.Exception.Message)). Place SQLServer2022-x64-ENU-Dev.iso in $sqlMedia and run the role again." }
+                    }
                     $sqlIso = Get-ChildItem -LiteralPath $sqlMedia -Filter '*.iso' | Select-Object -First 1
                     $sd = (Mount-DiskImage -ImagePath $sqlIso.FullName -PassThru | Get-Volume).DriveLetter
                     $d = Get-Domain
