@@ -6,8 +6,8 @@
 # clean baseline. Nothing is installed on this PC.
 
 $script:MvlRoleSteps = @{
-    exchange  = @('network', 'update', 'prereqs', 'prepare', 'install', 'finish')
-    configmgr = @('network', 'prereqs', 'prepare', 'install', 'finish')
+    exchange  = @('network', 'update', 'prereqs', 'prepare', 'install', 'finish', 'cleanup')
+    configmgr = @('network', 'prereqs', 'prepare', 'install', 'finish', 'cleanup')
 }
 $script:MvlRoleLabels = @{ exchange = 'Exchange Server SE'; configmgr = 'Configuration Manager' }
 

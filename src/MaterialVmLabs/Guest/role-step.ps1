@@ -5,7 +5,7 @@
 # Every step is safe to run again. The log is C:\MaterialVmLabs\roles\<role>.log.
 param(
     [Parameter(Mandatory)][ValidateSet('exchange', 'configmgr')][string]$Role,
-    [Parameter(Mandatory)][ValidateSet('network', 'update', 'prereqs', 'prepare', 'install', 'finish')][string]$Step,
+    [Parameter(Mandatory)][ValidateSet('network', 'update', 'prereqs', 'prepare', 'install', 'finish', 'cleanup')][string]$Step,
     [Parameter(Mandatory)][string]$OrganizationName,
     [ValidatePattern('\A[A-Z0-9]{3}\z')][string]$SiteCode = 'LAB'
 )
@@ -65,6 +65,19 @@ try {
                 Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses '127.0.0.1'
                 Write-Log "temporary adapter $($a.Name) kept out of DNS registration"
             }
+            # Recursion from the root servers fails through the hypervisor's NAT (seen 2026-11-30: "DNS server
+            # failure" while the NAT gateway resolved fine), so the DNS server forwards to that gateway for the
+            # install. The 'cleanup' step removes the forwarder again.
+            $gw = $null
+            for ($i = 0; $i -lt 24 -and -not $gw; $i++) {
+                $gw = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1).IPv4DefaultGateway.NextHop
+                if (-not $gw) { Start-Sleep -Seconds 5 }
+            }
+            if (-not $gw) { throw 'The temporary adapter got no default gateway.' }
+            if (-not (@((Get-DnsServerForwarder).IPAddress) | Where-Object { "$_" -eq $gw })) { Add-DnsServerForwarder -IPAddress $gw -PassThru | Out-Null }
+            Set-Content -LiteralPath (Join-Path $root 'temporary-forwarder.txt') -Value $gw -Encoding ASCII
+            Clear-DnsServerCache -Force
+            Write-Log "DNS forwards to $gw for the install"
             $ok = $false
             for ($i = 0; $i -lt 24 -and -not $ok; $i++) { try { $ok = [bool](Resolve-DnsName download.microsoft.com -ErrorAction Stop) } catch { Start-Sleep -Seconds 5 } }
             if (-not $ok) { throw 'The domain controller cannot reach download.microsoft.com through the temporary adapter.' }
@@ -230,6 +243,16 @@ CurrentBranch=1
                 Set-CMBoundaryGroup -Name 'Lab' -AddSiteSystemServerName "$env:COMPUTERNAME.$($d.DNSRoot)"
             }
             Write-Log 'role ready'
+        }
+        'cleanup' {
+            # Leaves the domain's DNS as it was before the install.
+            $file = Join-Path $root 'temporary-forwarder.txt'
+            if (Test-Path -LiteralPath $file) {
+                $gw = (Get-Content -LiteralPath $file -Raw).Trim()
+                if (@((Get-DnsServerForwarder).IPAddress) | Where-Object { "$_" -eq $gw }) { Remove-DnsServerForwarder -IPAddress $gw -Force }
+                Remove-Item -LiteralPath $file -Force
+                Write-Log "temporary DNS forwarder $gw removed"
+            }
         }
     }
     exit 0
