@@ -10,8 +10,8 @@ Status: **Shipped**.
 clean baseline snapshot (`mvl-baseline`) and starts it. Creation installs the system unattended
 from official evaluation media, installs the hypervisor's guest tools, turns on Remote Desktop,
 writes readiness facts to `C:\MaterialVmLabs\ready.json` inside the guest and takes the baseline
-snapshot. Typical time is 25 to 50 minutes. Windows Server 2025 is in preview: `mvl server-media`
-inspects its media, but creating a Server machine is not offered yet.
+snapshot. Typical time is 25 to 50 minutes. Windows Server 2025 domain controllers are covered in
+[Build a Windows domain lab](domain-lab.md).
 
 ## How to use it
 

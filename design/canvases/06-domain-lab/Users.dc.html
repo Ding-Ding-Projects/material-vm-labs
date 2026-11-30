@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Domain users</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Roboto Flex";src:url(/_blob/0866e9f22b2b7de12bb2bafe69e7a117) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url(/_blob/204e496c30ed2a4f102fd910e3e5a0f4) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url(/_blob/0c19de3ac25244a61394a728703c250d) format("woff2");font-weight:500;font-display:swap}
+:root{--md-sys-color-primary:#6750a4;--md-sys-color-on-primary:#ffffff;--md-sys-color-primary-container:#e9ddff;--md-sys-color-on-primary-container:#22005d;--md-sys-color-secondary:#625b71;--md-sys-color-on-secondary:#ffffff;--md-sys-color-secondary-container:#e8def8;--md-sys-color-on-secondary-container:#1e192b;--md-sys-color-tertiary:#7e5260;--md-sys-color-on-tertiary:#ffffff;--md-sys-color-tertiary-container:#ffd9e3;--md-sys-color-on-tertiary-container:#31101d;--md-sys-color-error:#ba1a1a;--md-sys-color-on-error:#ffffff;--md-sys-color-error-container:#ffdad6;--md-sys-color-on-error-container:#410002;--md-sys-color-background:#fffbff;--md-sys-color-on-background:#1c1b1e;--md-sys-color-surface:#fffbff;--md-sys-color-on-surface:#1c1b1e;--md-sys-color-surface-variant:#e7e0eb;--md-sys-color-on-surface-variant:#49454e;--md-sys-color-outline:#7a757f;--md-sys-color-outline-variant:#cac4cf;--md-sys-color-shadow:#000000;--md-sys-color-scrim:#000000;--md-sys-color-inverse-surface:#313033;--md-sys-color-inverse-on-surface:#f4eff4;--md-sys-color-inverse-primary:#cfbcff;--md-sys-color-surface-dim:#ddd8dd;--md-sys-color-surface-bright:#fdf8fd;--md-sys-color-surface-container-lowest:#ffffff;--md-sys-color-surface-container-low:#f7f2f7;--md-sys-color-surface-container:#f2ecf1;--md-sys-color-surface-container-high:#ece7eb;--md-sys-color-surface-container-highest:#e6e1e6;--md-sys-color-success:#2e6b30;--md-sys-color-on-success:#ffffff;--md-sys-color-success-container:#b1f2a9;--md-sys-color-on-success-container:#002204;--md-sys-color-warning:#7a5900;--md-sys-color-on-warning:#ffffff;--md-sys-color-warning-container:#ffdf9e;--md-sys-color-on-warning-container:#261a00;color-scheme:light;--md-ref-typeface-brand:"Roboto Flex","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--md-ref-typeface-plain:"Roboto Flex","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--md-ref-typeface-mono:"Roboto Mono","Cascadia Mono",Consolas,monospace;--md-sys-typescale-title-small:500 14px/20px var(--md-ref-typeface-plain);--md-sys-typescale-body-large:400 16px/24px var(--md-ref-typeface-plain);--md-sys-typescale-body-medium:400 14px/20px var(--md-ref-typeface-plain);--md-sys-state-hover:.08;--md-sys-state-focus:.10;--md-sys-state-pressed:.10;--md-sys-motion-easing-standard:cubic-bezier(.2,0,0,1);--md-sys-motion-easing-emphasized-decelerate:cubic-bezier(.05,.7,.1,1)}
+.dark{--md-sys-color-primary:#cfbcff;--md-sys-color-on-primary:#381e72;--md-sys-color-primary-container:#4f378a;--md-sys-color-on-primary-container:#e9ddff;--md-sys-color-secondary:#cbc2db;--md-sys-color-on-secondary:#332d41;--md-sys-color-secondary-container:#4a4458;--md-sys-color-on-secondary-container:#e8def8;--md-sys-color-tertiary:#efb8c8;--md-sys-color-on-tertiary:#4a2532;--md-sys-color-tertiary-container:#633b48;--md-sys-color-on-tertiary-container:#ffd9e3;--md-sys-color-error:#ffb4ab;--md-sys-color-on-error:#690005;--md-sys-color-error-container:#93000a;--md-sys-color-on-error-container:#ffb4ab;--md-sys-color-background:#141316;--md-sys-color-on-background:#e6e1e6;--md-sys-color-surface:#141316;--md-sys-color-on-surface:#e6e1e6;--md-sys-color-surface-variant:#49454e;--md-sys-color-on-surface-variant:#cac4cf;--md-sys-color-outline:#948f99;--md-sys-color-outline-variant:#49454e;--md-sys-color-inverse-surface:#e6e1e6;--md-sys-color-inverse-on-surface:#313033;--md-sys-color-inverse-primary:#6750a4;--md-sys-color-surface-dim:#141316;--md-sys-color-surface-bright:#3a383c;--md-sys-color-surface-container-lowest:#0f0e11;--md-sys-color-surface-container-low:#1c1b1e;--md-sys-color-surface-container:#201f22;--md-sys-color-surface-container-high:#2b292d;--md-sys-color-surface-container-highest:#363438;--md-sys-color-success:#96d68f;--md-sys-color-on-success:#00390a;--md-sys-color-success-container:#12521a;--md-sys-color-on-success-container:#b1f2a9;--md-sys-color-warning:#f2bf48;--md-sys-color-on-warning:#402d00;--md-sys-color-warning-container:#5c4200;--md-sys-color-on-warning-container:#ffdf9e;color-scheme:dark}
+body{margin:0}
+.app{--bg:var(--md-sys-color-surface);--ink:var(--md-sys-color-on-surface);--ink2:var(--md-sys-color-on-surface-variant);--mute:var(--md-sys-color-on-surface-variant);--line:var(--md-sys-color-outline-variant);--ok:var(--md-sys-color-success);--ok-bg:var(--md-sys-color-success-container);--on-ok-bg:var(--md-sys-color-on-success-container);--warn-bg:var(--md-sys-color-warning-container);--on-warn-bg:var(--md-sys-color-on-warning-container);--bad:var(--md-sys-color-error);--bad-bg:var(--md-sys-color-error-container);--on-bad-bg:var(--md-sys-color-on-error-container);--mono:var(--md-ref-typeface-mono);--display:var(--md-ref-typeface-brand);--body:var(--md-ref-typeface-plain);--e1:0 1px 2px rgb(0 0 0 / .18),0 2px 6px rgb(0 0 0 / .08);--e2:0 2px 6px rgb(0 0 0 / .16),0 8px 24px rgb(0 0 0 / .12);--e3:0 10px 30px rgb(0 0 0 / .22),0 30px 80px rgb(0 0 0 / .18);--morph:200ms cubic-bezier(.34,1.56,.64,1);--fade:200ms linear;--ease-in:var(--md-sys-motion-easing-emphasized-decelerate);width:1280px;height:900px;position:relative;overflow:hidden;background:var(--md-sys-color-surface-container);color:var(--ink);font:var(--md-sys-typescale-body-large);-webkit-font-smoothing:antialiased}
+.app *{box-sizing:border-box}
+.app.still *,.app.still *::before,.app.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){.app *,.app *::before,.app *::after{animation:none!important;transition:none!important}}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--display)}
+button,input{font:inherit;color:inherit}
+.mono{font-family:var(--mono)}
+.app :focus-visible{outline:3px solid var(--md-sys-color-primary);outline-offset:2px}
+.small{font:var(--md-sys-typescale-body-medium);color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grow{flex:1}
+.btn,.iconbtn,.sw,.seg button{position:relative;overflow:hidden;isolation:isolate}
+.btn::after,.iconbtn::after,.sw::after,.seg button::after{content:'';position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity var(--fade);pointer-events:none;z-index:-1}
+.btn:hover:not(:disabled)::after,.iconbtn:hover::after,.sw:hover::after,.seg button:hover::after{opacity:var(--md-sys-state-hover)}
+.btn:focus-visible::after,.iconbtn:focus-visible::after,.sw:focus-visible::after,.seg button:focus-visible::after{opacity:var(--md-sys-state-focus)}
+.btn:active:not(:disabled)::after,.iconbtn:active::after,.seg button:active::after{opacity:var(--md-sys-state-pressed)}
+.btn{min-height:48px;padding:0 22px;border-radius:24px;border:0;background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);font:650 14px/20px var(--body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:border-radius var(--morph),transform var(--morph),box-shadow var(--fade)}
+.btn:active:not(:disabled){border-radius:12px;transform:scale(.97)}
+.btn.primary{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary)}
+.btn.primary:hover:not(:disabled){box-shadow:var(--e1)}
+.btn.sm{min-height:40px;padding:0 16px;border-radius:20px;font-size:13px}
+.btn.sm:active:not(:disabled){border-radius:10px}
+.btn.t{background:transparent;color:var(--md-sys-color-primary);padding:0 12px}
+.btn.t.bad{color:var(--bad)}
+.btn.danger{background:var(--bad);color:var(--md-sys-color-on-error)}
+.btn:disabled{background:color-mix(in srgb,var(--ink) 12%,transparent);color:color-mix(in srgb,var(--ink) 38%,transparent);cursor:not-allowed}
+.iconbtn{width:48px;height:48px;border-radius:24px;border:0;background:transparent;color:var(--ink2);cursor:pointer;display:grid;place-items:center;flex:none;transition:border-radius var(--morph),transform var(--morph)}
+.iconbtn:active{border-radius:14px;transform:scale(.92)}
+.eyebrow{font:700 11px/16px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--md-sys-color-primary)}
+.pill{height:24px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;gap:6px;font:700 12px/16px var(--body);white-space:nowrap;background:var(--md-sys-color-surface-container-highest);color:var(--ink2)}
+.pill.lime{background:var(--ok-bg);color:var(--on-ok-bg)}
+.pill.amber{background:var(--warn-bg);color:var(--on-warn-bg)}
+.pill.grp{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+.pill .dot{width:8px;height:8px;border-radius:4px;background:currentColor}
+.shell{display:flex;height:100%}
+.rail{width:104px;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 8px 16px}
+.rail .mark{width:64px;height:64px;border-radius:22px;background:var(--md-sys-color-primary-container);box-shadow:var(--e2)}
+.rail .tab{width:56px;height:36px;border-radius:18px;margin:8px 0 22px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.rail .tab.on{background:var(--md-sys-color-secondary-container)}
+.stage{flex:1;min-width:0;margin-top:10px;background:var(--bg);border-top-left-radius:36px;box-shadow:var(--e1);padding:24px 32px;display:flex;flex-direction:column;gap:16px}
+.crumbs{font:600 13px/18px var(--body);color:var(--mute)}
+.phead{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap}
+.phead .ttl{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.phead h1{font:700 32px/40px var(--display);letter-spacing:-.01em;display:flex;align-items:center;gap:12px}
+.search{display:flex;align-items:center;gap:8px;height:48px;width:320px;padding:0 4px 0 16px;border-radius:24px;background:var(--md-sys-color-surface-container-highest);color:var(--ink2);transition:border-radius var(--morph),box-shadow var(--fade)}
+.search input{flex:1;min-width:0;border:0;background:transparent;outline:0;height:100%;font:var(--md-sys-typescale-body-large);color:var(--ink)}
+.search input::placeholder{color:var(--ink2)}
+.search:focus-within{border-radius:16px;box-shadow:0 0 0 2px var(--md-sys-color-primary)}
+.rxbtn{height:40px;padding:0 14px;border-radius:16px;border:0;background:var(--md-sys-color-surface-container);color:var(--ink2);font:700 13px/20px var(--mono);cursor:pointer}
+.tbl{border-radius:28px;background:var(--md-sys-color-surface-container-low);padding:8px;display:flex;flex-direction:column;gap:4px}
+.tr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,1.5fr) 112px 150px 236px;align-items:center;gap:16px;padding:8px 16px;min-height:64px;border-radius:18px;background:var(--md-sys-color-surface-container);animation:rise 400ms var(--ease-in) both;animation-delay:calc(var(--i,0) * 50ms);transition:border-radius var(--morph)}
+.tr:hover{border-radius:28px}
+.tr.hd{min-height:40px;background:transparent;font:700 11px/16px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);animation:none}
+.tr.hd:hover{border-radius:18px}
+.tr b{font:650 15px/20px var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr .mono{font:500 13px/18px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr .when{font:500 13px/18px var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
+.tr .grps{display:flex;flex-wrap:wrap;gap:4px}
+.tr .acts{display:flex;gap:2px;justify-content:flex-end}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.confirm{grid-column:1 / -1;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:20px;background:var(--bad-bg);color:var(--on-bad-bg);font:600 14px/20px var(--body);animation:rise 300ms var(--ease-in) both}
+.confirm .btn.sm:not(.danger){background:color-mix(in srgb,var(--on-bad-bg) 10%,transparent);color:var(--on-bad-bg)}
+.scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--md-sys-color-scrim) 42%,transparent);animation:fade 300ms var(--md-sys-motion-easing-standard) both}
+@keyframes fade{from{opacity:0}}
+.sheet{position:absolute;right:0;top:0;bottom:0;width:480px;border-radius:36px 0 0 36px;background:var(--md-sys-color-surface-container-high);padding:28px;display:flex;flex-direction:column;gap:16px;box-shadow:var(--e3);overflow:auto;animation:slide 450ms var(--ease-in) both}
+@keyframes slide{from{opacity:0;transform:translateX(48px)}}
+.sh-head{display:flex;align-items:flex-start;gap:8px}
+.sh-head > div{flex:1}
+.sheet .eyebrow{color:var(--mute)}
+.sheet h2{font:780 30px/36px var(--display);letter-spacing:-.015em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px;font:650 13px/16px var(--body);color:var(--mute);min-width:0}
+.field input{height:56px;padding:0 16px;border-radius:14px;border:0;background:var(--md-sys-color-surface-container-highest);box-shadow:inset 0 -2px 0 var(--md-sys-color-outline);color:var(--ink);font:var(--md-sys-typescale-body-large);min-width:0;width:100%;transition:box-shadow var(--fade),border-radius var(--morph)}
+.field input.mono{font-family:var(--mono);font-size:15px}
+.field input:focus{outline:0;box-shadow:inset 0 -3px 0 var(--md-sys-color-primary);border-radius:14px 14px 6px 6px}
+.field input[readonly]{background:var(--md-sys-color-surface-container);box-shadow:inset 0 -1px 0 var(--md-sys-color-outline-variant)}
+.pwrow{display:flex;gap:8px;align-items:flex-end}
+.pwrow .field{flex:1}
+.pwrow .btn{min-height:56px;border-radius:16px}
+.dcw-checks{list-style:none;margin:0;padding:12px 16px;display:grid;gap:6px;border-radius:20px;background:var(--md-sys-color-surface-container)}
+.dcw-check{display:flex;gap:10px;align-items:baseline;color:var(--ink2);font:400 14px/20px var(--body);transition:color var(--fade)}
+.dcw-check.ok{color:var(--ink)}
+.dcw-mark{width:18px;flex:none;text-align:center;font-weight:700}
+.dcw-check.ok .dcw-mark{color:var(--ok)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sw{display:flex;align-items:center;gap:16px;width:100%;min-height:60px;padding:8px 16px;border-radius:20px;border:0;background:var(--md-sys-color-surface-container);color:var(--ink);text-align:left;cursor:pointer;font:var(--md-sys-typescale-body-large);transition:border-radius var(--morph)}
+.sw[aria-checked="true"]{border-radius:28px}
+.sw .trk{width:56px;height:34px;border-radius:17px;background:var(--md-sys-color-surface-container-highest);box-shadow:inset 0 0 0 2px var(--md-sys-color-outline);padding:0 6px;display:flex;align-items:center;justify-content:flex-start;flex:none}
+.sw .knob{width:16px;height:16px;border-radius:8px;background:var(--md-sys-color-outline);transition:all var(--morph)}
+.sw:active .knob{width:28px;height:28px;border-radius:14px}
+.sw[aria-checked="true"] .trk{background:var(--md-sys-color-primary);box-shadow:none;justify-content:flex-end;padding:0 4px}
+.sw[aria-checked="true"] .knob{width:24px;height:24px;border-radius:12px;background:var(--md-sys-color-on-primary)}
+fieldset.who{border:0;margin:0;padding:0;display:flex;flex-direction:column;min-width:0}
+fieldset.who legend{padding:0;margin-bottom:8px;font:var(--md-sys-typescale-title-small);color:var(--mute)}
+.seg.sm{display:inline-flex;flex-wrap:wrap;gap:8px}
+.seg.sm button{flex:none;padding:0 16px;min-height:48px;border:0;border-radius:12px;background:transparent;box-shadow:inset 0 0 0 1px var(--md-sys-color-outline-variant);color:var(--ink2);font:650 13px/16px var(--body);cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background-color var(--fade),border-radius var(--morph)}
+.seg.sm button[aria-pressed="true"]{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);box-shadow:none;border-radius:20px}
+.seg.sm button[aria-pressed="true"]::before{content:'\2713'}
+.sh-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:auto;padding-top:8px}
+</style>
+</helmet>
+<div class="{{cls}}" style="{{accentStyle}}">
+<div class="shell">
+<div class="rail" aria-hidden="true"><span class="mark"></span><span class="tab on"></span><span class="tab"></span><span class="tab"></span><span class="tab"></span></div>
+<main class="stage">
+  <span class="crumbs">Machines / dc-1 / Users and passwords</span>
+  <header class="phead">
+    <div class="ttl"><span class="eyebrow">corp.lab.test · dc-1</span><h1>Users in corp.lab.test <span class="pill amber">Draft design</span></h1></div>
+    <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5"></path></svg><input type="search" placeholder="Search users" aria-label="Search users" value="{{q}}" onInput="{{onQ}}"><button type="button" class="rxbtn" aria-pressed="false" aria-label="Regex builder">.*</button></label>
+    <button type="button" class="btn primary" onClick="{{openNew}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New user</button>
+  </header>
+  <div class="tbl" role="table" aria-label="Domain users">
+    <div class="tr hd" role="row"><span role="columnheader">Name</span><span role="columnheader">Sign-in name</span><span role="columnheader">Groups</span><span role="columnheader">Enabled</span><span role="columnheader">Last password change</span><span role="columnheader" style="text-align: right;">Actions</span></div>
+    <sc-for list="{{ rows }}" as="u" hint-placeholder-count="4"><div class="tr" role="row" style="--i: {{u.i}};">
+      <b role="cell">{{u.name}}</b><span role="cell" class="mono">{{u.sam}}</span><span role="cell" class="grps"><sc-for list="{{ u.groups }}" as="g" hint-placeholder-count="1"><span class="pill grp">{{g.n}}</span></sc-for></span>
+      <span role="cell"><span class="{{u.ecls}}"><i class="dot" aria-hidden="true"></i>{{u.enabled}}</span></span><span role="cell" class="when">{{u.changed}}</span>
+      <span role="cell" class="acts"><button type="button" class="btn t sm" onClick="{{u.askReset}}">Reset password</button><button type="button" class="btn t sm bad" onClick="{{u.askDisable}}">{{u.disLabel}}</button></span>
+      <sc-if value="{{ u.confirming }}" hint-placeholder-val="{{ false }}"><div class="confirm" role="alert"><span class="grow">{{u.confirmText}}</span><button type="button" class="btn sm" onClick="{{u.cancel}}">Keep as is</button><button type="button" class="btn sm danger" onClick="{{u.doIt}}">{{u.confirmBtn}}</button></div></sc-if>
+    </div></sc-for>
+  </div>
+  <p class="small">Disabling and resetting ask twice. Password values are never shown in this list.</p>
+</main>
+</div>
+<sc-if value="{{ sheet }}" hint-placeholder-val="{{ true }}"><div class="scrim" onClick="{{closeNew}}"></div>
+<section class="sheet" role="dialog" aria-modal="true" aria-labelledby="nu-h">
+  <header class="sh-head"><div><span class="eyebrow">corp.lab.test · dc-1</span><h2 id="nu-h">New user</h2></div><button type="button" class="iconbtn" aria-label="Close new user" onClick="{{closeNew}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></header>
+  <div class="two"><label class="field">First name<input value="{{first}}" onInput="{{onFirst}}" autocomplete="off"></label><label class="field">Last name<input value="{{last}}" onInput="{{onLast}}" autocomplete="off"></label></div>
+  <label class="field">Sign-in name, filled in for you<input class="mono" value="{{sam}}" readonly></label>
+  <div class="pwrow"><label class="field">Password<input class="mono" type="password" value="{{pw}}" onInput="{{onPw}}" autocomplete="new-password"></label><button type="button" class="btn" onClick="{{makePw}}">Make one for me</button></div>
+  <ul class="dcw-checks" aria-label="Password checks" aria-live="polite"><sc-for list="{{ checks }}" as="c" hint-placeholder-count="3"><li class="{{c.cls}}"><span class="dcw-mark" aria-hidden="true">{{c.mark}}</span><span>{{c.l}}</span><span class="vh">{{c.state}}</span></li></sc-for></ul>
+  <button type="button" class="sw" role="switch" aria-checked="{{mustAttr}}" onClick="{{toggleMust}}"><span class="grow">Must change at next sign-in</span><span class="trk" aria-hidden="true"><span class="knob"></span></span></button>
+  <fieldset class="who"><legend>Groups</legend><div class="seg sm" role="group" aria-label="Groups"><sc-for list="{{ groupChips }}" as="g" hint-placeholder-count="2"><button type="button" aria-pressed="{{g.on}}" onClick="{{g.pick}}">{{g.n}}</button></sc-for></div></fieldset>
+  <footer class="sh-foot"><button type="button" class="btn" onClick="{{closeNew}}">Cancel</button><button type="button" class="btn primary" disabled="{{createOff}}">Create user</button></footer>
+</section></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6750A4"},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { q: '', sheet: true, first: 'Dana', last: 'Lee', pw: '', must: true, groups: { 'Domain Users': true, 'Domain Admins': false }, confirm: '', action: '', disabled: { carol: true } };
+  }
+  renderVals() {
+    const p = this.props, s = this.state, set = (x) => this.setState(x);
+    const accent = p.accent ?? '#6750A4';
+    const users = [
+      ['Administrator', 'Administrator', ['Domain Admins', 'Domain Users'], '30 Nov 09:12'],
+      ['Alice Chan', 'alice', ['Domain Users'], '30 Nov 10:40'],
+      ['Bob Ng', 'bob', ['Domain Users'], '30 Nov 10:41'],
+      ['Carol Wong', 'carol', ['Domain Users'], '28 Nov 16:05']
+    ];
+    const q = s.q.trim().toLowerCase();
+    const rows = users.filter((u) => !q || (u[0] + ' ' + u[1]).toLowerCase().indexOf(q) >= 0).map((u, i) => {
+      const id = u[1], off = !!s.disabled[id], confirming = s.confirm === id;
+      return {
+        i, name: u[0], sam: 'CORP\\' + id, changed: u[3], groups: u[2].map((n) => ({ n })),
+        enabled: off ? 'Disabled' : 'Enabled', ecls: off ? 'pill' : 'pill lime', disLabel: off ? 'Enable' : 'Disable',
+        askReset: () => set({ confirm: id, action: 'reset' }), askDisable: () => set({ confirm: id, action: 'disable' }),
+        confirming, confirmText: s.action === 'reset' ? 'Reset the password for ' + u[0] + '? A new one is made and they must change it at next sign-in.' : (off ? 'Enable ' : 'Disable ') + u[0] + '? ' + (off ? 'They can sign in again.' : 'They cannot sign in to any sub machine until enabled.'),
+        confirmBtn: s.action === 'reset' ? 'Yes, reset' : (off ? 'Yes, enable' : 'Yes, disable'),
+        cancel: () => set({ confirm: '' }),
+        doIt: () => { const d = Object.assign({}, s.disabled); if (s.action === 'disable') d[id] = !off; set({ confirm: '', disabled: d }); }
+      };
+    });
+    const pw = s.pw, kinds = [/[A-Z]/, /[a-z]/, /[0-9]/, /[^A-Za-z0-9]/].filter((r) => r.test(pw)).length;
+    const sam = ((s.first || '').trim().toLowerCase() + '.' + (s.last || '').trim().toLowerCase()).replace(/[^a-z0-9.]/g, '').slice(0, 20);
+    const notName = pw.length > 0 && sam.split('.').every((part) => !part || pw.toLowerCase().indexOf(part) < 0);
+    const checks = [['12 or more characters', pw.length >= 12], ['Three of: capital, small letter, digit, symbol (' + kinds + ' of 4)', kinds >= 3], ['Does not contain the name', notName]];
+    const allOk = checks.every((c) => c[1]);
+    const val = (k) => (e) => set({ [k]: e && e.target ? e.target.value : '' });
+    return {
+      cls: 'app' + (p.motion === false ? ' still' : '') + (p.dark ? ' dark' : ''),
+      accentStyle: String(accent).toLowerCase() !== '#6750a4' ? '--md-sys-color-primary: ' + accent + ';' : '',
+      q: s.q, onQ: val('q'), rows,
+      sheet: s.sheet, openNew: () => set({ sheet: true }), closeNew: () => set({ sheet: false }),
+      first: s.first, last: s.last, onFirst: val('first'), onLast: val('last'), sam: 'CORP\\' + sam,
+      pw: s.pw, onPw: val('pw'), makePw: () => set({ pw: 'Orbit-Lantern-47-Maple!' }),
+      checks: checks.map(([l, ok]) => ({ l, cls: ok ? 'dcw-check ok' : 'dcw-check', mark: ok ? '✓' : '•', state: ok ? 'met' : 'not met yet' })),
+      mustAttr: s.must ? 'true' : 'false', toggleMust: () => set({ must: !s.must }),
+      groupChips: Object.keys(s.groups).map((n) => ({ n, on: s.groups[n] ? 'true' : 'false', pick: () => { const g = Object.assign({}, s.groups); g[n] = !g[n]; set({ groups: g }); } })),
+      createOff: !(allOk && sam.length > 1)
+    };
+  }
+}
+</script>
+</body>
+</html>

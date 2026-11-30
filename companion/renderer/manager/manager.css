@@ -184,7 +184,7 @@ fieldset.who legend { padding: 0; margin-bottom: 8px; font: var(--md-sys-typesca
 .mc-acts .grow { flex: 1 1 8px; }
 .mc-acts .btn { min-height: 40px; font-size: 14px; }
 .mc-acts .btn.t { background: transparent; color: var(--md-sys-color-primary); padding: 0 12px; }
-.mc-acts .btn.t:disabled { background: transparent; }
+.mc-acts .btn.t:disabled { background: transparent; color: color-mix(in srgb, var(--ink) 38%, transparent); cursor: not-allowed; }
 .mc-acts .mc-main { flex: none; margin-left: auto; }
 
 @media (max-width: 720px) {
@@ -200,3 +200,53 @@ fieldset.who legend { padding: 0; margin-bottom: 8px; font: var(--md-sys-typesca
   .mnote { margin-left: 0; flex: 1 1 100%; }
   .mc-acts .mc-main { margin-left: auto; }
 }
+
+/* Domain controller wizard: step indicator, plain-language checks, motion only through the shared tokens. */
+.dcw-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.dcw-steps li { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 20px; background: var(--md-sys-color-surface-container-high); color: var(--ink2); font: 600 13px/18px var(--body); transition: background-color var(--fade), color var(--fade); }
+.dcw-num { width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; background: var(--md-sys-color-surface-container-highest); font: 700 12px/1 var(--body); }
+.dcw-steps li.now { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+.dcw-steps li.now .dcw-num, .dcw-steps li.done .dcw-num { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.dcw-body { display: flex; flex-direction: column; gap: 14px; min-height: 240px; outline: none; }
+.dcw-body.dcw-in { animation: dcw-in var(--mv-page-dur, 260ms) var(--mv-page-ease, cubic-bezier(.2, 0, 0, 1)) both; }
+@keyframes dcw-in { from { opacity: 0; transform: translateX(var(--mv-page-dist, 16px)); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dcw-body.dcw-in { animation: none; } }
+html[data-reduce-motion="true"] .dcw-body.dcw-in, html[data-motion="off"] .dcw-body.dcw-in { animation: none; }
+.dcw-lead { margin: 0; font: 400 16px/24px var(--body); }
+.dcw-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.dcw-facts li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 16px; background: var(--md-sys-color-surface-container); }
+.dcw-big input { font-size: 20px; min-height: 56px; }
+.dcw-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.dcw-check { display: flex; gap: 8px; align-items: baseline; color: var(--ink2); font: 400 14px/20px var(--body); }
+.dcw-check.ok { color: var(--ink); }
+.dcw-mark { width: 18px; flex: none; text-align: center; font-weight: 700; }
+.dcw-check.ok .dcw-mark { color: var(--md-sys-color-primary); }
+.dcw-adv summary { cursor: pointer; font: 600 14px/20px var(--body); min-height: 44px; display: flex; align-items: center; }
+.dcw-review { grid-template-columns: max-content 1fr; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 520px) { .dcw-lab { display: none; } .dcw-steps li.now .dcw-lab { display: inline; } .dcw-nav { flex-wrap: wrap; } }
+
+/* Domain tree: a domain controller with its joined sub machines hanging under it on connector lines. */
+.mtree { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
+.mtree > .mcard.mt-parent { box-shadow: inset 0 0 0 2px var(--md-sys-color-primary-container); }
+.mtree-kids { position: relative; display: flex; flex-direction: column; gap: 10px; margin-left: 28px; padding-left: 24px; }
+.mtree-kids::before { content: ''; position: absolute; left: 0; top: -10px; bottom: 26px; width: 2px; border-radius: 1px; background: var(--md-sys-color-outline-variant); transform-origin: top; animation: mt-grow var(--mv-list-dur, 320ms) var(--mv-list-ease, ease-out) both; }
+.mtree-kids > .mcard, .mtree-kids > .mtree-add { position: relative; }
+.mtree-kids > .mcard::before, .mtree-kids > .mtree-add::before { content: ''; position: absolute; left: -24px; top: 28px; width: 22px; height: 2px; background: var(--md-sys-color-outline-variant); }
+.mtree-add { min-height: 48px; border-radius: 24px; border: 2px dashed var(--md-sys-color-outline-variant); background: transparent; color: var(--md-sys-color-primary); font: 650 14px/20px var(--body); cursor: pointer; text-align: left; padding: 0 18px; }
+.mtree-add:hover:not(:disabled) { background: var(--md-sys-color-surface-container); }
+.mtree-add:disabled { color: var(--ink2); cursor: not-allowed; }
+@keyframes mt-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .mtree-kids::before { animation: none; } }
+html[data-reduce-motion="true"] .mtree-kids::before, html[data-motion="off"] .mtree-kids::before { animation: none; }
+@media (max-width: 520px) { .mtree-kids { margin-left: 10px; padding-left: 16px; } .mtree-kids > .mcard::before, .mtree-kids > .mtree-add::before { left: -16px; width: 14px; } }
+.dl-form { margin-top: 8px; display: flex; flex-direction: column; gap: 10px; }
+.dl-users .run { flex-wrap: wrap; }
+.dl-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.dl-roles .card { display: flex; flex-direction: column; gap: 8px; }
+/* Suggestion chips sit on the sheet's own surface, so they need an outline to read as buttons. */
+.dcw .chipbtn { min-height: 48px; padding: 0 16px; border-radius: 12px; background: transparent; box-shadow: inset 0 0 0 1px var(--md-sys-color-outline); color: var(--md-sys-color-primary); }
+.dcw .chipbtn:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent); }
+.dcw .chipbtn:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.dcw-adv summary::before { content: '▸'; display: inline-block; margin-right: 8px; transition: transform var(--fade); }
+.dcw-adv[open] summary::before { transform: rotate(90deg); }

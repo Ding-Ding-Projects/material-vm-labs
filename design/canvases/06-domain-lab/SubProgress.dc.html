@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sub machine progress</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Roboto Flex";src:url(/_blob/0866e9f22b2b7de12bb2bafe69e7a117) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url(/_blob/204e496c30ed2a4f102fd910e3e5a0f4) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url(/_blob/0c19de3ac25244a61394a728703c250d) format("woff2");font-weight:500;font-display:swap}
+:root{--md-sys-color-primary:#6750a4;--md-sys-color-on-primary:#ffffff;--md-sys-color-primary-container:#e9ddff;--md-sys-color-on-primary-container:#22005d;--md-sys-color-secondary:#625b71;--md-sys-color-on-secondary:#ffffff;--md-sys-color-secondary-container:#e8def8;--md-sys-color-on-secondary-container:#1e192b;--md-sys-color-tertiary:#7e5260;--md-sys-color-on-tertiary:#ffffff;--md-sys-color-tertiary-container:#ffd9e3;--md-sys-color-on-tertiary-container:#31101d;--md-sys-color-error:#ba1a1a;--md-sys-color-on-error:#ffffff;--md-sys-color-error-container:#ffdad6;--md-sys-color-on-error-container:#410002;--md-sys-color-background:#fffbff;--md-sys-color-on-background:#1c1b1e;--md-sys-color-surface:#fffbff;--md-sys-color-on-surface:#1c1b1e;--md-sys-color-surface-variant:#e7e0eb;--md-sys-color-on-surface-variant:#49454e;--md-sys-color-outline:#7a757f;--md-sys-color-outline-variant:#cac4cf;--md-sys-color-shadow:#000000;--md-sys-color-scrim:#000000;--md-sys-color-inverse-surface:#313033;--md-sys-color-inverse-on-surface:#f4eff4;--md-sys-color-inverse-primary:#cfbcff;--md-sys-color-surface-dim:#ddd8dd;--md-sys-color-surface-bright:#fdf8fd;--md-sys-color-surface-container-lowest:#ffffff;--md-sys-color-surface-container-low:#f7f2f7;--md-sys-color-surface-container:#f2ecf1;--md-sys-color-surface-container-high:#ece7eb;--md-sys-color-surface-container-highest:#e6e1e6;--md-sys-color-success:#2e6b30;--md-sys-color-on-success:#ffffff;--md-sys-color-success-container:#b1f2a9;--md-sys-color-on-success-container:#002204;--md-sys-color-warning:#7a5900;--md-sys-color-on-warning:#ffffff;--md-sys-color-warning-container:#ffdf9e;--md-sys-color-on-warning-container:#261a00;color-scheme:light;--md-ref-typeface-brand:"Roboto Flex","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--md-ref-typeface-plain:"Roboto Flex","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--md-ref-typeface-mono:"Roboto Mono","Cascadia Mono",Consolas,monospace;--md-sys-typescale-body-large:400 16px/24px var(--md-ref-typeface-plain);--md-sys-typescale-body-medium:400 14px/20px var(--md-ref-typeface-plain);--md-sys-state-hover:.08;--md-sys-state-focus:.10;--md-sys-state-pressed:.10;--md-sys-motion-easing-standard:cubic-bezier(.2,0,0,1);--md-sys-motion-easing-emphasized-decelerate:cubic-bezier(.05,.7,.1,1)}
+.dark{--md-sys-color-primary:#cfbcff;--md-sys-color-on-primary:#381e72;--md-sys-color-primary-container:#4f378a;--md-sys-color-on-primary-container:#e9ddff;--md-sys-color-secondary:#cbc2db;--md-sys-color-on-secondary:#332d41;--md-sys-color-secondary-container:#4a4458;--md-sys-color-on-secondary-container:#e8def8;--md-sys-color-tertiary:#efb8c8;--md-sys-color-on-tertiary:#4a2532;--md-sys-color-tertiary-container:#633b48;--md-sys-color-on-tertiary-container:#ffd9e3;--md-sys-color-error:#ffb4ab;--md-sys-color-on-error:#690005;--md-sys-color-error-container:#93000a;--md-sys-color-on-error-container:#ffb4ab;--md-sys-color-background:#141316;--md-sys-color-on-background:#e6e1e6;--md-sys-color-surface:#141316;--md-sys-color-on-surface:#e6e1e6;--md-sys-color-surface-variant:#49454e;--md-sys-color-on-surface-variant:#cac4cf;--md-sys-color-outline:#948f99;--md-sys-color-outline-variant:#49454e;--md-sys-color-inverse-surface:#e6e1e6;--md-sys-color-inverse-on-surface:#313033;--md-sys-color-inverse-primary:#6750a4;--md-sys-color-surface-dim:#141316;--md-sys-color-surface-bright:#3a383c;--md-sys-color-surface-container-lowest:#0f0e11;--md-sys-color-surface-container-low:#1c1b1e;--md-sys-color-surface-container:#201f22;--md-sys-color-surface-container-high:#2b292d;--md-sys-color-surface-container-highest:#363438;--md-sys-color-success:#96d68f;--md-sys-color-on-success:#00390a;--md-sys-color-success-container:#12521a;--md-sys-color-on-success-container:#b1f2a9;--md-sys-color-warning:#f2bf48;--md-sys-color-on-warning:#402d00;--md-sys-color-warning-container:#5c4200;--md-sys-color-on-warning-container:#ffdf9e;color-scheme:dark}
+body{margin:0}
+.app{--bg:var(--md-sys-color-surface);--ink:var(--md-sys-color-on-surface);--ink2:var(--md-sys-color-on-surface-variant);--mute:var(--md-sys-color-on-surface-variant);--line:var(--md-sys-color-outline-variant);--ok:var(--md-sys-color-success);--ok-bg:var(--md-sys-color-success-container);--on-ok-bg:var(--md-sys-color-on-success-container);--warn-bg:var(--md-sys-color-warning-container);--on-warn-bg:var(--md-sys-color-on-warning-container);--bad-bg:var(--md-sys-color-error-container);--on-bad-bg:var(--md-sys-color-on-error-container);--mono:var(--md-ref-typeface-mono);--display:var(--md-ref-typeface-brand);--body:var(--md-ref-typeface-plain);--e1:0 1px 2px rgb(0 0 0 / .18),0 2px 6px rgb(0 0 0 / .08);--e2:0 2px 6px rgb(0 0 0 / .16),0 8px 24px rgb(0 0 0 / .12);--morph:200ms cubic-bezier(.34,1.56,.64,1);--fade:200ms linear;--ease-in:var(--md-sys-motion-easing-emphasized-decelerate);--term-bg:#15131a;--term-ink:#e7e1ee;--term-ok:#96d68f;width:1280px;height:900px;position:relative;overflow:hidden;background:var(--md-sys-color-surface-container);color:var(--ink);font:var(--md-sys-typescale-body-large);-webkit-font-smoothing:antialiased}
+.app *{box-sizing:border-box}
+.app.still *,.app.still *::before,.app.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){.app *,.app *::before,.app *::after{animation:none!important;transition:none!important}}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--display)}
+button{font:inherit;color:inherit}
+.mono{font-family:var(--mono)}
+.app :focus-visible{outline:3px solid var(--md-sys-color-primary);outline-offset:2px}
+.small{font:var(--md-sys-typescale-body-medium);color:var(--mute)}
+.grow{flex:1}
+.btn,.sw{position:relative;overflow:hidden;isolation:isolate}
+.btn::after,.sw::after{content:'';position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity var(--fade);pointer-events:none;z-index:-1}
+.btn:hover::after,.sw:hover::after{opacity:var(--md-sys-state-hover)}
+.btn:focus-visible::after,.sw:focus-visible::after{opacity:var(--md-sys-state-focus)}
+.btn:active::after{opacity:var(--md-sys-state-pressed)}
+.btn{min-height:48px;padding:0 22px;border-radius:24px;border:0;background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);font:650 14px/20px var(--body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:border-radius var(--morph),transform var(--morph)}
+.btn:active{border-radius:12px;transform:scale(.97)}
+.btn.danger{background:var(--bad-bg);color:var(--on-bad-bg)}
+.pill{height:24px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;font:700 12px/16px var(--body);white-space:nowrap}
+.pill.amber{background:var(--warn-bg);color:var(--on-warn-bg)}
+.shell{display:flex;height:100%}
+.rail{width:104px;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 8px 16px}
+.rail .mark{width:64px;height:64px;border-radius:22px;background:var(--md-sys-color-primary-container);box-shadow:var(--e2)}
+.rail .tab{width:56px;height:36px;border-radius:18px;margin:8px 0 22px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.rail .tab.on{background:var(--md-sys-color-secondary-container)}
+.stage{flex:1;min-width:0;margin-top:10px;background:var(--bg);border-top-left-radius:36px;box-shadow:var(--e1);padding:24px 32px;display:flex;flex-direction:column;gap:16px}
+.crumbs{font:600 13px/18px var(--body);color:var(--mute)}
+.mhead{display:flex;align-items:center;gap:16px;min-width:0}
+.osb{width:64px;height:64px;flex:none;display:grid;place-items:center;border-radius:22px;background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container)}
+.mh-id{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.mh-id h1{font:780 34px/40px var(--display);letter-spacing:-.02em}
+.sw{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 8px 6px 16px;border-radius:24px;border:0;background:var(--md-sys-color-surface-container);color:var(--ink);cursor:pointer;font:650 13px/18px var(--body);flex:none;transition:border-radius var(--morph)}
+.sw .trk{width:56px;height:34px;border-radius:17px;background:var(--md-sys-color-surface-container-highest);box-shadow:inset 0 0 0 2px var(--md-sys-color-outline);padding:0 6px;display:flex;align-items:center;justify-content:flex-start;flex:none}
+.sw .knob{width:16px;height:16px;border-radius:8px;background:var(--md-sys-color-outline);transition:all var(--morph)}
+.sw:active .knob{width:28px;height:28px;border-radius:14px}
+.sw[aria-checked="true"] .trk{background:var(--md-sys-color-primary);box-shadow:none;justify-content:flex-end;padding:0 4px}
+.sw[aria-checked="true"] .knob{width:24px;height:24px;border-radius:12px;background:var(--md-sys-color-on-primary)}
+.prow{display:flex;align-items:center;gap:12px;font:600 13px/18px var(--body);color:var(--mute)}
+.bar{position:relative;height:10px;border-radius:5px;background:var(--md-sys-color-surface-container-highest);overflow:hidden;flex:1}
+.bar > i{position:relative;display:block;height:100%;width:var(--w);background:var(--md-sys-color-primary);border-radius:5px;overflow:hidden;transition:width 600ms var(--ease-in)}
+.bar > i::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,color-mix(in srgb,var(--md-sys-color-on-primary) 45%,transparent) 50%,transparent 80%);background-size:220% 100%;animation:mv-shimmer 1601ms linear infinite}
+@keyframes mv-shimmer{from{background-position:120% 0}to{background-position:-120% 0}}
+.okbox{display:flex;gap:12px;align-items:center;padding:14px 18px;border-radius:20px;background:var(--ok-bg);color:var(--on-ok-bg);font:650 15px/22px var(--body);animation:fade 400ms both}
+.runwrap{display:grid;grid-template-columns:440px 1fr;gap:16px;flex:1;min-height:0}
+.phases{display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:28px;background:var(--md-sys-color-surface-container-low);margin:0;list-style:none;overflow:auto}
+.phases li{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 14px;border-radius:18px;font:550 15px/22px var(--body);color:var(--mute);transition:background-color var(--fade),border-radius var(--morph);animation:mv-slide-in 320ms var(--ease-in) both}
+.phases li.done{color:var(--ink)}
+.phases li.done .pi{color:var(--ok)}
+.phases li.active{background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-on-tertiary-container);border-radius:26px;font-weight:700}
+.phases li.active .pi{animation:pulse 1.6s var(--md-sys-motion-easing-standard) infinite}
+.phases li.active .pi svg{animation:mv-turn 1601ms linear infinite}
+.pi{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;flex:none}
+.phases .tm{margin-left:auto;font:500 12px/16px var(--mono);opacity:.85}
+@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--md-sys-color-on-tertiary-container) 16%,transparent)}}
+@keyframes mv-slide-in{from{opacity:0;transform:translateX(-12px)}}
+@keyframes mv-turn{to{transform:rotate(360deg)}}
+.activity{border-radius:28px;background:var(--md-sys-color-surface-container);padding:16px 20px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.activity strong{font:680 15px/20px var(--display)}
+.log{flex:1;margin:0;padding:16px 18px;border-radius:22px;background:var(--term-bg);color:var(--term-ink);font:500 13px/20px var(--mono);overflow:auto;white-space:pre-wrap;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--term-ink) 14%,transparent)}
+.log .ln{animation:fade 300ms both}
+.log .okl{color:var(--term-ok)}
+@keyframes fade{from{opacity:0}}
+.foot{display:flex;align-items:center;gap:10px}
+</style>
+</helmet>
+<div class="{{cls}}" style="{{accentStyle}}">
+<div class="shell">
+<div class="rail" aria-hidden="true"><span class="mark"></span><span class="tab on"></span><span class="tab"></span><span class="tab"></span><span class="tab"></span></div>
+<main class="stage">
+  <span class="crumbs">Machines / dc-1 / ws-03</span>
+  <div class="mhead">
+    <span class="osb" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"></path></svg></span>
+    <div class="mh-id"><h1>{{head}}</h1><p class="small">ws-03 joins corp.lab.test at 198.51.100.23. You can close this page; it keeps going.</p></div>
+    <button type="button" class="sw" role="switch" aria-checked="{{sccmAttr}}" aria-label="Parent has Configuration Manager" onClick="{{toggleSccm}}">Parent has SCCM<span class="trk" aria-hidden="true"><span class="knob"></span></span></button>
+  </div>
+  <div class="prow"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{pct}}" aria-label="Overall progress" style="--w: {{pct}}%;"><i></i></div><span class="mono">{{pct}}%</span></div>
+  <sc-if value="{{ finished }}" hint-placeholder-val="{{ false }}"><div class="okbox" role="status"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>ws-03 is joined. CORP\alice signed in{{doneExtra}}</div></sc-if>
+  <div class="runwrap">
+    <ol class="phases" aria-label="Phases"><sc-for list="{{ phases }}" as="ph" hint-placeholder-count="6"><li class="{{ph.cls}}"><span class="pi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ph.icon}}"></path></svg></span><span>{{ph.l}}</span><span class="tm">{{ph.tm}}</span></li></sc-for></ol>
+    <section class="activity" aria-label="Live output"><strong>Live output</strong><div class="log" role="log" aria-label="Live log" aria-live="polite"><sc-for list="{{ log }}" as="g" hint-placeholder-count="5"><div class="{{g.cls}}">{{g.t}}</div></sc-for></div></section>
+  </div>
+  <div class="foot"><button type="button" class="btn danger">Cancel</button><span class="grow"></span><span class="pill amber">Draft design: the log is illustrative</span><button type="button" class="btn" onClick="{{advance}}">{{advLabel}}</button></div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6750A4"},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sccm: true, phase: 2 }; }
+  renderVals() {
+    const p = this.props, s = this.state, set = (x) => this.setState(x);
+    const accent = p.accent ?? '#6750A4';
+    const ICON = { done: 'M5 12l5 5 9-10', active: 'M12 3a9 9 0 1 0 9 9', todo: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z' };
+    const all = [
+      { l: 'Install Windows 11 (unattended)', log: ['install   Creating ws-03 on the host-only network', 'install   Windows Setup finished, first boot reached'] },
+      { l: 'Point DNS at the domain controller', log: ['network   Address 198.51.100.23/24, DNS server 198.51.100.10'] },
+      { l: 'Join corp.lab.test', log: ['join      Add-Computer -DomainName corp.lab.test', 'join      Computer account created in Computers'] },
+      { l: 'Restart', log: ['restart   Restarting ws-03 to finish joining'] },
+      { l: 'Install Configuration Manager client', sccm: true, log: ['client    ccmsetup.exe started from the site server', 'client    Client installed, site code assigned'] },
+      { l: 'Verify', log: ['verify    Signed in as CORP\\alice', 'verify    Client reports to the site'] }
+    ];
+    const list = all.filter((x) => s.sccm || !x.sccm).map((x) => (x.l === 'Verify' && !s.sccm) ? { l: x.l, log: [x.log[0]] } : x);
+    const n = list.length, cur = Math.min(s.phase, n);
+    const finished = cur >= n;
+    const log = [];
+    list.forEach((x, i) => { if (i <= cur) x.log.forEach((t, j) => { if (i < cur || j === 0) log.push({ t, cls: (i < cur && j === x.log.length - 1) ? 'ln okl' : 'ln' }); }); });
+    return {
+      cls: 'app' + (p.motion === false ? ' still' : '') + (p.dark ? ' dark' : ''),
+      accentStyle: String(accent).toLowerCase() !== '#6750a4' ? '--md-sys-color-primary: ' + accent + ';' : '',
+      sccm: s.sccm, sccmAttr: s.sccm ? 'true' : 'false', toggleSccm: () => set({ sccm: !s.sccm, phase: Math.min(s.phase, s.sccm ? 4 : 5) }),
+      head: finished ? 'ws-03 is ready' : list[cur].l, pct: Math.round(cur / n * 100), finished,
+      doneExtra: s.sccm ? ' and the client reports to the site.' : '.',
+      phases: list.map((x, i) => ({ l: x.l, cls: i < cur ? 'done' : i === cur ? 'active' : '', icon: i < cur ? ICON.done : i === cur ? ICON.active : ICON.todo, tm: i < cur ? 'done' : i === cur ? 'now' : '' })),
+      log, advLabel: finished ? 'Start again' : 'Show next phase',
+      advance: () => set({ phase: finished ? 0 : s.phase + 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>

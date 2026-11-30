@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Machine tree, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Roboto Flex";src:url(/_blob/0866e9f22b2b7de12bb2bafe69e7a117) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url(/_blob/204e496c30ed2a4f102fd910e3e5a0f4) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url(/_blob/0c19de3ac25244a61394a728703c250d) format("woff2");font-weight:500;font-display:swap}
+:root{--md-sys-color-primary:#6750a4;--md-sys-color-on-primary:#ffffff;--md-sys-color-primary-container:#e9ddff;--md-sys-color-on-primary-container:#22005d;--md-sys-color-secondary:#625b71;--md-sys-color-on-secondary:#ffffff;--md-sys-color-secondary-container:#e8def8;--md-sys-color-on-secondary-container:#1e192b;--md-sys-color-tertiary:#7e5260;--md-sys-color-on-tertiary:#ffffff;--md-sys-color-tertiary-container:#ffd9e3;--md-sys-color-on-tertiary-container:#31101d;--md-sys-color-error:#ba1a1a;--md-sys-color-on-error:#ffffff;--md-sys-color-error-container:#ffdad6;--md-sys-color-on-error-container:#410002;--md-sys-color-background:#fffbff;--md-sys-color-on-background:#1c1b1e;--md-sys-color-surface:#fffbff;--md-sys-color-on-surface:#1c1b1e;--md-sys-color-surface-variant:#e7e0eb;--md-sys-color-on-surface-variant:#49454e;--md-sys-color-outline:#7a757f;--md-sys-color-outline-variant:#cac4cf;--md-sys-color-shadow:#000000;--md-sys-color-scrim:#000000;--md-sys-color-inverse-surface:#313033;--md-sys-color-inverse-on-surface:#f4eff4;--md-sys-color-inverse-primary:#cfbcff;--md-sys-color-surface-dim:#ddd8dd;--md-sys-color-surface-bright:#fdf8fd;--md-sys-color-surface-container-lowest:#ffffff;--md-sys-color-surface-container-low:#f7f2f7;--md-sys-color-surface-container:#f2ecf1;--md-sys-color-surface-container-high:#ece7eb;--md-sys-color-surface-container-highest:#e6e1e6;--md-sys-color-success:#2e6b30;--md-sys-color-on-success:#ffffff;--md-sys-color-success-container:#b1f2a9;--md-sys-color-on-success-container:#002204;--md-sys-color-warning:#7a5900;--md-sys-color-on-warning:#ffffff;--md-sys-color-warning-container:#ffdf9e;--md-sys-color-on-warning-container:#261a00;color-scheme:light;--md-ref-typeface-brand:"Roboto Flex","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--md-ref-typeface-plain:"Roboto Flex","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--md-ref-typeface-mono:"Roboto Mono","Cascadia Mono",Consolas,monospace;--md-sys-typescale-body-large:400 16px/24px var(--md-ref-typeface-plain);--md-sys-typescale-body-medium:400 14px/20px var(--md-ref-typeface-plain);--md-sys-shape-corner-large:16px;--md-sys-state-hover:.08;--md-sys-state-focus:.10;--md-sys-state-pressed:.10;--md-sys-motion-easing-standard:cubic-bezier(.2,0,0,1);--md-sys-motion-easing-emphasized-decelerate:cubic-bezier(.05,.7,.1,1)}
+.dark{--md-sys-color-primary:#cfbcff;--md-sys-color-on-primary:#381e72;--md-sys-color-primary-container:#4f378a;--md-sys-color-on-primary-container:#e9ddff;--md-sys-color-secondary:#cbc2db;--md-sys-color-on-secondary:#332d41;--md-sys-color-secondary-container:#4a4458;--md-sys-color-on-secondary-container:#e8def8;--md-sys-color-tertiary:#efb8c8;--md-sys-color-on-tertiary:#4a2532;--md-sys-color-tertiary-container:#633b48;--md-sys-color-on-tertiary-container:#ffd9e3;--md-sys-color-error:#ffb4ab;--md-sys-color-on-error:#690005;--md-sys-color-error-container:#93000a;--md-sys-color-on-error-container:#ffb4ab;--md-sys-color-background:#141316;--md-sys-color-on-background:#e6e1e6;--md-sys-color-surface:#141316;--md-sys-color-on-surface:#e6e1e6;--md-sys-color-surface-variant:#49454e;--md-sys-color-on-surface-variant:#cac4cf;--md-sys-color-outline:#948f99;--md-sys-color-outline-variant:#49454e;--md-sys-color-inverse-surface:#e6e1e6;--md-sys-color-inverse-on-surface:#313033;--md-sys-color-inverse-primary:#6750a4;--md-sys-color-surface-dim:#141316;--md-sys-color-surface-bright:#3a383c;--md-sys-color-surface-container-lowest:#0f0e11;--md-sys-color-surface-container-low:#1c1b1e;--md-sys-color-surface-container:#201f22;--md-sys-color-surface-container-high:#2b292d;--md-sys-color-surface-container-highest:#363438;--md-sys-color-success:#96d68f;--md-sys-color-on-success:#00390a;--md-sys-color-success-container:#12521a;--md-sys-color-on-success-container:#b1f2a9;--md-sys-color-warning:#f2bf48;--md-sys-color-on-warning:#402d00;--md-sys-color-warning-container:#5c4200;--md-sys-color-on-warning-container:#ffdf9e;color-scheme:dark}
+body{margin:0}
+.app{--bg:var(--md-sys-color-surface);--ink:var(--md-sys-color-on-surface);--ink2:var(--md-sys-color-on-surface-variant);--mute:var(--md-sys-color-on-surface-variant);--line:var(--md-sys-color-outline-variant);--ok:var(--md-sys-color-success);--ok-bg:var(--md-sys-color-success-container);--on-ok-bg:var(--md-sys-color-on-success-container);--busy-bg:var(--md-sys-color-primary-container);--on-busy-bg:var(--md-sys-color-on-primary-container);--warn-bg:var(--md-sys-color-warning-container);--on-warn-bg:var(--md-sys-color-on-warning-container);--mono:var(--md-ref-typeface-mono);--display:var(--md-ref-typeface-brand);--body:var(--md-ref-typeface-plain);--e2:0 2px 6px rgb(0 0 0 / .16),0 8px 24px rgb(0 0 0 / .12);--e3:0 10px 30px rgb(0 0 0 / .22),0 30px 80px rgb(0 0 0 / .18);--morph:200ms cubic-bezier(.34,1.56,.64,1);--fade:200ms linear;--ease-in:var(--md-sys-motion-easing-emphasized-decelerate);width:390px;height:844px;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font:var(--md-sys-typescale-body-large);-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
+.app *{box-sizing:border-box}
+.app.still *,.app.still *::before,.app.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){.app *,.app *::before,.app *::after{animation:none!important;transition:none!important}}
+h1,h2,h3,p{margin:0}
+h1{font-family:var(--display)}
+button{font:inherit;color:inherit}
+.mono{font-family:var(--mono)}
+.app :focus-visible{outline:3px solid var(--md-sys-color-primary);outline-offset:2px}
+.small{font:var(--md-sys-typescale-body-medium);color:var(--mute)}
+.btn,.iconbtn,.tab,.menu button{position:relative;overflow:hidden;isolation:isolate}
+.btn::after,.iconbtn::after,.menu button::after{content:'';position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity var(--fade);pointer-events:none;z-index:-1}
+.btn:hover::after,.iconbtn:hover::after,.menu button:hover::after{opacity:var(--md-sys-state-hover)}
+.iconbtn:focus-visible::after,.menu button:focus-visible::after{opacity:var(--md-sys-state-focus)}
+.btn:active::after,.iconbtn:active::after{opacity:var(--md-sys-state-pressed)}
+.iconbtn{width:48px;height:48px;border-radius:24px;border:0;background:transparent;color:var(--ink2);cursor:pointer;display:grid;place-items:center;flex:none;transition:border-radius var(--morph),transform var(--morph)}
+.iconbtn:active{border-radius:14px;transform:scale(.92)}
+.eyebrow{font:700 11px/16px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--md-sys-color-primary);padding:0 4px}
+.pill{height:24px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;gap:6px;font:700 12px/16px var(--body);white-space:nowrap;background:var(--md-sys-color-surface-container-highest);color:var(--ink2);flex:none}
+.pill.lime{background:var(--ok-bg);color:var(--on-ok-bg)}
+.pill.cyan{background:var(--busy-bg);color:var(--on-busy-bg)}
+.pill.amber{background:var(--warn-bg);color:var(--on-warn-bg)}
+.pill.role{background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-on-tertiary-container)}
+.pill .dot{width:8px;height:8px;border-radius:4px;background:currentColor;flex:none}
+.pill.cyan .dot{animation:mv-beat 1001ms ease-in-out infinite}
+@keyframes mv-beat{50%{transform:scale(1.7)}}
+.topbar{height:64px;flex:none;display:flex;align-items:center;gap:4px;padding:8px 4px 0 16px}
+.topbar h1{font:700 28px/36px var(--display);letter-spacing:-.01em;flex:1}
+.body{flex:1;min-height:0;overflow:auto;padding:8px 16px 96px;display:flex;flex-direction:column;gap:12px}
+.mcard{position:relative;border-radius:24px;background:var(--md-sys-color-surface-container-low);padding:12px 4px 12px 12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.mc-top{display:flex;align-items:center;gap:8px;min-width:0}
+.mc-id{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.mname{font:650 18px/24px var(--display);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc-sub{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.osb{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container)}
+.osb.linux{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+.osb svg{width:20px;height:20px}
+.ipbox{display:flex;align-items:center;gap:6px;min-height:48px;padding:4px 12px 4px 14px;margin-right:8px;border-radius:14px;background:var(--md-sys-color-surface-container);min-width:0}
+.ipbox .ip{font:600 17px/24px var(--mono);flex:1;min-width:0;color:var(--ink)}
+.ipbox .tag{font:700 12px/16px var(--body);color:var(--mute)}
+.mc-facts{display:flex;flex-wrap:wrap;gap:2px 12px;font:500 13px/18px var(--body);color:var(--mute);padding-right:8px}
+.chips{display:flex;flex-wrap:wrap;gap:2px 12px;padding-right:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:500 13px/18px var(--body);color:var(--mute)}
+.chip i{width:6px;height:6px;border-radius:3px;background:var(--md-sys-color-outline)}
+.chip i.on{background:var(--ok)}
+.mtree{display:flex;flex-direction:column;gap:10px}
+.mtree > .mcard.mt-parent{box-shadow:inset 0 0 0 2px var(--md-sys-color-primary-container)}
+.cv{transition:transform 300ms var(--ease-in)}
+.iconbtn[aria-expanded="false"] .cv{transform:rotate(-90deg)}
+.mtree-kids{position:relative;display:flex;flex-direction:column;gap:10px;margin-left:10px;padding-left:16px}
+.mtree-kids::before{content:'';position:absolute;left:0;top:-10px;bottom:24px;width:2px;border-radius:1px;background:var(--md-sys-color-outline-variant);transform-origin:top;animation:mt-grow 600ms var(--ease-in) both}
+.mtree-kids > .mcard,.mtree-kids > .mtree-add{position:relative;animation:slide 450ms var(--ease-in) both;animation-delay:calc(var(--i,0) * 90ms + 200ms)}
+.mtree-kids > .mcard::before,.mtree-kids > .mtree-add::before{content:'';position:absolute;left:-16px;top:32px;width:14px;height:2px;background:var(--md-sys-color-outline-variant);transform-origin:left;animation:growx 400ms var(--ease-in) both;animation-delay:calc(var(--i,0) * 90ms + 300ms)}
+.mtree-kids > .mtree-add::before{top:23px}
+.mtree-add{min-height:48px;border-radius:24px;border:2px dashed var(--md-sys-color-outline-variant);background:transparent;color:var(--md-sys-color-primary);font:650 14px/20px var(--body);cursor:pointer;text-align:left;padding:0 16px}
+@keyframes mt-grow{from{transform:scaleY(0)}}
+@keyframes growx{from{transform:scaleX(0)}}
+@keyframes slide{from{opacity:0;transform:translateX(-12px)}}
+.menu{position:absolute;right:8px;top:58px;z-index:5;min-width:240px;border-radius:16px;background:var(--md-sys-color-surface-container-high);box-shadow:var(--e2);padding:8px 0;display:flex;flex-direction:column;animation:pop 250ms var(--ease-in) both;transform-origin:top right}
+.mcard:has(.menu){z-index:6}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}
+.menu button{min-height:48px;border:0;background:transparent;text-align:left;padding:0 16px;font:500 15px/20px var(--body);color:var(--ink);cursor:pointer}
+.menu button.dang{color:var(--md-sys-color-error)}
+.fab{position:absolute;right:16px;bottom:96px;z-index:4;min-height:56px;padding:0 20px 0 16px;border-radius:18px;border:0;background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);display:inline-flex;align-items:center;gap:12px;font:700 16px/20px var(--body);box-shadow:var(--e2);cursor:pointer;transition:border-radius var(--morph),transform var(--morph),box-shadow var(--fade)}
+.fab:hover{border-radius:28px;box-shadow:var(--e3)}
+.fab:active{transform:scale(.94)}
+.navbar{position:absolute;left:0;right:0;bottom:0;height:80px;display:flex;align-items:center;justify-content:space-around;padding:8px;background:var(--md-sys-color-surface-container);box-shadow:0 -1px 0 var(--line)}
+.navbar .tab{width:76px;min-height:64px;border:0;background:transparent;color:var(--ink2);font:600 12px/16px var(--body);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.navbar .tab svg{width:64px;height:32px;padding:4px 20px;border-radius:16px;transition:background-color var(--fade)}
+.navbar .tab[aria-selected="true"]{color:var(--ink);font-weight:800}
+.navbar .tab[aria-selected="true"] svg{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+</style>
+</helmet>
+<div class="{{cls}}" style="{{accentStyle}}">
+<header class="topbar"><h1>Machines</h1><button type="button" class="iconbtn" aria-label="Search machines"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5"></path></svg></button></header>
+<div class="body">
+  <p class="eyebrow">Domains</p>
+  <section class="mtree" role="tree" aria-label="Domain controllers and their sub machines">
+    <article class="mcard mt-parent" role="treeitem" aria-level="1" aria-expanded="{{openAttr}}" aria-label="dc-1">
+      <div class="mc-top">
+        <button type="button" class="iconbtn" aria-expanded="{{openAttr}}" aria-label="{{toggleLabel}}" onClick="{{toggle}}"><svg class="cv" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+        <span class="osb" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"></path></svg></span>
+        <div class="mc-id"><span class="mname">dc-1</span><span class="mc-sub"><span class="pill cyan"><i class="dot" aria-hidden="true"></i>Running</span><span class="pill role">SCCM</span><span class="pill role">Exchange</span></span></div>
+        <button type="button" class="iconbtn" aria-label="More actions for dc-1" aria-haspopup="menu" aria-expanded="{{menuDcOpen}}" onClick="{{openDc}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01"></path></svg></button>
+      </div>
+      <sc-if value="{{ menuDc }}" hint-placeholder-val="{{ false }}"><div class="menu" role="menu" aria-label="dc-1 actions"><button type="button" role="menuitem">Add sub machine</button><button type="button" role="menuitem">Users</button><button type="button" role="menuitem">Roles</button><button type="button" role="menuitem">Remote Desktop</button></div></sc-if>
+      <div class="ipbox"><span class="ip mono">198.51.100.10</span><span class="tag">Host-only</span></div>
+      <div class="mc-facts"><span class="mono">corp.lab.test</span><span>4 users</span><span>2 sub machines</span></div>
+    </article>
+    <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}"><div class="mtree-kids" role="group" aria-label="Machines joined to corp.lab.test">
+      <sc-for list="{{ kids }}" as="k" hint-placeholder-count="2"><article class="mcard mt-child" role="treeitem" aria-level="2" aria-label="{{k.name}}" style="--i: {{k.i}};">
+        <div class="mc-top">
+          <span class="osb" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"></path></svg></span>
+          <div class="mc-id"><span class="mname">{{k.name}}</span><span class="small mono">{{k.ip}}</span></div>
+          <button type="button" class="iconbtn" aria-label="{{k.label}}" aria-haspopup="menu" aria-expanded="{{k.exp}}" onClick="{{k.openMenu}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01"></path></svg></button>
+        </div>
+        <sc-if value="{{ k.menu }}" hint-placeholder-val="{{ false }}"><div class="menu" role="menu" aria-label="Sub machine actions"><button type="button" role="menuitem">Remote Desktop</button><button type="button" role="menuitem">Start or stop</button><button type="button" role="menuitem">Install Configuration Manager client</button><button type="button" role="menuitem" class="dang">Remove from domain</button></div></sc-if>
+        <div class="mc-sub"><span class="pill lime">Joined</span><span class="{{k.ccls}}">{{k.client}}</span><span class="{{k.pcls}}">{{k.power}}</span></div>
+      </article></sc-for>
+      <button type="button" class="mtree-add" style="--i: 2;"><span aria-hidden="true">+</span> Add sub machine</button>
+    </div></sc-if>
+  </section>
+  <p class="eyebrow">Standalone machines</p>
+  <article class="mcard" aria-label="win11-test"><div class="mc-top"><span class="osb" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"></path></svg></span><div class="mc-id"><span class="mname">win11-test</span><span class="small">Windows 11, standalone</span></div><span class="pill cyan" style="margin-right: 8px;"><i class="dot" aria-hidden="true"></i>Running</span></div></article>
+  <article class="mcard" aria-label="kali-scratch"><div class="mc-top"><span class="osb linux" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h4"></path></svg></span><div class="mc-id"><span class="mname">kali-scratch</span><span class="small">Kali Linux, standalone</span></div><span class="pill" style="margin-right: 8px;">Stopped</span></div></article>
+</div>
+<button type="button" class="fab"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New machine</button>
+<nav class="navbar" role="tablist" aria-label="Sections">
+  <button type="button" class="tab" role="tab" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"></path></svg>Machines</button>
+  <button type="button" class="tab" role="tab" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"></path></svg>Runners</button>
+  <button type="button" class="tab" role="tab" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"></path></svg>Receipts</button>
+  <button type="button" class="tab" role="tab" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6"></path></svg>Settings</button>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6750A4"},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { open: true, menu: '' }; }
+  renderVals() {
+    const p = this.props, s = this.state, set = (x) => this.setState(x);
+    const accent = p.accent ?? '#6750A4';
+    const flip = (id) => set({ menu: s.menu === id ? '' : id });
+    const rows = [
+      { name: 'ws-01', ip: '198.51.100.21', client: 'Client installed', ccls: 'pill lime', power: 'Running', pcls: 'pill cyan' },
+      { name: 'ws-02', ip: '198.51.100.22', client: 'No client', ccls: 'pill amber', power: 'Stopped', pcls: 'pill' }
+    ];
+    return {
+      cls: 'app' + (p.motion === false ? ' still' : '') + (p.dark ? ' dark' : ''),
+      accentStyle: String(accent).toLowerCase() !== '#6750a4' ? '--md-sys-color-primary: ' + accent + ';' : '',
+      open: s.open, openAttr: s.open ? 'true' : 'false', toggleLabel: s.open ? 'Collapse dc-1' : 'Expand dc-1',
+      toggle: () => set({ open: !s.open, menu: '' }),
+      menuDc: s.menu === 'dc', menuDcOpen: s.menu === 'dc' ? 'true' : 'false', openDc: () => flip('dc'),
+      kids: rows.map((r, i) => Object.assign({}, r, { i, label: 'More actions for ' + r.name, menu: s.menu === r.name, exp: s.menu === r.name ? 'true' : 'false', openMenu: () => flip(r.name) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Creation flow</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Roboto Flex";src:url(/_blob/0866e9f22b2b7de12bb2bafe69e7a117) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url(/_blob/204e496c30ed2a4f102fd910e3e5a0f4) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url(/_blob/0c19de3ac25244a61394a728703c250d) format("woff2");font-weight:500;font-display:swap}
+:root{--md-sys-color-primary:#6750a4;--md-sys-color-on-primary:#ffffff;--md-sys-color-primary-container:#e9ddff;--md-sys-color-on-primary-container:#22005d;--md-sys-color-secondary:#625b71;--md-sys-color-on-secondary:#ffffff;--md-sys-color-secondary-container:#e8def8;--md-sys-color-on-secondary-container:#1e192b;--md-sys-color-tertiary:#7e5260;--md-sys-color-on-tertiary:#ffffff;--md-sys-color-tertiary-container:#ffd9e3;--md-sys-color-on-tertiary-container:#31101d;--md-sys-color-error:#ba1a1a;--md-sys-color-on-error:#ffffff;--md-sys-color-error-container:#ffdad6;--md-sys-color-on-error-container:#410002;--md-sys-color-background:#fffbff;--md-sys-color-on-background:#1c1b1e;--md-sys-color-surface:#fffbff;--md-sys-color-on-surface:#1c1b1e;--md-sys-color-surface-variant:#e7e0eb;--md-sys-color-on-surface-variant:#49454e;--md-sys-color-outline:#7a757f;--md-sys-color-outline-variant:#cac4cf;--md-sys-color-shadow:#000000;--md-sys-color-scrim:#000000;--md-sys-color-inverse-surface:#313033;--md-sys-color-inverse-on-surface:#f4eff4;--md-sys-color-inverse-primary:#cfbcff;--md-sys-color-surface-dim:#ddd8dd;--md-sys-color-surface-bright:#fdf8fd;--md-sys-color-surface-container-lowest:#ffffff;--md-sys-color-surface-container-low:#f7f2f7;--md-sys-color-surface-container:#f2ecf1;--md-sys-color-surface-container-high:#ece7eb;--md-sys-color-surface-container-highest:#e6e1e6;--md-sys-color-success:#2e6b30;--md-sys-color-on-success:#ffffff;--md-sys-color-success-container:#b1f2a9;--md-sys-color-on-success-container:#002204;--md-sys-color-warning:#7a5900;--md-sys-color-on-warning:#ffffff;--md-sys-color-warning-container:#ffdf9e;--md-sys-color-on-warning-container:#261a00;color-scheme:light;--md-ref-typeface-brand:"Roboto Flex","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--md-ref-typeface-plain:"Roboto Flex","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--md-ref-typeface-mono:"Roboto Mono","Cascadia Mono",Consolas,monospace;--md-sys-typescale-body-large:400 16px/24px var(--md-ref-typeface-plain);--md-sys-typescale-body-medium:400 14px/20px var(--md-ref-typeface-plain);--md-sys-motion-easing-emphasized-decelerate:cubic-bezier(.05,.7,.1,1)}
+.dark{--md-sys-color-primary:#cfbcff;--md-sys-color-on-primary:#381e72;--md-sys-color-primary-container:#4f378a;--md-sys-color-on-primary-container:#e9ddff;--md-sys-color-secondary:#cbc2db;--md-sys-color-on-secondary:#332d41;--md-sys-color-secondary-container:#4a4458;--md-sys-color-on-secondary-container:#e8def8;--md-sys-color-tertiary:#efb8c8;--md-sys-color-on-tertiary:#4a2532;--md-sys-color-tertiary-container:#633b48;--md-sys-color-on-tertiary-container:#ffd9e3;--md-sys-color-error:#ffb4ab;--md-sys-color-on-error:#690005;--md-sys-color-error-container:#93000a;--md-sys-color-on-error-container:#ffb4ab;--md-sys-color-background:#141316;--md-sys-color-on-background:#e6e1e6;--md-sys-color-surface:#141316;--md-sys-color-on-surface:#e6e1e6;--md-sys-color-surface-variant:#49454e;--md-sys-color-on-surface-variant:#cac4cf;--md-sys-color-outline:#948f99;--md-sys-color-outline-variant:#49454e;--md-sys-color-inverse-surface:#e6e1e6;--md-sys-color-inverse-on-surface:#313033;--md-sys-color-inverse-primary:#6750a4;--md-sys-color-surface-dim:#141316;--md-sys-color-surface-bright:#3a383c;--md-sys-color-surface-container-lowest:#0f0e11;--md-sys-color-surface-container-low:#1c1b1e;--md-sys-color-surface-container:#201f22;--md-sys-color-surface-container-high:#2b292d;--md-sys-color-surface-container-highest:#363438;--md-sys-color-success:#96d68f;--md-sys-color-on-success:#00390a;--md-sys-color-success-container:#12521a;--md-sys-color-on-success-container:#b1f2a9;--md-sys-color-warning:#f2bf48;--md-sys-color-on-warning:#402d00;--md-sys-color-warning-container:#5c4200;--md-sys-color-on-warning-container:#ffdf9e;color-scheme:dark}
+body{margin:0}
+.app{--ink:var(--md-sys-color-on-surface);--mute:var(--md-sys-color-on-surface-variant);--line:var(--md-sys-color-outline-variant);--mono:var(--md-ref-typeface-mono);--display:var(--md-ref-typeface-brand);--body:var(--md-ref-typeface-plain);--ease-in:var(--md-sys-motion-easing-emphasized-decelerate);width:1440px;height:900px;position:relative;overflow:hidden;background:var(--md-sys-color-surface);color:var(--ink);font:var(--md-sys-typescale-body-large);-webkit-font-smoothing:antialiased}
+.app *{box-sizing:border-box}
+.app.still *,.app.still *::before,.app.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){.app *,.app *::before,.app *::after{animation:none!important;transition:none!important}}
+h1,h2,p{margin:0}
+.mono{font-family:var(--mono)}
+.hd{position:absolute;left:48px;top:32px;right:48px;display:flex;flex-direction:column;gap:8px}
+.eyebrow{font:700 11px/16px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--md-sys-color-primary)}
+.hd h1{font:800 36px/44px var(--display);letter-spacing:-.03em}
+.hd p{font:500 15px/22px var(--body);color:var(--mute)}
+.box{position:absolute;border-radius:28px;background:var(--md-sys-color-surface-container-low);color:var(--ink);padding:20px;display:flex;flex-direction:column;gap:10px;animation:rise 500ms var(--ease-in) both;animation-delay:calc(var(--i,0) * 120ms)}
+.box.main{background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);border-radius:32px}
+.box.opt{background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-on-tertiary-container)}
+.box h2{font:720 19px/24px var(--display);letter-spacing:-.005em;display:flex;align-items:center;gap:10px}
+.box .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--md-sys-color-surface-container-highest);color:var(--ink)}
+.box.main .ic{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary)}
+.box .sub{font:500 14px/20px var(--body);opacity:.9}
+.box ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;counter-reset:step}
+.box ol li{display:flex;gap:10px;align-items:flex-start;font:500 13px/19px var(--body);counter-increment:step}
+.box ol li::before{content:counter(step);width:20px;height:20px;border-radius:10px;flex:none;display:grid;place-items:center;font:700 11px/1 var(--body);background:color-mix(in srgb,currentColor 14%,transparent)}
+.addr{align-self:flex-start;font:600 13px/18px var(--mono);padding:4px 10px;border-radius:10px;background:color-mix(in srgb,currentColor 10%,transparent)}
+.pill{align-self:flex-start;height:24px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;font:700 12px/16px var(--body);background:color-mix(in srgb,currentColor 12%,transparent)}
+.pill.amber{background:var(--md-sys-color-warning-container);color:var(--md-sys-color-on-warning-container)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.ln{position:absolute;background:var(--md-sys-color-outline-variant);border-radius:2px;overflow:hidden}
+.ln.h{height:3px;transform-origin:left;animation:gx 500ms var(--ease-in) both;animation-delay:calc(var(--i,0) * 120ms + 300ms)}
+.ln.v{width:3px;transform-origin:top;animation:gy 500ms var(--ease-in) both;animation-delay:calc(var(--i,0) * 120ms + 300ms)}
+.ln.h::after,.ln.v::after{content:"";position:absolute;background:var(--md-sys-color-primary);border-radius:2px}
+.ln.h::after{top:0;bottom:0;width:30%;left:-30%;animation:runx 2.2s linear infinite}
+.ln.v::after{left:0;right:0;height:30%;top:-30%;animation:runy 2.2s linear infinite}
+@keyframes gx{from{transform:scaleX(0)}}
+@keyframes gy{from{transform:scaleY(0)}}
+@keyframes runx{to{left:100%}}
+@keyframes runy{to{top:100%}}
+.arr{position:absolute;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:10px solid var(--md-sys-color-outline)}
+.lbl{position:absolute;font:650 12px/16px var(--body);color:var(--mute);background:var(--md-sys-color-surface-container-high);padding:4px 10px;border-radius:12px}
+.legend{position:absolute;left:48px;bottom:32px;display:flex;gap:20px;font:500 13px/18px var(--body);color:var(--mute);align-items:center}
+.sw{display:inline-block;width:28px;height:16px;border-radius:6px;vertical-align:middle;margin-right:8px}
+</style>
+</helmet>
+<div class="{{cls}}" style="{{accentStyle}}">
+<div class="hd"><span class="eyebrow">Domain lab</span><h1>How a lab domain gets created</h1><p>Every step runs from this PC on a private host-only network (198.51.100.0/24). Roles are optional; sub machines join the domain on their own during setup.</p></div>
+
+<div class="box" style="left: 40px; top: 380px; width: 200px; height: 150px; --i: 0;"><h2><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"></path></svg></span>This PC</h2><span class="sub">Material VM Labs on VMware or VirtualBox. Downloads evaluation media and drives every step.</span></div>
+
+<div class="box main" style="left: 300px; top: 280px; width: 250px; height: 340px; --i: 1;"><h2><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"></path></svg></span>Domain controller</h2><span class="addr">dc-1 · 198.51.100.10</span><ol><li>Install Windows Server 2025</li><li>Set the address on the host-only network</li><li>Promote: new forest corp.lab.test</li><li>Restart</li><li>Verify DNS and SYSVOL</li></ol><span class="sub">About an hour.</span></div>
+
+<span class="lbl" style="left: 620px; top: 164px;">Optional, one click each</span>
+<div class="box opt" style="left: 620px; top: 196px; width: 250px; height: 180px; --i: 2;"><span class="pill">Optional</span><h2>Configuration Manager</h2><span class="sub">SQL Server, ADK, WSUS, primary site, discovery and client push for corp.lab.test. About 2 to 3 hours.</span></div>
+<div class="box opt" style="left: 620px; top: 526px; width: 250px; height: 180px; --i: 3;"><span class="pill">Optional</span><h2>Exchange Server</h2><span class="sub">Prerequisites, schema extension, Mailbox role, mailboxes for existing users. About 1.5 to 2 hours.</span></div>
+
+<div class="box main" style="left: 940px; top: 280px; width: 250px; height: 340px; --i: 4;"><h2><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"></path></svg></span>Sub machines</h2><span class="addr">ws-01 · ws-02 · ws-03</span><ol><li>Install Windows 11, unattended</li><li>Point DNS at 198.51.100.10</li><li>Join corp.lab.test during setup</li><li>Restart</li><li>Install the Configuration Manager client, only if a site exists</li></ol></div>
+
+<div class="box" style="left: 1250px; top: 370px; width: 160px; height: 170px; --i: 5;"><h2><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6"></path></svg></span>Users</h2><span class="sub">Created in the app, they sign in to any sub machine as CORP\name.</span></div>
+
+<div class="ln h" style="left: 240px; top: 449px; width: 52px; --i: 1;"></div><span class="arr" style="left: 290px; top: 444px;"></span>
+<div class="ln h" style="left: 550px; top: 449px; width: 34px; --i: 2;"></div>
+<div class="ln v" style="left: 582px; top: 284px; height: 334px; --i: 2;"></div>
+<div class="ln h" style="left: 584px; top: 284px; width: 28px; --i: 2;"></div><span class="arr" style="left: 610px; top: 279px;"></span>
+<div class="ln h" style="left: 584px; top: 615px; width: 28px; --i: 3;"></div><span class="arr" style="left: 610px; top: 610px;"></span>
+<div class="ln h" style="left: 870px; top: 284px; width: 34px; --i: 4;"></div>
+<div class="ln h" style="left: 870px; top: 615px; width: 34px; --i: 4;"></div>
+<div class="ln v" style="left: 902px; top: 284px; height: 334px; --i: 4;"></div>
+<div class="ln h" style="left: 904px; top: 449px; width: 28px; --i: 4;"></div><span class="arr" style="left: 930px; top: 444px;"></span>
+<div class="ln v" style="left: 424px; top: 620px; height: 160px; --i: 3;"></div>
+<div class="ln h" style="left: 424px; top: 778px; width: 643px; --i: 3;"></div>
+<div class="ln v" style="left: 1064px; top: 620px; height: 160px; --i: 4;"></div>
+<span class="lbl" style="left: 610px; top: 792px;">Without roles, sub machines join straight away</span>
+<div class="ln h" style="left: 1190px; top: 449px; width: 52px; --i: 5;"></div><span class="arr" style="left: 1240px; top: 444px;"></span>
+
+<div class="legend"><span class="pill amber">Draft design</span><span><span class="sw" style="background: var(--md-sys-color-primary-container);"></span>Always created</span><span><span class="sw" style="background: var(--md-sys-color-tertiary-container);"></span>Optional role</span><span>Times are estimates, labelled about.</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6750A4"},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props, accent = p.accent ?? '#6750A4';
+    return {
+      cls: 'app' + (p.motion === false ? ' still' : '') + (p.dark ? ' dark' : ''),
+      accentStyle: String(accent).toLowerCase() !== '#6750a4' ? '--md-sys-color-primary: ' + accent + ';' : ''
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -11,6 +11,16 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
   mvl hv install --approve        install VirtualBox through Chocolatey (native UAC prompt is yours)
   mvl media                       fetch or re-check the official Microsoft evaluation media
   mvl server-media --iso <path>   inspect a Server 2025 ISO and list supported image indexes
+  mvl dc <name> --domain corp.lab.test   Windows Server 2025 promoted to the first domain controller of a new forest
+        --password-stdin (Administrator password) or --random-password; --netbios CORP --computer DC01
+        --ip a.b.c.d/24 (default: picked on the host-only network)  --iso <path> --index n  --edition desktop|core
+        --hv auto|vmware|virtualbox   (downloads the free Server 2025 evaluation from Microsoft when no --iso is given)
+  mvl member <dc> <name> [--user alice]   Windows 11 joined to that domain controller's domain (Configuration Manager client too, when it runs a site)
+  mvl role <dc> exchange|configmgr [--org "Corp Lab"] [--site LAB]   one-click Exchange Server SE or Configuration Manager on the domain controller
+  mvl users <dc>                  list the domain's users
+  mvl user-add <dc> --sam alice [--first --last --groups "Domain Admins" --must-change]   password on standard input
+  mvl user-reset <dc> --sam alice [--must-change]   new password on standard input;  mvl user-disable|user-enable <dc> --sam alice
+  mvl dc-plan --domain corp.lab.test [--hv]   show the names and address mvl dc would use, without creating anything
   mvl up <name> [--project p]     fastest route: reset+start a ready one, or create it first
   mvl new <name> [options]        create unattended to a clean baseline
         --project p --hv auto|vmware|virtualbox --mem 8192 --cpus 4 --disk 96 --net nat|bridged|hostonly --require-tpm
@@ -77,6 +87,63 @@ try {
             $iso = Get-Opt 'iso'
             if (-not $iso -or $iso.StartsWith('--')) { throw 'usage: mvl server-media --iso <path>' }
             Out-Result (Get-MvlServerMedia -IsoPath $iso)
+        }
+        'dc' {
+            $domain = Get-Opt 'domain'
+            if (-not $name -or -not $domain -or $domain.StartsWith('--')) { throw 'usage: mvl dc <name> --domain corp.lab.test (--password-stdin | --random-password)' }
+            $pw = $null
+            if (Has-Flag 'password-stdin') { $pw = [Console]::In.ReadLine(); if (-not $pw) { throw 'No password on standard input.' } }
+            elseif (-not (Has-Flag 'random-password')) { throw 'Give the Administrator password with --password-stdin, or use --random-password.' }
+            $ipOpt = Get-Opt 'ip'
+            $addr = $null; $prefix = 24
+            if ($ipOpt) {
+                if ($ipOpt -notmatch '\A(\d{1,3}(?:\.\d{1,3}){3})(?:/(\d{1,2}))?\z') { throw 'usage: --ip a.b.c.d/prefix' }
+                $addr = $Matches[1]; if ($Matches[2]) { $prefix = [int]$Matches[2] }
+            }
+            $dcArgs = @{ Name = $name; DomainName = $domain; Hypervisor = (Get-Opt 'hv' 'auto'); Edition = (Get-Opt 'edition' 'desktop')
+                AdministratorPassword = $pw; RandomPassword = (Has-Flag 'random-password'); ComputerName = (Get-Opt 'computer' 'DC01') }
+            if (Get-Opt 'netbios') { $dcArgs.NetbiosName = Get-Opt 'netbios' }
+            if ($addr) { $dcArgs.Address = $addr; $dcArgs.PrefixLength = $prefix }
+            if (Get-Opt 'iso') { $dcArgs.IsoPath = Get-Opt 'iso' }
+            if (Get-Opt 'index') { $dcArgs.ImageIndex = [int](Get-Opt 'index') }
+            $s = New-MvlDomainController @dcArgs
+            $pw = $null
+            Out-Result ([pscustomobject]@{ name = $s.name; domain = $s.domainName; netbios = $s.netbiosName; signIn = "$($s.netbiosName)\Administrator"
+                address = $s.address; hypervisor = $s.hypervisor; status = $s.status; minutes = $s.provisioning.minutes })
+        }
+        'member' {
+            # mvl member <dc> <name> [--user alice]
+            $member = if ($Argv.Count -gt 2 -and -not $Argv[2].StartsWith('--')) { $Argv[2] } else { $null }
+            if (-not $name -or -not $member) { throw 'usage: mvl member <domain-controller> <name> [--user alice]' }
+            $s = New-MvlDomainMember -Parent $name -Name $member -SignInUser (Get-Opt 'user' '')
+            Out-Result ([pscustomobject]@{ name = $s.name; parent = $s.parent; domain = $s.domainName; joined = $s.joined; configMgrClient = $s.configMgrClient; minutes = $s.provisioning.minutes })
+        }
+        'role' {
+            $role = if ($Argv.Count -gt 2 -and -not $Argv[2].StartsWith('--')) { $Argv[2] } else { $null }
+            if (-not $name -or $role -notin @('exchange', 'configmgr')) { throw 'usage: mvl role <domain-controller> exchange|configmgr [--org "Corp Lab"] [--site LAB]' }
+            $s = Install-MvlServerRole -Name $name -Role $role -OrganizationName (Get-Opt 'org' 'Lab') -SiteCode (Get-Opt 'site' 'LAB')
+            Out-Result ([pscustomobject]@{ name = $s.name; roles = @($s.roles); memoryMB = $s.memoryMB })
+        }
+        'users' {
+            if (-not $name) { throw 'usage: mvl users <domain-controller>' }
+            $r = Invoke-MvlDomainUsers -Name $name -Action list
+            if ($script:json) { Out-Result $r } else { Out-Result @($r.users | Select-Object signIn, name, enabled, passwordLastSet, @{ n = 'groups'; e = { $_.groups -join ', ' } }) }
+        }
+        { $_ -in @('user-add', 'user-reset', 'user-disable', 'user-enable') } {
+            $sam = Get-Opt 'sam'
+            if (-not $name -or -not $sam) { throw "usage: mvl $cmd <domain-controller> --sam alice [--first A --last B --groups g1,g2 --must-change] (password on standard input for add and reset)" }
+            $pw = $null
+            if ($cmd -in @('user-add', 'user-reset')) { $pw = [Console]::In.ReadLine(); if (-not $pw) { throw 'Pipe the password on standard input.' } }
+            $groups = @((Get-Opt 'groups' '') -split ',' | Where-Object { $_ })
+            $r = Invoke-MvlDomainUsers -Name $name -Action ($cmd -replace '^user-', '') -Sam $sam -First (Get-Opt 'first' '') -Last (Get-Opt 'last' '') `
+                -Groups $groups -MustChange:(Has-Flag 'must-change') -Password $pw
+            $pw = $null
+            Out-Result $r
+        }
+        'dc-plan' {
+            $domain = Get-Opt 'domain'
+            if (-not $domain -or $domain.StartsWith('--')) { throw 'usage: mvl dc-plan --domain corp.lab.test' }
+            Out-Result (Get-MvlDomainControllerPlan -DomainName $domain -ComputerName (Get-Opt 'computer' 'DC01') -Hypervisor (Get-Opt 'hv' 'auto'))
         }
         'new' {
             if (-not $name) { throw 'usage: mvl new <name>' }

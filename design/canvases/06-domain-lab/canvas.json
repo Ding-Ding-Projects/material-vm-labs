@@ -1,0 +1,48 @@
+{
+ "v": 3,
+ "createdOnFiles": { "v": 1, "at": "2026-11-30T12:00:00Z" },
+ "title": "Material VM Labs: domain controller and sub-machines draft",
+ "launch": { "view": "canvas", "page": "tree" },
+ "pages": [
+  { "id": "flow", "name": "How it gets created" },
+  { "id": "tree", "name": "Machine tree" },
+  { "id": "sub", "name": "Sub machines" },
+  { "id": "users", "name": "Users and passwords" },
+  { "id": "roles", "name": "One-click roles" }
+ ],
+ "boards": {
+  "Main.dc.html": { "x": 0, "y": 0, "w": 1280, "h": 900, "title": "Machines page with the domain tree", "page": "tree", "is_interactive": true },
+  "TreePhone.dc.html": { "x": 1760, "y": 0, "w": 390, "h": 844, "title": "Machine tree on a phone", "page": "tree", "is_interactive": true },
+  "Flow.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 900, "title": "How everything gets created", "page": "flow", "is_interactive": false },
+  "SubCreate.dc.html": { "x": 0, "y": 0, "w": 1280, "h": 900, "title": "Add a sub machine", "page": "sub", "is_interactive": true },
+  "SubProgress.dc.html": { "x": 1760, "y": 0, "w": 1280, "h": 900, "title": "Sub machine progress", "page": "sub", "is_interactive": true },
+  "Users.dc.html": { "x": 0, "y": 0, "w": 1280, "h": 900, "title": "Domain users and passwords", "page": "users", "is_interactive": true },
+  "Roles.dc.html": { "x": 0, "y": 0, "w": 1280, "h": 900, "title": "One-click roles", "page": "roles", "is_interactive": true },
+  "RoleProgress.dc.html": { "x": 1760, "y": 0, "w": 1280, "h": 900, "title": "Configuration Manager install progress", "page": "roles", "is_interactive": true }
+ },
+ "order": [
+  "Main.dc.html",
+  "TreePhone.dc.html",
+  "Flow.dc.html",
+  "SubCreate.dc.html",
+  "SubProgress.dc.html",
+  "Users.dc.html",
+  "Roles.dc.html",
+  "RoleProgress.dc.html"
+ ],
+ "notes": {
+  "t-flow": { "kind": "title1", "x": 0, "y": -300, "maxW": 1840, "page": "flow", "text": "How it gets created" },
+  "t-tree": { "kind": "title1", "x": 0, "y": -300, "maxW": 2550, "page": "tree", "text": "Machine tree" },
+  "t-sub": { "kind": "title1", "x": 0, "y": -300, "maxW": 3440, "page": "sub", "text": "Sub machines" },
+  "t-users": { "kind": "title1", "x": 0, "y": -300, "maxW": 1680, "page": "users", "text": "Users and passwords" },
+  "t-roles": { "kind": "title1", "x": 0, "y": -300, "maxW": 3440, "page": "roles", "text": "One-click roles" },
+  "n-main": { "x": 1360, "y": 0, "w": 320, "fill": "teal", "page": "tree", "text": "Machines page with the domain tree. Shows: dc-1 (corp.lab.test, 198.51.100.10) as a parent node with role badges, user and child counts, and its two Windows 11 sub machines ws-01 and ws-02 joined under it by connector lines. Standalone machines stay flat below. Try: collapse and expand dc-1 with the chevron, select a child row. Unbuilt: everything here is a draft for confirmation; no tree exists in the app yet." },
+  "n-phone": { "x": 2230, "y": 0, "w": 320, "fill": "teal", "page": "tree", "text": "The same tree at 390 px. Shows: indentation and connector lines kept, per-row actions moved into an overflow menu so nothing is lost on a narrow screen. Try: open the overflow menu on a row, collapse the parent. Unbuilt: draft only; overflow menu entries are placeholders." },
+  "n-flow": { "x": 1520, "y": 0, "w": 320, "fill": "teal", "page": "flow", "text": "How everything gets created, left to right: This PC, the domain controller (Server 2025, promote forest, verify DNS and SYSVOL), optional roles (Configuration Manager, Exchange), sub machines (Windows 11 unattended, DNS to the DC, domain join, client if a site exists), and users created in the app signing in. Built from separate boxes and connector lines. Unbuilt: draft explanation, not wired to the app." },
+  "n-subc": { "x": 1360, "y": 0, "w": 320, "fill": "teal", "page": "sub", "text": "Add a sub machine sheet, opened from dc-1. Shows: name ws-03, size, which domain user signs in first, and that it joins corp.lab.test automatically on the same host-only network. Try: the Parent has SCCM switch at the top shows or hides the automatic client line. Unbuilt: draft; nothing is created." },
+  "n-subp": { "x": 3120, "y": 0, "w": 320, "fill": "teal", "page": "sub", "text": "Progress for ws-03: install Windows 11 unattended, point DNS at the DC, join corp.lab.test, restart, install the Configuration Manager client (only with a site), verify sign-in as CORP\\alice. Try: Show next phase and the SCCM switch. Unbuilt: draft; the log lines are illustrative, not real output." },
+  "n-users": { "x": 1360, "y": 0, "w": 320, "fill": "teal", "page": "users", "text": "Users and passwords on dc-1. Shows: users table with groups, enabled state and last password change, search, and row actions Reset password and Disable with a two-step confirm. Try: New user opens the sheet; type a password and watch the checks; Make one for me; Disable asks twice. Unbuilt: draft; no accounts are created." },
+  "n-roles": { "x": 1360, "y": 0, "w": 320, "fill": "teal", "page": "roles", "text": "One-click roles sheet on dc-1: Configuration Manager and Exchange Server cards with what you get, about how long, the memory and disk needed, and an Install button. Evaluation media is downloaded from Microsoft. Try: select either Install. Unbuilt: draft; times are estimates labelled about." },
+  "n-rolep": { "x": 3120, "y": 0, "w": 320, "fill": "teal", "page": "roles", "text": "Running board for the Configuration Manager install: phases, live log, Cancel with confirm. Try: Show next phase, Cancel. Unbuilt: draft; the log is illustrative and no install runs." }
+ }
+}

@@ -1,0 +1,93 @@
+# Build a Windows domain lab: domain controller, joined machines, users and roles
+
+Make a Windows Server 2025 domain controller by typing a domain name, hang Windows 11 machines
+that are already joined to it underneath, manage the domain's users and passwords, and add
+Exchange Server or Configuration Manager with one click.
+
+Status: **In progress**. See [What has been proven](#what-has-been-proven) for exactly what has
+run end to end.
+
+## What it does
+
+- **Domain controller.** A guided wizard (or `mvl dc`) downloads the free 180-day Windows Server
+  2025 evaluation from Microsoft once, installs it unattended, gives it a fixed address on the
+  hypervisor's host-only network, and promotes it to the first domain controller of a new forest
+  with its DNS server. After a restart the guest checks its own DNS service record, SYSVOL and
+  NETLOGON shares, and only then is the clean baseline snapshot taken.
+- **Machine tree.** On the Machines page a domain controller is shown as a tree: its joined
+  machines hang under it on connector lines, with a dashed **Add sub machine** entry at the end.
+- **Sub machines.** **Add sub machine** (or `mvl member`) installs Windows 11 on the same
+  host-only network, points its DNS at the domain controller, joins the domain, restarts, checks
+  the secure channel to the domain controller and saves the joined machine as its baseline. If
+  the domain controller runs a Configuration Manager site, the client is installed too.
+- **Users and passwords.** **Users** (or `mvl users`, `user-add`, `user-reset`, `user-disable`,
+  `user-enable`) lists the domain's users and creates, resets, disables and enables them.
+- **One-click roles.** **Roles** (or `mvl role`) installs Exchange Server Subscription Edition
+  (Mailbox role, a mailbox for every user) or a Configuration Manager primary site (SQL Server 2022
+  Developer, Windows ADK, WSUS, discovery and a boundary for the lab network).
+
+## How to use it
+
+In the manager, choose **Create machine**, then **Domain controller** under System, or
+**Create a domain controller** on the Media page, and follow the five steps. From the command line:
+
+```bat
+echo YourPassw0rd! | mvl dc dc-1 --domain corp.lab.test --password-stdin
+mvl member dc-1 ws-01 --user alice
+echo Alice-Pass-2026 | mvl user-add dc-1 --sam alice --first Alice --last Ng --must-change
+mvl users dc-1
+mvl role dc-1 exchange --org "Corp Lab"
+```
+
+`mvl dc-plan --domain corp.lab.test` shows the names and the address `mvl dc` would use without
+creating anything.
+
+## Names and network
+
+- The domain name needs at least two parts, letters, digits and hyphens, and a last part with a
+  letter. A name ending in `.test` is the safe choice; `.local` works but is warned against.
+- The short (NetBIOS) name comes from the first part (`corp.lab.test` gives `CORP`) and must differ
+  from the computer name (`DC01` by default).
+- The address is picked on the host-only network: host part 10, or 11 when this PC uses .10. The
+  domain controller and its machines are reachable only from this PC and each other.
+
+## Passwords
+
+- The Administrator password becomes `DOMAIN\Administrator`. It needs 8 or more characters and
+  three of capitals, small letters, digits and symbols, checked before the hour-long install. It is
+  stored DPAPI-protected for your Windows account on this PC and used by the Remote Desktop button.
+- The Directory Services Restore Mode password is generated, sealed to a one-time RSA key that only
+  the guest holds, handed over through the hypervisor's in-memory channel, and stored
+  DPAPI-protected beside the machine.
+- Domain join and user passwords travel only through the hypervisor's in-memory guest variable,
+  which is cleared right after use. They never appear in an argument, a file or a log.
+
+## Roles: what to expect
+
+- Each role raises the domain controller to 16 GB of memory and needs about 60 GB free on this PC.
+- The domain controller gets a temporary NAT adapter for the install, downloads only from verified
+  Microsoft addresses and checks each installer's Microsoft signature. The adapter is kept out of
+  the domain's DNS and removed afterwards. Nothing is installed on this PC.
+- Exchange on Server 2025 needs the November 2025 or later update, so the role installs Windows
+  updates first. Exchange and Configuration Manager on a domain controller are supported by
+  Microsoft for labs but not recommended for production.
+- Each takes about two to three hours.
+
+## When something goes wrong
+
+The machine's status becomes `failed` with the error in `vm.json`, and a `failure.png` is saved.
+Install progress screenshots are saved every five minutes. If the guest tools have not started an
+hour after the install, the run stops with that reason instead of waiting longer. Guest logs:
+`C:\MaterialVmLabs\join-domain.log` on a sub machine, `C:\MaterialVmLabs\roles\<role>.log`,
+`C:\ProgramData\MaterialVmLabs\Server\server-exchange.log` and `C:\Windows\debug\dcpromo.log` on the domain controller.
+
+## What has been proven
+
+| Part | State |
+| --- | --- |
+| Domain controller | Proven on VMware Workstation 26, 2026-11-30: created, promoted and self-verified (DNS, SYSVOL, NETLOGON) in 20.5 minutes |
+| Machine tree in the manager | Proven in the real app with a real domain controller and a joined machine |
+| Sub machines | Proven: Windows 11 installed, joined and secure channel checked in 13 minutes |
+| Users and passwords | Proven from the command line (list, create, reset, disable, enable) and in the app (list) |
+| Exchange Server role | Not yet run |
+| Configuration Manager role | Real run under way |

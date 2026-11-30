@@ -117,6 +117,18 @@ function Protect-MvlSecret {
     Set-Content -LiteralPath (Join-Path (Get-MvlVmDir $Name) 'guest-credential.dpapi') -Value $blob -Encoding ASCII
 }
 
+function Get-MvlGuestSignIn {
+    # A promoted domain controller has no local accounts, so its guest operations sign in as
+    # DOMAIN\user (seen 2026-11-30: vmrun refused the bare name with "Invalid user name or password").
+    param([Parameter(Mandatory)]$State)
+    $domain = ''
+    if ($State.PSObject.Properties['profile'] -and $State.profile -eq 'server-forest' -and
+        $State.PSObject.Properties['forest'] -and $State.forest -and $State.PSObject.Properties['netbiosName']) {
+        $domain = [string]$State.netbiosName
+    }
+    [pscustomobject]@{ name = [string]$State.userName; domain = $domain; qualified = $(if ($domain) { "$domain\$($State.userName)" } else { [string]$State.userName }) }
+}
+
 function Unprotect-MvlSecret {
     param([Parameter(Mandatory)][string]$Name)
     $blob = Get-Content -LiteralPath (Join-Path (Get-MvlVmDir $Name) 'guest-credential.dpapi') -Raw

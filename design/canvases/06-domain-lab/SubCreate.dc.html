@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add a sub machine</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Roboto Flex";src:url(/_blob/0866e9f22b2b7de12bb2bafe69e7a117) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url(/_blob/204e496c30ed2a4f102fd910e3e5a0f4) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url(/_blob/0c19de3ac25244a61394a728703c250d) format("woff2");font-weight:500;font-display:swap}
+:root{--md-sys-color-primary:#6750a4;--md-sys-color-on-primary:#ffffff;--md-sys-color-primary-container:#e9ddff;--md-sys-color-on-primary-container:#22005d;--md-sys-color-secondary:#625b71;--md-sys-color-on-secondary:#ffffff;--md-sys-color-secondary-container:#e8def8;--md-sys-color-on-secondary-container:#1e192b;--md-sys-color-tertiary:#7e5260;--md-sys-color-on-tertiary:#ffffff;--md-sys-color-tertiary-container:#ffd9e3;--md-sys-color-on-tertiary-container:#31101d;--md-sys-color-error:#ba1a1a;--md-sys-color-on-error:#ffffff;--md-sys-color-error-container:#ffdad6;--md-sys-color-on-error-container:#410002;--md-sys-color-background:#fffbff;--md-sys-color-on-background:#1c1b1e;--md-sys-color-surface:#fffbff;--md-sys-color-on-surface:#1c1b1e;--md-sys-color-surface-variant:#e7e0eb;--md-sys-color-on-surface-variant:#49454e;--md-sys-color-outline:#7a757f;--md-sys-color-outline-variant:#cac4cf;--md-sys-color-shadow:#000000;--md-sys-color-scrim:#000000;--md-sys-color-inverse-surface:#313033;--md-sys-color-inverse-on-surface:#f4eff4;--md-sys-color-inverse-primary:#cfbcff;--md-sys-color-surface-dim:#ddd8dd;--md-sys-color-surface-bright:#fdf8fd;--md-sys-color-surface-container-lowest:#ffffff;--md-sys-color-surface-container-low:#f7f2f7;--md-sys-color-surface-container:#f2ecf1;--md-sys-color-surface-container-high:#ece7eb;--md-sys-color-surface-container-highest:#e6e1e6;--md-sys-color-success:#2e6b30;--md-sys-color-on-success:#ffffff;--md-sys-color-success-container:#b1f2a9;--md-sys-color-on-success-container:#002204;--md-sys-color-warning:#7a5900;--md-sys-color-on-warning:#ffffff;--md-sys-color-warning-container:#ffdf9e;--md-sys-color-on-warning-container:#261a00;color-scheme:light;--md-ref-typeface-brand:"Roboto Flex","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--md-ref-typeface-plain:"Roboto Flex","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--md-ref-typeface-mono:"Roboto Mono","Cascadia Mono",Consolas,monospace;--md-sys-typescale-title-small:500 14px/20px var(--md-ref-typeface-plain);--md-sys-typescale-body-large:400 16px/24px var(--md-ref-typeface-plain);--md-sys-typescale-body-medium:400 14px/20px var(--md-ref-typeface-plain);--md-sys-shape-corner-large:16px;--md-sys-state-hover:.08;--md-sys-state-focus:.10;--md-sys-state-pressed:.10;--md-sys-motion-easing-standard:cubic-bezier(.2,0,0,1);--md-sys-motion-easing-emphasized-decelerate:cubic-bezier(.05,.7,.1,1)}
+.dark{--md-sys-color-primary:#cfbcff;--md-sys-color-on-primary:#381e72;--md-sys-color-primary-container:#4f378a;--md-sys-color-on-primary-container:#e9ddff;--md-sys-color-secondary:#cbc2db;--md-sys-color-on-secondary:#332d41;--md-sys-color-secondary-container:#4a4458;--md-sys-color-on-secondary-container:#e8def8;--md-sys-color-tertiary:#efb8c8;--md-sys-color-on-tertiary:#4a2532;--md-sys-color-tertiary-container:#633b48;--md-sys-color-on-tertiary-container:#ffd9e3;--md-sys-color-error:#ffb4ab;--md-sys-color-on-error:#690005;--md-sys-color-error-container:#93000a;--md-sys-color-on-error-container:#ffb4ab;--md-sys-color-background:#141316;--md-sys-color-on-background:#e6e1e6;--md-sys-color-surface:#141316;--md-sys-color-on-surface:#e6e1e6;--md-sys-color-surface-variant:#49454e;--md-sys-color-on-surface-variant:#cac4cf;--md-sys-color-outline:#948f99;--md-sys-color-outline-variant:#49454e;--md-sys-color-inverse-surface:#e6e1e6;--md-sys-color-inverse-on-surface:#313033;--md-sys-color-inverse-primary:#6750a4;--md-sys-color-surface-dim:#141316;--md-sys-color-surface-bright:#3a383c;--md-sys-color-surface-container-lowest:#0f0e11;--md-sys-color-surface-container-low:#1c1b1e;--md-sys-color-surface-container:#201f22;--md-sys-color-surface-container-high:#2b292d;--md-sys-color-surface-container-highest:#363438;--md-sys-color-success:#96d68f;--md-sys-color-on-success:#00390a;--md-sys-color-success-container:#12521a;--md-sys-color-on-success-container:#b1f2a9;--md-sys-color-warning:#f2bf48;--md-sys-color-on-warning:#402d00;--md-sys-color-warning-container:#5c4200;--md-sys-color-on-warning-container:#ffdf9e;color-scheme:dark}
+body{margin:0}
+.app{--bg:var(--md-sys-color-surface);--ink:var(--md-sys-color-on-surface);--ink2:var(--md-sys-color-on-surface-variant);--mute:var(--md-sys-color-on-surface-variant);--line:var(--md-sys-color-outline-variant);--ok:var(--md-sys-color-success);--mono:var(--md-ref-typeface-mono);--display:var(--md-ref-typeface-brand);--body:var(--md-ref-typeface-plain);--e1:0 1px 2px rgb(0 0 0 / .18),0 2px 6px rgb(0 0 0 / .08);--e2:0 2px 6px rgb(0 0 0 / .16),0 8px 24px rgb(0 0 0 / .12);--e3:0 10px 30px rgb(0 0 0 / .22),0 30px 80px rgb(0 0 0 / .18);--morph:200ms cubic-bezier(.34,1.56,.64,1);--fade:200ms linear;--ease-in:var(--md-sys-motion-easing-emphasized-decelerate);width:1280px;height:900px;position:relative;overflow:hidden;background:var(--md-sys-color-surface-container);color:var(--ink);font:var(--md-sys-typescale-body-large);-webkit-font-smoothing:antialiased}
+.app *{box-sizing:border-box}
+.app.still *,.app.still *::before,.app.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){.app *,.app *::before,.app *::after{animation:none!important;transition:none!important}}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--display)}
+button,input,select{font:inherit;color:inherit}
+.mono{font-family:var(--mono)}
+.app :focus-visible{outline:3px solid var(--md-sys-color-primary);outline-offset:2px}
+.small{font:var(--md-sys-typescale-body-medium);color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grow{flex:1}
+.btn,.sw,.gh-opt{position:relative;overflow:hidden;isolation:isolate}
+.btn::after,.sw::after,.gh-opt::after{content:'';position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity var(--fade);pointer-events:none;z-index:-1}
+.btn:hover::after,.sw:hover::after,.gh-opt:hover::after{opacity:var(--md-sys-state-hover)}
+.btn:focus-visible::after,.sw:focus-visible::after,.gh-opt:focus-visible::after{opacity:var(--md-sys-state-focus)}
+.btn:active::after,.gh-opt:active::after{opacity:var(--md-sys-state-pressed)}
+.btn{min-height:48px;padding:0 22px;border-radius:24px;border:0;background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);font:650 14px/20px var(--body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:border-radius var(--morph),transform var(--morph),box-shadow var(--fade)}
+.btn:active{border-radius:12px;transform:scale(.97)}
+.btn.primary{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary)}
+.btn.primary:hover{box-shadow:var(--e1)}
+.eyebrow{font:700 11px/16px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--md-sys-color-primary)}
+.shell{display:flex;height:100%}
+.rail{width:104px;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 8px 16px}
+.rail .mark{width:64px;height:64px;border-radius:22px;background:var(--md-sys-color-primary-container);box-shadow:var(--e2)}
+.rail .tab{width:56px;height:36px;border-radius:18px;margin:8px 0 22px}
+.rail .tab.on{background:var(--md-sys-color-secondary-container)}
+.stage{flex:1;min-width:0;margin-top:10px;background:var(--bg);border-top-left-radius:36px;box-shadow:var(--e1);padding:24px 28px;display:flex;flex-direction:column;gap:16px}
+.stage h1{font:700 32px/40px var(--display);letter-spacing:-.01em}
+.ghost{height:120px;border-radius:24px;background:var(--md-sys-color-surface-container-low)}
+.ghost.parent{height:200px;box-shadow:inset 0 0 0 2px var(--md-sys-color-primary-container)}
+.ghost.kid{margin-left:52px;height:96px}
+.scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--md-sys-color-scrim) 42%,transparent);display:flex;align-items:center;justify-content:center;padding:16px;animation:fade 300ms var(--md-sys-motion-easing-standard) both}
+@keyframes fade{from{opacity:0}}
+.sheet{width:680px;max-height:100%;overflow:auto;border-radius:36px;background:var(--md-sys-color-surface-container-high);padding:28px;display:flex;flex-direction:column;gap:16px;box-shadow:var(--e3);animation:sheet-up 500ms var(--ease-in) both}
+@keyframes sheet-up{from{opacity:0;transform:translateY(48px)}}
+.sheet > .eyebrow{margin-bottom:-10px;color:var(--mute)}
+.sheet h2{font:780 30px/36px var(--display);letter-spacing:-.015em}
+.lead{font:400 16px/24px var(--body);color:var(--ink)}
+.sw{display:flex;align-items:center;gap:16px;width:100%;min-height:60px;padding:8px 16px;border-radius:20px;border:0;background:var(--md-sys-color-surface-container);color:var(--ink);text-align:left;cursor:pointer;font:var(--md-sys-typescale-body-large);transition:border-radius var(--morph)}
+.sw[aria-checked="true"]{border-radius:28px}
+.sw .tag{height:24px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;font:700 12px/16px var(--body);background:var(--md-sys-color-warning-container);color:var(--md-sys-color-on-warning-container);flex:none}
+.sw .trk{width:56px;height:34px;border-radius:17px;background:var(--md-sys-color-surface-container-highest);box-shadow:inset 0 0 0 2px var(--md-sys-color-outline);padding:0 6px;display:flex;align-items:center;justify-content:flex-start;flex:none;transition:background-color 150ms var(--md-sys-motion-easing-standard)}
+.sw .knob{width:16px;height:16px;border-radius:8px;background:var(--md-sys-color-outline);transition:all var(--morph)}
+.sw:active .knob{width:28px;height:28px;border-radius:14px}
+.sw[aria-checked="true"] .trk{background:var(--md-sys-color-primary);box-shadow:none;justify-content:flex-end;padding:0 4px}
+.sw[aria-checked="true"] .knob{width:24px;height:24px;border-radius:12px;background:var(--md-sys-color-on-primary)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{display:flex;flex-direction:column;gap:6px;font:650 13px/16px var(--body);color:var(--mute);min-width:0}
+.field input,.field select{height:56px;padding:0 16px;border-radius:14px;border:0;background:var(--md-sys-color-surface-container-highest);box-shadow:inset 0 -2px 0 var(--md-sys-color-outline);color:var(--ink);font:var(--md-sys-typescale-body-large);min-width:0;transition:box-shadow var(--fade),border-radius var(--morph)}
+.field input.mono{font-family:var(--mono);font-size:17px}
+.field input:focus,.field select:focus{outline:0;box-shadow:inset 0 -3px 0 var(--md-sys-color-primary);border-radius:14px 14px 6px 6px}
+.field select option{background:var(--md-sys-color-surface-container)}
+fieldset.who{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+fieldset.who legend{padding:0;margin-bottom:8px;font:var(--md-sys-typescale-title-small);color:var(--mute)}
+.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gh-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;width:100%;min-height:72px;padding:12px 16px;border:0;border-radius:18px;background:var(--md-sys-color-surface-container);color:var(--ink);cursor:pointer;transition:border-radius var(--morph),background-color var(--fade)}
+.gh-opt:hover{border-radius:28px}
+.gh-opt b{font:650 15px/20px var(--body)}
+.gh-opt span{font:500 12px/16px var(--body);color:var(--mute)}
+.gh-opt[aria-checked="true"]{border-radius:28px;background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+.gh-opt[aria-checked="true"] span{color:var(--md-sys-color-on-secondary-container)}
+.gh-opt[aria-checked="true"] b::before{content:'\2713  '}
+.inset{display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:24px;background:var(--md-sys-color-surface-container)}
+.inset h3{font:650 16px/22px var(--display)}
+.dcw-checks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.dcw-check{display:flex;gap:10px;align-items:baseline;color:var(--ink);font:400 14px/20px var(--body)}
+.dcw-mark{width:18px;flex:none;text-align:center;font-weight:700;color:var(--md-sys-color-primary)}
+.note{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:20px;background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);font:600 14px/20px var(--body);animation:rise 400ms var(--ease-in) both}
+.note svg{flex:none;margin-top:1px}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.foot{display:flex;justify-content:flex-end;gap:8px;padding-top:4px}
+</style>
+</helmet>
+<div class="{{cls}}" style="{{accentStyle}}">
+<div class="shell" aria-hidden="true">
+  <div class="rail"><span class="mark"></span><span class="tab on"></span><span class="tab"></span><span class="tab"></span><span class="tab"></span></div>
+  <div class="stage"><h1>Machines</h1><div class="ghost parent"></div><div class="ghost kid"></div><div class="ghost kid"></div><div class="ghost"></div></div>
+</div>
+<div class="scrim">
+<section class="sheet create-sheet" role="dialog" aria-modal="true" aria-labelledby="sc-h">
+  <span class="eyebrow">Sub machine for corp.lab.test</span>
+  <h2 id="sc-h">Add a sub machine to dc-1</h2>
+  <p class="lead">A Windows 11 machine that joins corp.lab.test on its own</p>
+  <button type="button" class="sw" role="switch" aria-checked="{{sccmAttr}}" onClick="{{toggleSccm}}"><span class="tag">Draft preview</span><span class="grow">Parent has Configuration Manager</span><span class="trk" aria-hidden="true"><span class="knob"></span></span></button>
+  <div class="two">
+    <label class="field">Machine name<input class="mono" value="{{name}}" onInput="{{onName}}" spellcheck="false" autocomplete="off"></label>
+    <label class="field">Domain user who signs in first<select><option>CORP\alice</option><option>CORP\bob</option><option>CORP\carol</option></select></label>
+  </div>
+  <fieldset class="who"><legend>Size</legend><div class="sizes" role="radiogroup" aria-label="Size"><sc-for list="{{ sizes }}" as="z" hint-placeholder-count="3"><button type="button" class="gh-opt" role="radio" aria-checked="{{z.on}}" onClick="{{z.pick}}"><b>{{z.t}}</b><span>{{z.d}}</span></button></sc-for></div></fieldset>
+  <div class="inset">
+    <h3>Joins the domain automatically</h3>
+    <ul class="dcw-checks">
+      <li class="dcw-check"><span class="dcw-mark" aria-hidden="true">&#10003;</span><span>Same host-only network as dc-1, address <span class="mono">198.51.100.23</span></span></li>
+      <li class="dcw-check"><span class="dcw-mark" aria-hidden="true">&#10003;</span><span>DNS pointed at the domain controller, <span class="mono">198.51.100.10</span></span></li>
+      <li class="dcw-check"><span class="dcw-mark" aria-hidden="true">&#10003;</span><span>Joined to <span class="mono">corp.lab.test</span> during setup, no clicks needed</span></li>
+    </ul>
+  </div>
+  <sc-if value="{{ sccm }}" hint-placeholder-val="{{ true }}"><div class="note" role="status"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5h.01"></path></svg><span>This domain has Configuration Manager: the client is installed automatically.</span></div></sc-if>
+  <p class="small">About 25 to 40 minutes, mostly Windows installing itself.</p>
+  <div class="foot"><button type="button" class="btn">Cancel</button><button type="button" class="btn primary">Create {{name}}</button></div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6750A4"},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sccm: true, name: 'ws-03', size: 'm' }; }
+  renderVals() {
+    const p = this.props, s = this.state, set = (x) => this.setState(x);
+    const accent = p.accent ?? '#6750A4';
+    return {
+      cls: 'app' + (p.motion === false ? ' still' : '') + (p.dark ? ' dark' : ''),
+      accentStyle: String(accent).toLowerCase() !== '#6750a4' ? '--md-sys-color-primary: ' + accent + ';' : '',
+      sccm: s.sccm, sccmAttr: s.sccm ? 'true' : 'false', toggleSccm: () => set({ sccm: !s.sccm }),
+      name: s.name, onName: (e) => set({ name: e && e.target ? e.target.value : '' }),
+      sizes: [['s', 'Small', '2 processors, 4 GB, 64 GB disk'], ['m', 'Medium', '2 processors, 8 GB, 80 GB disk'], ['l', 'Large', '4 processors, 16 GB, 128 GB disk']].map(([id, t, d]) => ({ t, d, on: s.size === id ? 'true' : 'false', pick: () => set({ size: id }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

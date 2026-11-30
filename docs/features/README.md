@@ -26,9 +26,18 @@ Related guides:
 `mvl up` creates a Windows 11, Ubuntu 24.04 or Debian 13 machine, installs it
 unattended from official evaluation media, installs the guest tools and takes a clean baseline
 snapshot. Running it again resets the machine to that baseline and starts it. Windows Server 2025
-is in preview: `mvl server-media` inspects its media, but creating a Server machine is not offered yet.
+domain controllers have their own article below.
 
 Status: **Shipped**. [Full article](lab-machines.md).
+
+### Build a Windows domain lab
+
+A guided wizard (or `mvl dc`) makes a Windows Server 2025 domain controller from a domain name.
+The Machines page shows it as a tree with its joined Windows 11 machines (`mvl member`), the
+domain's users and passwords are managed in the app (`mvl users`), and Exchange Server or
+Configuration Manager install with one click (`mvl role`).
+
+Status: **In progress**. [Full article](domain-lab.md).
 
 ### Hypervisor choice: VMware Workstation first, VirtualBox fallback
 

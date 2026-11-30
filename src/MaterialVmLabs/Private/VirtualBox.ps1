@@ -90,7 +90,9 @@ function Save-MvlVboxScreenshot {
 function Invoke-MvlVboxGuest {
     param($State, [string[]]$Arguments, [switch]$AllowFailure)
     $pw = Unprotect-MvlSecret $State.name
-    $cred = @('--username', $State.userName, '--password', $pw)
+    $user = Get-MvlGuestSignIn $State
+    $cred = @('--username', $user.name, '--password', $pw)
+    if ($user.domain) { $cred += @('--domain', $user.domain) }
     $rest = @()
     if ($Arguments.Length -gt 1) { $rest = @($Arguments[1..($Arguments.Length - 1)]) }
     $all = @('guestcontrol', (Get-MvlVboxName $State), $Arguments[0]) + $cred + $rest

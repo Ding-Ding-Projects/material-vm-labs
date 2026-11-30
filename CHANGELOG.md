@@ -7,6 +7,9 @@ First public release of Material VM Labs.
 - `mvl` command line and keyboard TUI for throwaway Windows 11, Ubuntu 24.04 and Debian 13 lab
   machines on VMware Workstation (first) or VirtualBox (fallback); Windows Server 2025 media can be
   inspected, and creating Server machines is still in preview.
+- Windows domain lab (in progress): a guided Windows Server 2025 domain controller, a machine tree
+  with joined Windows 11 sub machines, domain users and passwords, and one-click Exchange Server and
+  Configuration Manager roles.
 - Unattended installs from official Microsoft evaluation media with hash verification, guest tools and
   a clean baseline snapshot.
 - Fresh-host build receipts (`mvl build`), installer tests (`mvl install`), screenshots, Remote Desktop,
