@@ -40,6 +40,12 @@ manager (`dist\MaterialVmLabs-<version>.exe`, unsigned). The installer is built 
 - **Fast CLI for agents** (`mvl`, terse lines, `--json`) and a keyboard **TUI** for you.
 - **Material 3 apps**: the manager, a documentation reader and a build GUI, with light, dark and
   system themes, six seed colours and reduced motion.
+- **Windows domain lab**: type a domain name and get a Windows Server 2025 domain controller, then
+  add Windows 11 machines already joined to it, manage its users and passwords in the app, and add
+  Exchange Server or Configuration Manager with one click ([details](docs/features/domain-lab.md)).
+
+| ![Step 1 of the domain controller wizard, explaining what a domain controller is](docs/images/domain-controller-intro.png) | ![Step 2 of the wizard with corp.lab.test passing every check and the short name CORP derived](docs/images/domain-controller-wizard.png) |
+| --- | --- |
 
 <details>
 <summary>More features: Remote Desktop, networking, secrets, personal vocabulary, updates</summary>

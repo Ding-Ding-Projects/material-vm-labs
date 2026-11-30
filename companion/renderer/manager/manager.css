@@ -244,3 +244,9 @@ html[data-reduce-motion="true"] .mtree-kids::before, html[data-motion="off"] .mt
 .dl-users .run { flex-wrap: wrap; }
 .dl-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .dl-roles .card { display: flex; flex-direction: column; gap: 8px; }
+/* Suggestion chips sit on the sheet's own surface, so they need an outline to read as buttons. */
+.dcw .chipbtn { min-height: 48px; padding: 0 16px; border-radius: 12px; background: transparent; box-shadow: inset 0 0 0 1px var(--md-sys-color-outline); color: var(--md-sys-color-primary); }
+.dcw .chipbtn:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent); }
+.dcw .chipbtn:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.dcw-adv summary::before { content: '▸'; display: inline-block; margin-right: 8px; transition: transform var(--fade); }
+.dcw-adv[open] summary::before { transform: rotate(90deg); }

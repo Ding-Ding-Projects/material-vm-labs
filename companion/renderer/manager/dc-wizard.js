@@ -32,7 +32,7 @@
       list: [
         ['parts', 'At least two parts separated by dots, like corp.lab.test', labels.length >= 2 && labels.every((l) => l.length > 0)],
         ['chars', 'Only letters, digits and hyphens in each part', d.length > 0 && labels.every((l) => /^[a-z0-9-]*$/.test(l))],
-        ['edges', 'No part starts or ends with a hyphen, and none is longer than 63', labels.every((l) => l.length <= 63 && !/^-|-$/.test(l))],
+        ['edges', 'No part starts or ends with a hyphen, and none is longer than 63', d.length > 0 && labels.every((l) => l.length <= 63 && !/^-|-$/.test(l))],
         ['last', 'The last part has a letter in it (not just numbers)', /[a-z]/.test(labels[labels.length - 1] || '')]
       ],
       ok: DOMAIN.test(d),
