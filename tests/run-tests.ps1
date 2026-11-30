@@ -242,6 +242,18 @@ Check 'guest scripts never run curl or other chatty native tools under Stop with
     ($t -match "function Get-Download\(\[string\]\`$Name\) \{\s+#[^\n]*\n\s+\`$ErrorActionPreference = 'Continue'")
 }
 
+Check 'the role installer log never leaks into a function return value' {
+    # Seen 2026-11-30: Write-Log used Write-Output, so Get-Download returned the log line and the path.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    if ($t -notmatch '(?m)^function Write-Log\(.*$') { return $false }
+    $line = $Matches[0]
+    $body = $line + "`n"
+    $sb = [scriptblock]::Create(('$log = Join-Path ([IO.Path]::GetTempPath()) ("mvl-log-" + [guid]::NewGuid().ToString("N") + ".txt"); $Step = "t"' + "`n" + $body +
+        'function Get-Thing { Write-Log "downloading"; return "C:\path.exe" }' + "`n" + '$r = @(Get-Thing 6>$null); Remove-Item $log -ErrorAction SilentlyContinue; $r'))
+    $result = @(& $sb)
+    ($result.Count -eq 1) -and ($result[0] -eq 'C:\path.exe')
+}
+
 Check 'every PowerShell script carries a UTF-8 BOM so Windows PowerShell 5.1 reads it correctly' {
     $missing = Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|out)\\' } | Where-Object {
         $b = [IO.File]::ReadAllBytes($_.FullName)

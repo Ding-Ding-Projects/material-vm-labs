@@ -14,7 +14,9 @@ $root = 'C:\MaterialVmLabs\roles'
 $media = Join-Path $root $Role
 New-Item -ItemType Directory -Path $media -Force | Out-Null
 $log = Join-Path $root "$Role.log"
-function Write-Log([string]$m) { Add-Content -LiteralPath $log -Value ("{0:yyyy-MM-dd HH:mm:ss} [{1}] {2}" -f (Get-Date), $Step, $m); Write-Output $m }
+# Write-Host, never Write-Output: a log line on the output pipeline became part of a function's return
+# value, so Get-Download returned the log line and the path together (seen 2026-11-30).
+function Write-Log([string]$m) { Add-Content -LiteralPath $log -Value ("{0:yyyy-MM-dd HH:mm:ss} [{1}] {2}" -f (Get-Date), $Step, $m); Write-Host $m }
 
 $Downloads = @{
     'vc2012.exe'        = 'https://download.microsoft.com/download/1/6/B/16B06F60-3B20-4FF2-B699-5E9B7962F9AE/VSU_4/vcredist_x64.exe'
