@@ -209,6 +209,17 @@ Check 'a member machine refuses a parent that is not a ready domain controller' 
     } finally { $env:MVL_HOME = $old; Remove-Item -LiteralPath $t -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+Check 'the Server tools step accepts VMware Tools signed by Broadcom or VMware, and nothing else' {
+    # Seen 2026-11-30: Workstation 26 tools are signed O=Broadcom Inc, a VMware-only rule rejected them and
+    # promotion waited out its full 150 minutes.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\ServerTools.ps1')
+    if ($t -notmatch "Publisher = '([^']+)'") { return $false }
+    $pub = $Matches[1]
+    $rule = { param($subject) $subject -match "O=[^,]*$pub" }
+    (& $rule 'CN=Broadcom Inc, O=Broadcom Inc, L=San Jose, S=California, C=US') -and (& $rule 'CN=VMware, Inc., O=VMware, Inc., L=Palo Alto') -and
+        -not (& $rule 'CN=Someone, O=Someone Else, C=US')
+}
+
 Check 'every PowerShell script carries a UTF-8 BOM so Windows PowerShell 5.1 reads it correctly' {
     $missing = Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|out)\\' } | Where-Object {
         $b = [IO.File]::ReadAllBytes($_.FullName)

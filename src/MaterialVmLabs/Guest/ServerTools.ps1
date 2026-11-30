@@ -9,7 +9,8 @@ if (-not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) {
 
 $computer = Get-CimInstance Win32_ComputerSystem
 $guest = switch -Regex ($computer.Manufacturer) {
-    'VMware' { @{ Names = @('setup64.exe', 'setup.exe'); Publisher = 'VMware'; Arguments = '/S /v "/qn REBOOT=R"' }; break }
+    # VMware Tools from Workstation 26 on are signed by Broadcom Inc (seen 2026-11-30); older media by VMware.
+    'VMware' { @{ Names = @('setup64.exe', 'setup.exe'); Publisher = '(?:VMware|Broadcom)'; Arguments = '/S /v "/qn REBOOT=R"' }; break }
     'innotek|Oracle' { @{ Names = @('VBoxWindowsAdditions.exe'); Publisher = 'Oracle'; Arguments = '/S' }; break }
     default { throw 'Unrecognized Server guest hypervisor.' }
 }
