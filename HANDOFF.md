@@ -1,5 +1,36 @@
 # Handoff
 
+## 2026-11-30: Windows domain lab (unfinished, merged so nothing is lost)
+
+Merged into `main` from `ai/feature/20261130-domain-controller` while work was still in progress.
+Read the feature article [docs/features/domain-lab.md](docs/features/domain-lab.md) first; its
+"What has been proven" table is the honest state.
+
+Proven on a Windows 11 host with VMware Workstation 26.0.1:
+
+- `mvl dc` created `corp.lab.test`: Server 2025 installed, promoted and self-verified (DNS SRV record,
+  SYSVOL, NETLOGON) in 20.5 minutes, after four real runs that found and fixed: Broadcom-signed VMware
+  Tools, the guest exchange dying on its first empty channel poll (Windows PowerShell 5.1 turns native
+  stderr into a terminating error under `Stop`), and a fail-fast for missing guest tools.
+- `mvl users`, `user-add`, `user-reset --must-change`, `user-disable`, `user-enable` against that
+  domain controller (guest operations must sign in as `DOMAIN\user` on a domain controller).
+- `mvl member` joined a Windows 11 machine, restarted it and checked the secure channel (13 minutes).
+- In the real manager: the domain tree, disabled actions until ready, the Users sheet, and the
+  domain controller wizard (steps 1 and 2 captured in the README from a clean profile).
+
+Not proven yet:
+
+- `mvl role dc-test configmgr`: the first run stopped at the network check (DNS recursion through
+  VMware NAT fails); fixed by a temporary DNS forwarder removed by a final cleanup step. The retry was
+  in step 2 of 6 (prerequisites) when this handoff was written. Its result is not recorded here.
+- The Configuration Manager client on new sub machines (needs a finished site).
+- `mvl role ... exchange`: not run. It needs about 60 GB free on the host and 16 GB of memory.
+- Wizard steps 3 to 5 and the Roles sheet in the real app; the Add sub machine sheet in the real app.
+
+Next steps: read `C:\MaterialVmLabs\roles\configmgr.log` on the domain controller, rerun
+`mvl role <dc> configmgr` (every step is safe to rerun), then `mvl member <dc> ws-02` and check the
+client chip, then Exchange if the disk allows.
+
 Factual notes for whoever picks this repository up next. Written against commit `0deb6fe` on
 `main` (2026-11-20), with a clean working tree. Anything below that is not marked as checked has not
 been checked.
