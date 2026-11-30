@@ -17,6 +17,15 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [x] Guest Setup app: six steps with Back, Skip and resume
 - [ ] Guest Setup app restyled in Material 3 (in progress)
 
+### Windows domain lab
+- [ ] Windows Server 2025 domain controller from a domain name, with a guided wizard (in progress: real run on VMware under way)
+- [x] Domain controller tree on the Machines page, with disabled actions until the controller is ready
+- [ ] Windows 11 sub machines joined to the domain, with the Configuration Manager client when a site exists (built, not yet run against a real domain controller)
+- [ ] Domain users and passwords in the app (built, not yet run against a real domain controller)
+- [ ] One-click Exchange Server SE (built, not yet run)
+- [ ] One-click Configuration Manager primary site (built, not yet run)
+- [x] Personal wording keeps host names, paths and identifiers literal
+
 ### Apps and windows
 - [ ] Material 3 companions (manager, docs reader, build GUI) redesigned from the Claude Design canvases (in progress; the manager's main process has a syntax error to fix first)
 - [ ] First-run setup wizard in every app (in progress: Guest Setup only)

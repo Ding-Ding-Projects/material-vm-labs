@@ -22,9 +22,15 @@ Material VM Labs 已經有或者計劃做嘅每個功能，按範疇分好組，
 
 ### 一個指令開一部實驗機
 
-`mvl up` 會開一部 Windows 11、Ubuntu 24.04 或者 Debian 13 機，用官方評估版安裝媒體無人值守咁安裝，裝好客機工具，再影一個乾淨嘅基線快照。再行一次就會將部機還原返嗰個基線再開機。Windows Server 2025 仲係預覽階段：`mvl server-media` 會檢查佢嘅媒體，但係暫時未提供開 Server 機。
+`mvl up` 會開一部 Windows 11、Ubuntu 24.04 或者 Debian 13 機，用官方評估版安裝媒體無人值守咁安裝，裝好客機工具，再影一個乾淨嘅基線快照。再行一次就會將部機還原返嗰個基線再開機。Windows Server 2025 網域控制站有自己一篇文章，喺下面。
 
 狀態：**已推出**。[完整文章](lab-machines.md)。
+
+### 起一個 Windows 網域實驗室
+
+引導精靈（或者 `mvl dc`）打個網域名就整到一部 Windows Server 2025 網域控制站。「機器」頁會將佢顯示成一棵樹，下面吊住已經加入網域嘅 Windows 11 機（`mvl member`），網域用戶同密碼喺 app 度管理（`mvl users`），Exchange Server 或者 Configuration Manager 一鍵安裝（`mvl role`）。
+
+狀態：**進行緊**。[完整文章](domain-lab.md)。
 
 ### 揀 Hypervisor：VMware Workstation 優先，VirtualBox 後備
 
