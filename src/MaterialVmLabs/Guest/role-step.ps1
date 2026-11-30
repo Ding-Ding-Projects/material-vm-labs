@@ -24,7 +24,8 @@ $Downloads = @{
     'rewrite.msi'       = 'https://download.microsoft.com/download/1/2/8/128E2E22-C1B9-44A4-BE2A-5859ED1D4592/rewrite_amd64_en-US.msi'
     'ExchangeSE.iso'    = 'https://download.microsoft.com/download/ad9b1e53-f28e-4a82-987d-6c88803795b2/ExchangeServerSE-x64.iso'
     'ConfigMgr.exe'     = 'https://go.microsoft.com/fwlink/?linkid=2350307&clcid=0x409&culture=en-us&country=us'
-    'SQL2022-Dev.exe'   = 'https://go.microsoft.com/fwlink/p/?linkid=2215158&clcid=0x409&culture=en-us&country=us'
+    # The ISO itself, not the download bootstrapper: the bootstrapper sat idle when run unattended (seen 2026-11-30).
+    'SQLServer2022-x64-ENU-Dev.iso' = 'https://download.microsoft.com/download/3/8/d/38de7036-2433-4207-8eae-06e247e17b25/SQLServer2022-x64-ENU-Dev.iso'
     'adksetup.exe'      = 'https://go.microsoft.com/fwlink/?linkid=2289980'
     'adkwinpesetup.exe' = 'https://go.microsoft.com/fwlink/?linkid=2289981'
     'msodbcsql.msi'     = 'https://go.microsoft.com/fwlink/?linkid=2358430&clcid=0x409'
@@ -134,15 +135,19 @@ try {
                 # SQL Server 2022 Developer, Database Engine only, with the collation and memory Configuration Manager requires.
                 if (-not (Get-Service MSSQLSERVER -ErrorAction SilentlyContinue)) {
                     $sqlMedia = Join-Path $media 'sql'
-                    # Known blocker (2026-11-30): this bootstrapper sat idle with no output when run through a
-                    # guest operation, even with /LANGUAGE=en-US. Fail after 20 minutes with that reason.
+                    # A SQL Server ISO already placed in the sql folder is used as it is; otherwise the Developer ISO
+                    # is downloaded directly from Microsoft (no interactive bootstrapper).
                     New-Item -ItemType Directory -Path $sqlMedia -Force | Out-Null
-                    if (-not (Get-ChildItem -LiteralPath $sqlMedia -Filter '*.iso' -ErrorAction SilentlyContinue)) {
-                    try { Invoke-Checked (Get-Download 'SQL2022-Dev.exe') @('/ACTION=Download', "/MEDIAPATH=$sqlMedia", '/MEDIATYPE=ISO', '/LANGUAGE=en-US', '/QUIET') @(0) 20 | Out-Null }
-                    catch { throw "The SQL Server 2022 media download did not run unattended in this session ($($_.Exception.Message)). Place SQLServer2022-x64-ENU-Dev.iso in $sqlMedia and run the role again." }
+                    $sqlIso = Get-ChildItem -LiteralPath $sqlMedia -Filter '*.iso' -ErrorAction SilentlyContinue | Select-Object -First 1
+                    if (-not $sqlIso) { $sqlIso = Get-Item -LiteralPath (Get-Download 'SQLServer2022-x64-ENU-Dev.iso') }
+                    $mounted = Get-DiskImage -ImagePath $sqlIso.FullName
+                    if (-not $mounted.Attached) { $mounted = Mount-DiskImage -ImagePath $sqlIso.FullName -PassThru }
+                    $sd = ($mounted | Get-Volume).DriveLetter
+                    $sqlSig = Get-AuthenticodeSignature -LiteralPath "${sd}:\setup.exe"
+                    if ($sqlSig.Status -ne 'Valid' -or $sqlSig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+                        throw "The SQL Server media's setup.exe is not signed by Microsoft ($($sqlSig.Status))."
                     }
-                    $sqlIso = Get-ChildItem -LiteralPath $sqlMedia -Filter '*.iso' | Select-Object -First 1
-                    $sd = (Mount-DiskImage -ImagePath $sqlIso.FullName -PassThru | Get-Volume).DriveLetter
+                    Write-Log "SQL Server media verified: setup.exe signed by Microsoft"
                     $d = Get-Domain
                     Invoke-Checked "${sd}:\setup.exe" @('/Q', '/ACTION=Install', '/FEATURES=SQLEngine', '/INSTANCENAME=MSSQLSERVER',
                         "/SQLSVCACCOUNT=NT AUTHORITY\SYSTEM", "/AGTSVCACCOUNT=NT AUTHORITY\SYSTEM", '/AGTSVCSTARTUPTYPE=Automatic',
