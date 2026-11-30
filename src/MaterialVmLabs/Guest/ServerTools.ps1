@@ -31,5 +31,11 @@ if (-not $installer) { throw 'The signed guest tools installer was not found on 
 $result = Start-Process -FilePath $installer -ArgumentList $guest.Arguments -Wait -PassThru
 if ($result.ExitCode -notin @(0, 3010)) { throw "Guest tools installation returned exit code $($result.ExitCode)." }
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'server-tools.exit'), [string]$result.ExitCode)
+# The credential exchange and promotion run in a task of their own. Running them inside this task
+# after it unregisters itself let Task Scheduler stop the process mid-exchange (seen 2026-11-30).
+$exchange = Join-Path $PSScriptRoot 'ServerExchange.ps1'
+$action = New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'powershell.exe') -Argument ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}"' -f $exchange)
+$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Hours 4) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName 'MaterialVmLabs-ServerExchange' -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $settings -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
+Start-ScheduledTask -TaskName 'MaterialVmLabs-ServerExchange'
 Unregister-ScheduledTask -TaskName 'MaterialVmLabs-ServerTools' -Confirm:$false
-& (Join-Path $PSScriptRoot 'ServerExchange.ps1')
