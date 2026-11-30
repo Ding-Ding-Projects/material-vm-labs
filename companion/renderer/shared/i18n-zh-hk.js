@@ -115,6 +115,7 @@
     'Yes': '係',
     'Must change the password at next sign-in': '下次登入要改密碼',
     'No user matches.': '冇用戶吻合。',
+    'Asking the domain controller for its users. This takes about a minute.': '問緊網域控制站有咩用戶，大約要一分鐘。',
     'Asking the domain controller for its users. It is started first if it is off.': '問緊網域控制站有咩用戶。佢熄咗嘅話會先開返。',
     'Password made. It is shown so you can note it; it is not stored by this app.': '密碼整好喇。顯示出嚟俾你抄低；呢個 app 唔會儲存佢。',
     'Home': '首頁',

@@ -66,7 +66,7 @@ ${sccm ? '<li><b>Configuration Manager client</b><span>This domain runs Configur
       el.classList.add('create-sheet');
       const list = el.querySelector('[data-list]'), status = el.querySelector('[data-status]'), form = el.querySelector('[data-form]');
       const load = async () => {
-        view.busy = 'load'; status.textContent = 'Asking the domain controller for its users...';
+        view.busy = 'load'; status.textContent = 'Asking the domain controller for its users. This takes about a minute.';
         const r = await api.run('users', { name: dc.Name });
         view.busy = '';
         if (r.ok && r.data && Array.isArray(r.data.users)) { view.users = r.data.users; view.error = ''; }
@@ -82,7 +82,8 @@ ${sccm ? '<li><b>Configuration Manager client</b><span>This domain runs Configur
         list.innerHTML = rows.map((u) => {
           const when = u.passwordLastSet ? new Date(u.passwordLastSet).toLocaleString(undefined, { hourCycle: 'h23', dateStyle: 'medium', timeStyle: 'short' }) : 'never';
           const confirming = view.confirm && view.confirm.sam === u.sam;
-          return `<div class="run"><span class="dot ${u.enabled ? 'lime' : ''}"></span><span class="what"><b>${esc(u.name)}</b> <span class="mono">${esc(u.signIn)}</span><br><span class="small">${esc((u.groups || []).join(', ') || 'no groups')} · password set ${esc(when)} · ${u.enabled ? 'enabled' : 'disabled'}</span></span>
+          // Account and group names are live directory data typed exactly in Windows: personal wording never renames them.
+          return `<div class="run"><span class="dot ${u.enabled ? 'lime' : ''}"></span><span class="what"><b data-vocab-skip>${esc(u.name)}</b> <span class="mono" data-vocab-skip>${esc(u.signIn)}</span><br><span class="small"><span data-vocab-skip>${esc((u.groups || []).join(', ') || '')}</span>${(u.groups || []).length ? '' : 'no groups'} · password set ${esc(when)} · ${u.enabled ? 'enabled' : 'disabled'}</span></span>
 <span class="row" style="gap:6px">${confirming ? `<span class="small">${view.confirm.act === 'disable' ? 'Disable' : 'Enable'} ${esc(u.sam)}?</span><button type="button" class="btn danger sm" data-yes="${esc(u.sam)}">Yes</button><button type="button" class="btn sm" data-keep>Keep</button>`
             : `<button type="button" class="btn sm" data-reset="${esc(u.sam)}">Reset password</button><button type="button" class="btn sm" data-toggle="${esc(u.sam)}" data-to="${u.enabled ? 'disable' : 'enable'}">${u.enabled ? 'Disable' : 'Enable'}</button>`}</span></div>`;
         }).join('') || '<div class="small">No user matches.</div>';
