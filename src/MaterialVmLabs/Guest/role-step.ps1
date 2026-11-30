@@ -30,6 +30,8 @@ $Downloads = @{
     'vc_redist.x86.exe' = 'https://aka.ms/vs/17/release/vc_redist.x86.exe'
 }
 function Get-Download([string]$Name) {
+    # curl reports progress on stderr; under Stop, Windows PowerShell 5.1 would turn that into a terminating error.
+    $ErrorActionPreference = 'Continue'
     $target = Join-Path $media $Name
     if (Test-Path -LiteralPath $target) { return $target }
     Write-Log "downloading $Name"
@@ -120,7 +122,10 @@ try {
                         "/SQLSYSADMINACCOUNTS=`"$($d.NetBIOSName)\Domain Admins`"", '/SQLCOLLATION=SQL_Latin1_General_CP1_CI_AS',
                         '/SQLMINMEMORY=4096', '/SQLMAXMEMORY=8192', '/TCPENABLED=1', '/UPDATEENABLED=False', '/IACCEPTSQLSERVERLICENSETERMS', '/SUPPRESSPRIVACYSTATEMENTNOTICE') | Out-Null
                 }
-                & "$env:ProgramFiles\Update Services\Tools\WsusUtil.exe" postinstall "SQL_INSTANCE_NAME=$env:COMPUTERNAME" "CONTENT_DIR=C:\WSUS" | Out-Null
+                $ErrorActionPreference = 'Continue'
+                & "$env:ProgramFiles\Update Services\Tools\WsusUtil.exe" postinstall "SQL_INSTANCE_NAME=$env:COMPUTERNAME" "CONTENT_DIR=C:\WSUS" 2>&1 | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "WSUS post-install failed (exit $LASTEXITCODE)." }
+                $ErrorActionPreference = 'Stop'
             }
             Write-Log 'prerequisites installed'
             exit 3010
@@ -142,7 +147,10 @@ try {
                 if (-not (Get-ADObject -Filter "Name -eq 'System Management'" -SearchBase $sys -SearchScope OneLevel)) {
                     New-ADObject -Type container -Name 'System Management' -Path $sys
                 }
-                & dsacls.exe "CN=System Management,$sys" /G "$($d.NetBIOSName)\$env:COMPUTERNAME`$:GA" /I:T | Out-Null
+                $ErrorActionPreference = 'Continue'
+                & dsacls.exe "CN=System Management,$sys" /G "$($d.NetBIOSName)\$env:COMPUTERNAME`$:GA" /I:T 2>&1 | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "dsacls could not grant the site server access (exit $LASTEXITCODE)." }
+                $ErrorActionPreference = 'Stop'
                 $pre = Join-Path $media 'prereqs'
                 if (-not (Test-Path $pre) -or -not (Get-ChildItem $pre -ErrorAction SilentlyContinue)) {
                     Invoke-Checked (Join-Path $cm 'SMSSETUP\BIN\X64\setupdl.exe') @('/NOUI', $pre) @(0) | Out-Null

@@ -220,6 +220,28 @@ Check 'the Server tools step accepts VMware Tools signed by Broadcom or VMware, 
         -not (& $rule 'CN=Someone, O=Someone Else, C=US')
 }
 
+Check 'the Server channel survives an empty value under ErrorActionPreference Stop' {
+    # Seen 2026-11-30: rpctool printed "No value found" on stderr for the first poll, and under Stop that
+    # killed the credential exchange one second after it posted its key.
+    $dir = Join-Path ([IO.Path]::GetTempPath()) ('mvl-chan-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $dir | Out-Null
+    $tool = Join-Path $dir 'fake-rpctool.cmd'
+    Set-Content -LiteralPath $tool -Value "@echo No value found 1>&2`r`n@exit /b 1" -Encoding ASCII
+    $ok = Join-Path $dir 'ok-rpctool.cmd'
+    Set-Content -LiteralPath $ok -Value "@echo QUJD`r`n@exit /b 0" -Encoding ASCII
+    try {
+        . (Join-Path $root 'src\MaterialVmLabs\Guest\ServerChannel.ps1')
+        $ErrorActionPreference = 'Stop'
+        $empty = Invoke-MvlServerChannel -Hypervisor vmware -Operation get -Field Credential -ToolPath $tool
+        $value = Invoke-MvlServerChannel -Hypervisor vmware -Operation get -Field Credential -ToolPath $ok
+        ($null -eq $empty) -and ($value -ceq 'QUJD')
+    } finally { $ErrorActionPreference = 'Stop'; Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
+}
+Check 'guest scripts never run curl or other chatty native tools under Stop without guarding stderr' {
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    ($t -match "function Get-Download\(\[string\]\`$Name\) \{\s+#[^\n]*\n\s+\`$ErrorActionPreference = 'Continue'")
+}
+
 Check 'every PowerShell script carries a UTF-8 BOM so Windows PowerShell 5.1 reads it correctly' {
     $missing = Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|out)\\' } | Where-Object {
         $b = [IO.File]::ReadAllBytes($_.FullName)
