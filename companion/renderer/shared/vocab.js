@@ -77,11 +77,22 @@
     return { re, lookup };
   }
 
+  // Exact technical text keeps its spelling: a word inside a host name, path, address, file name or
+  // identifier is never renamed (seen 2026-11-30: "software" was renamed inside a Microsoft download host).
+  const TECHNICAL = /[\\/@_=]|\w\.\w|:\/\//u;
+  function technicalAt(text, start, end) {
+    let a = start, b = end;
+    while (a > 0 && !/\s/u.test(text[a - 1])) a--;
+    while (b < text.length && !/\s/u.test(text[b])) b++;
+    const token = text.slice(a, b).replace(/^[("'“‘\[]+|[)"'”’\].,;:!?]+$/gu, '');
+    return TECHNICAL.test(token);
+  }
   function translate(text) {
     if (!map || !text) return text;
     if (window.MVLSchool && window.MVLSchool.active()) return text; // School mode suspends personal wording
     map.re.lastIndex = 0;
-    return text.replace(map.re, (m) => {
+    return text.replace(map.re, (m, _g, offset) => {
+      if (technicalAt(text, offset, offset + m.length)) return m;
       const v = map.lookup.get(m.toLowerCase());
       if (v == null) return m;
       const up = m[0] !== m[0].toLowerCase() && v[0] === v[0].toLowerCase();
