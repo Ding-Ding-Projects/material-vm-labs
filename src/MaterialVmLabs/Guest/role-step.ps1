@@ -1,0 +1,231 @@
+﻿# Runs on the domain controller as the domain Administrator, one step at a time, for a one-click role:
+# Exchange Server SE (Mailbox) or Configuration Manager (primary site). Downloads come only from the
+# verified Microsoft addresses below, over the temporary NAT adapter the host adds for the install.
+# Exit codes: 0 step done, 3010 restart then run the same step again, anything else failed.
+# Every step is safe to run again. The log is C:\MaterialVmLabs\roles\<role>.log.
+param(
+    [Parameter(Mandatory)][ValidateSet('exchange', 'configmgr')][string]$Role,
+    [Parameter(Mandatory)][ValidateSet('network', 'update', 'prereqs', 'prepare', 'install', 'finish')][string]$Step,
+    [Parameter(Mandatory)][string]$OrganizationName,
+    [ValidatePattern('\A[A-Z0-9]{3}\z')][string]$SiteCode = 'LAB'
+)
+$ErrorActionPreference = 'Stop'
+$root = 'C:\MaterialVmLabs\roles'
+$media = Join-Path $root $Role
+New-Item -ItemType Directory -Path $media -Force | Out-Null
+$log = Join-Path $root "$Role.log"
+function Write-Log([string]$m) { Add-Content -LiteralPath $log -Value ("{0:yyyy-MM-dd HH:mm:ss} [{1}] {2}" -f (Get-Date), $Step, $m); Write-Output $m }
+
+$Downloads = @{
+    'vc2012.exe'        = 'https://download.microsoft.com/download/1/6/B/16B06F60-3B20-4FF2-B699-5E9B7962F9AE/VSU_4/vcredist_x64.exe'
+    'vc2013.exe'        = 'https://aka.ms/highdpimfc2013x64enu'
+    'rewrite.msi'       = 'https://download.microsoft.com/download/1/2/8/128E2E22-C1B9-44A4-BE2A-5859ED1D4592/rewrite_amd64_en-US.msi'
+    'ExchangeSE.iso'    = 'https://download.microsoft.com/download/ad9b1e53-f28e-4a82-987d-6c88803795b2/ExchangeServerSE-x64.iso'
+    'ConfigMgr.exe'     = 'https://go.microsoft.com/fwlink/?linkid=2350307&clcid=0x409&culture=en-us&country=us'
+    'SQL2022-Dev.exe'   = 'https://go.microsoft.com/fwlink/p/?linkid=2215158&clcid=0x409&culture=en-us&country=us'
+    'adksetup.exe'      = 'https://go.microsoft.com/fwlink/?linkid=2289980'
+    'adkwinpesetup.exe' = 'https://go.microsoft.com/fwlink/?linkid=2289981'
+    'msodbcsql.msi'     = 'https://go.microsoft.com/fwlink/?linkid=2358430&clcid=0x409'
+    'vc_redist.x64.exe' = 'https://aka.ms/vs/17/release/vc_redist.x64.exe'
+    'vc_redist.x86.exe' = 'https://aka.ms/vs/17/release/vc_redist.x86.exe'
+}
+function Get-Download([string]$Name) {
+    $target = Join-Path $media $Name
+    if (Test-Path -LiteralPath $target) { return $target }
+    Write-Log "downloading $Name"
+    & curl.exe -fL --retry 5 -C - -o "$target.part" $Downloads[$Name]
+    if ($LASTEXITCODE -ne 0) { throw "Download of $Name failed (curl exit $LASTEXITCODE)." }
+    Move-Item -LiteralPath "$target.part" -Destination $target -Force
+    if ($Name -match '\.(exe|msi)\z') {
+        $sig = Get-AuthenticodeSignature -LiteralPath $target
+        if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+            Remove-Item -LiteralPath $target -Force
+            throw "$Name is not signed by Microsoft; it was deleted."
+        }
+    }
+    return $target
+}
+function Invoke-Checked([string]$File, [string[]]$Arguments, [int[]]$Ok = @(0, 3010)) {
+    Write-Log "running $(Split-Path $File -Leaf) $($Arguments -join ' ')"
+    $p = Start-Process -FilePath $File -ArgumentList $Arguments -Wait -PassThru -NoNewWindow
+    if ($p.ExitCode -notin $Ok) { throw "$(Split-Path $File -Leaf) exited with $($p.ExitCode)." }
+    return $p.ExitCode
+}
+function Get-Domain { Import-Module ActiveDirectory; Get-ADDomain }
+
+try {
+    switch ($Step) {
+        'network' {
+            # The temporary NAT adapter must not register in the domain's DNS or change the domain controller's own resolver.
+            $lab = (Get-Content -LiteralPath 'C:\ProgramData\MaterialVmLabs\Server\server.json' -Raw | ConvertFrom-Json).macAddress
+            foreach ($a in Get-NetAdapter -Physical | Where-Object { ($_.MacAddress -replace '[:-]', '') -ne $lab }) {
+                Set-DnsClient -InterfaceIndex $a.ifIndex -RegisterThisConnectionsAddress $false
+                Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses '127.0.0.1'
+                Write-Log "temporary adapter $($a.Name) kept out of DNS registration"
+            }
+            $ok = $false
+            for ($i = 0; $i -lt 24 -and -not $ok; $i++) { try { $ok = [bool](Resolve-DnsName download.microsoft.com -ErrorAction Stop) } catch { Start-Sleep -Seconds 5 } }
+            if (-not $ok) { throw 'The domain controller cannot reach download.microsoft.com through the temporary adapter.' }
+            Write-Log 'internet reachable for the install'
+        }
+        'update' {
+            # Installs every available update through Windows Update; Exchange needs the November 2025 or later update on Server 2025.
+            $session = New-Object -ComObject Microsoft.Update.Session
+            $found = $session.CreateUpdateSearcher().Search("IsInstalled=0 and Type='Software' and IsHidden=0").Updates
+            if ($found.Count -eq 0) { Write-Log 'no updates left'; exit 0 }
+            $batch = New-Object -ComObject Microsoft.Update.UpdateColl
+            foreach ($u in $found) { if (-not $u.EulaAccepted) { $u.AcceptEula() }; [void]$batch.Add($u); Write-Log "update: $($u.Title)" }
+            $dl = $session.CreateUpdateDownloader(); $dl.Updates = $batch; [void]$dl.Download()
+            $inst = $session.CreateUpdateInstaller(); $inst.Updates = $batch; $r = $inst.Install()
+            Write-Log "Windows Update result $($r.ResultCode), restart required: $($r.RebootRequired)"
+            if ($r.ResultCode -notin 2, 3) { throw "Windows Update finished with result code $($r.ResultCode)." }
+            exit 3010   # Run the step again after the restart until nothing is left.
+        }
+        'prereqs' {
+            if ($Role -eq 'exchange') {
+                Install-WindowsFeature Server-Media-Foundation, NET-Framework-45-Core, NET-Framework-45-ASPNET, NET-WCF-HTTP-Activation45, NET-WCF-Pipe-Activation45,
+                    NET-WCF-TCP-Activation45, NET-WCF-TCP-PortSharing45, RPC-over-HTTP-proxy, RSAT-Clustering, RSAT-Clustering-CmdInterface, RSAT-Clustering-Mgmt,
+                    RSAT-Clustering-PowerShell, WAS-Process-Model, Web-Asp-Net45, Web-Basic-Auth, Web-Client-Auth, Web-Digest-Auth, Web-Dir-Browsing, Web-Dyn-Compression,
+                    Web-Http-Errors, Web-Http-Logging, Web-Http-Redirect, Web-Http-Tracing, Web-ISAPI-Ext, Web-ISAPI-Filter, Web-Metabase, Web-Mgmt-Console, Web-Mgmt-Service,
+                    Web-Net-Ext45, Web-Request-Monitor, Web-Server, Web-Stat-Compression, Web-Static-Content, Web-Windows-Auth, Web-WMI, Windows-Identity-Foundation, RSAT-ADDS | Out-Null
+                Set-Service RemoteRegistry -StartupType Automatic; Start-Service RemoteRegistry
+                Invoke-Checked (Get-Download 'vc2012.exe') @('/install', '/quiet', '/norestart') @(0, 1638, 3010) | Out-Null
+                Invoke-Checked (Get-Download 'vc2013.exe') @('/install', '/quiet', '/norestart') @(0, 1638, 3010) | Out-Null
+                Invoke-Checked 'msiexec.exe' @('/i', (Get-Download 'rewrite.msi'), '/qn', '/norestart') @(0, 1638, 3010) | Out-Null
+                $iso = Get-Download 'ExchangeSE.iso'
+                $drive = (Get-DiskImage -ImagePath $iso | Get-Volume -ErrorAction SilentlyContinue).DriveLetter
+                if (-not $drive) { $drive = (Mount-DiskImage -ImagePath $iso -PassThru | Get-Volume).DriveLetter }
+                Invoke-Checked "${drive}:\UCMARedist\Setup.exe" @('/q') @(0, 1638, 3010) | Out-Null
+            } else {
+                Install-WindowsFeature NET-Framework-Features, NET-Framework-Core, RDC, BITS, BITS-IIS-Ext, Web-Server, Web-ISAPI-Ext, Web-Windows-Auth, Web-Metabase,
+                    Web-WMI, Web-Mgmt-Console, UpdateServices-Services, UpdateServices-DB, UpdateServices-RSAT | Out-Null
+                Invoke-Checked (Get-Download 'vc_redist.x64.exe') @('/install', '/quiet', '/norestart') @(0, 1638, 3010) | Out-Null
+                Invoke-Checked (Get-Download 'vc_redist.x86.exe') @('/install', '/quiet', '/norestart') @(0, 1638, 3010) | Out-Null
+                Invoke-Checked 'msiexec.exe' @('/i', (Get-Download 'msodbcsql.msi'), '/qn', '/norestart', 'IACCEPTMSODBCSQLLICENSETERMS=YES') @(0, 1638, 3010) | Out-Null
+                $adk = Join-Path $media 'adk'
+                if (-not (Test-Path "$env:ProgramFiles (x86)\Windows Kits\10\Assessment and Deployment Kit\Deployment Tools")) {
+                    Invoke-Checked (Get-Download 'adksetup.exe') @('/quiet', '/norestart', '/features', 'OptionId.DeploymentTools', 'OptionId.UserStateMigrationTool', '/ceip', 'off') | Out-Null
+                    Invoke-Checked (Get-Download 'adkwinpesetup.exe') @('/quiet', '/norestart', '/features', 'OptionId.WindowsPreinstallationEnvironment', '/ceip', 'off') | Out-Null
+                }
+                $null = $adk
+                # SQL Server 2022 Developer, Database Engine only, with the collation and memory Configuration Manager requires.
+                if (-not (Get-Service MSSQLSERVER -ErrorAction SilentlyContinue)) {
+                    $sqlMedia = Join-Path $media 'sql'
+                    Invoke-Checked (Get-Download 'SQL2022-Dev.exe') @('/ACTION=Download', "/MEDIAPATH=$sqlMedia", '/MEDIATYPE=ISO', '/QUIET') | Out-Null
+                    $sqlIso = Get-ChildItem -LiteralPath $sqlMedia -Filter '*.iso' | Select-Object -First 1
+                    $sd = (Mount-DiskImage -ImagePath $sqlIso.FullName -PassThru | Get-Volume).DriveLetter
+                    $d = Get-Domain
+                    Invoke-Checked "${sd}:\setup.exe" @('/Q', '/ACTION=Install', '/FEATURES=SQLEngine', '/INSTANCENAME=MSSQLSERVER',
+                        "/SQLSVCACCOUNT=NT AUTHORITY\SYSTEM", "/AGTSVCACCOUNT=NT AUTHORITY\SYSTEM", '/AGTSVCSTARTUPTYPE=Automatic',
+                        "/SQLSYSADMINACCOUNTS=`"$($d.NetBIOSName)\Domain Admins`"", '/SQLCOLLATION=SQL_Latin1_General_CP1_CI_AS',
+                        '/SQLMINMEMORY=4096', '/SQLMAXMEMORY=8192', '/TCPENABLED=1', '/UPDATEENABLED=False', '/IACCEPTSQLSERVERLICENSETERMS', '/SUPPRESSPRIVACYSTATEMENTNOTICE') | Out-Null
+                }
+                & "$env:ProgramFiles\Update Services\Tools\WsusUtil.exe" postinstall "SQL_INSTANCE_NAME=$env:COMPUTERNAME" "CONTENT_DIR=C:\WSUS" | Out-Null
+            }
+            Write-Log 'prerequisites installed'
+            exit 3010
+        }
+        'prepare' {
+            if ($Role -eq 'exchange') {
+                $drive = (Get-DiskImage -ImagePath (Get-Download 'ExchangeSE.iso') | Get-Volume -ErrorAction SilentlyContinue).DriveLetter
+                if (-not $drive) { $drive = (Mount-DiskImage -ImagePath (Join-Path $media 'ExchangeSE.iso') -PassThru | Get-Volume).DriveLetter }
+                $setup = "${drive}:\Setup.exe"
+                Invoke-Checked $setup @('/IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF', '/PrepareSchema') @(0) | Out-Null
+                Invoke-Checked $setup @('/IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF', '/PrepareAD', "/OrganizationName:`"$OrganizationName`"") @(0) | Out-Null
+                Invoke-Checked $setup @('/IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF', '/PrepareAllDomains') @(0) | Out-Null
+            } else {
+                $cm = Join-Path $media 'cm'
+                if (-not (Test-Path (Join-Path $cm 'SMSSETUP\BIN\X64\setup.exe'))) { Invoke-Checked (Get-Download 'ConfigMgr.exe') @('-s', "-d`"$cm`"") @(0) | Out-Null }
+                Invoke-Checked (Join-Path $cm 'SMSSETUP\BIN\X64\extadsch.exe') @() @(0) | Out-Null
+                $d = Get-Domain
+                $sys = "CN=System,$($d.DistinguishedName)"
+                if (-not (Get-ADObject -Filter "Name -eq 'System Management'" -SearchBase $sys -SearchScope OneLevel)) {
+                    New-ADObject -Type container -Name 'System Management' -Path $sys
+                }
+                & dsacls.exe "CN=System Management,$sys" /G "$($d.NetBIOSName)\$env:COMPUTERNAME`$:GA" /I:T | Out-Null
+                $pre = Join-Path $media 'prereqs'
+                if (-not (Test-Path $pre) -or -not (Get-ChildItem $pre -ErrorAction SilentlyContinue)) {
+                    Invoke-Checked (Join-Path $cm 'SMSSETUP\BIN\X64\setupdl.exe') @('/NOUI', $pre) @(0) | Out-Null
+                }
+            }
+            Write-Log 'Active Directory prepared'
+        }
+        'install' {
+            if ($Role -eq 'exchange') {
+                if (Get-Service MSExchangeServiceHost -ErrorAction SilentlyContinue) { Write-Log 'Exchange already installed'; exit 0 }
+                $drive = (Get-DiskImage -ImagePath (Join-Path $media 'ExchangeSE.iso') | Get-Volume -ErrorAction SilentlyContinue).DriveLetter
+                if (-not $drive) { $drive = (Mount-DiskImage -ImagePath (Join-Path $media 'ExchangeSE.iso') -PassThru | Get-Volume).DriveLetter }
+                Invoke-Checked "${drive}:\Setup.exe" @('/IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF', '/Mode:Install', '/Roles:Mailbox', '/MdbName:DB01') @(0) | Out-Null
+            } else {
+                if (Get-Service SMS_EXECUTIVE -ErrorAction SilentlyContinue) { Write-Log 'Configuration Manager already installed'; exit 0 }
+                $fqdn = "$env:COMPUTERNAME.$((Get-Domain).DNSRoot)".ToLowerInvariant()
+                $ini = Join-Path $media 'ConfigMgrSetup.ini'
+                @"
+[Identification]
+Action=InstallPrimarySite
+[Options]
+ProductID=Eval
+SiteCode=$SiteCode
+SiteName=$OrganizationName
+SMSInstallDir=C:\Program Files\Microsoft Configuration Manager
+SDKServer=$fqdn
+PrerequisiteComp=1
+PrerequisitePath=$(Join-Path $media 'prereqs')
+AdminConsole=1
+JoinCEIP=0
+MobileDeviceLanguage=0
+ManagementPoint=$fqdn
+ManagementPointProtocol=HTTP
+DistributionPoint=$fqdn
+DistributionPointProtocol=HTTP
+DistributionPointInstallIIS=1
+RoleCommunicationProtocol=HTTPorHTTPS
+ClientsUsePKICertificate=0
+[SQLConfigOptions]
+SQLServerName=$fqdn
+DatabaseName=CM_$SiteCode
+SQLSSBPort=4022
+[CloudConnectorOptions]
+CloudConnector=0
+[SABranchOptions]
+SAActive=1
+CurrentBranch=1
+"@ | Set-Content -LiteralPath $ini -Encoding ASCII
+                Invoke-Checked (Join-Path $media 'cm\SMSSETUP\BIN\X64\setup.exe') @('/SCRIPT', $ini, '/NOUSERINPUT') @(0) | Out-Null
+            }
+            Write-Log 'role installed'
+            exit 3010
+        }
+        'finish' {
+            if ($Role -eq 'exchange') {
+                Add-PSSnapin Microsoft.Exchange.Management.PowerShell.SnapIn
+                $skip = @('Administrator', 'Guest', 'krbtgt', 'DefaultAccount')
+                foreach ($u in Get-ADUser -Filter 'Enabled -eq $true' | Where-Object { $_.SamAccountName -notin $skip -and $_.SamAccountName -notlike 'HealthMailbox*' -and $_.SamAccountName -notlike 'SM_*' }) {
+                    if (-not (Get-Recipient -Identity $u.SamAccountName -ErrorAction SilentlyContinue)) {
+                        Enable-Mailbox -Identity $u.SamAccountName -Database DB01 | Out-Null; Write-Log "mailbox for $($u.SamAccountName)"
+                    }
+                }
+                if (-not (Get-Recipient -Identity Administrator -ErrorAction SilentlyContinue)) { Enable-Mailbox -Identity Administrator -Database DB01 | Out-Null }
+            } else {
+                $console = "${env:ProgramFiles(x86)}\Microsoft Endpoint Manager\AdminConsole\bin\ConfigurationManager.psd1"
+                if (-not (Test-Path $console)) { $console = "${env:ProgramFiles(x86)}\Microsoft Configuration Manager\AdminConsole\bin\ConfigurationManager.psd1" }
+                Import-Module $console
+                Set-Location "$($SiteCode):"
+                $d = Get-Domain
+                Set-CMDiscoveryMethod -ActiveDirectorySystemDiscovery -SiteCode $SiteCode -Enabled $true -AddActiveDirectoryContainer "LDAP://$($d.DistinguishedName)" | Out-Null
+                $lab = (Get-Content -LiteralPath 'C:\ProgramData\MaterialVmLabs\Server\server.json' -Raw | ConvertFrom-Json)
+                $net = ([Net.IPAddress]::Parse($lab.address)).GetAddressBytes()
+                $boundary = "{0}.{1}.{2}.0/{3}" -f $net[0], $net[1], $net[2], $lab.prefixLength
+                if (-not (Get-CMBoundary -BoundaryName 'Lab network')) { New-CMBoundary -Name 'Lab network' -Type IPSubnet -Value $boundary | Out-Null }
+                if (-not (Get-CMBoundaryGroup -Name 'Lab')) { New-CMBoundaryGroup -Name 'Lab' -DefaultSiteCode $SiteCode | Out-Null }
+                Add-CMBoundaryToGroup -BoundaryName 'Lab network' -BoundaryGroupName 'Lab'
+                Set-CMBoundaryGroup -Name 'Lab' -AddSiteSystemServerName "$env:COMPUTERNAME.$($d.DNSRoot)"
+            }
+            Write-Log 'role ready'
+        }
+    }
+    exit 0
+} catch {
+    Write-Log "FAILED: $($_.Exception.Message)"
+    exit 1
+}

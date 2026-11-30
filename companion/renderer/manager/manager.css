@@ -242,3 +242,5 @@ html[data-reduce-motion="true"] .mtree-kids::before, html[data-motion="off"] .mt
 @media (max-width: 520px) { .mtree-kids { margin-left: 10px; padding-left: 16px; } .mtree-kids > .mcard::before, .mtree-kids > .mtree-add::before { left: -16px; width: 14px; } }
 .dl-form { margin-top: 8px; display: flex; flex-direction: column; gap: 10px; }
 .dl-users .run { flex-wrap: wrap; }
+.dl-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.dl-roles .card { display: flex; flex-direction: column; gap: 8px; }

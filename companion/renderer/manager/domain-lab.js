@@ -153,5 +153,33 @@ ${mode === 'add' ? `<div class="row"><label class="field grow">First name<input 
     });
   }
 
-  window.MVLDomainLab = { openMember, openUsers, pwChecks };
+  const ROLES = [
+    { id: 'configmgr', title: 'Configuration Manager', what: 'A primary site with SQL Server 2022 Developer, the Windows ADK, WSUS, Active Directory discovery and a boundary for the lab network. Every sub machine made afterwards gets its client automatically.', time: 'About 2 to 3 hours', download: 'About 6 GB, from Microsoft' },
+    { id: 'exchange', title: 'Exchange Server', what: 'Exchange Server Subscription Edition with the Mailbox role, the domain prepared for it, and a mailbox for every existing user. Runs as a 180-day trial without a product key.', time: 'About 2 to 3 hours, including Windows updates', download: 'About 7 GB, from Microsoft' }
+  ];
+  function openRoles(ctx, name) {
+    const { openSheet, startJob, esc, toast } = ctx;
+    const dc = (ctx.machines() || []).find((m) => m.Name.toLowerCase() === name.toLowerCase());
+    if (!dc) return;
+    const have = dc.Roles || [];
+    openSheet(`<span class="eyebrow">${esc(dc.Domain)} · ${esc(dc.Name)}</span><h2>One-click roles</h2>
+<p class="dcw-lead">Optional extras installed on the domain controller, fully automatic. Each one raises the machine to 16 GB of memory and adds a temporary internet adapter so it can download from Microsoft; the adapter is removed when it finishes.</p>
+<div class="dl-roles">${ROLES.map((r) => `<section class="card"><span class="eyebrow">${esc(r.time)}</span><h3 style="margin:0">${esc(r.title)}</h3><p class="small" style="margin:0">${esc(r.what)}</p><p class="small" style="margin:0">${esc(r.download)} · needs about 60 GB free on this PC</p>
+<div class="row" style="justify-content:flex-end">${have.includes(r.id) ? '<span class="pill">Installed</span>' : `<button type="button" class="btn primary" data-role="${r.id}">Install ${esc(r.title)}</button>`}</div></section>`).join('')}</div>
+<label class="field">Organization name<input data-org value="${esc((dc.Domain || 'Lab').split('.')[0].replace(/^./, (c) => c.toUpperCase()))} Lab" autocomplete="off"></label>
+<div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-close>Close</button></div>`, (el, close) => {
+      el.classList.add('create-sheet');
+      el.querySelector('[data-close]').addEventListener('click', close);
+      el.querySelectorAll('[data-role]').forEach((b) => b.addEventListener('click', () => {
+        const r = ROLES.find((x) => x.id === b.dataset.role);
+        const org = el.querySelector('[data-org]').value.trim();
+        if (!/^[A-Za-z0-9][A-Za-z0-9 -]{0,63}$/.test(org)) { if (toast) toast('The organization name may hold letters, digits, spaces and hyphens.', 'error'); return; }
+        close();
+        startJob(`Install ${r.title} on ${dc.Name} (${r.time.toLowerCase()})`, 'role', { name: dc.Name, role: r.id, org }, { okText: `${r.title} is installed on ${dc.Name}.` });
+        if (toast) toast('Started. Follow it in Running operations.');
+      }));
+    });
+  }
+
+  window.MVLDomainLab = { openMember, openUsers, openRoles, pwChecks };
 })();

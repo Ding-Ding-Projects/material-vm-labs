@@ -16,6 +16,7 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
         --ip a.b.c.d/24 (default: picked on the host-only network)  --iso <path> --index n  --edition desktop|core
         --hv auto|vmware|virtualbox   (downloads the free Server 2025 evaluation from Microsoft when no --iso is given)
   mvl member <dc> <name> [--user alice]   Windows 11 joined to that domain controller's domain (Configuration Manager client too, when it runs a site)
+  mvl role <dc> exchange|configmgr [--org "Corp Lab"] [--site LAB]   one-click Exchange Server SE or Configuration Manager on the domain controller
   mvl users <dc>                  list the domain's users
   mvl user-add <dc> --sam alice [--first --last --groups "Domain Admins" --must-change]   password on standard input
   mvl user-reset <dc> --sam alice [--must-change]   new password on standard input;  mvl user-disable|user-enable <dc> --sam alice
@@ -116,6 +117,12 @@ try {
             if (-not $name -or -not $member) { throw 'usage: mvl member <domain-controller> <name> [--user alice]' }
             $s = New-MvlDomainMember -Parent $name -Name $member -SignInUser (Get-Opt 'user' '')
             Out-Result ([pscustomobject]@{ name = $s.name; parent = $s.parent; domain = $s.domainName; joined = $s.joined; configMgrClient = $s.configMgrClient; minutes = $s.provisioning.minutes })
+        }
+        'role' {
+            $role = if ($Argv.Count -gt 2 -and -not $Argv[2].StartsWith('--')) { $Argv[2] } else { $null }
+            if (-not $name -or $role -notin @('exchange', 'configmgr')) { throw 'usage: mvl role <domain-controller> exchange|configmgr [--org "Corp Lab"] [--site LAB]' }
+            $s = Install-MvlServerRole -Name $name -Role $role -OrganizationName (Get-Opt 'org' 'Lab') -SiteCode (Get-Opt 'site' 'LAB')
+            Out-Result ([pscustomobject]@{ name = $s.name; roles = @($s.roles); memoryMB = $s.memoryMB })
         }
         'users' {
             if (-not $name) { throw 'usage: mvl users <domain-controller>' }

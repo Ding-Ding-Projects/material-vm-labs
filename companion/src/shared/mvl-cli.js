@@ -59,6 +59,12 @@ function buildArgs(op, p) {
       return a;
     }
     case 'users': return ['users', need(NAME, p.name, 'domain controller name')];
+    case 'role': {
+      const a = ['role', need(NAME, p.name, 'domain controller name'), need(/^(exchange|configmgr)$/, p.role, 'role')];
+      if (p.org) a.push('--org', need(/^[A-Za-z0-9][A-Za-z0-9 -]{0,63}$/, p.org, 'organization name'));
+      if (p.site) a.push('--site', need(/^[A-Z0-9]{3}$/, p.site, 'site code'));
+      return a;
+    }
     case 'user-add': case 'user-reset': case 'user-disable': case 'user-enable': {
       const a = [op, need(NAME, p.name, 'domain controller name'), '--sam', need(SAM, p.sam, 'sign-in name')];
       if (op === 'user-add') {
@@ -130,7 +136,7 @@ function lastJson(lines) {
 
 // ---- job markers: <stateRoot>/jobs/<pid>.json lets a restarted manager see what was running when it closed ----
 const markerDir = (root) => path.join(root, 'jobs');
-const LONG_OPS = new Set(['new', 'dc', 'member', 'user-add', 'user-reset', 'user-disable', 'user-enable', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
+const LONG_OPS = new Set(['new', 'dc', 'member', 'role', 'user-add', 'user-reset', 'user-disable', 'user-enable', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
 function writeMarker(root, m) {
   if (!root || !Number.isInteger(m.pid)) return;
   try {

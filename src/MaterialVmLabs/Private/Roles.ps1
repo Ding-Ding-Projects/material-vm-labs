@@ -1,0 +1,106 @@
+﻿Set-StrictMode -Version 2.0
+
+# One-click optional roles on a domain controller: Exchange Server SE (Mailbox) and Configuration Manager
+# (primary site). The host raises memory, adds a temporary NAT adapter so the guest downloads from
+# Microsoft itself, runs each guest step, restarts when a step asks, removes the adapter and retakes the
+# clean baseline. Nothing is installed on this PC.
+
+$script:MvlRoleSteps = @{
+    exchange  = @('network', 'update', 'prereqs', 'prepare', 'install', 'finish')
+    configmgr = @('network', 'prereqs', 'prepare', 'install', 'finish')
+}
+$script:MvlRoleLabels = @{ exchange = 'Exchange Server SE'; configmgr = 'Configuration Manager' }
+
+function Set-MvlMachineMemory {
+    param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][int]$MemoryMB)
+    if ($State.hypervisor -eq 'vmware') {
+        $vmx = Get-Content -LiteralPath $State.vmPath
+        $vmx = @($vmx | Where-Object { $_ -notmatch '^memsize\s*=' }) + "memsize = `"$MemoryMB`""
+        Set-Content -LiteralPath $State.vmPath -Value $vmx -Encoding UTF8
+    } else {
+        Invoke-MvlVbox @('modifyvm', (Get-MvlVboxName $State), '--memory', "$MemoryMB") | Out-Null
+    }
+    $State.memoryMB = $MemoryMB
+    Save-MvlState $State
+}
+
+function Set-MvlTemporaryNat {
+    # Adds (or removes) a second adapter on NAT while the machine is off.
+    param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][bool]$Enabled)
+    if ($State.hypervisor -eq 'vmware') {
+        $vmx = @(Get-Content -LiteralPath $State.vmPath | Where-Object { $_ -notmatch '^ethernet1\.' })
+        if ($Enabled) { $vmx += @('ethernet1.present = "TRUE"', 'ethernet1.connectionType = "nat"', 'ethernet1.virtualDev = "e1000e"', 'ethernet1.addressType = "generated"') }
+        Set-Content -LiteralPath $State.vmPath -Value $vmx -Encoding UTF8
+    } else {
+        Invoke-MvlVbox @('modifyvm', (Get-MvlVboxName $State), '--nic2', $(if ($Enabled) { 'nat' } else { 'none' })) | Out-Null
+    }
+}
+
+function Install-MvlServerRole {
+    param(
+        [Parameter(Mandatory)][string]$Name,
+        [Parameter(Mandatory)][ValidateSet('exchange', 'configmgr')][string]$Role,
+        [string]$OrganizationName = 'Lab',
+        [ValidatePattern('\A[A-Z0-9]{3}\z')][string]$SiteCode = 'LAB',
+        [int]$MemoryMB = 16384
+    )
+    $dc = Get-MvlDomainController $Name
+    $label = $script:MvlRoleLabels[$Role]
+    $roles = if ($dc.PSObject.Properties['roles'] -and $dc.roles) { @($dc.roles) } else { @() }
+    if ($roles -contains $Role) { throw "$label is already installed on '$Name'." }
+    if ($OrganizationName -notmatch '\A[A-Za-z0-9][A-Za-z0-9 -]{0,63}\z') { throw 'The organization name may hold letters, digits, spaces and hyphens.' }
+    $free = (Get-PSDrive -Name ((Get-MvlVmDir $Name).Substring(0, 1))).Free
+    if ($free -lt 60GB) { throw "$label needs about 60 GB free on this PC's disk for downloads and the install; $([math]::Round($free / 1GB)) GB is free." }
+    $started = Get-Date
+
+    Write-MvlPhase "Preparing $Name for $label`: $([int]($MemoryMB / 1024)) GB memory and a temporary internet adapter."
+    if ((Invoke-MvlBackend $dc Power) -eq 'running') { Stop-MvlMachine $Name }
+    $dc = Get-MvlState $Name
+    if ([int]$dc.memoryMB -lt $MemoryMB) { Set-MvlMachineMemory -State $dc -MemoryMB $MemoryMB }
+    Set-MvlTemporaryNat -State $dc -Enabled $true
+    $dc | Add-Member -NotePropertyName roleInstall -NotePropertyValue ([pscustomobject]@{ role = $Role; step = ''; startedUtc = (Get-Date).ToUniversalTime().ToString('o') }) -Force
+    Save-MvlState $dc
+    try {
+        Start-MvlMachine $Name
+        $dc = Get-MvlState $Name
+        $script = 'C:\MaterialVmLabs\roles\role-step.ps1'
+        Invoke-MvlBackend $dc MkDir @{ GuestPath = 'C:\MaterialVmLabs\roles' }
+        Invoke-MvlBackend $dc ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\role-step.ps1'); GuestPath = $script }
+        $ps = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        $steps = $script:MvlRoleSteps[$Role]
+        for ($i = 0; $i -lt $steps.Count; $i++) {
+            $step = $steps[$i]
+            $dc.roleInstall.step = $step; Save-MvlState $dc
+            # Exit 3010 asks for a restart. 'update' then runs again until nothing is left; for every other
+            # step the restart is its last action, so the step is done.
+            $code = -1
+            for ($attempt = 1; $attempt -le 6; $attempt++) {
+                Write-MvlPhase ("Step {0} of {1}: {2} ({3}){4}." -f ($i + 1), $steps.Count, $step, $label, $(if ($attempt -gt 1) { ", round $attempt" } else { '' }))
+                $r = Invoke-MvlBackend $dc Run @{ Program = $ps; ProgramArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script, '-Role', $Role, '-Step', $step, '-OrganizationName', $OrganizationName, '-SiteCode', $SiteCode) }
+                $code = Get-MvlGuestExitCode $r
+                if ($code -eq 0) { break }
+                if ($code -ne 3010) { throw "$label step '$step' failed (exit $code). The guest log is C:\MaterialVmLabs\roles\$Role.log." }
+                Write-MvlPhase 'Restarting the domain controller, as the step asked.'
+                Restart-MvlGuest $Name
+                $dc = Get-MvlState $Name
+                if ($step -ne 'update') { $code = 0; break }
+            }
+            if ($code -ne 0) { throw "$label step '$step' still had work after six restarts." }
+        }
+        Write-MvlPhase "Removing the temporary internet adapter and saving the new clean baseline."
+        Stop-MvlMachine $Name
+        $dc = Get-MvlState $Name
+        Set-MvlTemporaryNat -State $dc -Enabled $false
+        $dc.PSObject.Properties.Remove('roleInstall')
+        $dc | Add-Member -NotePropertyName roles -NotePropertyValue (@($roles) + $Role) -Force
+        if ($Role -eq 'configmgr') { $dc | Add-Member -NotePropertyName configMgr -NotePropertyValue ([pscustomobject]@{ siteCode = $SiteCode }) -Force }
+        if ($Role -eq 'exchange') { $dc | Add-Member -NotePropertyName exchange -NotePropertyValue ([pscustomobject]@{ organization = $OrganizationName; database = 'DB01' }) -Force }
+        Save-MvlState $dc
+        Update-MvlBaseline $Name
+        Write-MvlPhase "$label is installed on '$Name' after $([math]::Round(((Get-Date) - $started).TotalMinutes, 1)) minutes." ok
+        return (Get-MvlState $Name)
+    } catch {
+        Write-MvlPhase "$label did not finish: $($_.Exception.Message) The temporary internet adapter stays until the install is retried or removed." fail
+        throw
+    }
+}
