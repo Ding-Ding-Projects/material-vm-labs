@@ -34,9 +34,15 @@ function Invoke-MvlGuestWithSecret {
 }
 
 function Restart-MvlGuest {
+    # Restarts a machine in the middle of a multi-step job. Start-MvlMachine only starts ready machines,
+    # and a machine being joined or given a role is not ready yet (seen 2026-11-30), so power it on directly.
     param([Parameter(Mandatory)][string]$Name)
     Stop-MvlMachine $Name
-    Start-MvlMachine $Name
+    $s = Get-MvlState $Name
+    Sync-MvlNetworkBeforeStart $s
+    Invoke-MvlBackend $s Start
+    Wait-MvlCondition -TimeoutMinutes 15 -IntervalSeconds 10 -Waiting 'guest tools after the restart' -Condition { Invoke-MvlBackend $s ToolsReady } | Out-Null
+    Write-MvlPhase "'$Name' restarted with guest tools ready." ok
 }
 
 function Update-MvlBaseline {
