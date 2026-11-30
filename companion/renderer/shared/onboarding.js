@@ -188,6 +188,12 @@
         if (root) { show(); return; }
         prevFocus = document.activeElement;
         build(); show();
+        // A step can recognise work that is already done on this PC (precheck), so the review is true
+        // even for steps the person never opens again.
+        for (const s of o.steps) {
+          if (typeof s.precheck !== 'function' || stepDone(s)) continue;
+          try { Promise.resolve(s.precheck(ctxFor(s))).catch(() => {}); } catch { /* a precheck never blocks setup */ }
+        }
       },
       // Start on first run, or resume an unfinished setup.
       startIfNeeded() { if (!st.done) this.start(false); return !st.done; },

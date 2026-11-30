@@ -945,6 +945,11 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
           return true;
         } },
       { id: 'media', label: 'Windows media', optional: true, title: 'Get the Windows media',
+        async precheck(ctx) {
+          if (!state.media) await refreshMedia();
+          const n = ((state.media && state.media.receipts) || []).length;
+          if (n && (!ctx.result || !['ok', 'run'].includes(ctx.result.status))) ctx.setResult('ok', `Already verified: ${n} file${n === 1 ? '' : 's'} in ${state.media.dir || 'the media folder'}.`);
+        },
         intro: 'The official Windows 11 Enterprise evaluation ISO from Microsoft, several GB, checked with SHA-256. Optional now: the first Windows machine downloads it anyway.',
         render(body, ctx) {
           body.innerHTML = '<div class="onb-rows" data-have></div><div class="row"><button type="button" class="btn cyan" data-go>Download and verify now</button></div><p class="small" style="margin:0">This runs mvl media. If the media is already on disk it is only verified. The live output appears in the running operations panel.</p>';
@@ -954,6 +959,9 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
             if (!m) { have.innerHTML = '<div><span class="small">Reading the media folder...</span></div>'; return; }
             const n = (m.receipts || []).length, f = (m.files || []).length;
             have.innerHTML = `<div><span class="pill ${n ? 'lime' : 'amber'}">${n ? 'Verified before' : 'None yet'}</span><span class="grow small">${n ? esc(n + ' verified file' + (n === 1 ? '' : 's') + ' in ' + (m.dir || 'the media folder')) : esc('No verified media in ' + (m.dir || 'the media folder') + (f ? ' (' + f + ' file' + (f === 1 ? '' : 's') + ' present, not verified)' : ''))}</span></div>`;
+            // Media verified on an earlier run already satisfies this step; say so in the review.
+            const cur = ctx.result;
+            if (n && (!cur || !['ok', 'run'].includes(cur.status))) ctx.setResult('ok', `Already verified: ${n} file${n === 1 ? '' : 's'} in ${m.dir || 'the media folder'}.`);
           };
           if (!state.media) refreshMedia().then(() => { if (have.isConnected) draw(); });
           draw();
@@ -968,6 +976,11 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
           });
         } },
       { id: 'machine', label: 'First machine', optional: true, title: 'Create your first machine',
+        async precheck(ctx) {
+          if (state.machines === null) await refreshMachines();
+          const n = (state.machines || []).length;
+          if (n && (!ctx.result || !['ok', 'run'].includes(ctx.result.status))) ctx.setResult('ok', `You already have ${n} machine${n === 1 ? '' : 's'}.`);
+        },
         intro: 'The Create sheet asks for a name, the system, who uses it and its size. A Windows 11 machine takes about 13 minutes; you can keep working while it installs.',
         render(body, ctx) {
           const n = (state.machines || []).length;
@@ -975,6 +988,8 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
           $('[data-have]', body).textContent = state.machines === null ? 'Reading the machine list...' : n ? `You already have ${n} machine${n === 1 ? '' : 's'}. Another one is optional.` : 'You have no machines yet.';
           const btn = $('[data-go]', body);
           if (ctx.result && ctx.result.status === 'run') btn.disabled = true;
+          // Machines that already exist satisfy this step; the review says how many.
+          if (n && (!ctx.result || !['ok', 'run'].includes(ctx.result.status))) ctx.setResult('ok', `You already have ${n} machine${n === 1 ? '' : 's'}.`);
           btn.addEventListener('click', () => openCreate(null, (name, job) => {
             btn.disabled = true;
             ctx.setResult('run', `Creating ${name}. Follow it in the running operations panel; you can finish setup meanwhile.`);
