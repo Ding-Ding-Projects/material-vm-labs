@@ -15,6 +15,10 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
         --password-stdin (Administrator password) or --random-password; --netbios CORP --computer DC01
         --ip a.b.c.d/24 (default: picked on the host-only network)  --iso <path> --index n  --edition desktop|core
         --hv auto|vmware|virtualbox   (downloads the free Server 2025 evaluation from Microsoft when no --iso is given)
+  mvl member <dc> <name> [--user alice]   Windows 11 joined to that domain controller's domain (Configuration Manager client too, when it runs a site)
+  mvl users <dc>                  list the domain's users
+  mvl user-add <dc> --sam alice [--first --last --groups "Domain Admins" --must-change]   password on standard input
+  mvl user-reset <dc> --sam alice [--must-change]   new password on standard input;  mvl user-disable|user-enable <dc> --sam alice
   mvl dc-plan --domain corp.lab.test [--hv]   show the names and address mvl dc would use, without creating anything
   mvl up <name> [--project p]     fastest route: reset+start a ready one, or create it first
   mvl new <name> [options]        create unattended to a clean baseline
@@ -105,6 +109,29 @@ try {
             $pw = $null
             Out-Result ([pscustomobject]@{ name = $s.name; domain = $s.domainName; netbios = $s.netbiosName; signIn = "$($s.netbiosName)\Administrator"
                 address = $s.address; hypervisor = $s.hypervisor; status = $s.status; minutes = $s.provisioning.minutes })
+        }
+        'member' {
+            # mvl member <dc> <name> [--user alice]
+            $member = if ($Argv.Count -gt 2 -and -not $Argv[2].StartsWith('--')) { $Argv[2] } else { $null }
+            if (-not $name -or -not $member) { throw 'usage: mvl member <domain-controller> <name> [--user alice]' }
+            $s = New-MvlDomainMember -Parent $name -Name $member -SignInUser (Get-Opt 'user' '')
+            Out-Result ([pscustomobject]@{ name = $s.name; parent = $s.parent; domain = $s.domainName; joined = $s.joined; configMgrClient = $s.configMgrClient; minutes = $s.provisioning.minutes })
+        }
+        'users' {
+            if (-not $name) { throw 'usage: mvl users <domain-controller>' }
+            $r = Invoke-MvlDomainUsers -Name $name -Action list
+            if ($script:json) { Out-Result $r } else { Out-Result @($r.users | Select-Object signIn, name, enabled, passwordLastSet, @{ n = 'groups'; e = { $_.groups -join ', ' } }) }
+        }
+        { $_ -in @('user-add', 'user-reset', 'user-disable', 'user-enable') } {
+            $sam = Get-Opt 'sam'
+            if (-not $name -or -not $sam) { throw "usage: mvl $cmd <domain-controller> --sam alice [--first A --last B --groups g1,g2 --must-change] (password on standard input for add and reset)" }
+            $pw = $null
+            if ($cmd -in @('user-add', 'user-reset')) { $pw = [Console]::In.ReadLine(); if (-not $pw) { throw 'Pipe the password on standard input.' } }
+            $groups = @((Get-Opt 'groups' '') -split ',' | Where-Object { $_ })
+            $r = Invoke-MvlDomainUsers -Name $name -Action ($cmd -replace '^user-', '') -Sam $sam -First (Get-Opt 'first' '') -Last (Get-Opt 'last' '') `
+                -Groups $groups -MustChange:(Has-Flag 'must-change') -Password $pw
+            $pw = $null
+            Out-Result $r
         }
         'dc-plan' {
             $domain = Get-Opt 'domain'

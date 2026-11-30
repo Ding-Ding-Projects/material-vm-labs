@@ -225,3 +225,20 @@ html[data-reduce-motion="true"] .dcw-body.dcw-in, html[data-motion="off"] .dcw-b
 .dcw-review { grid-template-columns: max-content 1fr; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 520px) { .dcw-lab { display: none; } .dcw-steps li.now .dcw-lab { display: inline; } .dcw-nav { flex-wrap: wrap; } }
+
+/* Domain tree: a domain controller with its joined sub machines hanging under it on connector lines. */
+.mtree { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
+.mtree > .mcard.mt-parent { box-shadow: inset 0 0 0 2px var(--md-sys-color-primary-container); }
+.mtree-kids { position: relative; display: flex; flex-direction: column; gap: 10px; margin-left: 28px; padding-left: 24px; }
+.mtree-kids::before { content: ''; position: absolute; left: 0; top: -10px; bottom: 26px; width: 2px; border-radius: 1px; background: var(--md-sys-color-outline-variant); transform-origin: top; animation: mt-grow var(--mv-list-dur, 320ms) var(--mv-list-ease, ease-out) both; }
+.mtree-kids > .mcard, .mtree-kids > .mtree-add { position: relative; }
+.mtree-kids > .mcard::before, .mtree-kids > .mtree-add::before { content: ''; position: absolute; left: -24px; top: 28px; width: 22px; height: 2px; background: var(--md-sys-color-outline-variant); }
+.mtree-add { min-height: 48px; border-radius: 24px; border: 2px dashed var(--md-sys-color-outline-variant); background: transparent; color: var(--md-sys-color-primary); font: 650 14px/20px var(--body); cursor: pointer; text-align: left; padding: 0 18px; }
+.mtree-add:hover:not(:disabled) { background: var(--md-sys-color-surface-container); }
+.mtree-add:disabled { color: var(--ink2); cursor: not-allowed; }
+@keyframes mt-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .mtree-kids::before { animation: none; } }
+html[data-reduce-motion="true"] .mtree-kids::before, html[data-motion="off"] .mtree-kids::before { animation: none; }
+@media (max-width: 520px) { .mtree-kids { margin-left: 10px; padding-left: 16px; } .mtree-kids > .mcard::before, .mtree-kids > .mtree-add::before { left: -16px; width: 14px; } }
+.dl-form { margin-top: 8px; display: flex; flex-direction: column; gap: 10px; }
+.dl-users .run { flex-wrap: wrap; }

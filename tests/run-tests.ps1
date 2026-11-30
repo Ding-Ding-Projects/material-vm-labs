@@ -185,6 +185,30 @@ Check 'the host sends the recovery password only sealed to the guest key and cle
         ($sm -match 'parts\[0\] -ne \[string\]\$state\.jobId') -and ($sm -notmatch 'ConvertTo-SecureString[^\n]*RecoveryPassword')
 }
 
+Check 'domain passwords reach the guest only through the in-memory channel and are always cleared' {
+    $lab = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\DomainLab.ps1')
+    $join = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\join-domain.ps1')
+    $users = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\domain-users.ps1')
+    ($lab -match "finally \{\s+Invoke-MvlBackend \`$State WriteVar @\{ Var = \`$name; Value = '' \}") -and
+        ($join -match 'info-get guestinfo\.mvl\.joinpassword') -and ($users -match 'info-get guestinfo\.mvl\.userpassword') -and
+        ($join -notmatch 'param\([^)]*Password') -and ($users -notmatch '\[string\]\$Password')
+}
+Check 'a guest program exit code is read from vmrun text as well as from VBoxManage' {
+    $a = & $mod { Get-MvlGuestExitCode ([pscustomobject]@{ StdOut = ''; StdErr = 'Error: Guest program exited with non-zero exit code: 2'; ExitCode = 255 }) }
+    $b = & $mod { Get-MvlGuestExitCode ([pscustomobject]@{ StdOut = ''; StdErr = ''; ExitCode = 0 }) }
+    ($a -eq 2) -and ($b -eq 0)
+}
+Check 'a member machine refuses a parent that is not a ready domain controller' {
+    $t = Join-Path ([IO.Path]::GetTempPath()) ('mvl-home-' + [guid]::NewGuid().ToString('N'))
+    $old = $env:MVL_HOME; $env:MVL_HOME = $t
+    try {
+        New-Item -ItemType Directory -Path (Join-Path $t 'vms\plain') -Force | Out-Null
+        @{ name = 'plain'; status = 'ready'; hypervisor = 'vmware' } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $t 'vms\plain\vm.json')
+        $msg = try { & $mod { New-MvlDomainMember -Parent 'plain' -Name 'ws-01' }; '' } catch { $_.Exception.Message }
+        $msg -match 'not a domain controller'
+    } finally { $env:MVL_HOME = $old; Remove-Item -LiteralPath $t -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 Check 'every PowerShell script carries a UTF-8 BOM so Windows PowerShell 5.1 reads it correctly' {
     $missing = Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|out)\\' } | Where-Object {
         $b = [IO.File]::ReadAllBytes($_.FullName)

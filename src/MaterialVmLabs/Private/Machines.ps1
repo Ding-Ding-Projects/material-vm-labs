@@ -236,6 +236,10 @@ function Get-MvlMachine {
             Domain = $(if ($s.PSObject.Properties['domainName']) { $s.domainName } else { '' })
             SignIn = $(if ($s.PSObject.Properties['profile'] -and $s.profile -eq 'server-forest') { "$($s.netbiosName)\Administrator" } else { '' })
             Address = $(if ($s.PSObject.Properties['address']) { $s.address } else { '' })
+            Parent = $(if ($s.PSObject.Properties['parent']) { $s.parent } else { '' })
+            Joined = [bool]($s.PSObject.Properties['joined'] -and $s.joined)
+            ConfigMgrClient = [bool]($s.PSObject.Properties['configMgrClient'] -and $s.configMgrClient)
+            Roles = @($(if ($s.PSObject.Properties['roles'] -and $s.roles) { $s.roles } else { @() }))
         }
     }
 }

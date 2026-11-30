@@ -412,7 +412,8 @@
     if (!ms.length) { cards.innerHTML = '<div class="empty"><h2>No machines yet</h2><p>' + emptyText('Create a fresh Windows 11 machine. It installs unattended from official media and takes about 13 minutes.') + '</p><p><button type="button" class="btn primary" data-act="create">+ Create your first machine</button></p></div>'; return; }
     if (!list.length) { cards.innerHTML = '<div class="empty"><h2>No machine matches</h2><p>' + emptyText('Try fewer words, or switch search mode.') + '</p></div>'; return; }
     const seen = new Set(seenCards);
-    cards.innerHTML = list.map((m) => {
+    // Domain controllers hold their sub machines as a tree; everything else stays a flat list.
+    const cardFor = (m, role) => {
       const p = plan(m), meta = p.meta, busy = state.busy.has(key(m.Name)); const [ll, lc] = lastLine(m);
       const spec = [meta.memoryMB ? fmtGB(meta.memoryMB) : '', meta.cpus ? meta.cpus + ' vCPU' : ''].filter(Boolean).join(', ');
       const hv = [isLinux(m) ? (meta.osLabel || m.OS) : '', m.Hypervisor === 'vmware' ? 'VMware' : m.Hypervisor === 'virtualbox' ? 'VirtualBox' : m.Hypervisor, meta.hypervisorVersion ? String(meta.hypervisorVersion).split(' ')[0] : '', meta.secureBoot ? 'Secure Boot' : ''].filter(Boolean).join(' · ');
@@ -425,13 +426,23 @@
       // One action bar: every secondary action is the same text button; the single filled action
       // (Remote Desktop or SSH when running, Start when off) sits at the end.
       const power = `<button type="button" class="${on ? 'btn t' : 'btn primary sm mc-main'}" data-act="power" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>${on ? 'Stop' : 'Start'}</button>`;
-      return `<article class="mcard" aria-label="${nm}"${seen.has(key(m.Name)) ? ' data-seen' : ''}><div class="mc-top">${p1 ? p1.cardCheck(m.Name) : ''}<span class="osb ${os}" aria-hidden="true">${icon(OS_ICON[os])}</span><div class="mc-id"><button type="button" class="mname" data-act="open" data-n="${nm}" title="Open ${nm}">${nm}</button><span class="mc-sub"><span class="pill ${p.pill[1]}">${on || busy ? '<i class="dot" aria-hidden="true"></i>' : ''}${esc(p.pill[0])}</span><span class="small" title="${esc(m.Project || '')}">${esc(m.Project || '')}</span></span></div><button type="button" class="iconbtn" data-act="more" data-n="${nm}" aria-haspopup="menu" aria-label="More options for ${nm}" title="More options">${icon(MORE_ICON)}</button></div>
+      const treeActs = role === 'parent' ? `<button type="button" class="btn t" data-act="member" data-n="${nm}" ${!ready ? 'disabled' : ''}>Add sub machine</button><button type="button" class="btn t" data-act="users" data-n="${nm}" ${!ready ? 'disabled' : ''}>Users</button>` : '';
+      const kidChips = role === 'child' ? `<span class="chip"><i class="${m.Joined ? 'on' : ''}"></i>${m.Joined ? 'Joined ' + esc(m.Domain || '') : 'Not joined yet'}</span><span class="chip"><i class="${m.ConfigMgrClient ? 'on' : ''}"></i>${m.ConfigMgrClient ? 'Configuration Manager client' : 'No Configuration Manager client'}</span>` : '';
+      return `<article class="mcard${role ? ' mt-' + role : ''}" aria-label="${nm}"${seen.has(key(m.Name)) ? ' data-seen' : ''}><div class="mc-top">${p1 ? p1.cardCheck(m.Name) : ''}<span class="osb ${os}" aria-hidden="true">${icon(OS_ICON[os])}</span><div class="mc-id"><button type="button" class="mname" data-act="open" data-n="${nm}" title="Open ${nm}">${nm}</button><span class="mc-sub"><span class="pill ${p.pill[1]}">${on || busy ? '<i class="dot" aria-hidden="true"></i>' : ''}${esc(p.pill[0])}</span><span class="small" title="${esc(m.Project || '')}">${esc(m.Project || '')}</span></span></div><button type="button" class="iconbtn" data-act="more" data-n="${nm}" aria-haspopup="menu" aria-label="More options for ${nm}" title="More options">${icon(MORE_ICON)}</button></div>
 <div class="ipbox">${ip}${net}</div>
 ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running operations panel has the live output.</span><div class="bar run"><i></i></div></div>' : ''}
 <div class="mc-facts"><span class="mc-last ${lc}">${esc(ll)}</span>${hv ? `<span>${esc(hv)}</span>` : ''}${spec ? `<span class="spec">${esc(spec)}</span>` : ''}</div>
-<div class="chips" aria-label="Owner and shared folder">${chipsFor(m)}</div>
-<div class="mc-acts"><button type="button" class="btn t" data-act="open" data-n="${nm}">Open</button>${on ? power : ''}<button type="button" class="btn t" data-act="reset" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>Reset</button>${shareOf(m) ? `<button type="button" class="btn t" data-act="share" data-n="${nm}">Shared folder</button>` : ''}${isLinux(m) ? '' : `<button type="button" class="btn t" data-act="fresh" data-n="${nm}">Fresh build</button>`}<span class="grow"></span>${on ? rdp : power}</div></article>`;
-    }).join('');
+<div class="chips" aria-label="Owner and shared folder">${chipsFor(m)}${kidChips}</div>
+<div class="mc-acts"><button type="button" class="btn t" data-act="open" data-n="${nm}">Open</button>${on ? power : ''}<button type="button" class="btn t" data-act="reset" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>Reset</button>${shareOf(m) ? `<button type="button" class="btn t" data-act="share" data-n="${nm}">Shared folder</button>` : ''}${isLinux(m) ? '' : `<button type="button" class="btn t" data-act="fresh" data-n="${nm}">Fresh build</button>`}${treeActs}<span class="grow"></span>${on ? rdp : power}</div></article>`;
+    };
+    const dcs = list.filter((m) => m.Role === 'domain-controller');
+    const kidsOf = (dc) => (state.machines || []).filter((k) => k.Parent && key(k.Parent) === key(dc.Name) && list.includes(k));
+    const inTree = new Set(dcs.flatMap((dc) => kidsOf(dc).map((k) => key(k.Name))));
+    const trees = dcs.map((dc) => {
+      const kids = kidsOf(dc); const nm = esc(dc.Name);
+      return `<section class="mtree" aria-label="Domain ${esc(dc.Domain || dc.Name)}">${cardFor(dc, 'parent')}<div class="mtree-kids" role="group" aria-label="Machines joined to ${esc(dc.Domain || dc.Name)}">${kids.map((k) => cardFor(k, 'child')).join('')}<button type="button" class="mtree-add" data-act="member" data-n="${nm}" ${dc.Status !== 'ready' ? 'disabled' : ''}><span aria-hidden="true">+</span> Add sub machine to ${esc(dc.Domain || dc.Name)}</button></div></section>`;
+    });
+    cards.innerHTML = trees.join('') + list.filter((m) => m.Role !== 'domain-controller' && !inTree.has(key(m.Name))).map((m) => cardFor(m, '')).join('');
     for (const m of list) seenCards.add(key(m.Name));
   }
   P.machines.addEventListener('click', (e) => {
@@ -447,6 +458,11 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     }
     if (b.dataset.act === 'more') { const card = b.closest('.mcard'); const r = b.getBoundingClientRect(); if (card && window.MVLContext) window.MVLContext.open(card, r.left, r.bottom + 4); return; }
     if (b.dataset.act === 'copy') { const m = (state.machines || []).find((x) => key(x.Name) === key(n)); if (m && m.IP) { api.copy(m.IP).then(() => toast('Copied ' + m.IP)); } return; }
+    if (b.dataset.act === 'member' || b.dataset.act === 'users') {
+      if (!window.MVLDomainLab) { toast('The domain tools did not load.'); return; }
+      const ctx = { api, openSheet, startJob, esc, toast, superConfirm, machines: () => state.machines };
+      return b.dataset.act === 'member' ? window.MVLDomainLab.openMember(ctx, n) : window.MVLDomainLab.openUsers(ctx, n);
+    }
     if (b.dataset.act === 'fresh') { openMachine(n); const el = machineUI[key(n)]; if (el) el.repo.focus(); return; }
     return machineAction(b.dataset.act, n);
   });

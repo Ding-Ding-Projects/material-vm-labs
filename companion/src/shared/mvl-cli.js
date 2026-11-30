@@ -15,6 +15,9 @@ const ENTRY = /^(build|build-installer)(,(build|build-installer))?$/;
 const JOB = /^[a-z0-9-]{1,48}$/;
 // A multi-label DNS name with a letter in its last label, as the guest's own forest check requires.
 const DOMAIN = /^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.(?=[a-z0-9-]*[a-z])[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
+const SAM = /^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$/;
+const PERSON = /^[\p{L}\p{M} '.-]{1,64}$/u;
+const GROUP = /^[A-Za-z0-9 ._-]{1,64}$/;
 const NETBIOS = /^(?=[A-Za-z0-9-]*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9-]{0,13}[A-Za-z0-9])?$/;
 
 const fail = (m) => { throw new Error(m); };
@@ -48,6 +51,23 @@ function buildArgs(op, p) {
       if (p.randomPassword) a.push('--random-password');
       else if (p.secret) a.push('--password-stdin');
       else fail('the Administrator password is required');
+      return a;
+    }
+    case 'member': {
+      const a = ['member', need(NAME, p.parent, 'domain controller name'), need(NAME, p.name, 'name')];
+      if (p.user) a.push('--user', need(SAM, p.user, 'domain user'));
+      return a;
+    }
+    case 'users': return ['users', need(NAME, p.name, 'domain controller name')];
+    case 'user-add': case 'user-reset': case 'user-disable': case 'user-enable': {
+      const a = [op, need(NAME, p.name, 'domain controller name'), '--sam', need(SAM, p.sam, 'sign-in name')];
+      if (op === 'user-add') {
+        if (p.first) a.push('--first', need(PERSON, p.first, 'first name'));
+        if (p.last) a.push('--last', need(PERSON, p.last, 'last name'));
+        if (Array.isArray(p.groups) && p.groups.length) a.push('--groups', p.groups.map((g) => need(GROUP, g, 'group')).join(','));
+      }
+      if ((op === 'user-add' || op === 'user-reset') && p.mustChange) a.push('--must-change');
+      if ((op === 'user-add' || op === 'user-reset') && !p.secret) fail('the password is required');
       return a;
     }
     case 'ls': return ['ls'];
@@ -110,7 +130,7 @@ function lastJson(lines) {
 
 // ---- job markers: <stateRoot>/jobs/<pid>.json lets a restarted manager see what was running when it closed ----
 const markerDir = (root) => path.join(root, 'jobs');
-const LONG_OPS = new Set(['new', 'dc', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
+const LONG_OPS = new Set(['new', 'dc', 'member', 'user-add', 'user-reset', 'user-disable', 'user-enable', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
 function writeMarker(root, m) {
   if (!root || !Number.isInteger(m.pid)) return;
   try {
@@ -227,7 +247,7 @@ function createRunner({ getRepoDir, getStateRoot, getResolvedRoot }) {
       };
       feed(child.stdout, 'out', lines); feed(child.stderr, 'err', errLines);
       // Secrets go on standard input only; the buffer is zeroed as soon as it has been written.
-      const secret = typeof (params && params.secret) === 'string' && params.secret && (op === 'runner-add' || ((op === 'new' || op === 'dc') && !params.randomPassword)) ? params.secret : '';
+      const secret = typeof (params && params.secret) === 'string' && params.secret && (op === 'runner-add' || op === 'user-add' || op === 'user-reset' || ((op === 'new' || op === 'dc') && !params.randomPassword)) ? params.secret : '';
       if (secret) {
         const buf = Buffer.from(secret + '\n', 'utf8');
         child.stdin.on('error', () => {});
