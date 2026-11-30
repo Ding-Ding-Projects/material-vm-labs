@@ -85,9 +85,9 @@ hour after the install, the run stops with that reason instead of waiting longer
 
 | Part | State |
 | --- | --- |
-| Domain controller | In progress: real run on VMware Workstation 26 under way |
-| Machine tree in the manager | Rendered in the real app on a hidden desktop |
-| Sub machines | Not yet run against a real domain controller |
-| Users and passwords | Not yet run against a real domain controller |
+| Domain controller | Proven on VMware Workstation 26, 2026-11-30: created, promoted and self-verified (DNS, SYSVOL, NETLOGON) in 20.5 minutes |
+| Machine tree in the manager | Proven in the real app with a real domain controller and a joined machine |
+| Sub machines | Proven: Windows 11 installed, joined and secure channel checked in 13 minutes |
+| Users and passwords | Proven from the command line (list, create, reset, disable, enable) and in the app (list) |
 | Exchange Server role | Not yet run |
-| Configuration Manager role | Not yet run |
+| Configuration Manager role | Real run under way |

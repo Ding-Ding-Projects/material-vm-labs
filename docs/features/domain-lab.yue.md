@@ -53,9 +53,9 @@ mvl role dc-1 exchange --org "Corp Lab"
 
 | 部分 | 狀態 |
 | --- | --- |
-| 網域控制站 | 進行緊：喺 VMware Workstation 26 真機測試緊 |
-| 管理程式入面嘅機器樹 | 喺隱藏桌面嘅真 app 度顯示到 |
-| 子機 | 未同真網域控制站試過 |
-| 用戶同密碼 | 未同真網域控制站試過 |
+| 網域控制站 | 2026-11-30 喺 VMware Workstation 26 證實：建立、升級同自我驗證（DNS、SYSVOL、NETLOGON），用咗 20.5 分鐘 |
+| 管理程式入面嘅機器樹 | 喺真 app 度用真網域控制站同已加入嘅機證實 |
+| 子機 | 證實：Windows 11 安裝、加入網域同檢查安全通道，用咗 13 分鐘 |
+| 用戶同密碼 | 命令列證實（列出、建立、重設、停用、啟用），app 證實列出 |
 | Exchange Server 角色 | 未試 |
-| Configuration Manager 角色 | 未試 |
+| Configuration Manager 角色 | 真機測試緊 |
