@@ -175,6 +175,15 @@ function Get-MvlNetbiosSuggestion {
     return 'LABDOMAIN'
 }
 
+function Test-MvlGuestToolsRunning {
+    # A quick, credential-free check: never a guest operation, which hangs when the tools are missing.
+    param([Parameter(Mandatory)]$State)
+    if ($State.hypervisor -eq 'vmware') {
+        return ((Invoke-MvlVmrun (Find-MvlVmware) @('checkToolsState', $State.vmPath) -AllowFailure).StdOut.Trim() -eq 'running')
+    }
+    return (Test-MvlVboxGuestReady $State)
+}
+
 function Read-MvlServerStatus {
     param([Parameter(Mandatory)]$State)
     $raw = Invoke-MvlBackend $State ReadVar @{ Var = (Get-MvlServerChannelVar $State Status) }
@@ -235,6 +244,10 @@ function Invoke-MvlServerProvisioning {
             [bool]($box.advert -and $box.advert -match '\A[A-Za-z0-9+/=]+\z')
         } -OnTick {
             param($tick)
+            # Fail fast when the guest tools never start: without them the guest can never ask for its password.
+            if ($tick -ge 180 -and $tick % 15 -eq 0 -and -not (Test-MvlGuestToolsRunning $state)) {
+                throw 'Windows Server installed but its guest tools have not started after an hour, so the guest cannot ask for its recovery password. Check the tools step on the guest console.'
+            }
             if ($tick % 15 -eq 0) {
                 $p = Join-Path $shots ('install-{0:D3}.png' -f ($tick / 15))
                 if (Invoke-MvlBackend $state Screenshot @{ Path = $p }) { Write-MvlPhase "Still installing ($([int]($tick / 3)) min); guest view saved to $p" }
