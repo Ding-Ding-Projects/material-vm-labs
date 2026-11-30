@@ -81,7 +81,7 @@
   }
   const ownerOf = (m) => (m && m.Owner === 'you' ? 'you' : 'agent'); // a machine from before owners existed was made by an agent
   const shareOf = (m) => (m && m.SharedFolder && typeof m.SharedFolder === 'object' && m.SharedFolder.hostPath ? m.SharedFolder : null);
-  const chipsFor = (m) => `<span class="chip"><i class="${ownerOf(m) === 'you' ? 'on' : ''}"></i>${esc(OWNERS[ownerOf(m)])}</span><span class="chip"><i class="${shareOf(m) ? 'on' : ''}"></i>${shareOf(m) ? 'Shared folder' : 'no shared folder'}</span>`;
+  const chipsFor = (m) => (m.Role === 'domain-controller' ? `<span class="chip" title="Sign in as ${esc(m.SignIn || '')}"><i class="on"></i>Domain controller · ${esc(m.Domain || '')}</span>` : '') + `<span class="chip"><i class="${ownerOf(m) === 'you' ? 'on' : ''}"></i>${esc(OWNERS[ownerOf(m)])}</span><span class="chip"><i class="${shareOf(m) ? 'on' : ''}"></i>${shareOf(m) ? 'Shared folder' : 'no shared folder'}</span>`;
   function lastLine(m) {
     const r = receiptsFor(m.Name).find((x) => x.kind !== 'install');
     if (!r) return ['No fresh build yet', ''];
@@ -141,7 +141,7 @@
       if (r.ok && opts.autoDismiss) setTimeout(() => card.remove(), 6000);
       // Installs (create, reset+create, installer tests, hypervisor install) get the full-screen takeover;
       // everything else lands in the notification centre. Real values only.
-      const installLike = ['new', 'up', 'install', 'hv-install'].includes(op) || (op === 'hv' && params && params.install);
+      const installLike = ['new', 'dc', 'up', 'install', 'hv-install'].includes(op) || (op === 'hv' && params && params.install);
       const facts = { title, what: title, where: params && params.name ? 'Lab machine ' + params.name : 'This PC', command: r.command, code: r.code, ms: Date.now() - t0, lines: r.tail || [...log.querySelectorAll('div')].slice(-12).map((d) => d.textContent) };
       if (window.MVLNotify && !r.cancelled) {
         if (installLike && r.ok) window.MVLNotify.success(facts);
@@ -479,6 +479,12 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   }
 
   // ---------- Create a machine ----------
+  // Windows Server 2025 promoted to a domain controller, through the guided wizard in dc-wizard.js.
+  function openDc() {
+    if (!window.MVLDcWizard) { toast('The domain controller wizard did not load.'); return; }
+    window.MVLDcWizard.open({ api, openSheet, startJob, esc, toast, machines: () => state.machines,
+      onReady: (name, netbios) => toast(`${name} is ready. Sign in as ${netbios}\\Administrator.`) });
+  }
   function openCreate(preset, onStarted) {
     // The sheet grows out of the button that opened it, or out of the page's Create machine FAB.
     const act = document.activeElement;
@@ -490,7 +496,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     if (preset && preset.os === 'windows') form.os = 'windows';
     openSheet(`<span class="eyebrow">New lab machine</span><h2>Create a machine</h2>
 <div class="row"><label class="field grow">Name<input data-f="name" class="mono" value="proof-1" autocomplete="off" spellcheck="false"><span class="small" data-hint-name></span></label><label class="field grow">Project<input data-f="project" value="general" autocomplete="off"></label></div>
-<fieldset class="who"><legend>System</legend><div class="seg" role="group" aria-label="System"><button type="button" data-os="windows" aria-pressed="true">Windows 11</button><button type="button" data-os="ubuntu" aria-pressed="false">Ubuntu 24.04</button><button type="button" data-os="debian" aria-pressed="false">Debian 13</button></div><span class="small" data-osnote></span></fieldset>
+<fieldset class="who"><legend>System</legend><div class="seg" role="group" aria-label="System"><button type="button" data-os="windows" aria-pressed="true">Windows 11</button><button type="button" data-os="ubuntu" aria-pressed="false">Ubuntu 24.04</button><button type="button" data-os="debian" aria-pressed="false">Debian 13</button><button type="button" data-os="dc" aria-pressed="false">Domain controller</button></div><span class="small" data-osnote></span></fieldset>
 <fieldset class="who"><legend>Who uses it</legend><div class="seg" role="group" aria-label="Who uses it"><button type="button" data-who="you" aria-pressed="true">You</button><button type="button" data-who="agent" aria-pressed="false">Claude</button></div><span class="small" data-whonote></span></fieldset>
 <div class="chips" style="flex-direction:column;align-items:stretch"><button type="button" class="sw" role="switch" data-sw="tools" aria-checked="true" data-winonly><span class="trk"><span class="knob"></span></span><span>Preinstall tools and Codex (Git, Chocolatey, GitHub CLI, Codex desktop and CLI)</span></button><button type="button" class="sw" role="switch" data-sw="share" aria-checked="true"><span class="trk"><span class="knob"></span></span><span>Share a folder with this PC and open it here</span></button></div>
 <div data-winonly><div class="eyebrow" style="margin-bottom:6px">Hypervisor</div><div class="seg" role="group" aria-label="Hypervisor"><button type="button" data-hv="auto" aria-pressed="true">Auto</button><button type="button" data-hv="vmware" aria-pressed="false">VMware</button><button type="button" data-hv="virtualbox" aria-pressed="false" ${vboxOk ? '' : 'disabled'} title="${esc(vboxOk ? '' : (state.vbox && state.vbox.error) || 'VirtualBox is not usable here')}">VirtualBox</button></div>${vboxOk ? '' : `<p class="small" style="margin:6px 0 0">VirtualBox is unavailable: ${esc((state.vbox && state.vbox.error) || 'not usable here')}</p>`}</div>
@@ -523,6 +529,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
       };
       el.addEventListener('click', (e) => {
         const t = e.target.closest('button'); if (!t) return;
+        if (t.dataset.os === 'dc') { close(); setTimeout(openDc); return; }
         if (t.dataset.os) { form.os = t.dataset.os; if (form.os !== 'windows') { form.hv = 'vmware'; if (/^mvlbuilder$/.test(f('user').value) === false) f('user').value = f('user').value.toLowerCase(); } sync(); return; }
         if (t.dataset.who) { form.who = t.dataset.who; form.tools = form.who === 'you'; form.share = form.who === 'you'; sync(); return; }
         if (t.dataset.sw) { form[t.dataset.sw] = !form[t.dataset.sw]; sync(); return; }
@@ -723,10 +730,11 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   const serverMedia = document.createElement('section');
   serverMedia.className = 'card';
   serverMedia.innerHTML = `<span class="eyebrow">Server 2025 installation media</span>
-    <div class="row"><button type="button" class="btn cyan" id="serverMediaChoose">Inspect Server ISO</button></div>
+    <div class="row"><button type="button" class="btn primary" id="serverMakeDc">Create a domain controller</button><button type="button" class="btn cyan" id="serverMediaChoose">Inspect Server ISO</button></div>
     <p class="small" role="status" id="serverMediaStatus"></p>
     <div class="runlist" id="serverMediaEditions"></div>`;
   P.media.append(serverMedia);
+  $('#serverMakeDc', serverMedia).addEventListener('click', openDc);
   const serverMediaButton = $('#serverMediaChoose', serverMedia);
   serverMediaButton.addEventListener('click', async () => {
     const status = $('#serverMediaStatus', serverMedia);
@@ -964,6 +972,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   $('#sTabsAll', P.settings).addEventListener('click', openEveryTab);
   $('#sTabsNew', P.settings).addEventListener('click', openCatalog);
   $('#sPanelReset', P.settings).addEventListener('click', () => { actDock.reset(); toast('The running operations panel is back at the top at its default size'); });
+  if (window.MVLPalette) window.MVLPalette.register({ title: 'Create a domain controller', hint: 'Windows Server 2025, guided, about an hour', keywords: ['active directory', 'domain', 'server', 'ad', 'dc'], run: () => setTimeout(openDc) });
   if (window.MVLPalette) window.MVLPalette.register({ title: 'Run setup again', hint: 'First-run setup', keywords: ['onboarding', 'wizard', 'setup'], run: () => setup.start(true) });
   // The notification centre side sheet resizes from its left edge; it re-renders, so the edge is re-added.
   new MutationObserver(() => {

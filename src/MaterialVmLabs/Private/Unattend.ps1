@@ -14,26 +14,44 @@ function ConvertTo-MvlUnattendPassword {
     return [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Password + $Suffix))
 }
 
+function Assert-MvlServerPassword {
+    # Windows Server's default policy: at least 8 characters from three of the four character groups,
+    # and no more than 127. Checked here so a weak password fails before an hour-long install.
+    param([AllowEmptyString()][string]$Password)
+    if ($Password.Length -lt 8 -or $Password.Length -gt 127) { throw 'The Administrator password needs 8 to 127 characters.' }
+    $groups = @('[A-Z]', '[a-z]', '[0-9]', '[^A-Za-z0-9]') | Where-Object { $Password -cmatch $_ }
+    if (@($groups).Count -lt 3) { throw 'The Administrator password needs three of: capital letters, small letters, digits, symbols.' }
+    if ($Password -match '[\x00-\x1f]') { throw 'The Administrator password cannot contain control characters.' }
+}
+
 function New-MvlServerAutounattend {
     param(
         [Parameter(Mandatory)][ValidatePattern('\A[a-zA-Z][a-zA-Z0-9-]{0,14}\z')][string]$ComputerName,
         [Parameter(Mandatory)][ValidateRange(1, 65535)][int]$ImageIndex,
+        # Becomes the domain Administrator password at promotion, so Setup must never leave it blank:
+        # a blank one stops Setup at the password prompt and fails forest promotion.
+        [Parameter(Mandatory)][string]$AdministratorPassword,
         [switch]$StageServerScripts
     )
     if ($ComputerName.EndsWith('-')) { throw 'The computer name cannot end with a hyphen.' }
+    Assert-MvlServerPassword $AdministratorPassword
     [xml]$answer = Get-Content -LiteralPath (Join-Path $script:MvlModuleRoot 'Templates\autounattend.template.xml') -Raw -Encoding UTF8
     $ns = [Xml.XmlNamespaceManager]::new($answer.NameTable)
     $ns.AddNamespace('u', 'urn:schemas-microsoft-com:unattend')
 
     $shell = '//u:component[@name="Microsoft-Windows-Shell-Setup"]'
     $clientOnly = @(
-        "$shell/u:UserAccounts", "$shell/u:AutoLogon", "$shell/u:FirstLogonCommands", "$shell/u:OOBE",
+        "$shell/u:AutoLogon", "$shell/u:FirstLogonCommands",
         '//u:component[@name="Microsoft-Windows-Deployment"]/u:RunSynchronous'
     )
     foreach ($query in $clientOnly) {
         $node = $answer.SelectSingleNode($query, $ns)
         if ($node) { [void]$node.ParentNode.RemoveChild($node) }
     }
+    # The OOBE settings stay so Setup shows no screens; the local account becomes the built-in Administrator.
+    $accounts = $answer.SelectSingleNode("$shell/u:UserAccounts", $ns)
+    $accounts.InnerXml = '<AdministratorPassword xmlns="urn:schemas-microsoft-com:unattend"><Value>' +
+        (ConvertTo-MvlUnattendPassword $AdministratorPassword 'AdministratorPassword') + '</Value><PlainText>false</PlainText></AdministratorPassword>'
     if ($StageServerScripts) {
         $deployment = $answer.SelectSingleNode('//u:component[@name="Microsoft-Windows-Deployment"]', $ns)
         $node = $answer.CreateElement('RunSynchronous', $ns.LookupNamespace('u'))

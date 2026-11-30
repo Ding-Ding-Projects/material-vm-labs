@@ -13,6 +13,9 @@ const USER = /^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$/;
 const LABELS = /^[A-Za-z0-9._,-]{0,200}$/;
 const ENTRY = /^(build|build-installer)(,(build|build-installer))?$/;
 const JOB = /^[a-z0-9-]{1,48}$/;
+// A multi-label DNS name with a letter in its last label, as the guest's own forest check requires.
+const DOMAIN = /^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.(?=[a-z0-9-]*[a-z])[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
+const NETBIOS = /^(?=[A-Za-z0-9-]*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9-]{0,13}[A-Za-z0-9])?$/;
 
 const fail = (m) => { throw new Error(m); };
 const need = (re, v, what) => { if (typeof v !== 'string' || !re.test(v)) fail(`invalid ${what}`); return v; };
@@ -27,6 +30,25 @@ function buildArgs(op, p) {
     case 'server-media': {
       const iso = need(/^[A-Za-z]:\\[^\x00-\x1f"<>|?*]+\.iso$/i, p.iso, 'local Server ISO path');
       return ['server-media', '--iso', iso];
+    }
+    case 'dc-plan': {
+      const a = ['dc-plan', '--domain', need(DOMAIN, p.domain, 'domain name')];
+      if (p.hv) a.push('--hv', need(/^(auto|vmware|virtualbox)$/, p.hv, 'hypervisor'));
+      return a;
+    }
+    case 'dc': {
+      const a = ['dc', need(NAME, p.name, 'name'), '--domain', need(DOMAIN, p.domain, 'domain name')];
+      if (p.netbios) a.push('--netbios', need(NETBIOS, p.netbios, 'short domain name'));
+      if (p.computer) a.push('--computer', need(NETBIOS, p.computer, 'computer name'));
+      if (p.ip) a.push('--ip', need(/^(\d{1,3}\.){3}\d{1,3}\/(1[6-9]|2\d|30)$/, p.ip, 'address'));
+      if (p.iso) a.push('--iso', need(/^[A-Za-z]:\\[^\x00-\x1f"<>|?*]+\.iso$/i, p.iso, 'local Server ISO path'));
+      if (p.index) a.push('--index', int(p.index, 1, 64, 'image index'));
+      a.push('--edition', need(/^(desktop|core)$/, p.edition || 'desktop', 'edition'));
+      if (p.hv) a.push('--hv', need(/^(auto|vmware|virtualbox)$/, p.hv, 'hypervisor'));
+      if (p.randomPassword) a.push('--random-password');
+      else if (p.secret) a.push('--password-stdin');
+      else fail('the Administrator password is required');
+      return a;
     }
     case 'ls': return ['ls'];
     case 'share': return ['share', need(NAME, p.name, 'name'), '--no-open'];
@@ -88,7 +110,7 @@ function lastJson(lines) {
 
 // ---- job markers: <stateRoot>/jobs/<pid>.json lets a restarted manager see what was running when it closed ----
 const markerDir = (root) => path.join(root, 'jobs');
-const LONG_OPS = new Set(['new', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
+const LONG_OPS = new Set(['new', 'dc', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
 function writeMarker(root, m) {
   if (!root || !Number.isInteger(m.pid)) return;
   try {
@@ -205,7 +227,7 @@ function createRunner({ getRepoDir, getStateRoot, getResolvedRoot }) {
       };
       feed(child.stdout, 'out', lines); feed(child.stderr, 'err', errLines);
       // Secrets go on standard input only; the buffer is zeroed as soon as it has been written.
-      const secret = typeof (params && params.secret) === 'string' && params.secret && (op === 'runner-add' || (op === 'new' && !params.randomPassword)) ? params.secret : '';
+      const secret = typeof (params && params.secret) === 'string' && params.secret && (op === 'runner-add' || ((op === 'new' || op === 'dc') && !params.randomPassword)) ? params.secret : '';
       if (secret) {
         const buf = Buffer.from(secret + '\n', 'utf8');
         child.stdin.on('error', () => {});
@@ -248,4 +270,4 @@ function createRunner({ getRepoDir, getStateRoot, getResolvedRoot }) {
   };
 }
 
-module.exports = { buildArgs, createRunner, lastJson, runGh, GH_SIGNIN, NAME, REPO, LABELS };
+module.exports = { buildArgs, createRunner, lastJson, runGh, GH_SIGNIN, NAME, REPO, LABELS, DOMAIN, NETBIOS };

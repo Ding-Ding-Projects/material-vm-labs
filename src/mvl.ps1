@@ -11,6 +11,11 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
   mvl hv install --approve        install VirtualBox through Chocolatey (native UAC prompt is yours)
   mvl media                       fetch or re-check the official Microsoft evaluation media
   mvl server-media --iso <path>   inspect a Server 2025 ISO and list supported image indexes
+  mvl dc <name> --domain corp.lab.test   Windows Server 2025 promoted to the first domain controller of a new forest
+        --password-stdin (Administrator password) or --random-password; --netbios CORP --computer DC01
+        --ip a.b.c.d/24 (default: picked on the host-only network)  --iso <path> --index n  --edition desktop|core
+        --hv auto|vmware|virtualbox   (downloads the free Server 2025 evaluation from Microsoft when no --iso is given)
+  mvl dc-plan --domain corp.lab.test [--hv]   show the names and address mvl dc would use, without creating anything
   mvl up <name> [--project p]     fastest route: reset+start a ready one, or create it first
   mvl new <name> [options]        create unattended to a clean baseline
         --project p --hv auto|vmware|virtualbox --mem 8192 --cpus 4 --disk 96 --net nat|bridged|hostonly --require-tpm
@@ -77,6 +82,34 @@ try {
             $iso = Get-Opt 'iso'
             if (-not $iso -or $iso.StartsWith('--')) { throw 'usage: mvl server-media --iso <path>' }
             Out-Result (Get-MvlServerMedia -IsoPath $iso)
+        }
+        'dc' {
+            $domain = Get-Opt 'domain'
+            if (-not $name -or -not $domain -or $domain.StartsWith('--')) { throw 'usage: mvl dc <name> --domain corp.lab.test (--password-stdin | --random-password)' }
+            $pw = $null
+            if (Has-Flag 'password-stdin') { $pw = [Console]::In.ReadLine(); if (-not $pw) { throw 'No password on standard input.' } }
+            elseif (-not (Has-Flag 'random-password')) { throw 'Give the Administrator password with --password-stdin, or use --random-password.' }
+            $ipOpt = Get-Opt 'ip'
+            $addr = $null; $prefix = 24
+            if ($ipOpt) {
+                if ($ipOpt -notmatch '\A(\d{1,3}(?:\.\d{1,3}){3})(?:/(\d{1,2}))?\z') { throw 'usage: --ip a.b.c.d/prefix' }
+                $addr = $Matches[1]; if ($Matches[2]) { $prefix = [int]$Matches[2] }
+            }
+            $dcArgs = @{ Name = $name; DomainName = $domain; Hypervisor = (Get-Opt 'hv' 'auto'); Edition = (Get-Opt 'edition' 'desktop')
+                AdministratorPassword = $pw; RandomPassword = (Has-Flag 'random-password'); ComputerName = (Get-Opt 'computer' 'DC01') }
+            if (Get-Opt 'netbios') { $dcArgs.NetbiosName = Get-Opt 'netbios' }
+            if ($addr) { $dcArgs.Address = $addr; $dcArgs.PrefixLength = $prefix }
+            if (Get-Opt 'iso') { $dcArgs.IsoPath = Get-Opt 'iso' }
+            if (Get-Opt 'index') { $dcArgs.ImageIndex = [int](Get-Opt 'index') }
+            $s = New-MvlDomainController @dcArgs
+            $pw = $null
+            Out-Result ([pscustomobject]@{ name = $s.name; domain = $s.domainName; netbios = $s.netbiosName; signIn = "$($s.netbiosName)\Administrator"
+                address = $s.address; hypervisor = $s.hypervisor; status = $s.status; minutes = $s.provisioning.minutes })
+        }
+        'dc-plan' {
+            $domain = Get-Opt 'domain'
+            if (-not $domain -or $domain.StartsWith('--')) { throw 'usage: mvl dc-plan --domain corp.lab.test' }
+            Out-Result (Get-MvlDomainControllerPlan -DomainName $domain -ComputerName (Get-Opt 'computer' 'DC01') -Hypervisor (Get-Opt 'hv' 'auto'))
         }
         'new' {
             if (-not $name) { throw 'usage: mvl new <name>' }

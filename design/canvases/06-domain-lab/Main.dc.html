@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Machine tree</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#1a181d}
+.app{--seed:#6750A4;--p:#6750a4;--on-p:#ffffff;--pc:#e9ddff;--on-pc:#22005d;--sc:#e8def8;--on-sc:#1e192b;--tc:#ffd9e3;--on-tc:#31101d;--sf:#fffbff;--on-sf:#1c1b1e;--on-sfv:#49454e;--ol:#7a757f;--olv:#cac4cf;--sf0:#ffffff;--sf1:#f7f2f7;--sf2:#f2ecf1;--sf3:#ece7eb;--sf4:#e6e1e6;--ok:#2a6a2e;--okc:#bdf1b4;--on-okc:#002204;--warnc:#ffdf9e;--on-warnc:#261a00;--err:#ba1a1a;--errc:#ffdad6;--on-errc:#410002}
+@supports (color: oklch(from red l c h)){.app{--p:oklch(from var(--seed) 0.47 0.15 h);--pc:oklch(from var(--seed) 0.9 0.07 h);--on-pc:oklch(from var(--seed) 0.28 0.1 h);--sc:oklch(from var(--seed) 0.9 0.04 h);--on-sc:oklch(from var(--seed) 0.27 0.045 h);--tc:oklch(from var(--seed) 0.9 0.07 calc(h + 75));--on-tc:oklch(from var(--seed) 0.28 0.09 calc(h + 75));--sf:oklch(from var(--seed) 0.985 0.006 h);--on-sf:oklch(from var(--seed) 0.21 0.012 h);--on-sfv:oklch(from var(--seed) 0.4 0.02 h);--ol:oklch(from var(--seed) 0.56 0.02 h);--olv:oklch(from var(--seed) 0.83 0.02 h);--sf1:oklch(from var(--seed) 0.968 0.01 h);--sf2:oklch(from var(--seed) 0.949 0.013 h);--sf3:oklch(from var(--seed) 0.93 0.015 h);--sf4:oklch(from var(--seed) 0.91 0.017 h)}}
+.app{--ff:"Roboto Flex",system-ui,"Segoe UI",sans-serif;--mono:"Roboto Mono",ui-monospace,Consolas,monospace;--ease:cubic-bezier(.05,.7,.1,1);--ease-std:cubic-bezier(.2,0,0,1);font-family:var(--ff);background:var(--sf);color:var(--on-sf);width:1280px;height:900px;display:flex;position:relative;overflow:hidden}
+.app *{box-sizing:border-box}
+.app.still *,.app.still *::before,.app.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){.app *,.app *::before,.app *::after{animation:none!important;transition:none!important}}
+.rail{width:88px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 0;background:var(--sf1)}
+.rail .mk{width:56px;height:56px;border-radius:16px;background:var(--pc);color:var(--on-pc);display:grid;place-items:center;margin-bottom:12px}
+.rail .it{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px/16px var(--ff);color:var(--on-sfv);padding:4px 0 8px}
+.rail .it .ic{width:56px;height:32px;border-radius:16px;display:grid;place-items:center}
+.rail .it.on{color:var(--on-sf)}.rail .it.on .ic{background:var(--sc);color:var(--on-sc)}
+.main{flex:1;min-width:0;padding:20px 28px;background:var(--sf0);border-radius:28px 0 0 0;margin-top:8px;display:flex;gap:20px}
+.list{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px}
+.top h1{margin:0;font:700 32px/40px var(--ff);flex:1}
+.search{height:48px;width:300px;border-radius:24px;background:var(--sf2);display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--on-sfv)}
+.search input{border:0;background:transparent;font:500 15px/20px var(--ff);color:var(--on-sf);outline:none;flex:1;min-width:0}
+.btn{height:44px;border-radius:22px;border:0;padding:0 18px;display:inline-flex;align-items:center;gap:8px;font:600 14px/20px var(--ff);cursor:pointer;background:transparent;color:var(--p);transition:background .2s,transform .15s}
+.btn:active{transform:scale(.97)}
+.btn.fill{background:var(--p);color:var(--on-p)}
+.btn.tonal{background:var(--sc);color:var(--on-sc)}
+.btn.out{border:1px solid var(--ol)}
+.btn.sm{height:44px;padding:0 12px;font-size:13px}
+.ibtn{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:var(--on-sfv);display:grid;place-items:center;cursor:pointer;flex:none}
+.ibtn .cv{transition:transform .3s var(--ease)}
+.ibtn[aria-expanded="false"] .cv{transform:rotate(-90deg)}
+.sect{font:650 13px/18px var(--ff);color:var(--on-sfv);letter-spacing:.04em;text-transform:uppercase;margin:4px 0 0}
+.tree{border-radius:24px;background:var(--sf1);padding:12px}
+.prow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:var(--sf0)}
+.av{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;flex:none;background:var(--pc);color:var(--on-pc)}
+.av.kid{width:40px;height:40px;border-radius:12px;background:var(--sc);color:var(--on-sc)}
+.nm{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.nm b{font:700 17px/22px var(--ff);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nm span{font:500 13px/18px var(--ff);color:var(--on-sfv)}
+.mono{font-family:var(--mono)}
+.pill{height:24px;padding:0 10px;border-radius:12px;font:650 12px/24px var(--ff);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pill.ok{background:var(--okc);color:var(--on-okc)}
+.pill.role{background:var(--tc);color:var(--on-tc)}
+.pill.off{background:var(--sf4);color:var(--on-sfv)}
+.pill.warn{background:var(--warnc);color:var(--on-warnc)}
+.dot{width:8px;height:8px;border-radius:4px;background:currentColor}
+.pill.ok .dot{animation:beat 2s var(--ease-std) infinite}
+@keyframes beat{50%{opacity:.35}}
+.counts{display:flex;gap:16px;font:600 13px/18px var(--ff);color:var(--on-sfv)}
+.acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.kids{position:relative;margin:0 0 0 36px;padding:6px 0 0 32px;display:flex;flex-direction:column;gap:6px}
+.kids::before{content:"";position:absolute;left:0;top:0;bottom:30px;width:2px;background:var(--ol);transform-origin:top;animation:grow .6s var(--ease) both}
+.kid{position:relative;display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:16px;background:var(--sf0);border:2px solid transparent;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%;animation:slide .45s var(--ease) both;animation-delay:calc(var(--i,0)*90ms + 200ms)}
+.kid::before{content:"";position:absolute;left:-34px;top:50%;width:32px;height:2px;background:var(--ol);transform-origin:left;animation:growx .4s var(--ease) both;animation-delay:calc(var(--i,0)*90ms + 300ms)}
+.kid[aria-selected="true"]{border-color:var(--p);background:var(--sc);color:var(--on-sc)}
+.kid .ip{width:130px;font:600 13px/18px var(--mono);color:var(--on-sfv)}
+.kid[aria-selected="true"] .ip{color:var(--on-sc)}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes growx{from{transform:scaleX(0)}}
+@keyframes slide{from{opacity:0;transform:translateX(-12px)}}
+.flat{display:flex;flex-direction:column;gap:6px}
+.frow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--sf1)}
+.side{width:320px;flex:none;border-radius:24px;background:var(--sf1);padding:18px;display:flex;flex-direction:column;gap:12px;animation:slide .4s var(--ease) both}
+.side h2{margin:0;font:700 22px/28px var(--ff)}
+.kv{padding:10px 12px;border-radius:12px;background:var(--sf0)}
+.kv small{display:block;font:600 12px/16px var(--ff);color:var(--on-sfv)}
+.kv b{font:600 15px/20px var(--mono)}
+.demo{font:600 11px/16px var(--ff);color:var(--on-tc);background:var(--tc);padding:2px 8px;border-radius:8px;align-self:flex-start}
+</style>
+</helmet>
+<div class="{{cls}}" style="--seed: {{accent}};">
+<nav class="rail" aria-label="Sections"><span class="mk"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"></path></svg></span><span class="it on"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"></path></svg></span>Machines</span><span class="it"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6"></path></svg></span>Domains</span><span class="it"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"></path></svg></span>Receipts</span></nav>
+<main class="main">
+<section class="list" aria-labelledby="mh">
+  <div class="top"><h1 id="mh">Machines</h1><label class="search" for="q"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5"></path></svg><input id="q" placeholder="Search machines" aria-label="Search machines"></label><button type="button" class="btn fill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New machine</button></div>
+  <p class="sect">Domains</p>
+  <div class="tree" role="tree" aria-label="Domain controllers and their sub machines">
+    <div class="prow" role="treeitem" aria-expanded="{{openAttr}}" aria-level="1">
+      <button type="button" class="ibtn" aria-expanded="{{openAttr}}" aria-label="{{toggleLabel}}" onClick="{{toggle}}"><svg class="cv" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+      <span class="av"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"></path></svg></span>
+      <div class="nm"><b>dc-1 <span class="pill ok"><span class="dot"></span>Running</span><span class="pill role">SCCM</span><span class="pill role">Exchange</span></b><span><span class="mono">corp.lab.test</span> · <span class="mono">CORP\Administrator</span> · <span class="mono">198.51.100.10</span></span><span class="counts"><span>4 users</span><span>2 sub machines</span></span></div>
+      <div class="acts"><button type="button" class="btn tonal sm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add sub machine</button><button type="button" class="btn sm">Users</button><button type="button" class="btn sm">Roles</button><button type="button" class="btn out sm">Remote Desktop</button></div>
+    </div>
+    <sc-if value="{{open}}" hint-placeholder-val="{{true}}"><div class="kids" role="group">
+      <sc-for list="{{kids}}" as="k" hint-placeholder-count="2"><button type="button" class="kid" role="treeitem" aria-level="2" aria-selected="{{k.sel}}" style="--i: {{k.i}};" onClick="{{k.pick}}">
+        <span class="av kid"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"></path></svg></span>
+        <span class="nm"><b>{{k.name}} <span class="pill ok">Joined</span></b><span>Windows 11 · signs in as {{k.user}}</span></span>
+        <span class="ip">{{k.ip}}</span>
+        <span class="pill {{k.ccls}}">{{k.client}}</span>
+        <span class="pill {{k.pcls}}">{{k.power}}</span>
+      </button></sc-for>
+    </div></sc-if>
+  </div>
+  <p class="sect">Standalone machines</p>
+  <div class="flat">
+    <sc-for list="{{flat}}" as="f" hint-placeholder-count="2"><div class="frow"><span class="av kid"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"></path></svg></span><span class="nm"><b>{{f.name}}</b><span>{{f.os}}</span></span><span class="pill {{f.pcls}}">{{f.power}}</span><button type="button" class="btn sm">Open</button></div></sc-for>
+  </div>
+</section>
+<aside class="side" aria-label="Selected sub machine">
+  <span class="demo">Draft design</span>
+  <h2>{{selName}}</h2>
+  <div class="kv"><small>Parent domain controller</small><b>dc-1, corp.lab.test</b></div>
+  <div class="kv"><small>Address</small><b>{{selIp}}</b></div>
+  <div class="kv"><small>DNS server</small><b>198.51.100.10</b></div>
+  <div class="kv"><small>Configuration Manager client</small><b>{{selClient}}</b></div>
+  <div class="kv"><small>First sign-in</small><b>{{selUser}}</b></div>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap;"><button type="button" class="btn fill">Remote Desktop</button><button type="button" class="btn out">Stop</button></div>
+</aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6750A4"},"motion":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { open: true, sel: 0 }; }
+  renderVals() {
+    const p = this.props, s = this.state, set = (x) => this.setState(x);
+    const rows = [
+      { name: 'ws-01', ip: '198.51.100.21', user: 'CORP\\alice', client: 'Client installed', ccls: 'ok', power: 'Running', pcls: 'ok' },
+      { name: 'ws-02', ip: '198.51.100.22', user: 'CORP\\bob', client: 'Client not installed', ccls: 'warn', power: 'Stopped', pcls: 'off' }
+    ];
+    const cur = rows[s.sel] || rows[0];
+    return {
+      cls: 'app' + (p.motion === false ? ' still' : ''), accent: p.accent ?? '#6750A4',
+      open: s.open, openAttr: s.open ? 'true' : 'false', toggleLabel: s.open ? 'Collapse dc-1' : 'Expand dc-1',
+      toggle: () => set({ open: !s.open }),
+      kids: rows.map((r, i) => Object.assign({}, r, { i, sel: s.sel === i ? 'true' : 'false', pick: () => set({ sel: i }) })),
+      flat: [{ name: 'kali-scratch', os: 'Kali Linux, standalone', power: 'Stopped', pcls: 'off' }, { name: 'win11-test', os: 'Windows 11, standalone', power: 'Running', pcls: 'ok' }],
+      selName: cur.name, selIp: cur.ip + ' /24', selClient: cur.client, selUser: cur.user
+    };
+  }
+}
+</script>
+</body>
+</html>

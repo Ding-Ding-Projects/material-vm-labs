@@ -88,7 +88,9 @@ function Open-MvlRdp {
     $ip = Get-MvlIp -Name $Name -WaitSeconds 60
     if (-not $ip) { throw "'$Name' has no IP address yet." }
     $pw = Unprotect-MvlSecret $Name
-    Invoke-MvlNative -FilePath "$env:SystemRoot\System32\cmdkey.exe" -ArgumentList @("/generic:TERMSRV/$ip", "/user:$ip\$($s.userName)", "/pass:$pw") -Display 'cmdkey' | Out-Null
+    # A domain controller has no local accounts: sign in with the domain's short name.
+    $signIn = if ($s.PSObject.Properties['profile'] -and $s.profile -eq 'server-forest') { "$($s.netbiosName)\$($s.userName)" } else { "$ip\$($s.userName)" }
+    Invoke-MvlNative -FilePath "$env:SystemRoot\System32\cmdkey.exe" -ArgumentList @("/generic:TERMSRV/$ip", "/user:$signIn", "/pass:$pw") -Display 'cmdkey' | Out-Null
     $pw = $null
     $s | Add-Member -NotePropertyName rdpTarget -NotePropertyValue "TERMSRV/$ip" -Force
     Save-MvlState $s
@@ -96,8 +98,8 @@ function Open-MvlRdp {
         Write-MvlPhase "'$Name' is bridged onto your LAN with the default password: anyone on the LAN can sign in to this guest." warn
     }
     if (-not $NoLaunch) { Start-Process -FilePath "$env:SystemRoot\System32\mstsc.exe" -ArgumentList "/v:$ip" }
-    Write-MvlPhase "Remote Desktop ready for '$Name' at $ip as $($s.userName)." ok
-    return [pscustomobject]@{ name = $Name; ip = $ip; user = $s.userName; launched = (-not $NoLaunch) }
+    Write-MvlPhase "Remote Desktop ready for '$Name' at $ip as $signIn." ok
+    return [pscustomobject]@{ name = $Name; ip = $ip; user = $signIn; launched = (-not $NoLaunch) }
 }
 
 function Set-MvlGuestPassword {

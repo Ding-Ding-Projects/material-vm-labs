@@ -1,0 +1,191 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-30T00:00:00Z"
+ },
+ "title": "Material VM Labs Domain controller wizard",
+ "launch": {
+  "view": "canvas",
+  "page": "wizard"
+ },
+ "pages": [
+  {
+   "id": "wizard",
+   "name": "Wizard"
+  },
+  {
+   "id": "phone",
+   "name": "Phone"
+  }
+ ],
+ "boards": {
+  "DcIntro.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "Domain controller, 1 what this makes",
+   "page": "wizard",
+   "is_interactive": true
+  },
+  "DcDomainName.dc.html": {
+   "x": 2000,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "Domain controller, 2 name your domain",
+   "page": "wizard",
+   "is_interactive": true
+  },
+  "DcPassword.dc.html": {
+   "x": 0,
+   "y": 1100,
+   "w": 1280,
+   "h": 900,
+   "title": "Domain controller, 3 administrator password",
+   "page": "wizard",
+   "is_interactive": true
+  },
+  "DcMedia.dc.html": {
+   "x": 2000,
+   "y": 1100,
+   "w": 1280,
+   "h": 900,
+   "title": "Domain controller, 4 installation media",
+   "page": "wizard",
+   "is_interactive": true
+  },
+  "DcReview.dc.html": {
+   "x": 0,
+   "y": 2200,
+   "w": 1280,
+   "h": 900,
+   "title": "Domain controller, 5 review",
+   "page": "wizard",
+   "is_interactive": true
+  },
+  "DcRunning.dc.html": {
+   "x": 2000,
+   "y": 2200,
+   "w": 1280,
+   "h": 900,
+   "title": "Domain controller, 6 running",
+   "page": "wizard",
+   "is_interactive": true
+  },
+  "DcDone.dc.html": {
+   "x": 0,
+   "y": 3300,
+   "w": 1280,
+   "h": 900,
+   "title": "Domain controller, 7 done",
+   "page": "wizard",
+   "is_interactive": true
+  },
+  "DcFailed.dc.html": {
+   "x": 2000,
+   "y": 3300,
+   "w": 1280,
+   "h": 900,
+   "title": "Domain controller, 7 failed",
+   "page": "wizard",
+   "is_interactive": true
+  },
+  "DcDomainNamePhone.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Domain controller, name your domain, phone",
+   "page": "phone",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "DcIntro.dc.html",
+  "DcDomainName.dc.html",
+  "DcPassword.dc.html",
+  "DcMedia.dc.html",
+  "DcReview.dc.html",
+  "DcRunning.dc.html",
+  "DcDone.dc.html",
+  "DcFailed.dc.html",
+  "DcDomainNamePhone.dc.html"
+ ],
+ "notes": {
+  "n1": {
+   "x": 1360,
+   "y": 0,
+   "w": 420,
+   "fill": "teal",
+   "page": "wizard",
+   "text": "Step 1, What this makes. Plain words for someone who has never heard of Active Directory: a Windows Server 2025 computer that keeps the lab accounts and passwords, on a private host-only network, about an hour, free 180-day evaluation (6 GB, once). The small diagram shows DC01, the host-only network and other lab machines. Try: Get started (the whole wizard works from every board). Unbuilt: the app has no Domains section or wizard yet; Enter and Esc keys are shown but not wired in the board. Tweaks: seed (accent colour), dark, motion."
+  },
+  "n2": {
+   "x": 3360,
+   "y": 0,
+   "w": 420,
+   "fill": "teal",
+   "page": "wizard",
+   "text": "Step 2, Name your domain. One large field with three live checks shown as ticks, suggestion chips, a plain hint to use .test or an owned name and avoid .local (a warning appears if you type .local), and an Advanced area showing the short NetBIOS name made from the first part and the computer name DC01. Try: type corp.local, clear the field, or pick a chip; Next locks until all three checks pass. Unbuilt: editing the short name and computer name. Tweaks: seed (accent colour), dark, motion."
+  },
+  "n3": {
+   "x": 1360,
+   "y": 1100,
+   "w": 420,
+   "fill": "teal",
+   "page": "wizard",
+   "text": "Step 3, Administrator password for CORP\\Administrator. Two choices: type your own (8+ characters, three of four character kinds, confirm field) or Make one for me (saved encrypted on this PC, typed by the Remote Desktop button). The recovery (DSRM) password is made and saved automatically. Try: switch choices, break the confirm field. Unbuilt: reveal, copy and the real encrypted store. Tweaks: seed (accent colour), dark, motion."
+  },
+  "n4": {
+   "x": 3360,
+   "y": 1100,
+   "w": 420,
+   "fill": "teal",
+   "page": "wizard",
+   "text": "Step 4, Installation media. Download the free evaluation (recommended, 6 GB once, kept for next time) or Use my own ISO (Choose ISO file, then edition list). Edition: With desktop (recommended) or Server Core. Try: pick Use my own ISO; Next stays locked until a file is chosen. Unbuilt: the real file picker and reading the editions out of the ISO. Tweaks: seed (accent colour), dark, motion."
+  },
+  "n5": {
+   "x": 1360,
+   "y": 2200,
+   "w": 420,
+   "fill": "teal",
+   "page": "wizard",
+   "text": "Step 5, Review. Plain summary: domain, short name, computer name, network address 198.51.100.10, password choice, media and edition, each with Change jumping back to that step. Note that it takes about an hour. Primary button: Create domain controller. Try: Change on any row. Tweaks: seed (accent colour), dark, motion."
+  },
+  "n6": {
+   "x": 3360,
+   "y": 2200,
+   "w": 420,
+   "fill": "teal",
+   "page": "wizard",
+   "text": "Running. Overall progress bar with time left, the eight phases (download media, install Windows Server, guest tools, hand over the recovery password securely, set network, promote, restart, check DNS and SYSVOL) with done, current (pulsing) and pending states, and a live log. Cancel returns to Review. Show next phase is a labelled design demo control, not a real action. Unbuilt: every real phase, the real log feed and the cancel confirmation. Tweaks: seed (accent colour), dark, motion."
+  },
+  "n7": {
+   "x": 1360,
+   "y": 3300,
+   "w": 420,
+   "fill": "teal",
+   "page": "wizard",
+   "text": "Done. Success medal with a drawn tick, how to sign in (CORP\\Administrator, password source, domain, address), how to join another lab machine, and Copy sign-in details, Close and Remote Desktop. Unbuilt: the Remote Desktop hand-off and copy action. Tweaks: seed (accent colour), dark, motion."
+  },
+  "n8": {
+   "x": 3360,
+   "y": 3300,
+   "w": 420,
+   "fill": "teal",
+   "page": "wizard",
+   "text": "Failed variant. Names the exact failing phase (6 of 8, Promote to domain controller), the exact error line, what to try, and keeps the phase list with the failed row marked by an icon and the word failed, never colour alone. Actions: Change the name, Open log, Retry (resumes at the failed phase). Unbuilt: real retry and log viewer. Tweaks: seed (accent colour), dark, motion."
+  },
+  "n9": {
+   "x": 470,
+   "y": 0,
+   "w": 360,
+   "fill": "teal",
+   "page": "phone",
+   "text": "Name your domain, phone (390 px). The sheet fills the screen, step labels collapse to five bars plus a Step 2 of 5 line, and Back and Next stay at the bottom. Every feature from the wide board is still here: the field, three checks, chips, hint, .local warning and Advanced. Keyboard hints are hidden on touch. Tweaks: seed (accent colour), dark, motion."
+  }
+ },
+ "designSystems": []
+}

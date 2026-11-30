@@ -15,6 +15,12 @@ $script:MvlMediaCatalog = @{
     'en-gb' = 'https://go.microsoft.com/fwlink/?LinkId=2382700&clcid=0x409&culture=en-us&country=us'
 }
 
+# Official Windows Server 2025 evaluation media (180-day evaluation, build 26100) from the
+# Microsoft Evaluation Center. Verified exactly like the Windows 11 media above.
+$script:MvlServerMediaCatalog = @{
+    'en-us' = 'https://go.microsoft.com/fwlink/?linkid=2293312&clcid=0x409&culture=en-us&country=us'
+}
+
 function Resolve-MvlMediaUrl {
     param([Parameter(Mandatory)][string]$Url)
     $current = $Url
@@ -73,10 +79,16 @@ function Test-MvlMediaContents {
         $editions = @()
         if ($Server) {
             $imagePath = Join-Path $root $image
-            $editions = @(foreach ($entry in (Get-WindowsImage -ImagePath $imagePath -ErrorAction Stop)) {
-                $detail = Get-WindowsImage -ImagePath $imagePath -Index $entry.ImageIndex -ErrorAction Stop
-                ConvertTo-MvlServerMediaEdition $detail
-            })
+            $images = $null
+            try {
+                $images = @(foreach ($entry in (Get-WindowsImage -ImagePath $imagePath -ErrorAction Stop)) {
+                    Get-WindowsImage -ImagePath $imagePath -Index $entry.ImageIndex -ErrorAction Stop
+                })
+            } catch {
+                # Get-WindowsImage needs elevation; the image's own metadata needs none.
+                $images = @(Read-MvlWimImageInfo -ImagePath $imagePath)
+            }
+            $editions = @(foreach ($detail in $images) { ConvertTo-MvlServerMediaEdition $detail })
             if (-not $editions.Count) { throw 'No supported Server 2025 x64 edition was found on the ISO.' }
         } else { try {
             $editions = @(Get-WindowsImage -ImagePath (Join-Path $root $image) -ErrorAction Stop | ForEach-Object { [pscustomobject]@{ index = $_.ImageIndex; name = $_.ImageName } })
@@ -87,6 +99,51 @@ function Test-MvlMediaContents {
         return [pscustomobject]@{ signatures = $checks; image = $image; editions = $editions }
     } finally {
         if ($ownsMount) { Dismount-DiskImage -ImagePath $IsoPath | Out-Null }
+    }
+}
+
+function Read-MvlWimImageInfo {
+    <#
+      Reads the image list from a WIM or ESD file's own XML metadata, which needs no elevation.
+      Header layout: the XML resource header sits at byte 72 (7-byte stored size, 1 flag byte,
+      8-byte offset, 8-byte original size); the XML itself is stored uncompressed as UTF-16LE.
+      Returns objects shaped like Get-WindowsImage detail output for the fields used here.
+    #>
+    param([Parameter(Mandatory)][string]$ImagePath)
+    $stream = [IO.File]::Open($ImagePath, 'Open', 'Read', 'Read')
+    try {
+        $reader = [IO.BinaryReader]::new($stream)
+        $magic = [Text.Encoding]::ASCII.GetString($reader.ReadBytes(8))
+        if ($magic -ne "MSWIM`0`0`0") { throw 'The installation image is not a WIM or ESD file.' }
+        $stream.Position = 72
+        $size = $reader.ReadUInt64() -band 0x00FFFFFFFFFFFFFF
+        $offset = $reader.ReadInt64()
+        if ($size -lt 2 -or $size -gt 64MB -or $offset -le 0 -or ($offset + [int64]$size) -gt $stream.Length) {
+            throw 'The installation image has no readable metadata.'
+        }
+        $stream.Position = $offset
+        $text = [Text.Encoding]::Unicode.GetString($reader.ReadBytes([int]$size)).TrimStart([char]0xFEFF).TrimEnd([char]0)
+    } finally { $stream.Dispose() }
+    $settings = [Xml.XmlReaderSettings]::new()
+    $settings.DtdProcessing = 'Prohibit'
+    $settings.XmlResolver = $null
+    $doc = [Xml.XmlDocument]::new()
+    $doc.XmlResolver = $null
+    $doc.Load([Xml.XmlReader]::Create([IO.StringReader]::new($text), $settings))
+    foreach ($image in $doc.SelectNodes('/WIM/IMAGE')) {
+        $windows = $image.SelectSingleNode('WINDOWS')
+        if (-not $windows) { continue }
+        $v = $windows.SelectSingleNode('VERSION')
+        $field = { param($node, $name) $n = $node.SelectSingleNode($name); if ($n) { $n.InnerText } else { '' } }
+        $version = '{0}.{1}.{2}.{3}' -f (& $field $v 'MAJOR'), (& $field $v 'MINOR'), (& $field $v 'BUILD'), (& $field $v 'SPBUILD')
+        [pscustomobject]@{
+            ImageIndex = [int]$image.GetAttribute('INDEX')
+            ImageName = [string](& $field $image 'NAME')
+            Architecture = [string](& $field $windows 'ARCH')
+            Version = $version
+            EditionId = [string](& $field $windows 'EDITIONID')
+            InstallationType = [string](& $field $windows 'INSTALLATIONTYPE')
+        }
     }
 }
 
@@ -124,10 +181,11 @@ function Get-MvlMedia {
       Ensures a verified ISO is present under <home>\media. Reuses a verified file when its
       recorded SHA-256 still matches; otherwise downloads from Microsoft and verifies.
     #>
-    param([string]$Language = 'en-us', [switch]$Force)
-    if (-not $script:MvlMediaCatalog.ContainsKey($Language)) { throw "Unsupported media language '$Language'." }
+    param([string]$Language = 'en-us', [switch]$Force, [switch]$Server)
+    $catalog = if ($Server) { $script:MvlServerMediaCatalog } else { $script:MvlMediaCatalog }
+    if (-not $catalog.ContainsKey($Language)) { throw "Unsupported media language '$Language'." }
     $mediaDir = Join-Path (Get-MvlHome) 'media'
-    $receiptPath = Join-Path $mediaDir "media-$Language.json"
+    $receiptPath = Join-Path $mediaDir $(if ($Server) { "media-server-$Language.json" } else { "media-$Language.json" })
     if ((Test-Path -LiteralPath $receiptPath) -and -not $Force) {
         $rec = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
         if (Test-Path -LiteralPath $rec.path) {
@@ -137,7 +195,7 @@ function Get-MvlMedia {
         }
     }
 
-    $resolved = Resolve-MvlMediaUrl $script:MvlMediaCatalog[$Language]
+    $resolved = Resolve-MvlMediaUrl $catalog[$Language]
     if (-not (Test-MvlMicrosoftHost $resolved.Url)) { throw "Media link resolved outside Microsoft: $($resolved.Url)" }
     $fileName = [IO.Path]::GetFileName(([Uri]$resolved.Url).AbsolutePath)
     $isoPath = Join-Path $mediaDir $fileName
@@ -157,7 +215,7 @@ function Get-MvlMedia {
     }
 
     Write-MvlPhase 'Verifying Microsoft Authenticode signatures inside the image.'
-    try { $contents = Test-MvlMediaContents $isoPath }
+    try { $contents = Test-MvlMediaContents $isoPath -Server:$Server }
     catch {
         if ($lengthMatches) { throw }
         throw "$($_.Exception.Message) The file is also a different size from Microsoft's, so it may be damaged; run 'mvl media --force' to download it again."
@@ -166,7 +224,8 @@ function Get-MvlMedia {
     $sha = Get-MvlFileSha256 $isoPath
     $rec = [pscustomobject]@{
         language        = $Language
-        source          = $script:MvlMediaCatalog[$Language]
+        source          = $catalog[$Language]
+        kind            = $(if ($Server) { 'server' } else { 'client' })
         resolvedUrl     = $resolved.Url
         host            = ([Uri]$resolved.Url).Host
         length          = $len

@@ -11,12 +11,14 @@ function New-MvlServerMachine {
         [Parameter(Mandatory)][string]$NetbiosName,
         [Parameter(Mandatory)][string]$Address,
         [Parameter(Mandatory)][ValidateRange(16, 30)][int]$PrefixLength,
+        [Parameter(Mandatory)][string]$AdministratorPassword,
         [ValidateSet('auto', 'vmware', 'virtualbox')][string]$Hypervisor = 'auto'
     )
 
     $dir = Get-MvlVmDir $Name
     if (Test-Path -LiteralPath $dir) { throw "A machine folder already exists for '$Name'." }
-    $answer = New-MvlServerAutounattend -ComputerName $ComputerName -ImageIndex $ImageIndex -StageServerScripts
+    Test-MvlName $Name
+    $answer = New-MvlServerAutounattend -ComputerName $ComputerName -ImageIndex $ImageIndex -AdministratorPassword $AdministratorPassword -StageServerScripts
     . (Join-Path $script:MvlModuleRoot 'Guest\ServerForest.ps1')
     . (Join-Path $script:MvlModuleRoot 'Guest\ServerNetwork.ps1')
     Assert-MvlServerForestNames -ComputerName $ComputerName -DomainName $DomainName -NetbiosName $NetbiosName
@@ -49,6 +51,12 @@ function New-MvlServerMachine {
             macAddress = $mac
             name = $Name
             computerName = $ComputerName
+            domainName = $DomainName
+            netbiosName = $NetbiosName
+            address = $Address
+            prefixLength = $PrefixLength
+            forest = $null
+            provisioning = $null
             project = 'ad-lab'
             hypervisor = $hv.Kind
             hypervisorVersion = $hv.Version
@@ -72,6 +80,7 @@ function New-MvlServerMachine {
             updated = ''
         }
         Save-MvlState $state
+        Protect-MvlSecret -Name $Name -Plain $AdministratorPassword
         try {
             $seed = New-Item -ItemType Directory -Path (Join-Path $dir 'server-seed') -ErrorAction Stop
             [IO.File]::WriteAllText((Join-Path $seed.FullName 'autounattend.xml'), $answer, [Text.UTF8Encoding]::new($false))
@@ -86,6 +95,11 @@ function New-MvlServerMachine {
                 netbiosName = $NetbiosName; address = $Address; prefixLength = $PrefixLength; macAddress = $mac
             } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $guestDir.FullName 'server.json') -Encoding UTF8
             $seedIso = New-MvlSeedIso -SourceDir $seed.FullName -IsoPath (Join-Path $dir 'seed.iso')
+            # The seed folder holds the encoded Administrator password; only the seed image stays, until provisioning ends.
+            for ($i = 1; $i -le 10; $i++) {
+                try { Remove-Item -LiteralPath $seed.FullName -Recurse -Force -ErrorAction Stop; break }
+                catch { if ($i -eq 10) { throw }; [GC]::Collect(); [GC]::WaitForPendingFinalizers(); Start-Sleep -Seconds 2 }
+            }
             $state.vmPath = if ($hv.Kind -eq 'vmware') {
                 New-MvlVmwareVm -State $state -InstallIso $iso -SeedIso $seedIso.FullName
             } else {
@@ -100,4 +114,289 @@ function New-MvlServerMachine {
             throw
         }
     } finally { $mediaLock.Dispose() }
+}
+
+# ---------- Host side of the domain controller provisioning ----------
+# The guest stages its scripts during specialize, installs the guest tools at startup, then
+# advertises a one-time RSA public key on the hypervisor channel. The host answers with the
+# recovery (DSRM) password sealed to that key, reads the guest's status phases, restarts the
+# guest after promotion, and waits for the guest's own DNS, SYSVOL and NETLOGON verification.
+
+function Get-MvlServerChannelVar {
+    param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][ValidateSet('PublicKey', 'Credential', 'Status')][string]$Field)
+    if ($State.hypervisor -eq 'vmware') { return "mvl.server.$Field" }
+    return "Server$Field"
+}
+
+function Get-MvlHostOnlyNetwork {
+    <#
+      Finds the host's address on the hypervisor's host-only network and suggests a fixed guest
+      address in it (host part 10, or 11 when the host itself uses .10). Read-only.
+    #>
+    param([Parameter(Mandatory)][ValidateSet('vmware', 'virtualbox')][string]$Kind)
+    $adapter = if ($Kind -eq 'vmware') {
+        Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq 'VMware Network Adapter VMnet1' -or $_.InterfaceDescription -like '*VMnet1*' } | Select-Object -First 1
+    } else {
+        Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.InterfaceDescription -eq 'VirtualBox Host-Only Ethernet Adapter' } | Select-Object -First 1
+    }
+    if (-not $adapter) {
+        $where = if ($Kind -eq 'vmware') { 'VMnet1 in the VMware Virtual Network Editor' } else { "a host-only network in VirtualBox's Network Manager" }
+        throw "This PC has no host-only network for $Kind yet. Create $where, then try again."
+    }
+    $ip = Get-NetIPAddress -InterfaceIndex $adapter.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1
+    if (-not $ip) { throw "The $Kind host-only adapter has no IPv4 address. Check its settings in the hypervisor's network manager." }
+    return (Get-MvlHostOnlySuggestion -HostAddress $ip.IPAddress -PrefixLength ([int]$ip.PrefixLength))
+}
+
+function Get-MvlHostOnlySuggestion {
+    # Pure: from the host's address and prefix, the guest address with host part 10 (11 if the host is .10).
+    param([Parameter(Mandatory)][string]$HostAddress, [Parameter(Mandatory)][int]$PrefixLength)
+    if ($PrefixLength -lt 16 -or $PrefixLength -gt 28) { throw "The host-only network /$PrefixLength is outside the supported /16 to /28 range." }
+    $bytes = ([Net.IPAddress]::Parse($HostAddress)).GetAddressBytes()
+    [Array]::Reverse($bytes)
+    $value = [uint64][BitConverter]::ToUInt32($bytes, 0)
+    $hostMask = ([uint64]1 -shl (32 - $PrefixLength)) - 1
+    $network = $value - ($value -band $hostMask)
+    $pick = if (($value -band $hostMask) -eq 10) { 11 } else { 10 }
+    $guest = [BitConverter]::GetBytes([uint32]($network + $pick))
+    [Array]::Reverse($guest)
+    [pscustomobject]@{ hostAddress = $HostAddress; prefixLength = $PrefixLength; suggested = ([Net.IPAddress]::new($guest)).ToString() }
+}
+
+function Get-MvlNetbiosSuggestion {
+    # A short NetBIOS domain name from the first usable label of the DNS name, different from the computer name.
+    param([Parameter(Mandatory)][string]$DomainName, [Parameter(Mandatory)][string]$ComputerName)
+    foreach ($label in $DomainName.Split('.')) {
+        $candidate = ($label.ToUpperInvariant() -replace '[^A-Z0-9-]', '').Trim('-')
+        if ($candidate.Length -gt 15) { $candidate = $candidate.Substring(0, 15).TrimEnd('-') }
+        if ($candidate -match '[A-Z]' -and $candidate -ne $ComputerName.ToUpperInvariant()) { return $candidate }
+    }
+    return 'LABDOMAIN'
+}
+
+function Read-MvlServerStatus {
+    param([Parameter(Mandatory)]$State)
+    $raw = Invoke-MvlBackend $State ReadVar @{ Var = (Get-MvlServerChannelVar $State Status) }
+    if (-not $raw -or $raw -notmatch '\A[A-Za-z0-9+/=]+\z') { return $null }
+    try { $status = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($raw)) | ConvertFrom-Json } catch { return $null }
+    if ([string]$status.jobId -ne [string]$State.jobId) { return $null }
+    return $status
+}
+
+function Restart-MvlServerGuest {
+    param([Parameter(Mandatory)]$State)
+    Invoke-MvlBackend $State Stop @{ Hard = $false }
+    try { Wait-MvlCondition -TimeoutMinutes 10 -IntervalSeconds 10 -Waiting 'clean shutdown after promotion' -Condition { (Invoke-MvlBackend $State Power) -eq 'off' } | Out-Null }
+    catch {
+        Write-MvlPhase 'The guest did not shut down within ten minutes; powering it off.' warn
+        Invoke-MvlBackend $State Stop @{ Hard = $true }
+        Wait-MvlCondition -TimeoutMinutes 2 -IntervalSeconds 3 -Waiting 'power off' -Condition { (Invoke-MvlBackend $State Power) -eq 'off' } | Out-Null
+    }
+    Invoke-MvlBackend $State Start
+}
+
+function Invoke-MvlServerProvisioning {
+    <#
+      Installs Windows Server unattended, hands the guest its recovery password sealed to the
+      guest's one-time key, promotes it to the first domain controller of a new forest, restarts
+      it, waits for the guest's own verification and takes the clean baseline.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$Name,
+        [Parameter(Mandatory)][securestring]$RecoveryPassword,
+        [int]$InstallTimeoutMinutes = 150
+    )
+    $state = Get-MvlState $Name
+    if (-not ($state.PSObject.Properties['profile'] -and $state.profile -eq 'server-forest')) { throw "'$Name' is not a domain controller machine." }
+    if ($state.status -ne 'awaiting-provisioning') { throw "'$Name' is not waiting for provisioning (status $($state.status))." }
+    $dir = Get-MvlVmDir $Name
+    $started = Get-Date
+    $shots = Join-Path $dir 'provisioning'
+    New-Item -ItemType Directory -Path $shots -Force | Out-Null
+    . (Join-Path $script:MvlModuleRoot 'Guest\ServerCredential.ps1')
+    $credentialVar = Get-MvlServerChannelVar $state Credential
+    $keyVar = Get-MvlServerChannelVar $state PublicKey
+    $box = @{ advert = $null; phase = ''; final = $null }
+    try {
+        $state.status = 'installing'
+        Save-MvlState $state
+        Invoke-MvlBackend $state Start
+        Write-MvlPhase 'Powered on; answering the boot-from-CD prompt.'
+        if ($state.hypervisor -eq 'vmware') {
+            for ($i = 0; $i -lt 6; $i++) { Start-Sleep -Milliseconds 1000; Invoke-MvlBackend $state BootKey | Out-Null }
+        } else {
+            Send-MvlBootKeyWhilePrompt -State $state -Dir $dir
+        }
+
+        Write-MvlPhase "Step 1 of 4: Windows Server is installing unattended (up to $InstallTimeoutMinutes minutes)."
+        Wait-MvlCondition -TimeoutMinutes $InstallTimeoutMinutes -IntervalSeconds 20 -Waiting 'the guest to ask for its recovery password' -Condition {
+            $box.advert = Invoke-MvlBackend $state ReadVar @{ Var = $keyVar }
+            [bool]($box.advert -and $box.advert -match '\A[A-Za-z0-9+/=]+\z')
+        } -OnTick {
+            param($tick)
+            if ($tick % 15 -eq 0) {
+                $p = Join-Path $shots ('install-{0:D3}.png' -f ($tick / 15))
+                if (Invoke-MvlBackend $state Screenshot @{ Path = $p }) { Write-MvlPhase "Still installing ($([int]($tick / 3)) min); guest view saved to $p" }
+            }
+        } | Out-Null
+        $decoded = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($box.advert))
+        $parts = $decoded.Split('|')
+        if ($parts.Count -ne 2 -or $parts[0] -ne [string]$state.jobId) { throw 'The guest key belongs to another provisioning job; stopping without sending the password.' }
+        Write-MvlPhase 'Step 2 of 4: Windows Server is installed and asked for its recovery password; sending it sealed to the one-time key of this guest.' ok
+        $packet = Protect-MvlServerCredential -JobId ([guid]$state.jobId) -PublicModulus $parts[1] -Credential $RecoveryPassword
+        Invoke-MvlBackend $state WriteVar @{ Var = $credentialVar; Value = $packet }
+
+        Write-MvlPhase 'Step 3 of 4: setting the fixed network address and promoting to a domain controller.'
+        Wait-MvlCondition -TimeoutMinutes 45 -IntervalSeconds 10 -Waiting 'domain controller promotion' -Condition {
+            $status = Read-MvlServerStatus $state
+            if ($status -and [string]$status.phase -ne $box.phase) {
+                $box.phase = [string]$status.phase
+                $text = switch ($box.phase) {
+                    'configuring-network' { "Setting the guest address to $($state.address)/$($state.prefixLength)." }
+                    'promoting' { "Installing Active Directory Domain Services and creating the forest $($state.domainName)." }
+                    'awaiting-reboot' { 'Promotion finished; the guest needs a restart.' }
+                    'promotion-failed' { 'Promotion failed inside the guest.' }
+                    default { "Guest phase: $($box.phase)" }
+                }
+                Write-MvlPhase $text $(if ($box.phase -eq 'promotion-failed') { 'fail' } else { 'info' })
+            }
+            $box.phase -in @('awaiting-reboot', 'promotion-failed')
+        } | Out-Null
+        Invoke-MvlBackend $state WriteVar @{ Var = $credentialVar; Value = '' }
+        if ($box.phase -eq 'promotion-failed') {
+            throw 'Domain controller promotion failed inside the guest. Its log is C:\Windows\debug\dcpromo.log on the guest.'
+        }
+
+        Write-MvlPhase 'Step 4 of 4: restarting the new domain controller and waiting for its own check of DNS, SYSVOL and NETLOGON.'
+        Restart-MvlServerGuest $state
+        Wait-MvlCondition -TimeoutMinutes 30 -IntervalSeconds 15 -Waiting 'the domain controller self-check' -Condition {
+            $status = Read-MvlServerStatus $state
+            if ($status -and $status.phase -in @('verified', 'verification-failed')) { $box.final = $status; return $true }
+            return $false
+        } | Out-Null
+        $final = $box.final
+        if ($final.phase -ne 'verified') { throw 'The domain controller restarted but its own check of DNS, SYSVOL and NETLOGON did not pass within ten minutes.' }
+        Write-MvlPhase "Verified: $($final.evidence.domainController) serves $($final.evidence.domain) with DNS, SYSVOL and NETLOGON." ok
+
+        Invoke-MvlBackend $state Stop @{ Hard = $false }
+        Wait-MvlCondition -TimeoutMinutes 10 -IntervalSeconds 10 -Waiting 'shutdown for the baseline' -Condition { (Invoke-MvlBackend $state Power) -eq 'off' } | Out-Null
+        Invoke-MvlBackend $state Detach
+        $seedIso = Join-Path $dir 'seed.iso'
+        if (Test-Path -LiteralPath $seedIso) { Remove-Item -LiteralPath $seedIso -Force }
+        Write-MvlPhase 'Seed image removed; installation media detached.' ok
+        Invoke-MvlBackend $state Snapshot @{ Snapshot = $script:MvlBaseline }
+        $state.baseline = [pscustomobject]@{ name = $script:MvlBaseline; takenUtc = (Get-Date).ToUniversalTime().ToString('o') }
+        $state.forest = [pscustomobject]@{
+            domain = [string]$final.evidence.domain; netbios = [string]$final.evidence.netbios
+            domainController = [string]$final.evidence.domainController; verifiedAtUtc = [string]$final.evidence.verifiedAtUtc
+        }
+        $state.provisioning = [pscustomobject]@{ minutes = [math]::Round(((Get-Date) - $started).TotalMinutes, 1) }
+        $state.status = 'ready'
+        Save-MvlState $state
+        Write-MvlPhase "Domain controller '$Name' for $($state.domainName) is ready with clean baseline '$($script:MvlBaseline)' after $($state.provisioning.minutes) minutes. Sign in as $($state.netbiosName)\Administrator." ok
+        return $state
+    } catch {
+        try { Invoke-MvlBackend $state WriteVar @{ Var = $credentialVar; Value = '' } } catch { }
+        $state.status = 'failed'
+        $state | Add-Member -NotePropertyName error -NotePropertyValue $_.Exception.Message -Force
+        Save-MvlState $state
+        try { Invoke-MvlBackend $state Screenshot @{ Path = (Join-Path $dir 'failure.png') } | Out-Null } catch { }
+        throw
+    }
+}
+
+function New-MvlDomainController {
+    <#
+      One call for the whole guided flow: media (the official evaluation download, or a chosen ISO),
+      the edition, the network address, the Server machine and its promotion to the first domain
+      controller of a new forest named by the person.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$Name,
+        [Parameter(Mandatory)][string]$DomainName,
+        [string]$NetbiosName,
+        [string]$ComputerName = 'DC01',
+        [string]$Address,
+        [ValidateRange(16, 30)][int]$PrefixLength = 24,
+        [string]$IsoPath,
+        [int]$ImageIndex = 0,
+        [ValidateSet('desktop', 'core')][string]$Edition = 'desktop',
+        [ValidateSet('auto', 'vmware', 'virtualbox')][string]$Hypervisor = 'auto',
+        [string]$AdministratorPassword,
+        [switch]$RandomPassword
+    )
+    Test-MvlName $Name
+    if (Test-Path -LiteralPath (Join-Path (Get-MvlVmDir $Name) 'vm.json')) { throw "A lab machine named '$Name' already exists." }
+    $DomainName = $DomainName.Trim().TrimEnd('.').ToLowerInvariant()
+    $ComputerName = $ComputerName.ToUpperInvariant()
+    if (-not $NetbiosName) { $NetbiosName = Get-MvlNetbiosSuggestion -DomainName $DomainName -ComputerName $ComputerName }
+    $NetbiosName = $NetbiosName.ToUpperInvariant()
+    . (Join-Path $script:MvlModuleRoot 'Guest\ServerForest.ps1')
+    . (Join-Path $script:MvlModuleRoot 'Guest\ServerNetwork.ps1')
+    Assert-MvlServerForestNames -ComputerName $ComputerName -DomainName $DomainName -NetbiosName $NetbiosName
+    if (-not $AdministratorPassword) {
+        if (-not $RandomPassword) { throw 'Give the Administrator password on standard input, or ask for a random one.' }
+        $AdministratorPassword = New-MvlPassword
+    }
+    Assert-MvlServerPassword $AdministratorPassword
+
+    $hv = Get-MvlHypervisor -Prefer $Hypervisor
+    if (-not $Address) {
+        $net = Get-MvlHostOnlyNetwork -Kind $hv.Kind
+        $Address = $net.suggested
+        $PrefixLength = $net.prefixLength
+        Write-MvlPhase "The domain controller will use $Address/$PrefixLength on the host-only network (this PC is $($net.hostAddress))." ok
+    }
+    Assert-MvlServerAddress -Address $Address -PrefixLength $PrefixLength
+
+    Write-MvlPhase 'Getting the Windows Server 2025 installation media.'
+    $media = if ($IsoPath) { Get-MvlServerMedia -IsoPath $IsoPath } else { Get-MvlMedia -Server }
+    $editions = @($media.editions)
+    if ($ImageIndex -le 0) {
+        $wanted = if ($Edition -eq 'core') { 'Server Core' } else { 'Desktop Experience' }
+        $pick = @($editions | Where-Object { $_.installation -eq $wanted } | Sort-Object { if ($_.edition -like '*Standard*') { 0 } else { 1 } }, { [int]$_.index }) | Select-Object -First 1
+        if (-not $pick) { throw "The media has no $wanted edition of Windows Server 2025." }
+        $ImageIndex = [int]$pick.index
+    }
+    $chosen = $editions | Where-Object { [int]$_.index -eq $ImageIndex } | Select-Object -First 1
+    if (-not $chosen) { throw "Image $ImageIndex is not a supported Windows Server 2025 edition on this media." }
+    Write-MvlPhase "Edition: $($chosen.name) (image $ImageIndex)." ok
+
+    $recovery = ConvertTo-SecureString -String (New-MvlPassword) -AsPlainText -Force
+    New-MvlServerMachine -Name $Name -ComputerName $ComputerName -IsoPath $media.path -MediaSha256 $media.sha256 -ImageIndex $ImageIndex `
+        -DomainName $DomainName -NetbiosName $NetbiosName -Address $Address -PrefixLength $PrefixLength `
+        -AdministratorPassword $AdministratorPassword -Hypervisor $hv.Kind | Out-Null
+    $AdministratorPassword = $null
+    # The recovery (DSRM) password is kept DPAPI-protected beside the machine for a later recovery boot.
+    Set-Content -LiteralPath (Join-Path (Get-MvlVmDir $Name) 'recovery-credential.dpapi') -Value (ConvertFrom-SecureString -SecureString $recovery) -Encoding ASCII
+    try {
+        return (Invoke-MvlServerProvisioning -Name $Name -RecoveryPassword $recovery)
+    } finally { $recovery.Dispose() }
+}
+
+function Get-MvlDomainControllerPlan {
+    # Read-only preview for the guided flow: the names and address New-MvlDomainController would use.
+    param(
+        [Parameter(Mandatory)][string]$DomainName,
+        [string]$ComputerName = 'DC01',
+        [string]$NetbiosName,
+        [ValidateSet('auto', 'vmware', 'virtualbox')][string]$Hypervisor = 'auto'
+    )
+    $DomainName = $DomainName.Trim().TrimEnd('.').ToLowerInvariant()
+    $ComputerName = $ComputerName.ToUpperInvariant()
+    if (-not $NetbiosName) { $NetbiosName = Get-MvlNetbiosSuggestion -DomainName $DomainName -ComputerName $ComputerName }
+    . (Join-Path $script:MvlModuleRoot 'Guest\ServerForest.ps1')
+    Assert-MvlServerForestNames -ComputerName $ComputerName -DomainName $DomainName -NetbiosName $NetbiosName.ToUpperInvariant()
+    $hv = Get-MvlHypervisor -Prefer $Hypervisor -Quiet
+    $net = $null; $netError = ''
+    try { $net = Get-MvlHostOnlyNetwork -Kind $hv.Kind } catch { $netError = $_.Exception.Message }
+    $serverMedia = Join-Path (Join-Path (Get-MvlHome) 'media') 'media-server-en-us.json'
+    [pscustomobject]@{
+        domain = $DomainName; netbios = $NetbiosName.ToUpperInvariant(); computer = $ComputerName
+        signIn = "$($NetbiosName.ToUpperInvariant())\Administrator"; hypervisor = $hv.Kind
+        address = $(if ($net) { $net.suggested } else { '' }); prefixLength = $(if ($net) { $net.prefixLength } else { 0 })
+        hostAddress = $(if ($net) { $net.hostAddress } else { '' }); networkProblem = $netError
+        mediaDownloaded = (Test-Path -LiteralPath $serverMedia)
+    }
 }

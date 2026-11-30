@@ -117,6 +117,74 @@ Check 'every guest script that calls VBoxControl also looks in System32, where G
     -not $bad
 }
 
+Check 'the Server answer file sets the Administrator password encoded, skips every Setup screen and stages the scripts' {
+    $pw = 'Dc9!ServerMarker77'
+    $x = & $mod { param($p) New-MvlServerAutounattend -ComputerName 'DC01' -ImageIndex 2 -AdministratorPassword $p -StageServerScripts } $pw
+    $doc = [xml]$x
+    $ns = [Xml.XmlNamespaceManager]::new($doc.NameTable); $ns.AddNamespace('u', 'urn:schemas-microsoft-com:unattend')
+    $admin = $doc.SelectSingleNode('//u:UserAccounts/u:AdministratorPassword/u:Value', $ns).InnerText
+    $decoded = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String($admin))
+    ($x -notmatch [regex]::Escape($pw)) -and ($decoded -eq ($pw + 'AdministratorPassword')) -and
+        ($doc.SelectSingleNode('//u:OOBE/u:HideEULAPage', $ns)) -and -not ($doc.SelectSingleNode('//u:AutoLogon', $ns)) -and
+        -not ($doc.SelectSingleNode('//u:LocalAccounts', $ns)) -and ($x -match 'ServerStage\.ps1') -and ($x -notmatch '\{\{[A-Z_]+\}\}')
+}
+Check 'a weak Administrator password is refused before an hour-long install' {
+    $refused = 0
+    foreach ($bad in @('short1!', 'alllowercaseletters', 'NoDigitsOrSymbols')) {
+        try { & $mod { param($p) New-MvlServerAutounattend -ComputerName 'DC01' -ImageIndex 2 -AdministratorPassword $p } $bad | Out-Null }
+        catch { if ($_.Exception.Message -match 'Administrator password needs') { $refused++ } }
+    }
+    $good = & $mod { New-MvlServerAutounattend -ComputerName 'DC01' -ImageIndex 2 -AdministratorPassword 'Lab-Pass-2026' }
+    ($refused -eq 3) -and ([bool]$good)
+}
+Check 'the short domain name is derived from the DNS name and never equals the computer name' {
+    $a = & $mod { Get-MvlNetbiosSuggestion -DomainName 'corp.lab.test' -ComputerName 'DC01' }
+    $b = & $mod { Get-MvlNetbiosSuggestion -DomainName 'dc01.lab.test' -ComputerName 'DC01' }
+    $c = & $mod { Get-MvlNetbiosSuggestion -DomainName 'averyveryverylongname.test' -ComputerName 'DC01' }
+    ($a -eq 'CORP') -and ($b -eq 'LAB') -and ($c.Length -le 15)
+}
+Check 'the guest address is picked inside the host-only subnet and never collides with the host' {
+    $a = & $mod { Get-MvlHostOnlySuggestion -HostAddress '198.51.100.1' -PrefixLength 24 }
+    $b = & $mod { Get-MvlHostOnlySuggestion -HostAddress '198.51.100.10' -PrefixLength 24 }
+    $c = & $mod { Get-MvlHostOnlySuggestion -HostAddress '198.18.5.1' -PrefixLength 16 }
+    ($a.suggested -eq '198.51.100.10') -and ($b.suggested -eq '198.51.100.11') -and ($c.suggested -eq '198.18.0.10')
+}
+Check 'forest names refuse a single label, a numeric top label and a too-long short name' {
+    . (Join-Path $root 'src\MaterialVmLabs\Guest\ServerForest.ps1')
+    $refused = 0
+    foreach ($case in @(@('DC01', 'lab', 'LAB'), @('DC01', 'lab.123', 'LAB'), @('DC01', 'lab.test', 'ABCDEFGHIJKLMNOP'), @('DC01', 'lab.test', 'DC01'))) {
+        try { Assert-MvlServerForestNames -ComputerName $case[0] -DomainName $case[1] -NetbiosName $case[2]; } catch { if ($_.Exception.Message -match 'forest DNS name|NetBIOS|must differ') { $refused++ } }
+    }
+    Assert-MvlServerForestNames -ComputerName 'DC01' -DomainName 'corp.lab.test' -NetbiosName 'CORP'
+    $refused -eq 4
+}
+Check 'Server editions are read from the image metadata without elevation' {
+    $t = Join-Path ([IO.Path]::GetTempPath()) ("mvl-wim-" + [guid]::NewGuid().ToString('N') + '.wim')
+    $xml = '<WIM><IMAGE INDEX="1"><NAME>Windows Server 2025 Standard Evaluation</NAME><WINDOWS><ARCH>9</ARCH><EDITIONID>ServerStandardEval</EDITIONID><INSTALLATIONTYPE>Server Core</INSTALLATIONTYPE><VERSION><MAJOR>10</MAJOR><MINOR>0</MINOR><BUILD>26100</BUILD><SPBUILD>1742</SPBUILD></VERSION></WINDOWS></IMAGE>' +
+        '<IMAGE INDEX="2"><NAME>Windows Server 2025 Standard Evaluation (Desktop Experience)</NAME><WINDOWS><ARCH>9</ARCH><EDITIONID>ServerStandardEval</EDITIONID><INSTALLATIONTYPE>Server</INSTALLATIONTYPE><VERSION><MAJOR>10</MAJOR><MINOR>0</MINOR><BUILD>26100</BUILD><SPBUILD>1742</SPBUILD></VERSION></WINDOWS></IMAGE></WIM>'
+    $body = [byte[]](0xFF, 0xFE) + [Text.Encoding]::Unicode.GetBytes($xml)
+    $header = [byte[]]::new(208)
+    [Text.Encoding]::ASCII.GetBytes("MSWIM`0`0`0").CopyTo($header, 0)
+    [BitConverter]::GetBytes([uint64]$body.Length).CopyTo($header, 72)
+    [BitConverter]::GetBytes([int64]208).CopyTo($header, 80)
+    [IO.File]::WriteAllBytes($t, $header + $body)
+    try {
+        $images = @(& $mod { param($p) Read-MvlWimImageInfo -ImagePath $p } $t)
+        $editions = @(foreach ($i in $images) { & $mod { param($x) ConvertTo-MvlServerMediaEdition $x } $i })
+        ($editions.Count -eq 2) -and ($editions[1].installation -eq 'Desktop Experience') -and ($editions[0].installation -eq 'Server Core') -and ($editions[1].index -eq 2)
+    } finally { Remove-Item -LiteralPath $t -Force -ErrorAction SilentlyContinue }
+}
+Check 'the Server evaluation download points at a Microsoft fwlink and is verified like the Windows 11 media' {
+    $url = & $mod { $script:MvlServerMediaCatalog['en-us'] }
+    $media = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\Media.ps1')
+    (& $mod { param($u) Test-MvlMicrosoftHost $u } $url) -and ($media -match 'Test-MvlMediaContents \$isoPath -Server:\$Server')
+}
+Check 'the host sends the recovery password only sealed to the guest key and clears it afterwards' {
+    $sm = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\ServerMachine.ps1')
+    ($sm -match 'Protect-MvlServerCredential') -and ($sm -match "WriteVar @\{ Var = \`$credentialVar; Value = '' \}") -and
+        ($sm -match 'parts\[0\] -ne \[string\]\$state\.jobId') -and ($sm -notmatch 'ConvertTo-SecureString[^\n]*RecoveryPassword')
+}
+
 Check 'every PowerShell script carries a UTF-8 BOM so Windows PowerShell 5.1 reads it correctly' {
     $missing = Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|out)\\' } | Where-Object {
         $b = [IO.File]::ReadAllBytes($_.FullName)

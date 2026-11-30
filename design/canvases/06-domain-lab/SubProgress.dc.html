@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sub machine progress</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#1a181d}
+.app{--seed:#6750A4;--p:#6750a4;--on-p:#ffffff;--pc:#e9ddff;--on-pc:#22005d;--sc:#e8def8;--on-sc:#1e192b;--tc:#ffd9e3;--on-tc:#31101d;--sf:#fffbff;--on-sf:#1c1b1e;--on-sfv:#49454e;--ol:#7a757f;--olv:#cac4cf;--sf0:#ffffff;--sf1:#f7f2f7;--sf2:#f2ecf1;--sf4:#e6e1e6;--okc:#bdf1b4;--on-okc:#002204}
+@supports (color: oklch(from red l c h)){.app{--p:oklch(from var(--seed) 0.47 0.15 h);--pc:oklch(from var(--seed) 0.9 0.07 h);--on-pc:oklch(from var(--seed) 0.28 0.1 h);--sc:oklch(from var(--seed) 0.9 0.04 h);--on-sc:oklch(from var(--seed) 0.27 0.045 h);--tc:oklch(from var(--seed) 0.9 0.07 calc(h + 75));--on-tc:oklch(from var(--seed) 0.28 0.09 calc(h + 75));--sf:oklch(from var(--seed) 0.985 0.006 h);--on-sf:oklch(from var(--seed) 0.21 0.012 h);--on-sfv:oklch(from var(--seed) 0.4 0.02 h);--ol:oklch(from var(--seed) 0.56 0.02 h);--olv:oklch(from var(--seed) 0.83 0.02 h);--sf1:oklch(from var(--seed) 0.968 0.01 h);--sf2:oklch(from var(--seed) 0.949 0.013 h);--sf4:oklch(from var(--seed) 0.91 0.017 h)}}
+.app{--ff:"Roboto Flex",system-ui,"Segoe UI",sans-serif;--mono:"Roboto Mono",ui-monospace,Consolas,monospace;--ease:cubic-bezier(.05,.7,.1,1);--ease-std:cubic-bezier(.2,0,0,1);font-family:var(--ff);background:var(--sf);color:var(--on-sf);width:1280px;height:900px;display:flex;position:relative;overflow:hidden}
+.app *{box-sizing:border-box}
+.app.still *,.app.still *::before,.app.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){.app *,.app *::before,.app *::after{animation:none!important;transition:none!important}}
+.rail{width:88px;flex:none;background:var(--sf1)}
+.main{flex:1;min-width:0;padding:24px 32px;background:var(--sf0);border-radius:28px 0 0 0;margin-top:8px;display:flex;flex-direction:column;gap:16px}
+.crumb{font:600 13px/18px var(--ff);color:var(--on-sfv)}
+.top{display:flex;align-items:center;gap:14px}
+.hic{width:56px;height:56px;border-radius:18px;background:var(--pc);color:var(--on-pc);display:grid;place-items:center;flex:none}
+.top h1{margin:0;font:700 30px/38px var(--ff)}
+.top p{margin:2px 0 0;font:500 14px/20px var(--ff);color:var(--on-sfv)}
+.prog{height:8px;border-radius:4px;background:var(--sf4);overflow:hidden}
+.prog i{display:block;height:100%;width:var(--w);background:var(--p);border-radius:4px;transition:width .6s var(--ease)}
+.runwrap{display:grid;grid-template-columns:420px 1fr;gap:16px;flex:1;min-height:0}
+.phases{display:flex;flex-direction:column;gap:4px;margin:0;padding:12px;list-style:none;border-radius:24px;background:var(--sf1)}
+.ph{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;font:500 15px/20px var(--ff);color:var(--on-sfv)}
+.ph.on{background:var(--sf0);color:var(--on-sf);font-weight:650}
+.ph.done{color:var(--on-sf)}
+.ph .pi{width:30px;height:30px;border-radius:15px;display:grid;place-items:center;flex:none;background:var(--sf4);font:600 13px/1 var(--ff)}
+.ph.done .pi{background:var(--okc);color:var(--on-okc)}
+.ph.on .pi{background:var(--p);color:var(--on-p);animation:pulse 1.6s var(--ease-std) infinite}
+.ph .tm{margin-left:auto;font:500 12px/16px var(--mono);opacity:.8}
+@keyframes pulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--p) 22%,transparent)}}
+.logbox{border-radius:20px;background:#121114;color:#dcd6e0;padding:14px 16px;font:500 13px/20px var(--mono);overflow:auto;white-space:pre-wrap}
+.logbox .ln{animation:fade .3s both}
+.logbox .okl{color:#9ee09a}
+@keyframes fade{from{opacity:0}}
+.foot{display:flex;align-items:center;gap:10px}
+.grow{flex:1}
+.btn{height:48px;border-radius:24px;border:0;padding:0 20px;display:inline-flex;align-items:center;gap:8px;font:600 14px/20px var(--ff);cursor:pointer;background:transparent;color:var(--p)}
+.btn.tonal{background:var(--sc);color:var(--on-sc)}
+.btn.dang{color:#ba1a1a}
+.demo{font:600 11px/16px var(--ff);color:var(--on-tc);background:var(--tc);padding:2px 8px;border-radius:8px}
+.swl{display:flex;align-items:center;gap:10px;font:600 13px/18px var(--ff);color:var(--on-sfv)}
+.sw{position:relative;width:52px;height:32px;border-radius:16px;border:2px solid var(--ol);background:var(--sf4);cursor:pointer;flex:none;padding:0}
+.sw::after{content:"";position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:8px;background:var(--ol);transition:left .25s var(--ease)}
+.sw[aria-checked="true"]{background:var(--p);border-color:var(--p)}
+.sw[aria-checked="true"]::after{left:22px;top:2px;width:24px;height:24px;border-radius:12px;background:var(--on-p)}
+.done{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:20px;background:var(--okc);color:var(--on-okc);font:650 15px/22px var(--ff);animation:fade .4s both}
+</style>
+</helmet>
+<div class="{{cls}}" style="--seed: {{accent}};">
+<nav class="rail" aria-hidden="true"></nav>
+<main class="main">
+  <span class="crumb">Machines / dc-1 / ws-03</span>
+  <div class="top"><span class="hic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"></path></svg></span><div style="flex: 1;"><h1>{{head}}</h1><p>ws-03 joins corp.lab.test at 198.51.100.23. You can close this page; it keeps going.</p></div><span class="swl">Parent has SCCM<button type="button" class="sw" role="switch" aria-checked="{{sccmAttr}}" aria-label="Parent has Configuration Manager" onClick="{{toggleSccm}}"></button></span></div>
+  <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{pct}}" aria-label="Overall progress" style="--w: {{pct}}%;"><i></i></div>
+  <sc-if value="{{finished}}" hint-placeholder-val="{{false}}"><div class="done"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>ws-03 is joined. CORP\alice signed in{{doneExtra}}</div></sc-if>
+  <div class="runwrap">
+    <ol class="phases" aria-label="Phases"><sc-for list="{{phases}}" as="ph" hint-placeholder-count="6"><li class="ph {{ph.cls}}"><span class="pi">{{ph.mark}}</span><span>{{ph.l}}</span><span class="tm">{{ph.tm}}</span></li></sc-for></ol>
+    <div class="logbox" role="log" aria-label="Live log" aria-live="polite"><sc-for list="{{log}}" as="g" hint-placeholder-count="5"><div class="ln {{g.cls}}">{{g.t}}</div></sc-for></div>
+  </div>
+  <div class="foot"><button type="button" class="btn dang">Cancel</button><span class="grow"></span><span class="demo">Draft design: the log is illustrative</span><button type="button" class="btn tonal" onClick="{{advance}}">{{advLabel}}</button></div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6750A4"},"motion":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sccm: true, phase: 2 }; }
+  renderVals() {
+    const p = this.props, s = this.state, set = (x) => this.setState(x);
+    const all = [
+      { l: 'Install Windows 11 (unattended)', log: ['install   Creating ws-03 on the host-only network', 'install   Windows Setup finished, first boot reached'] },
+      { l: 'Point DNS at the domain controller', log: ['network   Address 198.51.100.23/24, DNS server 198.51.100.10'] },
+      { l: 'Join corp.lab.test', log: ['join      Add-Computer -DomainName corp.lab.test', 'join      Computer account created in Computers'] },
+      { l: 'Restart', log: ['restart   Restarting ws-03 to finish joining'] },
+      { l: 'Install Configuration Manager client', sccm: true, log: ['client    ccmsetup.exe started from the site server', 'client    Client installed, site code assigned'] },
+      { l: 'Verify', log: ['verify    Signed in as CORP\\alice', 'verify    Client reports to the site'] }
+    ];
+    const list = all.filter((x) => s.sccm || !x.sccm).map((x) => (x.l === 'Verify' && !s.sccm) ? { l: x.l, log: [x.log[0]] } : x);
+    const n = list.length, cur = Math.min(s.phase, n);
+    const finished = cur >= n;
+    let log = [];
+    list.forEach((x, i) => { if (i <= cur) x.log.forEach((t, j) => { if (i < cur || j === 0) log.push({ t, cls: (i < cur && j === x.log.length - 1) ? 'okl' : '' }); }); });
+    return {
+      cls: 'app' + (p.motion === false ? ' still' : ''), accent: p.accent ?? '#6750A4',
+      sccm: s.sccm, sccmAttr: s.sccm ? 'true' : 'false', toggleSccm: () => set({ sccm: !s.sccm, phase: Math.min(s.phase, s.sccm ? 4 : 5) }),
+      head: finished ? 'ws-03 is ready' : list[cur].l, pct: Math.round(cur / n * 100), finished,
+      doneExtra: s.sccm ? ' and the client reports to the site.' : '.',
+      phases: list.map((x, i) => ({ l: x.l, cls: i < cur ? 'done' : i === cur ? 'on' : '', mark: i < cur ? 'OK' : String(i + 1), tm: i < cur ? 'done' : i === cur ? 'now' : '' })),
+      log, advLabel: finished ? 'Start again' : 'Show next phase',
+      advance: () => set({ phase: finished ? 0 : s.phase + 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>

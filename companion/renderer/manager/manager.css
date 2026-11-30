@@ -200,3 +200,28 @@ fieldset.who legend { padding: 0; margin-bottom: 8px; font: var(--md-sys-typesca
   .mnote { margin-left: 0; flex: 1 1 100%; }
   .mc-acts .mc-main { margin-left: auto; }
 }
+
+/* Domain controller wizard: step indicator, plain-language checks, motion only through the shared tokens. */
+.dcw-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.dcw-steps li { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 20px; background: var(--md-sys-color-surface-container-high); color: var(--ink2); font: 600 13px/18px var(--body); transition: background-color var(--fade), color var(--fade); }
+.dcw-num { width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; background: var(--md-sys-color-surface-container-highest); font: 700 12px/1 var(--body); }
+.dcw-steps li.now { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+.dcw-steps li.now .dcw-num, .dcw-steps li.done .dcw-num { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.dcw-body { display: flex; flex-direction: column; gap: 14px; min-height: 240px; outline: none; }
+.dcw-body.dcw-in { animation: dcw-in var(--mv-page-dur, 260ms) var(--mv-page-ease, cubic-bezier(.2, 0, 0, 1)) both; }
+@keyframes dcw-in { from { opacity: 0; transform: translateX(var(--mv-page-dist, 16px)); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dcw-body.dcw-in { animation: none; } }
+html[data-reduce-motion="true"] .dcw-body.dcw-in, html[data-motion="off"] .dcw-body.dcw-in { animation: none; }
+.dcw-lead { margin: 0; font: 400 16px/24px var(--body); }
+.dcw-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.dcw-facts li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 16px; background: var(--md-sys-color-surface-container); }
+.dcw-big input { font-size: 20px; min-height: 56px; }
+.dcw-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.dcw-check { display: flex; gap: 8px; align-items: baseline; color: var(--ink2); font: 400 14px/20px var(--body); }
+.dcw-check.ok { color: var(--ink); }
+.dcw-mark { width: 18px; flex: none; text-align: center; font-weight: 700; }
+.dcw-check.ok .dcw-mark { color: var(--md-sys-color-primary); }
+.dcw-adv summary { cursor: pointer; font: 600 14px/20px var(--body); min-height: 44px; display: flex; align-items: center; }
+.dcw-review { grid-template-columns: max-content 1fr; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 520px) { .dcw-lab { display: none; } .dcw-steps li.now .dcw-lab { display: inline; } .dcw-nav { flex-wrap: wrap; } }

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add a sub machine</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#1a181d}
+.app{--seed:#6750A4;--p:#6750a4;--on-p:#ffffff;--pc:#e9ddff;--on-pc:#22005d;--sc:#e8def8;--on-sc:#1e192b;--tc:#ffd9e3;--on-tc:#31101d;--sf:#fffbff;--on-sf:#1c1b1e;--on-sfv:#49454e;--ol:#7a757f;--olv:#cac4cf;--sf0:#ffffff;--sf1:#f7f2f7;--sf2:#f2ecf1;--sf3:#ece7eb;--sf4:#e6e1e6;--okc:#bdf1b4;--on-okc:#002204}
+@supports (color: oklch(from red l c h)){.app{--p:oklch(from var(--seed) 0.47 0.15 h);--pc:oklch(from var(--seed) 0.9 0.07 h);--on-pc:oklch(from var(--seed) 0.28 0.1 h);--sc:oklch(from var(--seed) 0.9 0.04 h);--on-sc:oklch(from var(--seed) 0.27 0.045 h);--tc:oklch(from var(--seed) 0.9 0.07 calc(h + 75));--on-tc:oklch(from var(--seed) 0.28 0.09 calc(h + 75));--sf:oklch(from var(--seed) 0.985 0.006 h);--on-sf:oklch(from var(--seed) 0.21 0.012 h);--on-sfv:oklch(from var(--seed) 0.4 0.02 h);--ol:oklch(from var(--seed) 0.56 0.02 h);--olv:oklch(from var(--seed) 0.83 0.02 h);--sf1:oklch(from var(--seed) 0.968 0.01 h);--sf2:oklch(from var(--seed) 0.949 0.013 h);--sf3:oklch(from var(--seed) 0.93 0.015 h);--sf4:oklch(from var(--seed) 0.91 0.017 h)}}
+.app{--ff:"Roboto Flex",system-ui,"Segoe UI",sans-serif;--mono:"Roboto Mono",ui-monospace,Consolas,monospace;--ease:cubic-bezier(.05,.7,.1,1);--ease-std:cubic-bezier(.2,0,0,1);font-family:var(--ff);background:var(--sf);color:var(--on-sf);width:1280px;height:900px;display:flex;position:relative;overflow:hidden}
+.app *{box-sizing:border-box}
+.app.still *,.app.still *::before,.app.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){.app *,.app *::before,.app *::after{animation:none!important;transition:none!important}}
+.rail{width:88px;flex:none;background:var(--sf1)}
+.bg{flex:1;padding:20px 32px;background:var(--sf0);border-radius:28px 0 0 0;margin-top:8px;display:flex;flex-direction:column;gap:14px}
+.bg h1{margin:0;font:700 32px/40px var(--ff)}
+.ghost{height:84px;border-radius:20px;background:var(--sf1)}
+.ghost.in{margin-left:64px;height:60px}
+.scrim{position:absolute;inset:0;background:color-mix(in srgb,#000 40%,transparent);animation:fade .3s var(--ease-std) both}
+@keyframes fade{from{opacity:0}}
+.sheet{position:absolute;left:50%;bottom:0;width:760px;max-height:860px;transform:translateX(-50%);background:var(--sf2);border-radius:28px 28px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -8px 32px rgba(0,0,0,.24);animation:up .5s var(--ease) both}
+@keyframes up{from{transform:translate(-50%,60px);opacity:0}}
+.grip{width:32px;height:4px;border-radius:2px;background:var(--ol);margin:10px auto 0;opacity:.5}
+.sh-head{padding:14px 24px 8px;display:flex;align-items:flex-start;gap:14px}
+.hic{width:48px;height:48px;border-radius:16px;background:var(--pc);color:var(--on-pc);display:grid;place-items:center;flex:none}
+.sh-head h2{margin:0;font:700 24px/32px var(--ff)}
+.sh-head p{margin:2px 0 0;font:500 14px/20px var(--ff);color:var(--on-sfv)}
+.sh-body{flex:1;overflow:auto;padding:8px 24px 16px;display:flex;flex-direction:column;gap:14px}
+.demo-bar{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:14px;background:var(--tc);color:var(--on-tc);font:600 13px/18px var(--ff)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.lab{font:600 13px/18px var(--ff);color:var(--on-sfv)}
+.inp{height:52px;border-radius:14px;border:2px solid var(--ol);background:var(--sf0);color:var(--on-sf);padding:0 16px;font:600 18px/24px var(--mono);outline:none}
+.inp:focus{border-color:var(--p)}
+select.inp{font-family:var(--ff);font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sizes{display:flex;gap:8px}
+.size{flex:1;border-radius:16px;border:1px solid var(--olv);background:var(--sf1);padding:10px 12px;text-align:left;cursor:pointer;font:inherit;color:var(--on-sf);min-height:64px;transition:background .2s}
+.size[aria-checked="true"]{background:var(--sc);color:var(--on-sc);border-color:transparent}
+.size b{display:block;font:650 15px/20px var(--ff)}.size span{font:500 12px/16px var(--ff);opacity:.85}
+.auto{border-radius:20px;background:var(--sf1);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.auto h3{margin:0;font:650 16px/22px var(--ff)}
+.ck{display:flex;gap:10px;align-items:flex-start;font:500 14px/20px var(--ff)}
+.ck i{width:24px;height:24px;border-radius:12px;background:var(--okc);color:var(--on-okc);display:grid;place-items:center;flex:none;font-style:normal}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--pc);color:var(--on-pc);font:600 14px/20px var(--ff);animation:rise .4s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.sw{position:relative;width:52px;height:32px;border-radius:16px;border:2px solid var(--ol);background:var(--sf4);cursor:pointer;flex:none;padding:0}
+.sw::after{content:"";position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:8px;background:var(--ol);transition:left .25s var(--ease),width .2s}
+.sw[aria-checked="true"]{background:var(--p);border-color:var(--p)}
+.sw[aria-checked="true"]::after{left:22px;top:2px;width:24px;height:24px;border-radius:12px;background:var(--on-p)}
+.sh-foot{display:flex;align-items:center;gap:8px;padding:12px 24px 20px;border-top:1px solid var(--olv)}
+.grow{flex:1}
+.btn{height:48px;border-radius:24px;border:0;padding:0 22px;display:inline-flex;align-items:center;gap:8px;font:600 14px/20px var(--ff);cursor:pointer;background:transparent;color:var(--p)}
+.btn.fill{background:var(--p);color:var(--on-p)}
+.mono{font-family:var(--mono)}
+</style>
+</helmet>
+<div class="{{cls}}" style="--seed: {{accent}};">
+<nav class="rail" aria-hidden="true"></nav>
+<main class="bg" aria-hidden="true"><h1>Machines</h1><div class="ghost"></div><div class="ghost in"></div><div class="ghost in"></div><div class="ghost"></div></main>
+<div class="scrim"></div>
+<section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sc-h">
+  <div class="grip"></div>
+  <header class="sh-head"><span class="hic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4M18 2v6M15 5h6"></path></svg></span><div><h2 id="sc-h">Add a sub machine to dc-1</h2><p>A Windows 11 machine that joins corp.lab.test on its own</p></div></header>
+  <div class="sh-body">
+    <div class="demo-bar"><span style="flex: 1;">Draft preview: Parent has Configuration Manager</span><button type="button" class="sw" role="switch" aria-checked="{{sccmAttr}}" aria-label="Parent has Configuration Manager" onClick="{{toggleSccm}}"></button></div>
+    <div class="two">
+      <div class="field"><label for="nm">Machine name</label><input id="nm" class="inp" value="{{name}}" onInput="{{onName}}" spellcheck="false" autocomplete="off"></div>
+      <div class="field"><label for="usr">Domain user who signs in first</label><select id="usr" class="inp"><option>CORP\alice</option><option>CORP\bob</option><option>CORP\carol</option></select></div>
+    </div>
+    <div class="field"><span class="lab" id="sz">Size</span><div class="sizes" role="radiogroup" aria-labelledby="sz"><sc-for list="{{sizes}}" as="z" hint-placeholder-count="3"><button type="button" class="size" role="radio" aria-checked="{{z.on}}" onClick="{{z.pick}}"><b>{{z.t}}</b><span>{{z.d}}</span></button></sc-for></div></div>
+    <div class="auto">
+      <h3>Joins the domain automatically</h3>
+      <div class="ck"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></i><span>Same host-only network as dc-1, address <span class="mono">198.51.100.23</span></span></div>
+      <div class="ck"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></i><span>DNS pointed at the domain controller, <span class="mono">198.51.100.10</span></span></div>
+      <div class="ck"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></i><span>Joined to <span class="mono">corp.lab.test</span> during setup, no clicks needed</span></div>
+    </div>
+    <sc-if value="{{sccm}}" hint-placeholder-val="{{true}}"><div class="notice"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5h.01"></path></svg><span>This domain has Configuration Manager: the client is installed automatically.</span></div></sc-if>
+    <p class="lab" style="margin: 0;">About 25 to 40 minutes, mostly Windows installing itself.</p>
+  </div>
+  <footer class="sh-foot"><button type="button" class="btn">Cancel</button><span class="grow"></span><button type="button" class="btn fill">Create {{name}}</button></footer>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6750A4"},"motion":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sccm: true, name: 'ws-03', size: 'm' }; }
+  renderVals() {
+    const p = this.props, s = this.state, set = (x) => this.setState(x);
+    return {
+      cls: 'app' + (p.motion === false ? ' still' : ''), accent: p.accent ?? '#6750A4',
+      sccm: s.sccm, sccmAttr: s.sccm ? 'true' : 'false', toggleSccm: () => set({ sccm: !s.sccm }),
+      name: s.name, onName: (e) => set({ name: e && e.target ? e.target.value : '' }),
+      sizes: [['s', 'Small', '2 processors, 4 GB, 64 GB disk'], ['m', 'Medium', '2 processors, 8 GB, 80 GB disk'], ['l', 'Large', '4 processors, 16 GB, 128 GB disk']].map(([id, t, d]) => ({ t, d, on: s.size === id ? 'true' : 'false', pick: () => set({ size: id }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

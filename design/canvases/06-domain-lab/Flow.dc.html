@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Creation flow</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#1a181d}
+.app{--seed:#6750A4;--p:#6750a4;--on-p:#ffffff;--pc:#e9ddff;--on-pc:#22005d;--sc:#e8def8;--on-sc:#1e192b;--tc:#ffd9e3;--on-tc:#31101d;--sf:#fffbff;--on-sf:#1c1b1e;--on-sfv:#49454e;--ol:#7a757f;--olv:#cac4cf;--sf0:#ffffff;--sf1:#f7f2f7;--sf2:#f2ecf1;--sf4:#e6e1e6;--okc:#bdf1b4;--on-okc:#002204}
+@supports (color: oklch(from red l c h)){.app{--p:oklch(from var(--seed) 0.47 0.15 h);--pc:oklch(from var(--seed) 0.9 0.07 h);--on-pc:oklch(from var(--seed) 0.28 0.1 h);--sc:oklch(from var(--seed) 0.9 0.04 h);--on-sc:oklch(from var(--seed) 0.27 0.045 h);--tc:oklch(from var(--seed) 0.9 0.07 calc(h + 75));--on-tc:oklch(from var(--seed) 0.28 0.09 calc(h + 75));--sf:oklch(from var(--seed) 0.985 0.006 h);--on-sf:oklch(from var(--seed) 0.21 0.012 h);--on-sfv:oklch(from var(--seed) 0.4 0.02 h);--ol:oklch(from var(--seed) 0.56 0.02 h);--sf1:oklch(from var(--seed) 0.968 0.01 h);--sf2:oklch(from var(--seed) 0.949 0.013 h)}}
+.app{--ff:"Roboto Flex",system-ui,"Segoe UI",sans-serif;--mono:"Roboto Mono",ui-monospace,Consolas,monospace;--ease:cubic-bezier(.05,.7,.1,1);font-family:var(--ff);background:var(--sf);color:var(--on-sf);width:1440px;height:900px;position:relative;overflow:hidden}
+.app *{box-sizing:border-box}
+.app.still *,.app.still *::before,.app.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){.app *,.app *::before,.app *::after{animation:none!important;transition:none!important}}
+.hd{position:absolute;left:40px;top:32px;right:40px}
+.hd h1{margin:0;font:700 34px/42px var(--ff)}
+.hd p{margin:6px 0 0;font:500 16px/24px var(--ff);color:var(--on-sfv);max-width:80ch}
+.box{position:absolute;border-radius:24px;background:var(--sf1);padding:16px;display:flex;flex-direction:column;gap:8px;animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*120ms)}
+.box.main{background:var(--pc);color:var(--on-pc)}
+.box.opt{border:2px dashed var(--ol);background:var(--sf0)}
+.box h2{margin:0;font:700 18px/24px var(--ff);display:flex;align-items:center;gap:8px}
+.box .sub{font:500 13px/18px var(--ff);opacity:.85}
+.box ol{margin:0;padding:0 0 0 18px;font:500 13px/19px var(--ff);display:flex;flex-direction:column;gap:3px}
+.box .mono{font:600 12px/16px var(--mono)}
+.tag{align-self:flex-start;height:22px;padding:0 8px;border-radius:11px;background:var(--tc);color:var(--on-tc);font:650 11px/22px var(--ff)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.ln{position:absolute;background:var(--ol);overflow:hidden}
+.ln.h{height:3px;transform-origin:left;animation:gx .5s var(--ease) both;animation-delay:calc(var(--i,0)*120ms + 300ms)}
+.ln.v{width:3px;transform-origin:top;animation:gy .5s var(--ease) both;animation-delay:calc(var(--i,0)*120ms + 300ms)}
+.ln.h::after,.ln.v::after{content:"";position:absolute;background:var(--p)}
+.ln.h::after{top:0;bottom:0;width:30%;left:-30%;animation:runx 2.2s linear infinite}
+.ln.v::after{left:0;right:0;height:30%;top:-30%;animation:runy 2.2s linear infinite}
+@keyframes gx{from{transform:scaleX(0)}}
+@keyframes gy{from{transform:scaleY(0)}}
+@keyframes runx{to{left:100%}}
+@keyframes runy{to{top:100%}}
+.arr{position:absolute;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:10px solid var(--ol)}
+.lbl{position:absolute;font:600 12px/16px var(--ff);color:var(--on-sfv);background:var(--sf);padding:2px 6px;border-radius:6px}
+.legend{position:absolute;left:40px;bottom:28px;display:flex;gap:20px;font:500 13px/18px var(--ff);color:var(--on-sfv);align-items:center}
+.sw{display:inline-block;width:28px;height:16px;border-radius:6px;vertical-align:middle;margin-right:6px}
+.demo{font:600 11px/16px var(--ff);color:var(--on-tc);background:var(--tc);padding:2px 8px;border-radius:8px}
+</style>
+</helmet>
+<div class="{{cls}}" style="--seed: {{accent}};">
+<div class="hd"><h1>How a lab domain gets created</h1><p>Every step runs from this PC on a private host-only network (198.51.100.0/24). Roles are optional; sub machines join the domain on their own during setup.</p></div>
+
+<div class="box" style="left: 40px; top: 380px; width: 200px; height: 140px; --i: 0;"><h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"></path></svg>This PC</h2><span class="sub">Material VM Labs on VMware or VirtualBox. Downloads evaluation media and drives every step.</span></div>
+
+<div class="box main" style="left: 300px; top: 290px; width: 250px; height: 320px; --i: 1;"><h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"></path></svg>Domain controller</h2><span class="mono">dc-1 · 198.51.100.10</span><ol><li>Install Windows Server 2025</li><li>Set the address on the host-only network</li><li>Promote: new forest corp.lab.test</li><li>Restart</li><li>Verify DNS and SYSVOL</li></ol><span class="sub">About an hour.</span></div>
+
+<span class="lbl" style="left: 620px; top: 168px;">Optional, one click each</span>
+<div class="box opt" style="left: 620px; top: 196px; width: 250px; height: 180px; --i: 2;"><span class="tag">Optional</span><h2>Configuration Manager</h2><span class="sub">SQL Server, ADK, WSUS, primary site, discovery and client push for corp.lab.test. About 2 to 3 hours.</span></div>
+<div class="box opt" style="left: 620px; top: 526px; width: 250px; height: 180px; --i: 3;"><span class="tag">Optional</span><h2>Exchange Server</h2><span class="sub">Prerequisites, schema extension, Mailbox role, mailboxes for existing users. About 1.5 to 2 hours.</span></div>
+
+<div class="box main" style="left: 940px; top: 290px; width: 250px; height: 320px; --i: 4;"><h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"></path></svg>Sub machines</h2><span class="mono">ws-01 · ws-02 · ws-03</span><ol><li>Install Windows 11, unattended</li><li>Point DNS at 198.51.100.10</li><li>Join corp.lab.test during setup</li><li>Restart</li><li>Install the Configuration Manager client, only if a site exists</li></ol></div>
+
+<div class="box" style="left: 1250px; top: 370px; width: 160px; height: 160px; --i: 5;"><h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6"></path></svg>Users</h2><span class="sub">Created in the app, they sign in to any sub machine as CORP\name.</span></div>
+
+<div class="ln h" style="left: 240px; top: 449px; width: 52px; --i: 1;"></div><span class="arr" style="left: 290px; top: 444px;"></span>
+<div class="ln h" style="left: 550px; top: 449px; width: 34px; --i: 2;"></div>
+<div class="ln v" style="left: 582px; top: 284px; height: 334px; --i: 2;"></div>
+<div class="ln h" style="left: 584px; top: 284px; width: 28px; --i: 2;"></div><span class="arr" style="left: 610px; top: 279px;"></span>
+<div class="ln h" style="left: 584px; top: 615px; width: 28px; --i: 3;"></div><span class="arr" style="left: 610px; top: 610px;"></span>
+<div class="ln h" style="left: 870px; top: 284px; width: 34px; --i: 4;"></div>
+<div class="ln h" style="left: 870px; top: 615px; width: 34px; --i: 4;"></div>
+<div class="ln v" style="left: 902px; top: 284px; height: 334px; --i: 4;"></div>
+<div class="ln h" style="left: 904px; top: 449px; width: 28px; --i: 4;"></div><span class="arr" style="left: 930px; top: 444px;"></span>
+<div class="ln v" style="left: 424px; top: 610px; height: 170px; --i: 3;"></div>
+<div class="ln h" style="left: 424px; top: 778px; width: 643px; --i: 3;"></div>
+<div class="ln v" style="left: 1064px; top: 618px; height: 162px; --i: 4;"></div>
+<span class="lbl" style="left: 640px; top: 790px;">Without roles, sub machines join straight away</span>
+<div class="ln h" style="left: 1190px; top: 449px; width: 52px; --i: 5;"></div><span class="arr" style="left: 1240px; top: 444px;"></span>
+
+<div class="legend"><span class="demo">Draft design</span><span><span class="sw" style="background: var(--pc);"></span>Always created</span><span><span class="sw" style="border: 2px dashed var(--ol);"></span>Optional role</span><span>Times are estimates, labelled about.</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6750A4"},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { const p = this.props; return { accent: p.accent ?? '#6750A4', cls: 'app' + (p.motion === false ? ' still' : '') }; }
+}
+</script>
+</body>
+</html>
