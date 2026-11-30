@@ -184,7 +184,7 @@ fieldset.who legend { padding: 0; margin-bottom: 8px; font: var(--md-sys-typesca
 .mc-acts .grow { flex: 1 1 8px; }
 .mc-acts .btn { min-height: 40px; font-size: 14px; }
 .mc-acts .btn.t { background: transparent; color: var(--md-sys-color-primary); padding: 0 12px; }
-.mc-acts .btn.t:disabled { background: transparent; }
+.mc-acts .btn.t:disabled { background: transparent; color: color-mix(in srgb, var(--ink) 38%, transparent); cursor: not-allowed; }
 .mc-acts .mc-main { flex: none; margin-left: auto; }
 
 @media (max-width: 720px) {
