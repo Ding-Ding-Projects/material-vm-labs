@@ -9,85 +9,114 @@
 <x-dc>
 <helmet>
 <style>
-body{margin:0;background:#1a181d}
-.app{--seed:#6750A4;--p:#6750a4;--on-p:#ffffff;--pc:#e9ddff;--on-pc:#22005d;--sc:#e8def8;--on-sc:#1e192b;--tc:#ffd9e3;--on-tc:#31101d;--sf:#fffbff;--on-sf:#1c1b1e;--on-sfv:#49454e;--ol:#7a757f;--olv:#cac4cf;--sf0:#ffffff;--sf1:#f7f2f7;--sf2:#f2ecf1;--sf3:#ece7eb;--sf4:#e6e1e6;--okc:#bdf1b4;--on-okc:#002204;--warnc:#ffdf9e;--on-warnc:#261a00}
-@supports (color: oklch(from red l c h)){.app{--p:oklch(from var(--seed) 0.47 0.15 h);--pc:oklch(from var(--seed) 0.9 0.07 h);--on-pc:oklch(from var(--seed) 0.28 0.1 h);--sc:oklch(from var(--seed) 0.9 0.04 h);--on-sc:oklch(from var(--seed) 0.27 0.045 h);--tc:oklch(from var(--seed) 0.9 0.07 calc(h + 75));--on-tc:oklch(from var(--seed) 0.28 0.09 calc(h + 75));--sf:oklch(from var(--seed) 0.985 0.006 h);--on-sf:oklch(from var(--seed) 0.21 0.012 h);--on-sfv:oklch(from var(--seed) 0.4 0.02 h);--ol:oklch(from var(--seed) 0.56 0.02 h);--olv:oklch(from var(--seed) 0.83 0.02 h);--sf1:oklch(from var(--seed) 0.968 0.01 h);--sf2:oklch(from var(--seed) 0.949 0.013 h);--sf3:oklch(from var(--seed) 0.93 0.015 h);--sf4:oklch(from var(--seed) 0.91 0.017 h)}}
-.app{--ff:"Roboto Flex",system-ui,"Segoe UI",sans-serif;--mono:"Roboto Mono",ui-monospace,Consolas,monospace;--ease:cubic-bezier(.05,.7,.1,1);--ease-std:cubic-bezier(.2,0,0,1);font-family:var(--ff);background:var(--sf);color:var(--on-sf);width:1280px;height:900px;display:flex;position:relative;overflow:hidden}
+@font-face{font-family:"Roboto Flex";src:url(/_blob/0866e9f22b2b7de12bb2bafe69e7a117) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url(/_blob/204e496c30ed2a4f102fd910e3e5a0f4) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url(/_blob/0c19de3ac25244a61394a728703c250d) format("woff2");font-weight:500;font-display:swap}
+:root{--md-sys-color-primary:#6750a4;--md-sys-color-on-primary:#ffffff;--md-sys-color-primary-container:#e9ddff;--md-sys-color-on-primary-container:#22005d;--md-sys-color-secondary:#625b71;--md-sys-color-on-secondary:#ffffff;--md-sys-color-secondary-container:#e8def8;--md-sys-color-on-secondary-container:#1e192b;--md-sys-color-tertiary:#7e5260;--md-sys-color-on-tertiary:#ffffff;--md-sys-color-tertiary-container:#ffd9e3;--md-sys-color-on-tertiary-container:#31101d;--md-sys-color-error:#ba1a1a;--md-sys-color-on-error:#ffffff;--md-sys-color-error-container:#ffdad6;--md-sys-color-on-error-container:#410002;--md-sys-color-background:#fffbff;--md-sys-color-on-background:#1c1b1e;--md-sys-color-surface:#fffbff;--md-sys-color-on-surface:#1c1b1e;--md-sys-color-surface-variant:#e7e0eb;--md-sys-color-on-surface-variant:#49454e;--md-sys-color-outline:#7a757f;--md-sys-color-outline-variant:#cac4cf;--md-sys-color-shadow:#000000;--md-sys-color-scrim:#000000;--md-sys-color-inverse-surface:#313033;--md-sys-color-inverse-on-surface:#f4eff4;--md-sys-color-inverse-primary:#cfbcff;--md-sys-color-surface-dim:#ddd8dd;--md-sys-color-surface-bright:#fdf8fd;--md-sys-color-surface-container-lowest:#ffffff;--md-sys-color-surface-container-low:#f7f2f7;--md-sys-color-surface-container:#f2ecf1;--md-sys-color-surface-container-high:#ece7eb;--md-sys-color-surface-container-highest:#e6e1e6;--md-sys-color-success:#2e6b30;--md-sys-color-on-success:#ffffff;--md-sys-color-success-container:#b1f2a9;--md-sys-color-on-success-container:#002204;--md-sys-color-warning:#7a5900;--md-sys-color-on-warning:#ffffff;--md-sys-color-warning-container:#ffdf9e;--md-sys-color-on-warning-container:#261a00;color-scheme:light;--md-ref-typeface-brand:"Roboto Flex","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--md-ref-typeface-plain:"Roboto Flex","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--md-ref-typeface-mono:"Roboto Mono","Cascadia Mono",Consolas,monospace;--md-sys-typescale-body-large:400 16px/24px var(--md-ref-typeface-plain);--md-sys-typescale-body-medium:400 14px/20px var(--md-ref-typeface-plain);--md-sys-state-hover:.08;--md-sys-state-focus:.10;--md-sys-state-pressed:.10;--md-sys-motion-easing-standard:cubic-bezier(.2,0,0,1);--md-sys-motion-easing-emphasized-decelerate:cubic-bezier(.05,.7,.1,1)}
+.dark{--md-sys-color-primary:#cfbcff;--md-sys-color-on-primary:#381e72;--md-sys-color-primary-container:#4f378a;--md-sys-color-on-primary-container:#e9ddff;--md-sys-color-secondary:#cbc2db;--md-sys-color-on-secondary:#332d41;--md-sys-color-secondary-container:#4a4458;--md-sys-color-on-secondary-container:#e8def8;--md-sys-color-tertiary:#efb8c8;--md-sys-color-on-tertiary:#4a2532;--md-sys-color-tertiary-container:#633b48;--md-sys-color-on-tertiary-container:#ffd9e3;--md-sys-color-error:#ffb4ab;--md-sys-color-on-error:#690005;--md-sys-color-error-container:#93000a;--md-sys-color-on-error-container:#ffb4ab;--md-sys-color-background:#141316;--md-sys-color-on-background:#e6e1e6;--md-sys-color-surface:#141316;--md-sys-color-on-surface:#e6e1e6;--md-sys-color-surface-variant:#49454e;--md-sys-color-on-surface-variant:#cac4cf;--md-sys-color-outline:#948f99;--md-sys-color-outline-variant:#49454e;--md-sys-color-inverse-surface:#e6e1e6;--md-sys-color-inverse-on-surface:#313033;--md-sys-color-inverse-primary:#6750a4;--md-sys-color-surface-dim:#141316;--md-sys-color-surface-bright:#3a383c;--md-sys-color-surface-container-lowest:#0f0e11;--md-sys-color-surface-container-low:#1c1b1e;--md-sys-color-surface-container:#201f22;--md-sys-color-surface-container-high:#2b292d;--md-sys-color-surface-container-highest:#363438;--md-sys-color-success:#96d68f;--md-sys-color-on-success:#00390a;--md-sys-color-success-container:#12521a;--md-sys-color-on-success-container:#b1f2a9;--md-sys-color-warning:#f2bf48;--md-sys-color-on-warning:#402d00;--md-sys-color-warning-container:#5c4200;--md-sys-color-on-warning-container:#ffdf9e;color-scheme:dark}
+body{margin:0}
+.app{--bg:var(--md-sys-color-surface);--ink:var(--md-sys-color-on-surface);--ink2:var(--md-sys-color-on-surface-variant);--mute:var(--md-sys-color-on-surface-variant);--line:var(--md-sys-color-outline-variant);--warn-bg:var(--md-sys-color-warning-container);--on-warn-bg:var(--md-sys-color-on-warning-container);--mono:var(--md-ref-typeface-mono);--display:var(--md-ref-typeface-brand);--body:var(--md-ref-typeface-plain);--e1:0 1px 2px rgb(0 0 0 / .18),0 2px 6px rgb(0 0 0 / .08);--e2:0 2px 6px rgb(0 0 0 / .16),0 8px 24px rgb(0 0 0 / .12);--e3:0 10px 30px rgb(0 0 0 / .22),0 30px 80px rgb(0 0 0 / .18);--morph:200ms cubic-bezier(.34,1.56,.64,1);--fade:200ms linear;--ease-in:var(--md-sys-motion-easing-emphasized-decelerate);width:1280px;height:900px;position:relative;overflow:hidden;background:var(--md-sys-color-surface-container);color:var(--ink);font:var(--md-sys-typescale-body-large);-webkit-font-smoothing:antialiased}
 .app *{box-sizing:border-box}
 .app.still *,.app.still *::before,.app.still *::after{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion: reduce){.app *,.app *::before,.app *::after{animation:none!important;transition:none!important}}
-.rail{width:88px;flex:none;background:var(--sf1)}
-.bg{flex:1;padding:20px 32px;background:var(--sf0);border-radius:28px 0 0 0;margin-top:8px;display:flex;flex-direction:column;gap:14px}
-.bg h1{margin:0;font:700 32px/40px var(--ff)}
-.ghost{height:84px;border-radius:20px;background:var(--sf1)}
-.scrim{position:absolute;inset:0;background:color-mix(in srgb,#000 40%,transparent);animation:fade .3s var(--ease-std) both}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--display)}
+button{font:inherit;color:inherit}
+.app :focus-visible{outline:3px solid var(--md-sys-color-primary);outline-offset:2px}
+.small{font:var(--md-sys-typescale-body-medium);color:var(--mute)}
+.btn,.iconbtn{position:relative;overflow:hidden;isolation:isolate}
+.btn::after,.iconbtn::after{content:'';position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity var(--fade);pointer-events:none;z-index:-1}
+.btn:hover::after,.iconbtn:hover::after{opacity:var(--md-sys-state-hover)}
+.btn:focus-visible::after,.iconbtn:focus-visible::after{opacity:var(--md-sys-state-focus)}
+.btn:active::after,.iconbtn:active::after{opacity:var(--md-sys-state-pressed)}
+.btn{min-height:48px;padding:0 22px;border-radius:24px;border:0;background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);font:650 14px/20px var(--body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:border-radius var(--morph),transform var(--morph),box-shadow var(--fade)}
+.btn:active{border-radius:12px;transform:scale(.97)}
+.btn.primary{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary)}
+.btn.primary:hover{box-shadow:var(--e1)}
+.iconbtn{width:48px;height:48px;border-radius:24px;border:0;background:transparent;color:var(--ink2);cursor:pointer;display:grid;place-items:center;flex:none;transition:border-radius var(--morph),transform var(--morph)}
+.iconbtn:active{border-radius:14px;transform:scale(.92)}
+.eyebrow{font:700 11px/16px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.pill{height:24px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;font:700 12px/16px var(--body);white-space:nowrap;background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-on-tertiary-container);flex:none}
+.shell{display:flex;height:100%}
+.rail{width:104px;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 8px 16px}
+.rail .mark{width:64px;height:64px;border-radius:22px;background:var(--md-sys-color-primary-container);box-shadow:var(--e2)}
+.rail .tab{width:56px;height:36px;border-radius:18px;margin:8px 0 22px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.rail .tab.on{background:var(--md-sys-color-secondary-container)}
+.stage{flex:1;min-width:0;margin-top:10px;background:var(--bg);border-top-left-radius:36px;box-shadow:var(--e1);padding:24px 28px;display:flex;flex-direction:column;gap:16px}
+.stage h1{font:700 32px/40px var(--display);letter-spacing:-.01em}
+.ghost{height:140px;border-radius:24px;background:var(--md-sys-color-surface-container-low)}
+.ghost.parent{height:220px;box-shadow:inset 0 0 0 2px var(--md-sys-color-primary-container)}
+.scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--md-sys-color-scrim) 42%,transparent);display:flex;align-items:center;justify-content:center;padding:16px;animation:fade 300ms var(--md-sys-motion-easing-standard) both}
 @keyframes fade{from{opacity:0}}
-.sheet{position:absolute;left:50%;bottom:0;width:980px;max-height:860px;transform:translateX(-50%);background:var(--sf2);border-radius:28px 28px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -8px 32px rgba(0,0,0,.24);animation:up .5s var(--ease) both}
-@keyframes up{from{transform:translate(-50%,60px);opacity:0}}
-.sh-head{padding:22px 24px 10px;display:flex;align-items:flex-start;gap:14px}
-.hic{width:48px;height:48px;border-radius:16px;background:var(--pc);color:var(--on-pc);display:grid;place-items:center;flex:none}
-.sh-head h2{margin:0;font:700 24px/32px var(--ff)}
-.sh-head p{margin:2px 0 0;font:500 14px/20px var(--ff);color:var(--on-sfv)}
-.ibtn{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:var(--on-sfv);display:grid;place-items:center;cursor:pointer;margin-left:auto}
-.sh-body{flex:1;overflow:auto;padding:8px 24px 20px;display:flex;flex-direction:column;gap:14px}
+.sheet{width:940px;max-height:100%;overflow:auto;border-radius:36px;background:var(--md-sys-color-surface-container-high);padding:28px;display:flex;flex-direction:column;gap:16px;box-shadow:var(--e3);animation:sheet-up 500ms var(--ease-in) both}
+@keyframes sheet-up{from{opacity:0;transform:translateY(48px)}}
+.sh-head{display:flex;align-items:flex-start;gap:16px}
+.sh-head > div{flex:1;display:flex;flex-direction:column;gap:4px}
+.sheet h2{font:780 30px/36px var(--display);letter-spacing:-.015em}
+.hic{width:56px;height:56px;border-radius:18px;background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);display:grid;place-items:center;flex:none}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.card{border-radius:24px;background:var(--sf0);padding:20px;display:flex;flex-direction:column;gap:12px;border:2px solid transparent;animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*120ms);transition:border-color .2s}
-.card.picked{border-color:var(--p)}
+.card{border-radius:32px;background:var(--md-sys-color-surface-container-low);padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0;box-shadow:inset 0 0 0 2px transparent;animation:rise 500ms var(--ease-in) both;animation-delay:calc(var(--i,0) * 120ms);transition:box-shadow var(--fade),border-radius var(--morph)}
+.card:hover{border-radius:24px}
+.card.picked{box-shadow:inset 0 0 0 2px var(--md-sys-color-primary)}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
-.card h3{margin:0;font:700 20px/26px var(--ff);display:flex;align-items:center;gap:10px}
-.ci{width:44px;height:44px;border-radius:14px;background:var(--sc);color:var(--on-sc);display:grid;place-items:center;flex:none}
-.tag{height:22px;padding:0 8px;border-radius:11px;background:var(--tc);color:var(--on-tc);font:650 11px/22px var(--ff)}
-.lab{font:650 12px/16px var(--ff);color:var(--on-sfv);text-transform:uppercase;letter-spacing:.04em;margin:0}
-.card ul{margin:0;padding:0 0 0 18px;font:500 14px/21px var(--ff);display:flex;flex-direction:column;gap:2px}
+.card h3{font:720 21px/26px var(--display);letter-spacing:-.005em;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ci{width:44px;height:44px;border-radius:14px;background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);display:grid;place-items:center;flex:none}
+.card ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.card ul li{display:flex;gap:10px;align-items:baseline;font:400 14px/20px var(--body)}
+.card ul li::before{content:'\2713';width:18px;flex:none;text-align:center;font-weight:700;color:var(--md-sys-color-primary)}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.kv{padding:10px 12px;border-radius:12px;background:var(--sf1)}
-.kv small{display:block;font:600 12px/16px var(--ff);color:var(--on-sfv)}
-.kv b{font:650 14px/20px var(--ff)}
-.btn{height:48px;border-radius:24px;border:0;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 14px/20px var(--ff);cursor:pointer;background:transparent;color:var(--p)}
-.btn.fill{background:var(--p);color:var(--on-p)}
-.hint{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--sf1);font:500 14px/20px var(--ff);color:var(--on-sfv)}
-.hint.warn{background:var(--warnc);color:var(--on-warnc)}
-.status{font:600 14px/20px var(--ff);color:var(--on-sfv);min-height:20px}
+.kv{padding:12px 16px;border-radius:20px;background:var(--md-sys-color-surface-container-high)}
+.kv small{display:block;font:650 12px/16px var(--body);color:var(--mute)}
+.kv b{font:650 14px/20px var(--body)}
+.card .btn{align-self:stretch;margin-top:auto}
+.status{font:600 14px/20px var(--body);color:var(--md-sys-color-primary);min-height:20px}
+.note,.warn{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:20px;font:var(--md-sys-typescale-body-medium)}
+.note{background:var(--md-sys-color-surface-container);color:var(--mute)}
+.warn{background:var(--warn-bg);color:var(--on-warn-bg)}
+.note svg,.warn svg{flex:none}
 </style>
 </helmet>
-<div class="{{cls}}" style="--seed: {{accent}};">
-<nav class="rail" aria-hidden="true"></nav>
-<main class="bg" aria-hidden="true"><h1>Machines</h1><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></main>
-<div class="scrim"></div>
+<div class="{{cls}}" style="{{accentStyle}}">
+<div class="shell" aria-hidden="true">
+  <div class="rail"><span class="mark"></span><span class="tab on"></span><span class="tab"></span><span class="tab"></span><span class="tab"></span></div>
+  <div class="stage"><h1>Machines</h1><div class="ghost parent"></div><div class="ghost"></div><div class="ghost"></div></div>
+</div>
+<div class="scrim">
 <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="ro-h">
-  <header class="sh-head"><span class="hic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6 6 1-4.5 4 1 6.5L12 16l-5.5 3.5 1-6.5L3 9l6-1z"></path></svg></span><div><h2 id="ro-h">Roles for dc-1</h2><p>Optional server roles for corp.lab.test, each installed with one click</p></div><button type="button" class="ibtn" aria-label="Close roles"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></header>
-  <div class="sh-body">
-    <div class="cards">
-      <article class="card {{sccmCls}}" style="--i: 0;">
-        <h3><span class="ci"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H4zM8 20h8M12 16v4M8 9l2 2 4-4"></path></svg></span>Configuration Manager (SCCM)<span class="tag">Optional</span></h3>
-        <p class="lab">What you get</p>
-        <ul><li>SQL Server, Windows ADK and WSUS installed</li><li>A primary site for corp.lab.test</li><li>Discovery of domain computers and users</li><li>Client push, so sub machines get the client</li></ul>
-        <div class="facts"><div class="kv"><small>Time</small><b>About 2 to 3 hours</b></div><div class="kv"><small>Needs</small><b>16 GB memory and extra disk</b></div></div>
-        <button type="button" class="btn fill" onClick="{{pickSccm}}">Install Configuration Manager</button>
-      </article>
-      <article class="card {{exCls}}" style="--i: 1;">
-        <h3><span class="ci"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg></span>Exchange Server<span class="tag">Optional</span></h3>
-        <p class="lab">What you get</p>
-        <ul><li>Prerequisites installed</li><li>Active Directory schema extended for Exchange</li><li>The Mailbox role on dc-1</li><li>A mailbox for every existing user</li></ul>
-        <div class="facts"><div class="kv"><small>Time</small><b>About 1.5 to 2 hours</b></div><div class="kv"><small>Needs</small><b>16 GB memory and extra disk</b></div></div>
-        <button type="button" class="btn fill" onClick="{{pickEx}}">Install Exchange Server</button>
-      </article>
-    </div>
-    <div class="status" role="status" aria-live="polite">{{status}}</div>
-    <div class="hint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg><span>Evaluation media for each role is downloaded from Microsoft the first time and kept for the next lab.</span></div>
-    <div class="hint warn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"></path></svg><span>Each role needs dc-1 to have 16 GB memory. If it has less, the app offers to raise it and restart dc-1 first. Draft design: requirements to confirm.</span></div>
+  <header class="sh-head"><span class="hic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6 6 1-4.5 4 1 6.5L12 16l-5.5 3.5 1-6.5L3 9l6-1z"></path></svg></span><div><span class="eyebrow">corp.lab.test · dc-1</span><h2 id="ro-h">Roles for dc-1</h2><p class="small">Optional server roles for corp.lab.test, each installed with one click</p></div><button type="button" class="iconbtn" aria-label="Close roles"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></header>
+  <div class="cards">
+    <article class="{{sccmCls}}" style="--i: 0;">
+      <h3><span class="ci"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H4zM8 20h8M12 16v4M8 9l2 2 4-4"></path></svg></span>Configuration Manager (SCCM)<span class="pill">Optional</span></h3>
+      <p class="eyebrow">What you get</p>
+      <ul><li>SQL Server, Windows ADK and WSUS installed</li><li>A primary site for corp.lab.test</li><li>Discovery of domain computers and users</li><li>Client push, so sub machines get the client</li></ul>
+      <div class="facts"><div class="kv"><small>Time</small><b>About 2 to 3 hours</b></div><div class="kv"><small>Needs</small><b>16 GB memory and extra disk</b></div></div>
+      <button type="button" class="btn primary" onClick="{{pickSccm}}">Install Configuration Manager</button>
+    </article>
+    <article class="{{exCls}}" style="--i: 1;">
+      <h3><span class="ci"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg></span>Exchange Server<span class="pill">Optional</span></h3>
+      <p class="eyebrow">What you get</p>
+      <ul><li>Prerequisites installed</li><li>Active Directory schema extended for Exchange</li><li>The Mailbox role on dc-1</li><li>A mailbox for every existing user</li></ul>
+      <div class="facts"><div class="kv"><small>Time</small><b>About 1.5 to 2 hours</b></div><div class="kv"><small>Needs</small><b>16 GB memory and extra disk</b></div></div>
+      <button type="button" class="btn primary" onClick="{{pickEx}}">Install Exchange Server</button>
+    </article>
   </div>
+  <div class="status" role="status" aria-live="polite">{{status}}</div>
+  <div class="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg><span>Evaluation media for each role is downloaded from Microsoft the first time and kept for the next lab.</span></div>
+  <div class="warn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"></path></svg><span>Each role needs dc-1 to have 16 GB memory. If it has less, the app offers to raise it and restart dc-1 first. Draft design: requirements to confirm.</span></div>
 </section>
 </div>
+</div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6750A4"},"motion":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6750A4"},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":900}}'>
 class Component extends DCLogic {
   constructor(p) { super(p); this.state = { picked: '' }; }
   renderVals() {
     const p = this.props, s = this.state, set = (x) => this.setState(x);
+    const accent = p.accent ?? '#6750A4';
     return {
-      cls: 'app' + (p.motion === false ? ' still' : ''), accent: p.accent ?? '#6750A4',
-      sccmCls: s.picked === 'sccm' ? 'picked' : '', exCls: s.picked === 'ex' ? 'picked' : '',
+      cls: 'app' + (p.motion === false ? ' still' : '') + (p.dark ? ' dark' : ''),
+      accentStyle: String(accent).toLowerCase() !== '#6750a4' ? '--md-sys-color-primary: ' + accent + ';' : '',
+      sccmCls: 'card' + (s.picked === 'sccm' ? ' picked' : ''), exCls: 'card' + (s.picked === 'ex' ? ' picked' : ''),
       pickSccm: () => set({ picked: 'sccm' }), pickEx: () => set({ picked: 'ex' }),
       status: s.picked === 'sccm' ? 'Draft: this would open the Configuration Manager progress board.' : s.picked === 'ex' ? 'Draft: this would open the Exchange Server progress board.' : ''
     };
