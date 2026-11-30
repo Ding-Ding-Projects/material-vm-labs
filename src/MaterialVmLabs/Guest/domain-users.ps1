@@ -11,7 +11,6 @@ param(
     [switch]$MustChange
 )
 $ErrorActionPreference = 'Stop'
-Import-Module ActiveDirectory
 $out = 'C:\ProgramData\MaterialVmLabs\users-result.json'
 New-Item -ItemType Directory -Path (Split-Path $out) -Force | Out-Null
 if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Force }
@@ -31,7 +30,12 @@ function Read-ChannelPassword {
 }
 
 try {
-    $domain = Get-ADDomain
+    Import-Module ActiveDirectory
+    # Right after start-up, Active Directory Web Services may not answer yet (seen 2026-11-30).
+    $domain = $null
+    for ($i = 0; $i -lt 36 -and -not $domain; $i++) {
+        try { $domain = Get-ADDomain } catch { if ($i -eq 35) { throw }; Start-Sleep -Seconds 5 }
+    }
     switch ($Action) {
         'list' {
             $users = @(Get-ADUser -Filter * -Properties MemberOf, PasswordLastSet, Enabled, GivenName, Surname, DisplayName |

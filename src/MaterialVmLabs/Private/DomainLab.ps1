@@ -155,7 +155,11 @@ function Invoke-MvlDomainUsers {
     $r = if ($Password) { Invoke-MvlGuestWithSecret -State $dc -Var 'UserPassword' -Secret $Password -Program $ps -ProgramArgs $a }
          else { Invoke-MvlBackend $dc Run @{ Program = $ps; ProgramArgs = $a } }
     $local = Join-Path (Get-MvlVmDir $Name) 'users-result.json'
-    Invoke-MvlBackend $dc FromGuest @{ GuestPath = 'C:\ProgramData\MaterialVmLabs\users-result.json'; HostPath = $local }
+    $guestResult = 'C:\ProgramData\MaterialVmLabs\users-result.json'
+    if (-not (Invoke-MvlBackend $dc GuestFile @{ GuestPath = $guestResult })) {
+        throw "The users script on the domain controller wrote no result (exit $(Get-MvlGuestExitCode $r)). Active Directory may still be starting; try again in a minute."
+    }
+    Invoke-MvlBackend $dc FromGuest @{ GuestPath = $guestResult; HostPath = $local }
     try { $result = Get-Content -LiteralPath $local -Raw -Encoding UTF8 | ConvertFrom-Json }
     finally { Remove-Item -LiteralPath $local -Force -ErrorAction SilentlyContinue }
     if (-not $result.ok) { throw "The domain controller refused: $($result.error)" }

@@ -13,7 +13,8 @@ function Invoke-MvlVmrunGuest {
     param([Parameter(Mandatory)]$State, [string[]]$Arguments, [switch]$AllowFailure)
     $hv = Get-MvlHypervisorForState $State
     $pw = Unprotect-MvlSecret $State.name
-    return Invoke-MvlNative -FilePath $hv.Vmrun -ArgumentList (@('-T', 'ws', '-gu', $State.userName, '-gp', $pw) + $Arguments) -AllowFailure:$AllowFailure -Display 'vmrun guest operation'
+    $user = Get-MvlGuestSignIn $State
+    return Invoke-MvlNative -FilePath $hv.Vmrun -ArgumentList (@('-T', 'ws', '-gu', $user.qualified, '-gp', $pw) + $Arguments) -AllowFailure:$AllowFailure -Display 'vmrun guest operation'
 }
 
 function New-MvlVmwareVm {
