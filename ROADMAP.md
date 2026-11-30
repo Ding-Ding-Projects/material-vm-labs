@@ -23,7 +23,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Windows 11 sub machines joined to the domain (proven), with the Configuration Manager client when a site exists (not yet proven)
 - [x] Domain users and passwords in the app (proven against a real domain controller)
 - [ ] One-click Exchange Server SE (built, not yet run)
-- [ ] One-click Configuration Manager primary site (real run under way)
+- [ ] One-click Configuration Manager primary site (blocked: the SQL Server 2022 download bootstrapper does not run unattended in the guest; the step now fails fast and accepts a placed ISO)
 - [x] Personal wording keeps host names, paths and identifiers literal
 
 ### Apps and windows

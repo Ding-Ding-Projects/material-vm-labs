@@ -90,4 +90,4 @@ hour after the install, the run stops with that reason instead of waiting longer
 | Sub machines | Proven: Windows 11 installed, joined and secure channel checked in 13 minutes |
 | Users and passwords | Proven from the command line (list, create, reset, disable, enable) and in the app (list) |
 | Exchange Server role | Not yet run |
-| Configuration Manager role | Real run under way |
+| Configuration Manager role | Blocked: network, the C++ runtimes, ODBC and the ADK install for real, but the SQL Server 2022 download bootstrapper sits idle when run unattended in the guest. The step now stops after 20 minutes and says so; placing `SQLServer2022-x64-ENU-Dev.iso` in `C:\MaterialVmLabs\roles\configmgr\sql` on the domain controller lets the role continue. |

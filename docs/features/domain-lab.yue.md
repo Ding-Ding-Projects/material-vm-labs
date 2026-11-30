@@ -58,4 +58,4 @@ mvl role dc-1 exchange --org "Corp Lab"
 | 子機 | 證實：Windows 11 安裝、加入網域同檢查安全通道，用咗 13 分鐘 |
 | 用戶同密碼 | 命令列證實（列出、建立、重設、停用、啟用），app 證實列出 |
 | Exchange Server 角色 | 未試 |
-| Configuration Manager 角色 | 真機測試緊 |
+| Configuration Manager 角色 | 卡住：網絡、C++ 執行環境、ODBC 同 ADK 都真係裝到，但 SQL Server 2022 下載程式喺 guest 無人值守行嗰陣唔郁。而家 20 分鐘後會停低講明原因；將 `SQLServer2022-x64-ENU-Dev.iso` 放入網域控制站嘅 `C:\MaterialVmLabs\roles\configmgr\sql`，角色就可以繼續。 |
