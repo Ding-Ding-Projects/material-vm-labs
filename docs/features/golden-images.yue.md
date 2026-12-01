@@ -12,6 +12,10 @@
 
 第一種映像係測試映像：300 MiB 由種子產生、壓縮唔到嘅資料，分做 128 MiB 一份。佢用好少成本就證明成條路（repository、secret、runner、加密、registry、下載、解密）。解密之後 app 會用種子重新產生預期嘅資料，逐個 byte 比較，比完就刪走測試映像。預先裝好 Configuration Manager 先決條件嘅映像係下一種，仲未砌。
 
+**Configuration Manager 映像**係一般化咗嘅 Windows Server 2025 評估版，入面已經有齊 runtime、Windows ADK、準備好嘅 SQL Server 2022 Developer 同 Configuration Manager 檔案。撳 **Build the Configuration Manager image**（GitHub runner 大約 100 分鐘），再撳 **Download the Configuration Manager image**。落到呢部電腦之後，網域控制器精靈就會有**由黃金映像開始**（或者 `mvl dc <name> --domain corp.lab.test --golden`），部機直接由嗰隻碟開始，唔使再裝 Windows。唔會插安裝碟，所以冇嘢可以洗走佢。之後 Configuration Manager 角色會跳過映像已經有嘅嘢。暫時淨係支援 VMware。想將映像放去多啲位嘅碟就設定 `MVL_GOLDEN_DIR`。
+
+一出事就停，或者虛擬機入面成個鐘冇動靜都會停。
+
 ## 加密點運作
 
 - **你條密鑰。** 第一次要用嗰陣，app 喺呢部電腦整一對 RSA-3072 密鑰。私鑰用 Windows DPAPI（機器範圍）封死喺呢部機，只會經標準輸入交俾解密程式。淨係公鑰會去 GitHub。
@@ -41,6 +45,9 @@
 | 封喺呢部電腦嘅密鑰 | 自動測試證實：整好、用 DPAPI 封好、用嚟解密，磁碟上面冇可讀嘅私鑰 |
 | GitHub 代管 runner | 2026-12-01 探測過：有硬件虛擬化（KVM），清理後有 38 GB 空位 |
 | 喺 app 度設定、建置同下載 | 2026-12-01 喺 app 嘅黃金映像卡證實：設定沿用咗現有嘅公開 repository 兼設好 secret；測試建置喺 GitHub 代管 runner 過咗；300 MiB 測試映像分三份落返嚟，SHA-256 檢查過，用呢部電腦嘅密鑰解密，同種子逐個 byte 對得上。開全新 repository，同埋閂咗「檢查下載雜湊」嘅下載，仲未試 |
+| Configuration Manager 映像 | 2026-12-01 喺 GitHub runner 用 1 小時 40 分鐘建好（第一次失敗，已修正）；喺呢部電腦下載同解密，每份都核對過，18.3 GB 嘅碟同建置時記低嘅 SHA-256 一樣 |
+| 由映像開網域控制器 | 2026-12-01 喺 VMware Workstation 26 證實：建立、升級同自我檢查共 11.6 分鐘，用安裝碟就要 20.5 分鐘 |
+| 喺嗰部機上面嘅 Configuration Manager 角色 | 寫好咗，未行過 |
 | Configuration Manager 黃金映像 | 未砌 |
 
 ## 建議文章

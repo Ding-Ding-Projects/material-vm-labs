@@ -21,8 +21,18 @@ Status: **In progress**. See [What has been proven](#what-has-been-proven).
 The first image kind is a test image: 300 MiB of seeded, incompressible bytes in 128 MiB parts. It
 proves the whole path (repository, secret, runner, encryption, registry, download, decryption)
 cheaply. After decryption the app regenerates the expected bytes from the seed and compares them
-byte for byte, then deletes the test image. Images with Configuration Manager's prerequisites
-preinstalled are the next kind; they are not built yet.
+byte for byte, then deletes the test image. 
+
+The **Configuration Manager image** is a generalized Windows Server 2025 evaluation with the runtimes, the
+Windows ADK, a prepared SQL Server 2022 Developer and the Configuration Manager files already in place.
+Build it with **Build the Configuration Manager image** (about 100 minutes on GitHub's runner), then
+**Download the Configuration Manager image**. Once it is on this PC, the domain controller wizard offers
+**From the golden image** (or `mvl dc <name> --domain corp.lab.test --golden`), and the machine starts from
+that disk instead of installing Windows. No installation disc is attached, so nothing can wipe it. The
+Configuration Manager role then skips what the image already has. VMware only for now. Set
+`MVL_GOLDEN_DIR` to keep images on a drive with more room.
+
+The build stops at the first failure, or when nothing happens inside the virtual machine for an hour.
 
 ## How the encryption works
 
@@ -70,6 +80,9 @@ minutes. Only a real answer, such as an unknown image or a refused request, stop
 | Key sealed to this PC | Proven by an automated test: made, sealed with DPAPI, used to decrypt, no readable private key on disk |
 | GitHub-hosted runner | Probed on 2026-12-01: hardware virtualization (KVM) available, 38 GB free after cleanup |
 | Set up, build and download from the app | Proven on 2026-12-01 from the app's Golden images card: set up reused an existing public repository and set the secret; the test build finished green on a GitHub-hosted runner; the 300 MiB test image came down as three parts with SHA-256 checked, decrypted with this PC's key and matched its seed byte for byte. Creating a brand-new repository and a download with Check download hashes off have not been run yet |
+| Configuration Manager image | Built on GitHub's runner, 2026-12-01, in 1 hour 40 minutes (the first try failed and is fixed); downloaded and decrypted on this PC with every part checked, and the 18.3 GB disk matched the SHA-256 its build recorded |
+| Domain controller from the image | Proven on VMware Workstation 26, 2026-12-01: created, promoted and self-verified in 11.6 minutes, against 20.5 from the installation disc |
+| Configuration Manager role on that machine | Written, not yet run |
 | Configuration Manager golden image | Not built yet |
 
 ## Suggested articles
