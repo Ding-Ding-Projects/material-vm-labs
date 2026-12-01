@@ -42,6 +42,7 @@ mvl role dc-1 exchange --org "Corp Lab"
 
 - 每個角色都會將網域控制站加到 16 GB 記憶體，呢部電腦要有大約 60 GB 空位。
 - 安裝期間網域控制站會加一張臨時 NAT 網卡，淨係由驗證過嘅 Microsoft 地址下載，再檢查每個安裝程式嘅 Microsoft 簽名。呢張網卡唔會登記入網域 DNS，裝完就拆走。呢部電腦乜都唔使裝。
+- Exchange 唔收寄去 `.test`、`.example`、`.invalid` 或者 `.localhost` 網域嘅信。呢類網域嘅信箱會用返同一個名加 `.internal`（`corp.lab.test` 變 `corp.lab.internal`），舊地址照樣收到信。
 - Server 2025 上面嘅 Exchange 要 2025 年 11 月或者之後嘅更新，所以角色會先裝 Windows 更新。Microsoft 支援喺網域控制站裝 Exchange 同 Configuration Manager 做實驗，但唔建議用喺正式環境。
 - 每個大約要兩至三個鐘。
 - 呢部電腦嘅 Wi-Fi 斷咗都唔怕。下載斷線或者卡住會一直等，冇時限，等返上網就由已經落咗嘅位置繼續；guest 記錄會寫住佢等緊。淨係真正嘅錯誤（搵唔到檔案、請求被拒、雜湊對唔上）先會停低。Windows 安裝媒體同 Linux 映像一樣咁做。
@@ -88,7 +89,7 @@ Host-only 嘅機亦都去唔到 Microsoft 啟動 Windows 評估版，所以可�
 | 管理程式入面嘅機器樹 | 喺真 app 度用真網域控制站同已加入嘅機證實 |
 | 子機 | 證實：Windows 11 安裝、加入網域同檢查安全通道，用咗 13 分鐘 |
 | 用戶同密碼 | 命令列證實（列出、建立、重設、停用、啟用），app 證實列出 |
-| Exchange Server 角色 | 未試 |
+| Exchange Server 角色 | 2026-12-01 經 app 裝好，中間試咗幾次，搵到嘅問題都修正咗：所有角色都設定好，Exchange 自己嘅健康檢查過關，網頁信箱有反應，亦都真係送到一封信。每個修正咗嘅步驟都喺真機行過，但由頭到尾一次過未行過 |
 | Configuration Manager 角色 | 進行緊，2026-12-01：經 app 嘅一鍵角色，所有先決條件（C++ 執行環境、ODBC、ADK、WinPE、由 ISO 裝嘅 SQL Server 2022 Developer、WSUS）、schema 擴展同主站台安裝本身都真係裝好咗；最後一步（探索同實驗室邊界）都完成咗，部機記錄咗呢個角色同新嘅乾淨基準。中間重試同修正咗好多次；所有修正齊晒之後由頭行一次，仲未證實 |
 | Software Center 軟件目錄 | 2026-12-01 經 app 證實：39 個 app 上架、10 個略過（有寫原因）、0 個失敗，用咗 16 分鐘；登入咗嘅網域用戶喺 Software Center 見到晒 39 個，site 仲喺子機度真係裝咗一個（Material Sandbox）並顯示 Installed |
 | 子機嘅 Configuration Manager 用戶端同 Software Center | 2026-12-01 證實：喺早前已加入網域嘅機用**安裝用戶端**，有派 site、註冊、批准、收到 policy，並由 site 控制。全新子機自己裝用戶端就未證實。第一次用咗 40 分鐘，因為 host-only 冇 gateway；已經修正，修正咗嘅步驟暫時只喺客體機入面行過 |

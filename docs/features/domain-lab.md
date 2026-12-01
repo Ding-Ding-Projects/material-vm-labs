@@ -68,6 +68,9 @@ creating anything.
 - The domain controller gets a temporary NAT adapter for the install, downloads only from verified
   Microsoft addresses and checks each installer's Microsoft signature. The adapter is kept out of
   the domain's DNS and removed afterwards. Nothing is installed on this PC.
+- Exchange refuses mail to a domain ending in `.test`, `.example`, `.invalid` or `.localhost`. Mailboxes in
+  such a domain use the same name under `.internal` (`corp.lab.test` becomes `corp.lab.internal`); the old
+  addresses still receive mail.
 - Exchange on Server 2025 needs the November 2025 or later update, so the role installs Windows
   updates first. Exchange and Configuration Manager on a domain controller are supported by
   Microsoft for labs but not recommended for production.
@@ -149,7 +152,7 @@ hour after the install, the run stops with that reason instead of waiting longer
 | Machine tree in the manager | Proven in the real app with a real domain controller and a joined machine |
 | Sub machines | Proven: Windows 11 installed, joined and secure channel checked in 13 minutes |
 | Users and passwords | Proven from the command line (list, create, reset, disable, enable) and in the app (list) |
-| Exchange Server role | Not yet run |
+| Exchange Server role | Installed on 2026-12-01 through the app, over several tries that found and fixed problems: every role configured, Exchange's own health check passes, webmail answers, and a message was delivered. The fixed steps have each run on a real machine, but one clean run from start to finish has not been done yet |
 | Configuration Manager role | In progress, 2026-12-01: through the app's one-click role, every prerequisite (C++ runtimes, ODBC, ADK, WinPE, SQL Server 2022 Developer from its ISO, WSUS), the schema extension and the primary site install itself finished for real; the final step (discovery and the lab boundary) finished too, and the machine records the role with a new clean baseline. It took repeated retries and fixes; a clean first run with every fix in place is not yet proven |
 | Software Center catalog | Proven through the app, 2026-12-01: 39 apps offered, 10 skipped with their reasons, 0 failed, in 16 minutes; a signed-in domain user sees all 39 in Software Center, and one (Material Sandbox) was installed on a sub machine by the site and reported Installed |
 | Sub machine Configuration Manager client and Software Center | Proven, 2026-12-01: **Install client** on a machine that joined earlier; assigned, registered, approved, holding policy, and controlled by the site. A client installed by itself on a brand-new sub machine is not yet proven. The first run was slow (40 minutes) because host-only machines had no gateway; that is fixed, and the fixed path has been run from inside the guest only |
