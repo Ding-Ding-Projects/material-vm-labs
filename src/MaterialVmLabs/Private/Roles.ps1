@@ -56,7 +56,11 @@ function Install-MvlServerRole {
     } elseif ($roles -contains $Role) { throw "$label is already installed on '$Name'." }
     if ($OrganizationName -notmatch '\A[A-Za-z0-9][A-Za-z0-9 -]{0,63}\z') { throw 'The organization name may hold letters, digits, spaces and hyphens.' }
     $free = (Get-PSDrive -Name ((Get-MvlVmDir $Name).Substring(0, 1))).Free
-    $need = if ($Role -eq 'catalog') { 30GB } else { 60GB }
+    # A retry of an install that already ran picks up where it stopped: its downloads are on the machine's
+    # disk already, so it needs room to grow, not the whole install again (seen 2026-12-01: a retry of the
+    # last step was refused for 51 GB free against 60 GB).
+    $resuming = $dc.PSObject.Properties['roleInstall'] -and $dc.roleInstall -and $dc.roleInstall.role -eq $Role
+    $need = if ($resuming) { 15GB } elseif ($Role -eq 'catalog') { 30GB } else { 60GB }
     if ($free -lt $need) { throw "$label needs about $([int]($need / 1GB)) GB free on this PC's disk for downloads and the install; $([math]::Round($free / 1GB)) GB is free." }
     $started = Get-Date
 

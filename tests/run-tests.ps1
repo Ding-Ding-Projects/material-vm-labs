@@ -429,6 +429,18 @@ Check 'Configuration Manager steps make the site drive themselves instead of ass
     ($roles -match "Guest\\configmgr-site\.ps1")
 }
 
+Check 'retrying a role that already ran does not need room for the whole install again' {
+    # Seen 2026-12-01: a retry of the last step was refused for 51 GB free against 60 GB.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\Roles.ps1')
+    ($t -match '\$resuming = .*roleInstall\.role -eq \$Role') -and ($t -match 'if \(\$resuming\) \{ 15GB \}')
+}
+
+Check 'the failure screen never shows the CLI''s raw JSON result line' {
+    # Seen 2026-12-01: the stop screen showed {"error":...,"ok":false} instead of the message.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'companion\src\shared\mvl-cli.js')
+    ($t -match 'filter\(\(l\) => l && !/\^\\s\*\\\{\.\*"ok"') -and ($t -match 'tail\.push\(error\)')
+}
+
 Check 'the role installer runner keeps a spaced value as one argument' {
     # Seen 2026-12-01: /SQLSVCACCOUNT=NT AUTHORITY\SYSTEM reached SQL Server setup as two arguments.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')

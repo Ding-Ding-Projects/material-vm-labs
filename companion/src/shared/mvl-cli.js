@@ -274,7 +274,14 @@ function createRunner({ getRepoDir, getStateRoot, getResolvedRoot }) {
         finish();
         const json = lastJson(lines);
         if (job.cancelled) return resolve({ ok: false, cancelled: true, code, command, error: 'Cancelled. The operation is incomplete; nothing was finished.' });
-        if (json && json.ok === false) return resolve({ ok: false, code, command, tail: [...errLines, ...lines].filter(Boolean).slice(-12), error: String(json.error || 'the CLI reported a problem') });
+        if (json && json.ok === false) {
+          // The final JSON result is for the app, not for people: show its message instead of the raw line
+          // (seen 2026-12-01: the failure screen showed {"error":...,"ok":false}).
+          const error = String(json.error || 'the CLI reported a problem');
+          const tail = [...errLines, ...lines].filter((l) => l && !/^\s*\{.*"ok"\s*:\s*false.*\}\s*$/.test(l)).slice(-12);
+          if (!tail.length || tail[tail.length - 1] !== error) tail.push(error);
+          return resolve({ ok: false, code, command, tail: tail.slice(-12), error });
+        }
         if (code !== 0) {
           const tail = [...errLines, ...lines].filter(Boolean).slice(-3).join(' | ');
           return resolve({ ok: false, code, command, data: json, tail: [...errLines, ...lines].filter(Boolean).slice(-12), error: `the CLI exited with code ${code}${tail ? ': ' + tail : ''}` });
