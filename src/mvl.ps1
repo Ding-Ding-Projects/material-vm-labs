@@ -18,8 +18,8 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
   mvl member <dc> <name> [--user alice]   Windows 11 joined to that domain controller's domain (Configuration Manager client too, when it runs a site)
   mvl role <dc> exchange|configmgr|catalog [--org "Corp Lab"] [--site LAB]   one-click Exchange Server SE or Configuration Manager; catalog fills Software Center with every public Ding Ding Projects app
   mvl golden setup [--repo name]  make or reuse a public repository for encrypted golden image builds (GitHub CLI)
-  mvl golden build [test]         build on GitHub's runner; only ciphertext only this PC can open is published
-  mvl golden download [test] [--skip-hashes]   download, decrypt with this PC's key, and check it
+  mvl golden build [test|configmgr]   build on GitHub's runner; only ciphertext only this PC can open is published
+  mvl golden download [test|configmgr] [--skip-hashes]   download, decrypt with this PC's key, and check it
   mvl users <dc>                  list the domain's users
   mvl user-add <dc> --sam alice [--first --last --groups "Domain Admins" --must-change]   password on standard input
   mvl user-reset <dc> --sam alice [--must-change]   new password on standard input;  mvl user-disable|user-enable <dc> --sam alice
@@ -135,7 +135,7 @@ try {
                 'build' { Out-Result (Start-MvlGoldenBuild -Kind $kind) }
                 'download' { Out-Result (Save-MvlGoldenImage -Kind $kind -SkipHashes:($Argv -contains '--skip-hashes')) }
                 'status' { $k = Get-MvlGoldenKey; Out-Result ([pscustomobject]@{ keyId = $k.keyId; setup = (Get-MvlGoldenState) }) }
-                default { throw 'usage: mvl golden setup [--repo name] | build [test] | download [test] [--skip-hashes] | status' }
+                default { throw 'usage: mvl golden setup [--repo name] | build [test|configmgr] | download [test|configmgr] [--skip-hashes] | status' }
             }
         }
         'users' {

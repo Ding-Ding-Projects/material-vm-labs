@@ -4,6 +4,12 @@ name: Golden image
 # encrypted to the owner's public key (the MVL_GOLDEN_PUBLIC_KEY secret, set by Material VM Labs); the
 # matching private key never leaves the owner's PC, so nobody else, including this runner, can open it.
 # Written by Material VM Labs; changes made here are replaced the next time the app sets this up.
+#
+# Kinds:
+#   test       300 MiB of seeded bytes. Proves the whole path in under a minute.
+#   configmgr  Windows Server 2025 (evaluation, Desktop Experience) installed unattended in a virtual
+#              machine on this runner, with everything Configuration Manager needs that does not
+#              depend on a domain, then generalized with Sysprep. See golden/golden-prep.ps1.
 on:
   workflow_dispatch:
     inputs:
@@ -12,7 +18,7 @@ on:
         required: true
         default: test
         type: choice
-        options: [test]
+        options: [test, configmgr]
 
 permissions:
   contents: read
@@ -22,13 +28,15 @@ concurrency:
   group: golden-${{ inputs.kind }}
   cancel-in-progress: false
 
+env:
+  ORAS_VERSION: 1.4.0
+  ORAS_SHA256: d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1
+  WORK: /home/runner/golden
+
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
-    env:
-      ORAS_VERSION: 1.4.0
-      ORAS_SHA256: d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Owner key
@@ -36,28 +44,142 @@ jobs:
           MVL_GOLDEN_PUBLIC_KEY: ${{ secrets.MVL_GOLDEN_PUBLIC_KEY }}
         run: |
           if [ -z "$MVL_GOLDEN_PUBLIC_KEY" ]; then echo "::error::The MVL_GOLDEN_PUBLIC_KEY secret is missing. Set up golden images again from Material VM Labs."; exit 1; fi
-          printf '%s\n' "$MVL_GOLDEN_PUBLIC_KEY" > "$RUNNER_TEMP/owner.pem"
-          openssl pkey -pubin -in "$RUNNER_TEMP/owner.pem" -noout
+          mkdir -p "$WORK/out"
+          printf '%s\n' "$MVL_GOLDEN_PUBLIC_KEY" > "$WORK/owner.pem"
+          openssl pkey -pubin -in "$WORK/owner.pem" -noout
       - name: Install oras ${{ env.ORAS_VERSION }}
         run: |
           curl -fsSL -o "$RUNNER_TEMP/oras.tgz" "https://github.com/oras-project/oras/releases/download/v${ORAS_VERSION}/oras_${ORAS_VERSION}_linux_amd64.tar.gz"
           echo "${ORAS_SHA256}  $RUNNER_TEMP/oras.tgz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/oras" && tar -xzf "$RUNNER_TEMP/oras.tgz" -C "$RUNNER_TEMP/oras" oras
           echo "$RUNNER_TEMP/oras" >> "$GITHUB_PATH"
+
+      # ---------- test image ----------
       - name: Test image
         if: inputs.kind == 'test'
         run: |
-          # 300 MiB of seeded, incompressible bytes in 128 MiB parts: proves the whole path cheaply.
-          seed=$(node golden/golden-crypto.mjs testimage "$RUNNER_TEMP/image.bin" 314572800)
-          printf '{"version":1,"kind":"test","bytes":314572800,"seed":"%s"}\n' "$seed" > "$RUNNER_TEMP/golden.test.json"
+          seed=$(node golden/golden-crypto.mjs testimage "$WORK/image.bin" 314572800)
+          printf '{"version":1,"kind":"test","bytes":314572800,"seed":"%s"}\n' "$seed" > "$WORK/out/golden.test.json"
           echo "CHUNK=134217728" >> "$GITHUB_ENV"
+          echo "IMAGE=$WORK/image.bin" >> "$GITHUB_ENV"
+
+      # ---------- Configuration Manager image ----------
+      - name: Free disk space
+        if: inputs.kind == 'configmgr'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/share/swift /usr/local/.ghcup \
+            /usr/local/share/powershell /usr/local/share/chromium /usr/lib/google-cloud-sdk /opt/az /opt/microsoft /opt/hostedtoolcache/CodeQL \
+            /opt/hostedtoolcache/go /opt/hostedtoolcache/Python /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk || true
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          sudo swapoff -a || true; sudo rm -f /mnt/swapfile /swapfile || true
+          df -h / | tail -1
+          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          if [ "$free" -lt 55 ]; then echo "::error::Only ${free} GB free on the runner; the Configuration Manager image needs about 55 GB while it is built."; exit 1; fi
+      - name: Tools
+        if: inputs.kind == 'configmgr'
+        run: |
+          sudo apt-get -qq update >/dev/null
+          sudo apt-get -qq install -y qemu-system-x86 qemu-utils ovmf xorriso socat pigz imagemagick >/dev/null
+          sudo chmod 666 /dev/kvm
+          qemu-system-x86_64 --version | head -1
+      - name: Download the Microsoft media
+        if: inputs.kind == 'configmgr'
+        run: |
+          cd "$WORK" && mkdir -p cfg/mvl
+          get() { curl -fL --retry 8 --retry-all-errors --connect-timeout 30 --speed-limit 1024 --speed-time 120 -C - -o "$1" "$2"; }
+          get win.iso 'https://go.microsoft.com/fwlink/?linkid=2293312&clcid=0x409&culture=en-us&country=us'
+          echo "d0ef4502e350e3c6c53c15b1b3020d38a5ded011bf04998e950720ac8579b23d  win.iso" | sha256sum -c -
+          get sql.iso 'https://download.microsoft.com/download/3/8/d/38de7036-2433-4207-8eae-06e247e17b25/SQLServer2022-x64-ENU-Dev.iso'
+          get cfg/mvl/ConfigMgr.exe 'https://go.microsoft.com/fwlink/?linkid=2350307&clcid=0x409&culture=en-us&country=us'
+          get cfg/mvl/adksetup.exe 'https://go.microsoft.com/fwlink/?linkid=2289980'
+          get cfg/mvl/adkwinpesetup.exe 'https://go.microsoft.com/fwlink/?linkid=2289981'
+          get cfg/mvl/msodbcsql.msi 'https://go.microsoft.com/fwlink/?linkid=2358430&clcid=0x409'
+          get cfg/mvl/vc_redist.x64.exe 'https://aka.ms/vs/17/release/vc_redist.x64.exe'
+          get cfg/mvl/vc_redist.x86.exe 'https://aka.ms/vs/17/release/vc_redist.x86.exe'
+          ls -l win.iso sql.iso cfg/mvl
+      - name: Build media
+        if: inputs.kind == 'configmgr'
+        run: |
+          cd "$WORK"
+          # A random build-only Administrator password. Sysprep generalizes the image afterwards and the
+          # machine made from it gets its real password from its own answer file.
+          pw="$(openssl rand -base64 18)aA1!"
+          echo "::add-mask::$pw"
+          enc() { printf '%s' "$1" | iconv -f UTF-8 -t UTF-16LE | base64 -w0; }
+          a=$(enc "${pw}AdministratorPassword"); l=$(enc "${pw}Password")
+          echo "::add-mask::$a"; echo "::add-mask::$l"
+          sed -e "s|@@ADMIN_PW@@|$a|" -e "s|@@AUTOLOGON_PW@@|$l|" "$GITHUB_WORKSPACE/golden/golden-autounattend.xml" > cfg/autounattend.xml
+          cp "$GITHUB_WORKSPACE/golden/golden-prep.ps1" cfg/mvl/
+          xorriso -as mkisofs -quiet -iso-level 3 -J -joliet-long -r -V MVLGOLDEN -o cfg.iso cfg
+          rm -rf cfg
+          qemu-img create -q -f vmdk -o subformat=monolithicSparse disk.vmdk 96G
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+      - name: Install and prepare Windows Server
+        if: inputs.kind == 'configmgr'
+        timeout-minutes: 300
+        run: |
+          cd "$WORK"
+          touch serial.log
+          qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 10G -display none \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,file=vars.fd \
+            -drive file=disk.vmdk,format=vmdk,if=none,id=hd0,cache=unsafe \
+            -device nvme,drive=hd0,serial=mvlgolden,bootindex=1 \
+            -drive file=win.iso,media=cdrom,readonly=on,if=none,id=cd0 -device ide-cd,drive=cd0,bus=ide.0,bootindex=2 \
+            -drive file=cfg.iso,media=cdrom,readonly=on,if=none,id=cd1 -device ide-cd,drive=cd1,bus=ide.1 \
+            -drive file=sql.iso,media=cdrom,readonly=on,if=none,id=cd2 -device ide-cd,drive=cd2,bus=ide.2 \
+            -netdev user,id=n0 -device e1000e,netdev=n0 \
+            -serial file:serial.log -monitor unix:mon.sock,server,nowait &
+          qpid=$!
+          # The Windows disc asks for a key press before it boots; answer it for the first minute.
+          for i in $(seq 1 60); do sleep 1; echo 'sendkey ret' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true; done
+          shown=0; start=$(date +%s)
+          while kill -0 "$qpid" 2>/dev/null; do
+            sleep 30
+            n=$(wc -l < serial.log)
+            if [ "$n" -gt "$shown" ]; then tail -n +"$((shown + 1))" serial.log | tr -d '\r' | grep GOLDEN || true; shown=$n; fi
+            mins=$(( ($(date +%s) - start) / 60 ))
+            if [ $((mins % 10)) -eq 0 ] && [ "$mins" != "${last:-x}" ]; then last=$mins; echo "(${mins} min, image file $(du -h disk.vmdk | cut -f1))"; echo 'screendump screen.ppm' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true; fi
+          done
+          tail -n +"$((shown + 1))" serial.log | tr -d '\r' | grep GOLDEN || true
+          if grep -q 'GOLDEN-FAILED' serial.log; then echo "::error::The image preparation failed inside Windows; see the GOLDEN lines above."; exit 1; fi
+          if ! grep -q 'GOLDEN-READY' serial.log; then echo "::error::The virtual machine stopped before the image was ready."; exit 1; fi
+          echo "The image was generalized and shut down."
+      - name: Last screen (on failure)
+        if: failure() && inputs.kind == 'configmgr'
+        run: |
+          cd "$WORK"
+          echo 'screendump screen.ppm' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true
+          sleep 2
+          if [ -f screen.ppm ]; then convert screen.ppm screen.png; fi
+          pkill qemu-system-x86 || true
+      - name: Keep the last screen (on failure)
+        if: failure() && inputs.kind == 'configmgr'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: last-screen
+          path: ${{ env.WORK }}/screen.png
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Pack the image
+        if: inputs.kind == 'configmgr'
+        run: |
+          cd "$WORK"
+          rm -f win.iso sql.iso cfg.iso vars.fd
+          bytes=$(stat -c %s disk.vmdk)
+          sha=$(sha256sum disk.vmdk | cut -d' ' -f1)
+          pigz -3 disk.vmdk
+          mv disk.vmdk.gz golden-configmgr.vmdk.gz
+          printf '{"version":1,"kind":"configmgr","file":"golden-configmgr.vmdk","gzip":true,"bytes":%s,"sha256":"%s","diskGB":96,"firmware":"efi","controller":"nvme"}\n' "$bytes" "$sha" > out/golden.image.json
+          ls -l golden-configmgr.vmdk.gz; cat out/golden.image.json; df -h / | tail -1
+          echo "IMAGE=$WORK/golden-configmgr.vmdk.gz" >> "$GITHUB_ENV"
+
+      # ---------- both kinds ----------
       - name: Encrypt to the owner key
         run: |
-          mkdir -p out
-          node golden/golden-crypto.mjs encrypt "$RUNNER_TEMP/image.bin" out "$RUNNER_TEMP/owner.pem" "${CHUNK:-1073741824}"
-          rm -f "$RUNNER_TEMP/image.bin"
-          if [ -f "$RUNNER_TEMP/golden.test.json" ]; then cp "$RUNNER_TEMP/golden.test.json" out/; fi
-          ls -l out
+          node golden/golden-crypto.mjs encrypt "$IMAGE" "$WORK/out" "$WORK/owner.pem" "${CHUNK:-1073741824}"
+          rm -f "$IMAGE"
+          ls -l "$WORK/out"
       - name: Publish the ciphertext
         env:
           GH_TOKEN: ${{ github.token }}
@@ -65,7 +187,7 @@ jobs:
           repo=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
           ref="ghcr.io/${repo}/golden-${{ inputs.kind }}"
           echo "$GH_TOKEN" | oras login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
-          cd out
+          cd "$WORK/out"
           files=$(ls | sort | sed 's/$/:application\/octet-stream/' | tr '\n' ' ')
           oras push "${ref}:run-${GITHUB_RUN_ID}" --artifact-type application/vnd.materialvmlabs.golden.v1 $files
           oras tag "${ref}:run-${GITHUB_RUN_ID}" latest

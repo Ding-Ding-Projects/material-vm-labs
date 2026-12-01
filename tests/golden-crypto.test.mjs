@@ -77,3 +77,28 @@ test('another key cannot open it', async () => {
     await assert.rejects(decrypt(path.join(t.out, 'golden.manifest.json'), t.result, other.privateKey), /different key/);
   } finally { rmSync(t.dir, { recursive: true, force: true }); }
 });
+
+test('a gzip-compressed image is written uncompressed, hashed, and its parts removed when asked', async () => {
+  const { gzipSync } = await import('node:zlib');
+  const { createHash } = await import('node:crypto');
+  const t = fresh();
+  try {
+    const gz = t.image + '.gz';
+    writeFileSync(gz, gzipSync(t.body));
+    await encrypt(gz, t.out, keys.publicKey, 64 * 1024);
+    const r = await decrypt(path.join(t.out, 'golden.manifest.json'), t.result, keys.privateKey, { gunzip: true, removeParts: true });
+    assert.ok(readFileSync(t.result).equals(t.body));
+    assert.equal(r.outBytes, t.body.length);
+    assert.equal(r.sha256, createHash('sha256').update(t.body).digest('hex'));
+    assert.ok(!existsSync(path.join(t.out, 'golden.part.0000')), 'authenticated parts are removed');
+  } finally { rmSync(t.dir, { recursive: true, force: true }); }
+});
+
+test('an image that is not gzip is refused when gunzip is asked for, and no output is left', async () => {
+  const t = fresh();
+  try {
+    await encrypt(t.image, t.out, keys.publicKey, 64 * 1024);
+    await assert.rejects(decrypt(path.join(t.out, 'golden.manifest.json'), t.result, keys.privateKey, { gunzip: true }), /not valid gzip/);
+    assert.ok(!existsSync(t.result) && !existsSync(t.result + '.partial'));
+  } finally { rmSync(t.dir, { recursive: true, force: true }); }
+});

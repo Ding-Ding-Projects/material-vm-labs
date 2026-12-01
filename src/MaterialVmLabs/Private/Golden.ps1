@@ -18,6 +18,13 @@ function Get-MvlNode {
 
 function Get-MvlGoldenKeyDir { return (Join-Path (Get-MvlHome) 'golden-key') }
 
+function Get-MvlGoldenDir {
+    # Where downloaded golden images live. MVL_GOLDEN_DIR moves them to a drive with more room.
+    if ($env:MVL_GOLDEN_DIR) { $d = $env:MVL_GOLDEN_DIR } else { $d = Join-Path (Get-MvlHome) 'golden' }
+    if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
+    return $d
+}
+
 function Invoke-MvlNodeScript {
     # Runs the golden image crypto script with an argument array and optional standard input; the input
     # (a private key) never appears in an argument, a file or a log.
@@ -73,12 +80,17 @@ function Unprotect-MvlGoldenPrivateKey {
 
 function Unprotect-MvlGoldenImage {
     # Decrypts a downloaded golden image (its manifest and parts in one folder) into $Output.
-    param([Parameter(Mandatory)][string]$Manifest, [Parameter(Mandatory)][string]$Output, [switch]$SkipPartHashes)
+    # -Gunzip writes the uncompressed image; -RemoveParts deletes each part once it is authenticated.
+    # Returns the SHA-256 of what was written.
+    param([Parameter(Mandatory)][string]$Manifest, [Parameter(Mandatory)][string]$Output, [switch]$SkipPartHashes, [switch]$Gunzip, [switch]$RemoveParts)
     $args2 = @('decrypt', $Manifest, $Output)
+    if ($Gunzip) { $args2 += '--gunzip' }
+    if ($RemoveParts) { $args2 += '--remove-parts' }
     if ($SkipPartHashes) {
         $args2 += '--skip-part-hashes'
         Write-MvlPhase 'Skipping the SHA-256 check of the downloaded parts, as set. Each part is still authenticated while it is decrypted.' warn
     }
     $text = Invoke-MvlNodeScript -Arguments $args2 -StandardInput (Unprotect-MvlGoldenPrivateKey)
-    Write-MvlPhase $text.Trim() ok
+    foreach ($l in ($text.Trim() -split "`n")) { if ($l.Trim()) { Write-MvlPhase $l.Trim() ok } }
+    if ($text -match 'sha256 ([0-9a-f]{64})') { return $Matches[1] }
 }

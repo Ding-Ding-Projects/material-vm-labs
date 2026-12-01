@@ -60,10 +60,14 @@ function buildArgs(op, p) {
     }
     case 'users': return ['users', need(NAME, p.name, 'domain controller name')];
     case 'golden-status': return ['golden', 'status'];
-    case 'golden-setup': return ['golden', 'setup'];
-    case 'golden-build': return ['golden', 'build', need(/^(test)$/, p.kind || 'test', 'image kind')];
+    case 'golden-setup': {
+      const a = ['golden', 'setup'];
+      if (p.repo) a.push('--repo', need(/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/, p.repo, 'repository name'));
+      return a;
+    }
+    case 'golden-build': return ['golden', 'build', need(/^(test|configmgr)$/, p.kind || 'test', 'image kind')];
     case 'golden-download': {
-      const a = ['golden', 'download', need(/^(test)$/, p.kind || 'test', 'image kind')];
+      const a = ['golden', 'download', need(/^(test|configmgr)$/, p.kind || 'test', 'image kind')];
       if (p.skipHashes === true) a.push('--skip-hashes');
       return a;
     }

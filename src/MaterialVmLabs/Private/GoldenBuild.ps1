@@ -5,7 +5,7 @@
 # runner gets only this PC's public key (a repository secret) and publishes only ciphertext to the
 # GitHub Container Registry. See Golden.ps1 for the key.
 
-$script:MvlGoldenKinds = @('test')
+$script:MvlGoldenKinds = @('test', 'configmgr')
 $script:MvlGoldenRepoDefault = 'material-vm-labs-golden'
 
 function Get-MvlGh {
@@ -78,6 +78,8 @@ function Initialize-MvlGoldenRepo {
     $files = [ordered]@{
         '.github/workflows/golden-image.yml' = Join-Path $script:MvlModuleRoot 'Golden\template\golden-image.yml'
         'golden/golden-crypto.mjs'           = Join-Path $script:MvlModuleRoot 'Golden\golden-crypto.mjs'
+        'golden/golden-prep.ps1'             = Join-Path $script:MvlModuleRoot 'Golden\template\golden-prep.ps1'
+        'golden/golden-autounattend.xml'     = Join-Path $script:MvlModuleRoot 'Golden\template\golden-autounattend.xml'
         'README.md'                          = Join-Path $script:MvlModuleRoot 'Golden\template\README.md'
     }
     foreach ($k in $files.Keys) {
@@ -93,7 +95,7 @@ function Initialize-MvlGoldenRepo {
 
 function Start-MvlGoldenBuild {
     # Starts the workflow on the public runner and follows it to the end, reporting each step.
-    param([ValidateSet('test')][string]$Kind = 'test')
+    param([ValidateSet('test', 'configmgr')][string]$Kind = 'test')
     $s = Get-MvlGoldenState
     if (-not $s) { throw 'Set up golden image builds first (mvl golden setup).' }
     $since = (Get-Date).ToUniversalTime().AddSeconds(-5)
@@ -122,26 +124,43 @@ function Start-MvlGoldenBuild {
             Write-MvlPhase "The $Kind golden image build finished: $($run.url)" ok
             return [pscustomobject]@{ repo = $s.repo; kind = $Kind; runId = $run.databaseId; url = $run.url }
         }
-        Start-Sleep -Seconds 20
+        Start-Sleep -Seconds $(if ($Kind -eq 'test') { 10 } else { 60 })
     }
 }
 
 function Save-MvlGoldenImage {
     # Downloads the latest ciphertext of a kind and decrypts it with this PC's key. A test image is then
     # regenerated from its seed and compared byte for byte, and removed again.
-    param([ValidateSet('test')][string]$Kind = 'test', [switch]$SkipHashes)
+    param([ValidateSet('test', 'configmgr')][string]$Kind = 'test', [switch]$SkipHashes)
     $s = Get-MvlGoldenState
     if (-not $s) { throw 'Set up golden image builds first (mvl golden setup).' }
     $ref = "ghcr.io/$($s.repo.ToLowerInvariant())/golden-$Kind`:latest"
-    $dir = Join-Path (Join-Path (Get-MvlHome) 'golden') $Kind
+    $dir = Join-Path (Get-MvlGoldenDir) $Kind
     $dl = Join-Path $dir 'download'
     New-Item -ItemType Directory -Path $dl -Force | Out-Null
     Write-MvlPhase "Downloading $ref."
     if ($SkipHashes) { Write-MvlPhase 'Check download hashes is off: the parts are not checked against their registry SHA-256. Decryption still authenticates every part.' warn }
     $pullArgs = @('pull', $ref, $dl); if ($SkipHashes) { $pullArgs += '--skip-hashes' }
     (Invoke-MvlNodeScript -Script 'golden-oci.mjs' -Arguments $pullArgs).Trim() -split "`n" | ForEach-Object { if ($_.Trim()) { Write-MvlPhase $_.Trim() } }
+    if ($Kind -ne 'test') {
+        # A real image: decompress while decrypting and drop each part once it is authenticated, so the
+        # disk never has to hold the parts and the finished image together.
+        $info = Get-Content -LiteralPath (Join-Path $dl 'golden.image.json') -Raw | ConvertFrom-Json
+        if ($info.file -notmatch '\Agolden-[a-z]+\.vmdk\z') { throw "The image names an unexpected file: $($info.file)" }
+        $free = (Get-PSDrive -Name $dir.Substring(0, 1)).Free
+        if ($free -lt ([long]$info.bytes + 2GB)) { throw "The image needs $([math]::Round($info.bytes / 1GB, 1)) GB in $dir; $([math]::Round($free / 1GB, 1)) GB is free. Set MVL_GOLDEN_DIR to a folder on a drive with more room and download again." }
+        $image = Join-Path $dir $info.file
+        $sha = Unprotect-MvlGoldenImage -Manifest (Join-Path $dl 'golden.manifest.json') -Output $image -SkipPartHashes:$SkipHashes -Gunzip -RemoveParts
+        $len = (Get-Item -LiteralPath $image).Length
+        if ($len -ne [long]$info.bytes -or ($sha -ne $info.sha256)) { Remove-Item -LiteralPath $image -Force; throw 'The decrypted image does not match the size and SHA-256 its build recorded; it was deleted.' }
+        Write-MvlPhase "The image matches the SHA-256 its build recorded: $image" ok
+        $info | Add-Member -NotePropertyName path -NotePropertyValue $image -Force
+        $info | Add-Member -NotePropertyName downloadedUtc -NotePropertyValue (Get-Date).ToUniversalTime().ToString('o') -Force
+        $info | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'golden.image.json') -Encoding UTF8
+        return [pscustomobject]@{ kind = $Kind; ref = $ref; image = $image; bytes = $len; verified = $true }
+    }
     $image = Join-Path $dir "golden-$Kind.img"
-    Unprotect-MvlGoldenImage -Manifest (Join-Path $dl 'golden.manifest.json') -Output $image -SkipPartHashes:$SkipHashes
+    $null = Unprotect-MvlGoldenImage -Manifest (Join-Path $dl 'golden.manifest.json') -Output $image -SkipPartHashes:$SkipHashes
     $result = [pscustomobject]@{ kind = $Kind; ref = $ref; image = $image; bytes = (Get-Item -LiteralPath $image).Length; verified = $null }
     if ($Kind -eq 'test') {
         $t = Get-Content -LiteralPath (Join-Path $dl 'golden.test.json') -Raw | ConvertFrom-Json

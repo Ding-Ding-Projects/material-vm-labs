@@ -20,6 +20,8 @@
 import { createReadStream, createWriteStream, readFileSync, writeFileSync, mkdirSync, renameSync, rmSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import { createCipheriv, createDecipheriv, createHash, generateKeyPairSync, privateDecrypt, publicEncrypt, randomBytes, constants } from 'node:crypto';
 import path from 'node:path';
+import { createGunzip } from 'node:zlib';
+import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
 const DEFAULT_CHUNK = 1024 * 1024 * 1024;
@@ -90,7 +92,10 @@ export async function encrypt(image, outdir, publicKeyPem, chunkBytes = DEFAULT_
   return manifest;
 }
 
-export async function decrypt(manifestPath, output, privateKeyPem, { skipPartHashes = false } = {}) {
+// gunzip: the image was gzip-compressed before it was encrypted; write the uncompressed bytes.
+// removeParts: delete each part once it has been authenticated, so a large image never needs room
+// for the parts and the result together. The SHA-256 of what was written is returned.
+export async function decrypt(manifestPath, output, privateKeyPem, { skipPartHashes = false, gunzip = false, removeParts = false } = {}) {
   const m = JSON.parse(readFileSync(manifestPath, 'utf8'));
   if (m.version !== 1 || m.algorithm !== 'RSA-OAEP-256+AES-256-GCM') throw new Error('Unknown golden image format.');
   const count = m.chunks.length;
@@ -102,6 +107,12 @@ export async function decrypt(manifestPath, output, privateKeyPem, { skipPartHas
   const dir = path.dirname(manifestPath);
   const partial = output + '.partial';
   const out = createWriteStream(partial);
+  const head = gunzip ? createGunzip() : new PassThrough();
+  const outHash = createHash('sha256');
+  let outBytes = 0, pipeError = null;
+  head.on('data', (b) => { outHash.update(b); outBytes += b.length; if (!out.write(b)) { head.pause(); out.once('drain', () => head.resume()); } });
+  head.on('error', (e) => { pipeError = new Error('The decrypted image is not valid gzip data: ' + e.message); });
+  const headDone = new Promise((r) => { head.on('end', r); head.on('error', r); });
   try {
     for (const c of m.chunks) {
       const file = path.join(dir, path.basename(c.file));
@@ -113,15 +124,22 @@ export async function decrypt(manifestPath, output, privateKeyPem, { skipPartHas
       for await (const b of createReadStream(file, { highWaterMark: BUFFER })) {
         const p = d.update(b);
         written += p.length;
-        if (!out.write(p)) await new Promise((r) => out.once('drain', r));
+        if (pipeError) throw pipeError;
+        // A stream that has failed never drains, so wait for whichever comes first.
+        if (!head.write(p)) await new Promise((r) => { head.once('drain', r); head.once('error', r); head.once('close', r); });
+        if (pipeError) throw pipeError;
       }
       try { d.final(); } catch { throw new Error(`${c.file} failed authentication: it was changed, damaged or swapped.`); }
       if (written !== c.plainBytes) throw new Error(`${c.file} decrypted to the wrong size.`);
+      if (removeParts) rmSync(file, { force: true });
     }
+    head.end();
+    await headDone;
+    if (pipeError) throw pipeError;
     out.end();
     await new Promise((r, j) => { out.on('finish', r); out.on('error', j); });
     renameSync(partial, output);
-    return { totalBytes: m.totalBytes, chunks: count, buildId: m.buildId };
+    return { totalBytes: m.totalBytes, chunks: count, buildId: m.buildId, outBytes, sha256: outHash.digest('hex') };
   } catch (e) {
     out.destroy();
     rmSync(partial, { force: true });
@@ -175,14 +193,15 @@ if (isMain) {
       const m = await encrypt(a[0], a[1], readFileSync(a[2], 'utf8'), a[3] ? Number(a[3]) : DEFAULT_CHUNK);
       console.log(`encrypted ${m.totalBytes} bytes into ${m.chunks.length} parts for key ${m.keyId}`);
     } else if (cmd === 'decrypt') {
-      const r = await decrypt(a[0], a[1], await readStdin(), { skipPartHashes: a.includes('--skip-part-hashes') });
+      const r = await decrypt(a[0], a[1], await readStdin(), { skipPartHashes: a.includes('--skip-part-hashes'), gunzip: a.includes('--gunzip'), removeParts: a.includes('--remove-parts') });
       console.log(`decrypted ${r.totalBytes} bytes from ${r.chunks} parts`);
+      console.log(`wrote ${r.outBytes} bytes sha256 ${r.sha256}`);
     } else if (cmd === 'testimage') {
       process.stdout.write(await makeTestImage(a[0], Number(a[1]), a[2]));
     } else if (cmd === 'checktest') {
       const ok = await checkTestImage(a[0], Number(a[1]), a[2]);
       console.log(ok ? 'the decrypted test image matches its seed byte for byte' : 'the decrypted test image does NOT match its seed');
       if (!ok) process.exit(1);
-    } else { console.error('usage: golden-crypto.mjs keygen | encrypt <image> <outdir> <public.pem> [chunkBytes] | decrypt <manifest> <output> [--skip-part-hashes]'); process.exit(2); }
+    } else { console.error('usage: golden-crypto.mjs keygen | encrypt <image> <outdir> <public.pem> [chunkBytes] | decrypt <manifest> <output> [--skip-part-hashes] [--gunzip] [--remove-parts]'); process.exit(2); }
   } catch (e) { console.error(e.message); process.exit(1); }
 }
