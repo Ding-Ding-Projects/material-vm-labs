@@ -14,7 +14,7 @@
 
 /* Panels: docked to the top or bottom of the content, or floating */
 .pn { position: relative; box-sizing: border-box; }
-.pn[data-dock="top"] { position: sticky; top: 0; z-index: 20; max-height: var(--pn-size, 260px); }
+.pn[data-dock="top"] { position: sticky; top: max(8px, env(titlebar-area-height, 0px)); z-index: 20; max-height: var(--pn-size, 260px); }
 .pn[data-dock="bottom"] { position: sticky; bottom: 0; z-index: 20; max-height: var(--pn-size, 260px); }
 .pn[data-dock="float"] { position: fixed; z-index: 35; box-shadow: var(--md-sys-elevation-3); border-radius: var(--md-sys-shape-corner-large); animation: mv-dialog var(--mv-dialog-dur, 250ms) var(--mv-dialog-ease, ease) both; }
 .pn-h { position: absolute; z-index: 2; touch-action: none; }
