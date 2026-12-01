@@ -82,8 +82,10 @@ try {
         Restart-ForNextStage 2
     }
     if ($stage -le 2) {
-        # The SQL Server media is its own disc: the one whose setup.exe sits beside MediaInfo.xml.
-        $sql = Split-Path (Find-OnMedia 'MediaInfo.xml')
+        # The SQL Server media is its own disc: the one with setup.exe and an x64\setup folder (the
+        # Windows disc has neither together).
+        $sql = (Get-PSDrive -PSProvider FileSystem).Root | Where-Object { (Test-Path (Join-Path $_ 'setup.exe')) -and (Test-Path (Join-Path $_ 'x64\setup')) } | Select-Object -First 1
+        if (-not $sql) { throw 'The SQL Server disc was not found.' }
         $setup = Join-Path $sql 'setup.exe'; Assert-Microsoft $setup
         Invoke-Checked $setup @('/Q', '/ACTION=PrepareImage', '/FEATURES=SQLEngine', '/INSTANCEID=MSSQLSERVER', '/UPDATEENABLED=False',
             '/IACCEPTSQLSERVERLICENSETERMS', '/SUPPRESSPRIVACYSTATEMENTNOTICE') @(0, 3010) 90 | Out-Null
