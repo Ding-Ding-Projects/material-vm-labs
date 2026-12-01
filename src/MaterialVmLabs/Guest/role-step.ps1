@@ -400,6 +400,15 @@ CurrentBranch=1
                 # Exchange can be up before AD Web Services answers (seen 2026-12-01: "Server instance not found on
                 # the given port"); Get-Domain waits for it.
                 $forest = (Get-Domain).DNSRoot
+                # EdgeSync starts before the directory answers on a domain controller and then stays stopped.
+                & sc.exe config MSExchangeEdgeSync start= delayed-auto | Out-Null
+                for ($i = 1; $i -le 40; $i++) {
+                    $down = @(Test-ServiceHealth | ForEach-Object { $_.ServicesNotRunning } | Where-Object { $_ } | Select-Object -Unique)
+                    if ($down.Count -eq 0) { break }
+                    foreach ($svc in $down) { try { Start-Service $svc -ErrorAction Stop } catch { } }
+                    Start-Sleep -Seconds 15
+                }
+                if ($down.Count -gt 0) { throw "These Exchange services did not stay running: $($down -join ', ')." }
                 $mailDomain = Get-MailDomain $forest
                 if ($mailDomain -ne $forest) {
                     if (-not (Get-AcceptedDomain | Where-Object { "$($_.DomainName)" -eq $mailDomain })) { New-AcceptedDomain -Name 'Lab mail' -DomainName $mailDomain -DomainType Authoritative | Out-Null }

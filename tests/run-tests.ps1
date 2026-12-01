@@ -578,6 +578,23 @@ Check 'Exchange mail uses a domain it accepts, and is ready only when a real mes
     ($names -eq 'mail.lab.internal a.internal corp.contoso.com test.lab.local') -and $ok -and $no -and $never -and ($t.IndexOf('Send-ProofMail "$(') -gt $t.IndexOf('Update-EmailAddressPolicy'))
 }
 
+Check 'a domain controller that is still starting is asked again instead of failing on its own password' {
+    # Seen 2026-12-01: "Invalid user name or password for the guest OS" seconds after the start.
+    $mod = Get-Module MaterialVmLabs
+    & $mod {
+        function Get-MvlHypervisorForState { [pscustomobject]@{ Vmrun = 'x' } }; function Unprotect-MvlSecret { 'p' }
+        function Get-MvlGuestSignIn { [pscustomobject]@{ qualified = 'A\Administrator' } }; function Start-Sleep { }
+        $script:n = 0; $script:until = 3
+        function Invoke-MvlNative { $script:n++; if ($script:n -lt $script:until) { [pscustomobject]@{ ExitCode = -1; StdOut = 'Error: Invalid user name or password for the guest OS'; StdErr = '' } } else { [pscustomobject]@{ ExitCode = 0; StdOut = 'ok'; StdErr = '' } } }
+        $dc = [pscustomobject]@{ name = 'x'; profile = 'server-forest' }; $pc = [pscustomobject]@{ name = 'y' }
+        $ok = (Invoke-MvlVmrunGuest $dc @('a')).StdOut -eq 'ok' -and $script:n -eq 3
+        $script:n = 0; $plain = try { Invoke-MvlVmrunGuest $pc @('a') | Out-Null; $false } catch { $script:n -eq 1 -and $_.Exception.Message -match 'Invalid user name' }
+        $script:n = 0; $script:until = 999; $wrong = try { Invoke-MvlVmrunGuest $dc @('a') | Out-Null; $false } catch { $script:n -eq 20 }
+        $script:n = 0; $quiet = (Invoke-MvlVmrunGuest $pc @('a') -AllowFailure).ExitCode -eq -1
+        $ok -and $plain -and $wrong -and $quiet
+    }
+}
+
 Check 'only an interrupted role install counts as interrupted: not a running, failed or cancelled one' {
     $mod = Get-Module MaterialVmLabs
     $d = Join-Path ([IO.Path]::GetTempPath()) ('mvl-ri-' + [guid]::NewGuid().ToString('N'))

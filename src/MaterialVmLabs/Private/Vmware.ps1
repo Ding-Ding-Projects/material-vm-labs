@@ -14,7 +14,16 @@ function Invoke-MvlVmrunGuest {
     $hv = Get-MvlHypervisorForState $State
     $pw = Unprotect-MvlSecret $State.name
     $user = Get-MvlGuestSignIn $State
-    return Invoke-MvlNative -FilePath $hv.Vmrun -ArgumentList (@('-T', 'ws', '-gu', $user.qualified, '-gp', $pw) + $Arguments) -AllowFailure:$AllowFailure -Display 'vmrun guest operation' -TimeoutSeconds $TimeoutSeconds -Watch $Watch
+    # Just after it starts, a domain controller refuses its own correct password until the directory is up
+    # (seen 2026-12-01). Nothing ran in the guest in that case, so asking again is safe.
+    $isDc = $State.PSObject.Properties['profile'] -and $State.profile -eq 'server-forest'
+    for ($try = 1; ; $try++) {
+        $r = Invoke-MvlNative -FilePath $hv.Vmrun -ArgumentList (@('-T', 'ws', '-gu', $user.qualified, '-gp', $pw) + $Arguments) -AllowFailure -Display 'vmrun guest operation' -TimeoutSeconds $TimeoutSeconds -Watch $Watch
+        if (-not $isDc -or $try -ge 20 -or $r.ExitCode -eq 0 -or "$($r.StdOut) $($r.StdErr)" -notmatch 'Invalid user name or password') { break }
+        Start-Sleep -Seconds 15
+    }
+    if (-not $AllowFailure -and $r.ExitCode -ne 0) { throw "vmrun guest operation failed with exit code $($r.ExitCode): $(($r.StdErr + [Environment]::NewLine + $r.StdOut).Trim())" }
+    return $r
 }
 
 function Get-MvlVmwareGuestProgramState {
