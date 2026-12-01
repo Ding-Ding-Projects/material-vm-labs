@@ -114,6 +114,7 @@ code, .mono { font-family: var(--mono); }
 .stage { flex: 1; min-width: 0; padding: 14px 0 0; margin-top: 10px; background: var(--bg); border-top-left-radius: 36px; box-shadow: var(--e1); min-height: calc(100vh - 10px); }
 .rail { width: 104px; flex: none; position: sticky; top: 0; height: 100vh; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 44px 8px 16px; overflow-y: auto; scrollbar-width: none; }
 .rail::-webkit-scrollbar { display: none; }
+@media (max-height: 980px) { .rail { gap: 6px; padding-bottom: 8px; } .rail .tab.tab { min-height: 58px; padding: 2px 0; } }
 .rail .mark { width: 64px; height: 64px; border-radius: 22px; border: 0; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); display: grid; place-items: center; flex: none; text-decoration: none; box-shadow: var(--e2); transition: border-radius var(--morph), transform var(--morph), box-shadow var(--fade); }
 a.mark:hover, button.mark:hover { border-radius: 32px; box-shadow: var(--e3); }
 a.mark:active, button.mark:active { transform: scale(.94); }
@@ -269,6 +270,7 @@ button.mark { cursor: pointer; padding: 0; }
 .seg button[aria-pressed="true"] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-radius: 12px; }
 .seg button[aria-pressed="true"]::before { content: '✓ '; }
 .seg button:disabled { color: color-mix(in srgb, var(--ink) 38%, transparent); cursor: not-allowed; }
+.seg button[aria-pressed="true"]:disabled { background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--ink); }
 /* Small segmented groups read as filter chips. */
 .seg.sm { display: inline-flex; flex-wrap: wrap; padding: 0; gap: 8px; background: transparent; }
 .seg.sm button { flex: none; padding: 0 16px; min-height: 40px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); color: var(--ink2); display: inline-flex; align-items: center; gap: 8px; }

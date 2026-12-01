@@ -29,7 +29,7 @@ fieldset.who legend { padding: 0; margin-bottom: 8px; font: var(--md-sys-typesca
 .mhead .osb { width: 64px; height: 64px; border-radius: 22px; }
 .mhead .osb svg { width: 28px; height: 28px; }
 .mh-id { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 240px; }
-.mhead h1.mname { font: 820 clamp(40px, 5vw, 72px)/.96 var(--display); letter-spacing: -.035em; padding: 0; background: transparent; border-radius: 0; white-space: normal; overflow-wrap: anywhere; }
+.mhead h1.mname { font: 820 clamp(40px, 5vw, 72px)/1.1 var(--display); overflow: visible; letter-spacing: -.035em; padding: 0; background: transparent; border-radius: 0; white-space: normal; overflow-wrap: anywhere; }
 .mh-state { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .mh-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
 @media (min-width: 1180px) { .mh-acts { flex: 0 1 auto; margin-left: auto; } }
