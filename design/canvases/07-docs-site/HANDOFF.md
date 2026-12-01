@@ -1,6 +1,6 @@
 # documentation site canvas: documentation site redesign
 
-Design canvas for the redesigned public documentation website (GitHub Pages) of Material VM Labs. Design files only: nothing here is implemented on the live site, and every board says so in its sticky note.
+Design canvas for the redesigned public documentation website (GitHub Pages) of Material VM Labs. The DomainLab, Roles, Catalog, Encryption, KeySafety, Downloads and Reliability boards are compiled into real site pages by `scripts/site-boards.mjs`, with each Tweak state as a switch on the page. The Home, HomeSections, Guides and phone boards are design only; the compiled pages have their own narrow layout.
 
 ## Pages and boards
 
@@ -32,9 +32,9 @@ Design canvas for the redesigned public documentation website (GitHub Pages) of 
 #### One-click roles (`Roles.dc.html`, 1440 x 1740)
 
 - Tweaks: `accent` (color, default #6750a4), `motion` (boolean, default true), `dark` (boolean, default false), `failure` (boolean, default false).
-- Dramatic motion: Progress ring sweeping to 6 of 7; finished phases popping in order; the current phase pulsing.
+- Dramatic motion: Progress ring sweeping to 7 of 7; finished phases popping in order.
 - Normal motion: Card entrances; failure box rising in the failure state.
-- Sticky note: Shows: one-click roles. The Configuration Manager card has a progress ring (6 of 7) and its real phases; the last one, discovery and the lab boundary, is still in progress. Exchange is marked Built, not yet run; the client on sub machines is marked Not yet proven. Four cards explain the temporary adapter, verified sources, nothing on this PC and Wi-Fi drops. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. failure shows how a failed step would look, clearly labelled as an example. Stands for: the site install that finished on 2026-12-01 through the app. Not built yet: the page itself; the role is not claimed done.
+- Sticky note: Shows: one-click roles. The Configuration Manager card has a progress ring (7 of 7) and its real phases. Exchange is marked Built, not yet run; the client on sub machines is marked Not yet proven. Four cards explain the temporary adapter, verified sources, nothing on this PC and Wi-Fi drops. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. failure shows how a failed step would look, clearly labelled as an example. Stands for: the site install that finished on 2026-12-01 through the app. Not built yet: the page itself; the role is not claimed done.
 
 ### Software Center catalog (`catalog`)
 
@@ -52,7 +52,7 @@ Design canvas for the redesigned public documentation website (GitHub Pages) of 
 - Tweaks: `accent` (color, default #6750a4), `motion` (boolean, default true), `dark` (boolean, default false), `tampered` (boolean, default false).
 - Dramatic motion: Backdrop glow drifting; public key chip flying from the PC to the runner; image splitting into parts; locks snapping on; ciphertext landing in the registry.
 - Normal motion: Command card entrances.
-- Sticky note: Shows: how encrypted golden images work, in three zones: your PC (key pair, private key sealed with DPAPI), the GitHub runner (image split into 1 GiB parts, each locked with AES-256-GCM) and the Container Registry (ciphertext only), then the download coming back. The public key flies from the PC to the runner. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. tampered changes part 3 and shows the download being refused. Stands for: mvl golden setup, build and download. Proven: the encryption format and key by automated tests. Not built yet: the first real cloud build has not run.
+- Sticky note: Shows: how encrypted golden images work, in three zones: your PC (key pair, private key sealed with DPAPI), the GitHub runner (image split into 1 GiB parts, each locked with AES-256-GCM) and the Container Registry (ciphertext only), then the download coming back. The public key flies from the PC to the runner. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. tampered changes part 3 and shows the download being refused. Stands for: mvl golden setup, build and download. Proven: the encryption format and key by automated tests. Not built yet: a small test image was built, downloaded and opened; the full image is not built yet.
 
 #### Golden images: what stays where (`KeySafety.dc.html`, 1440 x 1330)
 
@@ -135,4 +135,4 @@ Design canvas for the redesigned public documentation website (GitHub Pages) of 
 ## Not done
 
 - The boards were checked in a stand-in renderer, not in the real canvas tool, so the real Roboto Flex metrics may shift text slightly; a look in the canvas is still needed.
-- Not wired to the real site; no live search, no saved progress, regex builder chips are not functional.
+- Home, HomeSections and Guides are not on the site yet; on those boards there is no live search or saved progress and the regex builder chips are not functional.

@@ -214,7 +214,7 @@
    "w": 360,
    "fill": "teal",
    "page": "domain",
-   "text": "Shows: one-click roles. The Configuration Manager card has a progress ring (6 of 7) and its real phases; the last one, discovery and the lab boundary, is still in progress. Exchange is marked Built, not yet run; the client on sub machines is marked Not yet proven. Four cards explain the temporary adapter, verified sources, nothing on this PC and Wi-Fi drops. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. failure shows how a failed step would look, clearly labelled as an example. Stands for: the site install that finished on 2026-12-01 through the app. Not built yet: the page itself; the role is not claimed done."
+   "text": "Shows: one-click roles. The Configuration Manager card has a progress ring (7 of 7) and its real phases. Exchange is marked Built, not yet run; the client on sub machines is marked Not yet proven. Four cards explain the temporary adapter, verified sources, nothing on this PC and Wi-Fi drops. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. failure shows how a failed step would look, clearly labelled as an example. Stands for: the site install that finished on 2026-12-01 through the app. Not built yet: the page itself; the role is not claimed done."
   },
   "n-catalog": {
    "x": 1480,
@@ -230,7 +230,7 @@
    "w": 360,
    "fill": "teal",
    "page": "images",
-   "text": "Shows: how encrypted golden images work, in three zones: your PC (key pair, private key sealed with DPAPI), the GitHub runner (image split into 1 GiB parts, each locked with AES-256-GCM) and the Container Registry (ciphertext only), then the download coming back. The public key flies from the PC to the runner. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. tampered changes part 3 and shows the download being refused. Stands for: mvl golden setup, build and download. Proven: the encryption format and key by automated tests. Not built yet: the first real cloud build has not run."
+   "text": "Shows: how encrypted golden images work, in three zones: your PC (key pair, private key sealed with DPAPI), the GitHub runner (image split into 1 GiB parts, each locked with AES-256-GCM) and the Container Registry (ciphertext only), then the download coming back. The public key flies from the PC to the runner. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. tampered changes part 3 and shows the download being refused. Stands for: mvl golden setup, build and download. Proven: the encryption format and key by automated tests. Not built yet: a small test image was built, downloaded and opened; the full image is not built yet."
   },
   "n-keysafety": {
    "x": 3380,

@@ -14,9 +14,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
+import { BOARD_PAGES, boardPage, boardCss } from './site-boards.mjs';
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
 const SITE = path.join(ROOT, 'site');
+const BOARDS = path.join(ROOT, 'design', 'canvases', '07-docs-site');
 const DIST = path.join(SITE, 'dist');
 const SHARED = path.join(ROOT, 'companion', 'renderer', 'shared');
 
@@ -56,6 +59,7 @@ const ARTICLE_ORDER = {
 const HAND_PAGES = [
   { out: 'index.html', file: 'home.html', title: 'Home', description: 'Throwaway Windows 11, Ubuntu and Debian lab machines for fresh-host build and installer testing.' },
   { out: 'guides.html', file: 'guides.html', title: 'Guided tasks', description: 'Interactive walkthroughs: fresh builds, installer tests, self-hosted runners and Linux lab machines.' },
+  ...BOARD_PAGES.map((p) => ({ out: p.out, boards: p, title: p.title, description: p.description })),
   { out: 'changelog.html', file: null, title: 'Changelog', description: 'What changed in each version of Material VM Labs.' },
   { out: 'settings.html', file: 'settings.html', title: 'Settings', description: 'Theme, motion, text size, tabs and personal vocabulary for this site.' },
 ];
@@ -247,7 +251,8 @@ function shell({ out, title, description, body, docs, tops, kind, version, links
   const tabs = tops.map((t) => `<li class="tab${t.out === out ? ' active' : ''}" data-key="${t.out}"><a href="${root}${t.out}"${t.out === out ? ' aria-current="page"' : ''}>${esc(t.title)}</a></li>`).join('');
   const section = out === 'index.html' ? 'home' : out === 'changelog.html' ? 'changelog' : 'docs';
   const navCur = (k) => (k === section ? ' aria-current="page"' : '');
-  const landing = layout === 'landing';
+  const board = layout === 'board';
+  const landing = layout === 'landing' || board;
   const foot = (o, label) => `<a href="${root}${o}">${esc(label)}</a>`;
   return `<!doctype html>
 <html lang="en" data-theme="light">
@@ -279,7 +284,7 @@ function shell({ out, title, description, body, docs, tops, kind, version, links
 <script>${PREPAINT}</script>
 <link rel="stylesheet" href="${root}shared/m3-tokens.css">
 <link rel="stylesheet" href="${root}assets/site.css">
-${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n` : ''}${out === 'index.html' ? `<script src="${root}assets/provenance.js" defer></script>\n` : ''}</head>
+${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n<link rel="stylesheet" href="${root}assets/boards.css">\n` : ''}${board ? `<link rel="stylesheet" href="${root}assets/board-pages.css">\n` : ''}${out === 'index.html' ? `<script src="${root}assets/provenance.js" defer></script>\n` : ''}</head>
 <body data-page="${out}" data-root="${root}" data-kind="${kind}" data-layout="${layout}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
@@ -288,7 +293,8 @@ ${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n` : ''}${
     <a class="brand" href="${root}index.html">${SITE_NAME}</a>
     <nav class="sitenav" aria-label="Site">
       <a href="${root}index.html#features">Features</a>
-      <a href="${root}overview.html"${navCur('docs')}>Docs</a>
+      <a href="${root}domain-lab.html"${out === 'domain-lab.html' ? ' aria-current="page"' : ''}>Domain lab</a>
+      <a href="${root}overview.html"${board ? '' : navCur('docs')}>Docs</a>
       <a href="${root}index.html#download">Download</a>
       <a href="${root}changelog.html"${navCur('changelog')}>Changelog</a>
       <a href="${esc(links.repo)}">GitHub</a>
@@ -358,7 +364,7 @@ ${landing
 <script src="${root}assets/search-index.js"></script>
 <script src="${root}assets/app.js"></script>
 <script src="${root}assets/demos.js"></script>
-${landing ? `<script src="${root}assets/landing.js"></script>\n` : ''}</body>
+${landing ? `<script src="${root}assets/${board ? 'boards' : 'landing'}.js"></script>\n` : ''}</body>
 </html>
 `;
 }
@@ -618,6 +624,7 @@ export function build() {
   const tops = [
     { out: 'index.html', title: 'Home' },
     { out: 'guides.html', title: 'Guided tasks' },
+    ...BOARD_PAGES.map((p) => ({ out: p.out, title: p.title })),
     overview && { out: overview.out, title: 'All documentation' },
     ...CATEGORY_ORDER.map((c) => docs.find((d) => d.src === `${c}/README.md`)).filter(Boolean).map((d) => ({ out: d.out, title: d.title })),
     { out: 'changelog.html', title: 'Changelog' },
@@ -629,11 +636,11 @@ export function build() {
   const hrefs = new Map();
 
   for (const p of HAND_PAGES) {
-    const body = p.out === 'changelog.html' ? changelogBody() : fs.readFileSync(path.join(SITE, 'pages', p.file), 'utf8')
+    const body = p.out === 'changelog.html' ? changelogBody() : p.boards ? boardPage(BOARDS, p.boards) : fs.readFileSync(path.join(SITE, 'pages', p.file), 'utf8')
       .replaceAll('{{pdf}}', PDF_FILE).replaceAll('{{version}}', esc(version))
       .replaceAll('{{download}}', esc(links.download)).replaceAll('{{repo}}', esc(links.repo))
       .replace('{{doc-cards}}', () => landingDocCards(docs)).replace('{{provenance}}', () => provenance(version));
-    write(p.out, shell({ out: p.out, title: p.title, description: p.description, body, docs, tops, kind: 'page', version, links, layout: p.out === 'index.html' ? 'landing' : 'docs' }));
+    write(p.out, shell({ out: p.out, title: p.title, description: p.description, body, docs, tops, kind: 'page', version, links, layout: p.out === 'index.html' ? 'landing' : p.boards ? 'board' : 'docs' }));
     index.pages.push({ url: p.out, title: p.title, kind: 'page', summary: p.description });
     index.sections.push(...sections(body, p.out, p.title));
     hrefs.set(p.out, body);
@@ -671,6 +678,7 @@ export function build() {
   for (const f of ['vocab.js', 'i18n.js', 'i18n-zh-hk.js']) fs.copyFileSync(path.join(SHARED, f), path.join(DIST, 'shared', f));
   copyDir(path.join(SHARED, 'fonts'), path.join(DIST, 'shared', 'fonts'));
   copyDir(path.join(SITE, 'assets'), path.join(DIST, 'assets'));
+  fs.writeFileSync(path.join(DIST, 'assets', 'board-pages.css'), boardCss(BOARDS));
   // Images and other non-Markdown files under docs/ keep their relative paths, so an article's
   // relative image links work unchanged (pages mirror the docs/ folder layout).
   (function copyDocFiles(dir) {
