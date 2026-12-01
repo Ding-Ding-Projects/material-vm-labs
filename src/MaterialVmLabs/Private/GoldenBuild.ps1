@@ -101,16 +101,92 @@ function Initialize-MvlGoldenRepo {
         $hasPw = [bool]($old -and $old.repo -eq $repo -and $old.PSObject.Properties['adminPassword'] -and $old.adminPassword)
     }
     $state = [pscustomobject]@{ repo = $repo; owner = $owner; keyId = $key.keyId; created = $created; adminPassword = $hasPw; setupUtc = (Get-Date).ToUniversalTime().ToString('o') }
-    $state | ConvertTo-Json | Set-Content -LiteralPath (Join-Path (Get-MvlHome) 'golden.json') -Encoding UTF8
+    # Builds of the same repository that are still running stay remembered, so they can be followed again.
+    $prev = Get-MvlGoldenState
+    if ($prev -and $prev.repo -eq $repo) { foreach ($n in 'builds', 'lastBuilds') { if ($prev.PSObject.Properties[$n]) { $state | Add-Member -NotePropertyName $n -NotePropertyValue $prev.$n -Force } } }
+    Save-MvlGoldenState $state
     return $state
 }
 
+function Save-MvlGoldenState {
+    param([Parameter(Mandatory)]$State)
+    $State | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path (Get-MvlHome) 'golden.json') -Encoding UTF8
+}
+
+function Set-MvlGoldenRunRecord {
+    # Remembers the run building a kind (or forgets it, with -Clear) in golden.json, so following it can
+    # be picked up again after the app is closed or the PC restarts. The run itself keeps going on GitHub.
+    param([Parameter(Mandatory)][string]$Kind, $Run, [switch]$Clear, [string]$Conclusion)
+    $s = Get-MvlGoldenState
+    $builds = [ordered]@{}
+    if ($s.PSObject.Properties['builds'] -and $s.builds) { foreach ($p in $s.builds.PSObject.Properties) { $builds[$p.Name] = $p.Value } }
+    if ($Clear) {
+        if ($builds.Contains($Kind)) {
+            $last = [ordered]@{}
+            if ($s.PSObject.Properties['lastBuilds'] -and $s.lastBuilds) { foreach ($p in $s.lastBuilds.PSObject.Properties) { $last[$p.Name] = $p.Value } }
+            $done = $builds[$Kind]
+            $last[$Kind] = [pscustomobject]@{ runId = $done.runId; url = $done.url; conclusion = $Conclusion; finishedUtc = (Get-Date).ToUniversalTime().ToString('o') }
+            $builds.Remove($Kind)
+            $s | Add-Member -NotePropertyName lastBuilds -NotePropertyValue ([pscustomobject]$last) -Force
+        }
+    } else {
+        $builds[$Kind] = [pscustomobject]@{ runId = [long]$Run.databaseId; url = [string]$Run.url; startedUtc = (Get-Date).ToUniversalTime().ToString('o') }
+    }
+    $s | Add-Member -NotePropertyName builds -NotePropertyValue ([pscustomobject]$builds) -Force
+    Save-MvlGoldenState $s
+}
+
+function Get-MvlGoldenActiveRun {
+    # The remembered run of a kind, if GitHub still reports it as not finished; otherwise $null (and a
+    # finished run is moved to lastBuilds with its result).
+    param([Parameter(Mandatory)][string]$Kind)
+    $s = Get-MvlGoldenState
+    if (-not ($s -and $s.PSObject.Properties['builds'] -and $s.builds -and $s.builds.PSObject.Properties[$Kind])) { return $null }
+    $rec = $s.builds.$Kind
+    $v = (Invoke-MvlGh -Arguments @('run', 'view', "$($rec.runId)", '--repo', $s.repo, '--json', 'status,conclusion') -AllowFailure)
+    if ($v.ExitCode -ne 0) { Set-MvlGoldenRunRecord -Kind $Kind -Clear -Conclusion 'not found'; return $null }
+    $j = $v.StdOut | ConvertFrom-Json
+    if ($j.status -eq 'completed') { Set-MvlGoldenRunRecord -Kind $Kind -Clear -Conclusion $j.conclusion; return $null }
+    return [pscustomobject]@{ databaseId = [long]$rec.runId; url = [string]$rec.url }
+}
+
+function Watch-MvlGoldenRun {
+    # Follows a run to its end, reporting each finished step. Safe to stop and start again at any time:
+    # nothing here changes the run, and the record in golden.json is only cleared once it has finished.
+    param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][string]$Kind, [Parameter(Mandatory)]$Run)
+    Write-MvlPhase "Following $($Run.url). The build keeps running on GitHub if this app is closed or the PC restarts; the app picks it up again when it opens."
+    $seen = @{}
+    while ($true) {
+        $v = (Invoke-MvlGh -Arguments @('run', 'view', "$($Run.databaseId)", '--repo', $State.repo, '--json', 'status,conclusion,jobs')).StdOut | ConvertFrom-Json
+        foreach ($step in @($v.jobs | ForEach-Object { $_.steps })) {
+            $k = "$($step.number)-$($step.status)-$($step.conclusion)"
+            if ($step.status -eq 'completed' -and -not $seen.ContainsKey($k)) {
+                $seen[$k] = $true
+                Write-MvlPhase "$($step.name): $($step.conclusion)" $(if ($step.conclusion -eq 'success' -or $step.conclusion -eq 'skipped') { 'ok' } else { 'fail' })
+            }
+        }
+        if ($v.status -eq 'completed') {
+            Set-MvlGoldenRunRecord -Kind $Kind -Clear -Conclusion $v.conclusion
+            if ($v.conclusion -ne 'success') { throw "The golden image build ended with '$($v.conclusion)': $($Run.url)" }
+            Write-MvlPhase "The $Kind golden image build finished: $($Run.url)" ok
+            return [pscustomobject]@{ repo = $State.repo; kind = $Kind; runId = $Run.databaseId; url = $Run.url }
+        }
+        Start-Sleep -Seconds $(if ($Kind -eq 'test') { 10 } else { 60 })
+    }
+}
+
 function Start-MvlGoldenBuild {
-    # Starts the workflow on the public runner and follows it to the end, reporting each step.
+    # Starts the workflow on the public runner and follows it. If a build of this kind is already running
+    # (started before the app was closed or the PC restarted), it is followed instead of starting another.
     param([ValidateSet('test', 'configmgr')][string]$Kind = 'test')
     $s = Get-MvlGoldenState
     if (-not $s) { throw 'Set up golden image builds first (mvl golden setup).' }
     if ($Kind -ne 'test' -and -not ($s.PSObject.Properties['adminPassword'] -and $s.adminPassword)) { throw 'Set up golden image builds again with your Administrator password first; a Windows image needs it.' }
+    $active = Get-MvlGoldenActiveRun -Kind $Kind
+    if ($active) {
+        Write-MvlPhase "A $Kind build is already running on GitHub; following it instead of starting another." ok
+        return (Watch-MvlGoldenRun -State $s -Kind $Kind -Run $active)
+    }
     $since = (Get-Date).ToUniversalTime().AddSeconds(-5)
     Invoke-MvlGh -Arguments @('workflow', 'run', 'golden-image.yml', '--repo', $s.repo, '-f', "kind=$Kind") | Out-Null
     Write-MvlPhase "Started the $Kind golden image build on $($s.repo)."
@@ -121,24 +197,24 @@ function Start-MvlGoldenBuild {
         $run = @($list | Where-Object { ([datetime]$_.createdAt).ToUniversalTime() -ge $since } | Sort-Object createdAt -Descending) | Select-Object -First 1
     }
     if (-not $run) { throw "The build was requested but no run appeared on $($s.repo) within two minutes." }
-    Write-MvlPhase "Following $($run.url)"
-    $seen = @{}
-    while ($true) {
-        $v = (Invoke-MvlGh -Arguments @('run', 'view', "$($run.databaseId)", '--repo', $s.repo, '--json', 'status,conclusion,jobs')).StdOut | ConvertFrom-Json
-        foreach ($step in @($v.jobs | ForEach-Object { $_.steps })) {
-            $k = "$($step.number)-$($step.status)-$($step.conclusion)"
-            if ($step.status -eq 'completed' -and -not $seen.ContainsKey($k)) {
-                $seen[$k] = $true
-                Write-MvlPhase "$($step.name): $($step.conclusion)" $(if ($step.conclusion -eq 'success' -or $step.conclusion -eq 'skipped') { 'ok' } else { 'fail' })
-            }
-        }
-        if ($v.status -eq 'completed') {
-            if ($v.conclusion -ne 'success') { throw "The golden image build ended with '$($v.conclusion)': $($run.url)" }
-            Write-MvlPhase "The $Kind golden image build finished: $($run.url)" ok
-            return [pscustomobject]@{ repo = $s.repo; kind = $Kind; runId = $run.databaseId; url = $run.url }
-        }
-        Start-Sleep -Seconds $(if ($Kind -eq 'test') { 10 } else { 60 })
+    Set-MvlGoldenRunRecord -Kind $Kind -Run $run
+    return (Watch-MvlGoldenRun -State (Get-MvlGoldenState) -Kind $Kind -Run $run)
+}
+
+function Resume-MvlGoldenBuild {
+    # Picks up following every build still running on GitHub; used when the app opens.
+    param([ValidateSet('test', 'configmgr')][string]$Kind = 'configmgr')
+    $s = Get-MvlGoldenState
+    if (-not $s) { throw 'Set up golden image builds first (mvl golden setup).' }
+    $active = Get-MvlGoldenActiveRun -Kind $Kind
+    if (-not $active) {
+        $s = Get-MvlGoldenState
+        $last = if ($s.PSObject.Properties['lastBuilds'] -and $s.lastBuilds -and $s.lastBuilds.PSObject.Properties[$Kind]) { $s.lastBuilds.$Kind } else { $null }
+        if ($last) { Write-MvlPhase "No $Kind build is running. The last one ended with '$($last.conclusion)': $($last.url)" $(if ($last.conclusion -eq 'success') { 'ok' } else { 'warn' }) }
+        else { Write-MvlPhase "No $Kind build is running." }
+        return [pscustomobject]@{ kind = $Kind; running = $false; last = $last }
     }
+    return (Watch-MvlGoldenRun -State $s -Kind $Kind -Run $active)
 }
 
 function Save-MvlGoldenImage {

@@ -67,6 +67,7 @@ function buildArgs(op, p) {
       return a;
     }
     case 'golden-build': return ['golden', 'build', need(/^(test|configmgr)$/, p.kind || 'test', 'image kind')];
+    case 'golden-follow': return ['golden', 'follow', need(/^(test|configmgr)$/, p.kind || 'configmgr', 'image kind')];
     case 'golden-download': {
       const a = ['golden', 'download', need(/^(test|configmgr)$/, p.kind || 'test', 'image kind')];
       if (p.skipHashes === true) a.push('--skip-hashes');
@@ -149,7 +150,7 @@ function lastJson(lines) {
 
 // ---- job markers: <stateRoot>/jobs/<pid>.json lets a restarted manager see what was running when it closed ----
 const markerDir = (root) => path.join(root, 'jobs');
-const LONG_OPS = new Set(['golden-setup', 'golden-build', 'golden-download', 'new', 'dc', 'member', 'role', 'user-add', 'user-reset', 'user-disable', 'user-enable', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
+const LONG_OPS = new Set(['golden-setup', 'golden-build', 'golden-follow', 'golden-download', 'new', 'dc', 'member', 'role', 'user-add', 'user-reset', 'user-disable', 'user-enable', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
 function writeMarker(root, m) {
   if (!root || !Number.isInteger(m.pid)) return;
   try {

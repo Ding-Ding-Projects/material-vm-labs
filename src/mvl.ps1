@@ -19,6 +19,7 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
   mvl role <dc> exchange|configmgr|catalog [--org "Corp Lab"] [--site LAB]   one-click Exchange Server SE or Configuration Manager; catalog fills Software Center with every public Ding Ding Projects app
   mvl golden setup [--repo name] [--password-stdin]   make or reuse a public repository for encrypted golden image builds (GitHub CLI); the images' Administrator password on standard input
   mvl golden build [test|configmgr]   build on GitHub's runner; only ciphertext only this PC can open is published
+  mvl golden follow [test|configmgr]  follow a build still running on GitHub again (after the app closed or the PC restarted)
   mvl golden download [test|configmgr] [--skip-hashes]   download, decrypt with this PC's key, and check it
   mvl users <dc>                  list the domain's users
   mvl user-add <dc> --sam alice [--first --last --groups "Domain Admins" --must-change]   password on standard input
@@ -138,9 +139,18 @@ try {
                     Out-Result (Initialize-MvlGoldenRepo -Name (Get-Opt 'repo' 'material-vm-labs-golden') -AdministratorPassword $pw)
                 }
                 'build' { Out-Result (Start-MvlGoldenBuild -Kind $kind) }
+                'follow' { Out-Result (Resume-MvlGoldenBuild -Kind $kind) }
                 'download' { Out-Result (Save-MvlGoldenImage -Kind $kind -SkipHashes:($Argv -contains '--skip-hashes')) }
                 'status' { $k = Get-MvlGoldenKey; Out-Result ([pscustomobject]@{ keyId = $k.keyId; setup = (Get-MvlGoldenState) }) }
-                default { throw 'usage: mvl golden setup [--repo name] | build [test|configmgr] | download [test|configmgr] [--skip-hashes] | status' }
+                'record' {
+                    # Remembers a run that was started elsewhere (for example before this version), so it can be followed.
+                    $id = Get-Opt 'run' ''
+                    if ($id -notmatch '\A\d{1,20}\z') { throw 'usage: mvl golden record [kind] --run <run id>' }
+                    $st = Get-MvlGoldenState
+                    & (Get-Module MaterialVmLabs) { param($k, $r) Set-MvlGoldenRunRecord -Kind $k -Run $r } $kind ([pscustomobject]@{ databaseId = [long]$id; url = "https://github.com/$($st.repo)/actions/runs/$id" })
+                    Out-Result (Get-MvlGoldenState)
+                }
+                default { throw 'usage: mvl golden setup [--repo name] | build [test|configmgr] | follow [test|configmgr] | download [test|configmgr] [--skip-hashes] | status' }
             }
         }
         'users' {

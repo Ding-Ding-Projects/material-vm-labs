@@ -470,6 +470,27 @@ Check 'the golden image Administrator password is checked and only ever reaches 
     ($cli -match "op === 'golden-setup' \|\|") -and ($cli -match "if \(p\.secret\) a\.push\('--password-stdin'\)")
 }
 
+Check 'a running golden image build is remembered across app restarts and forgotten with its result when it ends' {
+    $home0 = $env:MVL_HOME
+    $dir = Join-Path ([IO.Path]::GetTempPath()) ('mvl-goldrun-' + [guid]::NewGuid().ToString('N'))
+    try {
+        $env:MVL_HOME = $dir
+        $null = New-Item -ItemType Directory -Path $dir
+        & $mod { Save-MvlGoldenState ([pscustomobject]@{ repo = 'someone/images'; keyId = 'k' }) }
+        & $mod { Set-MvlGoldenRunRecord -Kind configmgr -Run ([pscustomobject]@{ databaseId = 123; url = 'https://example.invalid/runs/123' }) }
+        $mid = & $mod { Get-MvlGoldenState }
+        & $mod { Set-MvlGoldenRunRecord -Kind configmgr -Clear -Conclusion failure }
+        $end = & $mod { Get-MvlGoldenState }
+        $app = Get-Content -Raw -LiteralPath (Join-Path $root 'companion\renderer\manager\app.js')
+        ($mid.builds.configmgr.runId -eq 123) -and ($mid.repo -eq 'someone/images') -and
+        (-not $end.builds.PSObject.Properties['configmgr']) -and ($end.lastBuilds.configmgr.conclusion -eq 'failure') -and ($end.lastBuilds.configmgr.runId -eq 123) -and
+        ($app -match 'startJob\(`Follow \$\{label\} golden image build') -and ($app -match 'goldenFollowing\.has\(kind\)')
+    } finally {
+        $env:MVL_HOME = $home0
+        Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 Check 'golden image parts stay under the smallest GitHub size limit' {
     $w = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-image.yml')
     ($w -match 'find "\$WORK/out" -type f -size \+2097151k') -and ($w -match '1073741824')

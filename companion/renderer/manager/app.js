@@ -141,7 +141,7 @@
       if (r.ok && opts.autoDismiss) setTimeout(() => card.remove(), 6000);
       // Installs (create, reset+create, installer tests, hypervisor install) get the full-screen takeover;
       // everything else lands in the notification centre. Real values only.
-      const installLike = ['new', 'dc', 'member', 'role', 'up', 'install', 'hv-install'].includes(op) || (op === 'hv' && params && params.install);
+      const installLike = ['new', 'dc', 'member', 'role', 'up', 'install', 'hv-install', 'golden-build', 'golden-follow', 'golden-download'].includes(op) || (op === 'hv' && params && params.install);
       const facts = { title, what: title, where: params && params.name ? 'Lab machine ' + params.name : 'This PC', command: r.command, code: r.code, ms: Date.now() - t0, lines: r.tail || [...log.querySelectorAll('div')].slice(-12).map((d) => d.textContent) };
       if (window.MVLNotify && !r.cancelled) {
         if (installLike && r.ok) window.MVLNotify.success(facts);
@@ -792,6 +792,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   const showPw = () => { $('#goldenPwNote', golden).textContent = pwState().note; };
   goldenPw.addEventListener('input', showPw); goldenPw2.addEventListener('input', showPw);
   showPw();
+  const goldenFollowing = new Set();
   async function refreshGolden() {
     const r = await cli('golden-status', {});
     const st = $('#goldenStatus', golden);
@@ -804,6 +805,18 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     for (const id of ['#goldenBuild', '#goldenDownload', '#goldenDownloadCm']) $(id, golden).disabled = !d.setup;
     $('#goldenBuildCm', golden).disabled = !hasPw;
     if (d.setup && d.setup.repo) $('#goldenRepo', golden).value = d.setup.repo.split('/').pop();
+    // A build keeps running on GitHub while this app is closed or the PC restarts. When the app finds
+    // one it is not following yet (it opened again, or the follow stopped), it picks it back up.
+    const builds = (d.setup && d.setup.builds) || {};
+    for (const kind of Object.keys(builds)) {
+      if (!/^(test|configmgr)$/.test(kind) || goldenFollowing.has(kind)) continue;
+      goldenFollowing.add(kind);
+      const label = kind === 'configmgr' ? 'the Configuration Manager' : 'the test';
+      startJob(`Follow ${label} golden image build on GitHub (picked up again)`, 'golden-follow', { kind }, {
+        okText: `The ${kind === 'configmgr' ? 'Configuration Manager' : 'test'} golden image build finished on GitHub.`,
+        after: () => { goldenFollowing.delete(kind); refreshGolden(); }
+      });
+    }
   }
   $('#goldenSetup', golden).addEventListener('click', async () => {
     const repo = $('#goldenRepo', golden).value.trim();
@@ -824,7 +837,8 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   });
   $('#goldenBuildCm', golden).addEventListener('click', async () => {
     if (!(await confirmSheet({ title: 'Build the Configuration Manager image?', body: 'GitHub\'s runner downloads Windows Server 2025 (evaluation), SQL Server 2022 Developer, the Windows ADK and Configuration Manager from Microsoft, installs them unattended in a virtual machine with your Administrator password, generalizes the result and publishes it encrypted to this PC\'s key. It takes two to four hours and can be left running.', label: 'Build' }))) return;
-    startJob('Build the Configuration Manager golden image on GitHub (2 to 4 hours)', 'golden-build', { kind: 'configmgr' }, { okText: 'The Configuration Manager golden image was built and published as ciphertext.' });
+    goldenFollowing.add('configmgr');
+    startJob('Build the Configuration Manager golden image on GitHub (2 to 4 hours)', 'golden-build', { kind: 'configmgr' }, { okText: 'The Configuration Manager golden image was built and published as ciphertext.', after: () => { goldenFollowing.delete('configmgr'); refreshGolden(); } });
   });
   $('#goldenDownloadCm', golden).addEventListener('click', () => {
     startJob('Download the Configuration Manager golden image', 'golden-download', { kind: 'configmgr', skipHashes: !goldenHash.checked }, { okText: 'The Configuration Manager golden image is on this PC and matches its build.' });
