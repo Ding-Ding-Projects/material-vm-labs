@@ -91,6 +91,8 @@ function Initialize-MvlGoldenRepo {
     $files = [ordered]@{
         '.github/workflows/golden-image.yml' = Join-Path $script:MvlModuleRoot 'Golden\template\golden-image.yml'
         'golden/golden-crypto.mjs'           = Join-Path $script:MvlModuleRoot 'Golden\golden-crypto.mjs'
+        'golden/golden-report.mjs'           = Join-Path $script:MvlModuleRoot 'Golden\golden-report.mjs'
+        'golden/report-desktop.cjs'          = Join-Path $script:MvlModuleRoot 'Golden\template\report-desktop.cjs'
         'golden/golden-prep.ps1'             = Join-Path $script:MvlModuleRoot 'Golden\template\golden-prep.ps1'
         'golden/golden-autounattend.xml'     = Join-Path $script:MvlModuleRoot 'Golden\template\golden-autounattend.xml'
         'README.md'                          = Join-Path $script:MvlModuleRoot 'Golden\template\README.md'
@@ -105,6 +107,15 @@ function Initialize-MvlGoldenRepo {
         Invoke-MvlGh -Arguments @('secret', 'set', 'MVL_GOLDEN_ADMIN_PASSWORD', '--repo', $repo) -StandardInput $AdministratorPassword | Out-Null
         Write-MvlPhase 'Set your Administrator password as the MVL_GOLDEN_ADMIN_PASSWORD secret. GitHub stores it encrypted and never shows it again; it is not written anywhere else.' ok
     }
+    # The public download page. Already enabled answers 409, which is fine.
+    $pages = Invoke-MvlGh -Arguments @('api', '-X', 'POST', "repos/$repo/pages", '-f', 'build_type=workflow') -AllowFailure
+    if ($pages.ExitCode -eq 0 -or "$($pages.StdErr) $($pages.StdOut)" -match '409|already exists') {
+        $pageUrl = (Invoke-MvlGh -Arguments @('api', "repos/$repo/pages", '--jq', '.html_url') -AllowFailure).StdOut.Trim()
+        if ($pageUrl) {
+            Invoke-MvlGh -Arguments @('api', '-X', 'PATCH', "repos/$repo", '-f', "homepage=$pageUrl") -AllowFailure | Out-Null
+            Write-MvlPhase "The download page is $pageUrl (it appears after the first build)." ok
+        }
+    } else { Write-MvlPhase "The download page could not be switched on: $($pages.StdErr.Trim())" warn }
     $hasPw = [bool]$AdministratorPassword
     if (-not $hasPw) {
         $old = Get-MvlGoldenState

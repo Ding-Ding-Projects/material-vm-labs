@@ -8,8 +8,10 @@
 // (newline separated, set by the workflow) is removed from every log first. A personal vocabulary in
 // GOLDEN_VOCABULARY (base64 of gzip of the JSON) changes the report's own words, never a log, a command,
 // a path or a number, and never the public page.
-import { mkdirSync, readFileSync, writeFileSync, readdirSync, copyFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, readdirSync, copyFileSync, existsSync, statSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { createHash, createPublicKey } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -114,7 +116,7 @@ var w=document.getElementById('which'),f=document.getElementById('find'),o=docum
 export function renderPage(data) {
   const card = (b) => `<article class="card"><div class="head"><h2>${esc(NAMES[b.kind] || b.kind)}</h2><span class="state${b.conclusion === 'success' ? '' : ' bad'}">${b.conclusion === 'success' ? 'Built and checked' : 'Last build failed'}</span></div><p>${esc(INSIDE[b.kind] || '')}</p>
 ${b.image ? `<dl><dt>Built</dt><dd>${esc(when(b.finishedUtc))}</dd><dt>Build time</dt><dd>${minutes((Date.parse(b.finishedUtc) - Date.parse(b.startedUtc)) / 1000)}</dd><dt>Download</dt><dd>${esc(b.image.parts)} encrypted parts, ${human(b.image.encryptedBytes)}</dd><dt>Opens to</dt><dd>${human(b.image.bytes)}</dd><dt>Disk SHA-256</dt><dd class="mono">${esc(b.image.sha256)}</dd><dt>Key</dt><dd class="mono">${esc(b.keyId || '')}</dd></dl>` : '<p>There is nothing to download from this build.</p>'}
-${(b.files || []).length ? `<details><summary>All files in this build</summary><div class="files">${b.files.map((f) => `<div><a href="${esc(f.url)}" download>${esc(f.name)}</a><span>${human(f.size)}</span></div>`).join('')}</div></details>` : ''}<p class="go">${b.releaseUrl ? `<a class="btn" href="${esc(b.releaseUrl)}">Open the download</a> ` : ''}<a class="btn soft" href="${esc(b.runUrl)}">See the build run</a></p></article>`;
+${(b.files || []).length ? `<details><summary>All files in this build</summary><div class="files">${b.files.map((f) => `<div><a href="${esc(f.url)}" download>${esc(f.name)}</a><span>${human(f.size)}</span></div>`).join('')}</div></details>` : ''}<p class="go">${b.releaseUrl ? `<a class="btn" href="${esc(b.releaseUrl)}">Open the download</a> ` : ''}<a class="btn soft" href="${esc(b.runUrl)}">See the build run</a></p>${b.lastFailed ? `<p>A newer build failed. <a href="${esc(b.lastFailed)}">See why</a>. The image above is the last good one.</p>` : ''}</article>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Golden images</title><meta name="description" content="Encrypted lab images to download and open with Material VM Labs."><style>${CSS}
 body{background:#121115;color:#e9e3ec}.hero{background:#2a2140;border-radius:48px;padding:clamp(28px,5vw,56px)}.hero{display:flex;flex-wrap:wrap;gap:32px;align-items:center}.hero>div{flex:1 1 440px;min-width:0}.hero svg{flex:0 1 240px;max-width:100%;animation:float 7s ease-in-out infinite}.hero .arc{stroke-dasharray:620;animation:sweep 1.6s cubic-bezier(.2,0,0,1) both}.card{animation:rise .6s cubic-bezier(.05,.7,.1,1) both}.go,.cta{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 0}.head{margin-bottom:16px}.hero h1{margin:0 0 16px;font-size:clamp(40px,7vw,80px)}.steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}.steps button{min-height:52px;border:0;padding:0 24px;border-radius:26px;background:#d9cdf5;color:#1f1633;font:700 16px ${FACE};cursor:pointer;transition:border-radius .25s}.steps button[aria-pressed=true]{background:#3d2a73;color:#fff;border-radius:16px}.step b{display:block;font-size:24px;line-height:32px;margin-bottom:8px}@keyframes float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-12px) rotate(-1deg)}}@keyframes sweep{from{stroke-dashoffset:620}to{stroke-dashoffset:0}}.hero p{font-size:18px;line-height:28px;max-width:52ch}.eyebrow,a{color:#cfbcff}.card{background:#1d1b21;border-radius:36px}.card h2{font-size:26px;margin:0}dl{display:grid;grid-template-columns:max-content 1fr;gap:10px 20px;margin:16px 0}dt{color:#b9b0c4}dd{margin:0;min-width:0}
 details{background:#26232b;border-radius:24px;padding:4px 20px;margin:12px 0}summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700}.files{max-height:240px;overflow:auto;padding-bottom:12px}.files div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid #3a3542;font:13px/20px ${MONO}}
@@ -123,6 +125,40 @@ details{background:#26232b;border-radius:24px;padding:4px 20px;margin:12px 0}sum
 <section id="images" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))">${(data.builds || []).map(card).join('') || '<article class="card"><h2>No image yet</h2><p>Nothing has been built here so far.</p></article>'}</section>
 <section id="open" class="how"><h2>Opening an image</h2><div class="steps" role="group" aria-label="Steps"><button type="button" aria-pressed="true">1. Download</button><button type="button" aria-pressed="false">2. Choose the folder</button><button type="button" aria-pressed="false">3. Decrypt</button></div><div aria-live="polite"><p class="step"><b>Put every part in one folder</b>Download every part and the JSON files. The app can also download them for you and check each part.</p><p class="step"><b>Open Material VM Labs on the PC with the key</b>On the Media page choose Open downloaded files and pick that folder. Nothing is uploaded.</p><p class="step"><b>The app opens it and checks it</b>Every part is authenticated as it is decrypted, and the finished disk must match the size and SHA-256 its build recorded.</p></div><p>Only the PC with the private key can open these files. The runner that built them cannot, and neither can anyone who downloads them.</p></section>
 </main><script>(function(){var b=[].slice.call(document.querySelectorAll('.steps button')),s=[].slice.call(document.querySelectorAll('.step'));function go(n){b.forEach(function(x,i){x.setAttribute('aria-pressed',i===n);s[i].hidden=i!==n;});}b.forEach(function(x,i){x.onclick=function(){go(i)};});go(0);})();</script></body></html>`;
+}
+
+// What a build was, from GitHub's own step times and the files it made.
+export function makeMeta(jobs, { env, imageDir, logs, ownerPem }) {
+  const job = (jobs.jobs || []).find((j) => j.name === 'build') || (jobs.jobs || [])[0] || { steps: [] };
+  const steps = (job.steps || []).filter((s) => s.completed_at && s.conclusion !== 'skipped').map((s) => ({ name: s.name, start: s.started_at, end: s.completed_at, conclusion: s.conclusion }));
+  const failed = steps.find((s) => s.conclusion === 'failure');
+  const conclusion = env.JOB_STATUS === 'success' ? 'success' : 'failure';
+  const machine = logs.find((l) => /GOLDEN-FAILED/.test(l)) || '';
+  const inside = (/GOLDEN-FAILED (.*)/.exec(machine) || [])[1];
+  let image = null;
+  if (conclusion === 'success' && existsSync(path.join(imageDir, 'golden.manifest.json'))) {
+    const files = readdirSync(imageDir).filter((f) => /^golden\.part\./.test(f));
+    const file = ['golden.image.json', 'golden.test.json'].map((f) => path.join(imageDir, f)).find(existsSync);
+    const info = file ? JSON.parse(readFileSync(file, 'utf8')) : {};
+    image = { bytes: info.bytes || 0, sha256: info.sha256 || '', parts: files.length, encryptedBytes: files.reduce((n, f) => n + statSync(path.join(imageDir, f)).size, 0) };
+  }
+  const keyId = ownerPem ? createHash('sha256').update(createPublicKey(ownerPem).export({ type: 'spki', format: 'der' })).digest('hex').slice(0, 16) : '';
+  return { version: 1, kind: env.KIND, conclusion, reason: conclusion === 'success' ? '' : (inside || (failed ? `The step "${failed.name}" failed.` : 'The build was stopped.')), runId: Number(env.GITHUB_RUN_ID), runUrl: `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`,
+    commit: env.GITHUB_SHA, keyId, startedUtc: job.started_at, finishedUtc: new Date().toISOString(), steps, image };
+}
+// The newest release of each kind, and a failed run when it is newer than that.
+export function collectBuilds(releases, runs, readJson) {
+  const out = [];
+  for (const kind of ['configmgr', 'exchange']) {
+    const rel = releases.filter((r) => !r.draft && !r.prerelease && new RegExp(`^golden-${kind}-\\d+$`).test(r.tag_name)).sort((a, b) => String(b.published_at).localeCompare(String(a.published_at)))[0];
+    const last = runs.filter((r) => r.display_title === `Golden image ${kind}` && r.status === 'completed').sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+    let good = null;
+    const asset = rel && rel.assets.find((x) => x.name === 'build.json');
+    if (asset) { try { good = readJson(asset); } catch { good = null; } }
+    if (good) out.push({ ...good, steps: undefined, releaseUrl: rel.html_url, files: rel.assets.map((x) => ({ name: x.name, size: x.size, url: x.browser_download_url })).sort((a, b) => a.name.localeCompare(b.name)), lastFailed: last && last.conclusion === 'failure' && last.created_at > rel.published_at ? last.html_url : '' });
+    else if (last && last.conclusion === 'failure') out.push({ kind, conclusion: 'failure', runUrl: last.html_url });
+  }
+  return { builds: out };
 }
 
 function arg(name) { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : undefined; }
@@ -143,6 +179,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     writeFileSync(path.join(out, 'report.json'), JSON.stringify(meta, null, 2));
     writeFileSync(path.join(out, 'index.html'), renderReport(meta, logs, loadVocabulary(process.env.GOLDEN_VOCABULARY), pictures));
     console.log(`report: ${Object.keys(logs).length} logs, ${findProblems(meta, logs).length} problems`);
+  } else if (cmd === 'meta' && out) {
+    const dir = arg('logs'), pem = arg('owner');
+    const logs = existsSync(dir) ? readdirSync(dir).filter((f) => /\.log$/.test(f)).map((f) => readFileSync(path.join(dir, f), 'utf8')) : [];
+    writeFileSync(out, JSON.stringify(makeMeta(JSON.parse(readFileSync(arg('jobs'), 'utf8')), { env: process.env, imageDir: arg('image'), logs, ownerPem: pem && existsSync(pem) ? readFileSync(pem, 'utf8') : '' }), null, 2));
+  } else if (cmd === 'builds' && out) {
+    const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    const repo = process.env.GITHUB_REPOSITORY;
+    const releases = JSON.parse(gh('api', `repos/${repo}/releases?per_page=100`));
+    const runs = JSON.parse(gh('api', `repos/${repo}/actions/workflows/golden-image.yml/runs?per_page=100`)).workflow_runs;
+    writeFileSync(out, JSON.stringify(collectBuilds(releases, runs, (a) => JSON.parse(gh('api', '-H', 'Accept: application/octet-stream', `repos/${repo}/releases/assets/${a.id}`))), null, 2));
   } else if (cmd === 'page' && out) {
     mkdirSync(out, { recursive: true });
     writeFileSync(path.join(out, 'index.html'), renderPage(JSON.parse(readFileSync(arg('builds'), 'utf8'))));

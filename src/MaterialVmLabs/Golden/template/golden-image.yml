@@ -1,4 +1,5 @@
 name: Golden image
+run-name: Golden image ${{ inputs.kind }}
 
 # Builds a lab golden image on this public runner and publishes it only as ciphertext. The image is
 # encrypted to the owner's public key (the MVL_GOLDEN_PUBLIC_KEY secret, set by Material VM Labs); the
@@ -23,8 +24,9 @@ on:
         options: [test, configmgr, exchange]
 
 permissions:
-  contents: read
-  packages: write
+  contents: write   # the release that holds the encrypted parts
+  packages: write   # the same parts as a package
+  actions: read     # this run's own step times, for the report
 
 concurrency:
   group: golden-${{ inputs.kind }}
@@ -34,6 +36,9 @@ env:
   ORAS_VERSION: 1.4.0
   ORAS_SHA256: d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1
   WORK: /home/runner/golden
+  NGINX: nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+  ELECTRON: 45.3.4
+  ELECTRON_SHA256: b177908b5c48dad990612d7861fc8f03f8c06be0ca3351383a83cc11dd8e9144
 
 jobs:
   build:
@@ -60,6 +65,7 @@ jobs:
       - name: Test image
         if: inputs.kind == 'test'
         run: |
+          exec > >(tee -a "$WORK/runner.log") 2>&1
           seed=$(node golden/golden-crypto.mjs testimage "$WORK/image.bin" 314572800)
           printf '{"version":1,"kind":"test","bytes":314572800,"seed":"%s"}\n' "$seed" > "$WORK/out/golden.test.json"
           echo "CHUNK=134217728" >> "$GITHUB_ENV"
@@ -69,6 +75,7 @@ jobs:
       - name: Free disk space
         if: inputs.kind != 'test'
         run: |
+          exec > >(tee -a "$WORK/runner.log") 2>&1
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/share/swift /usr/local/.ghcup \
             /usr/local/share/powershell /usr/local/share/chromium /usr/lib/google-cloud-sdk /opt/az /opt/microsoft /opt/hostedtoolcache/CodeQL \
             /opt/hostedtoolcache/go /opt/hostedtoolcache/Python /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk || true
@@ -80,6 +87,7 @@ jobs:
       - name: Tools
         if: inputs.kind != 'test'
         run: |
+          exec > >(tee -a "$WORK/runner.log") 2>&1
           sudo apt-get -qq update >/dev/null
           sudo apt-get -qq install -y qemu-system-x86 qemu-utils ovmf xorriso socat pigz imagemagick >/dev/null
           sudo chmod 666 /dev/kvm
@@ -87,6 +95,7 @@ jobs:
       - name: Download the Microsoft media
         if: inputs.kind != 'test'
         run: |
+          exec > >(tee -a "$WORK/runner.log") 2>&1
           cd "$WORK" && mkdir -p cfg/mvl
           get() { curl -fL --retry 8 --retry-all-errors --connect-timeout 30 --speed-limit 1024 --speed-time 120 -C - -o "$1" "$2"; }
           get win.iso 'https://go.microsoft.com/fwlink/?linkid=2293312&clcid=0x409&culture=en-us&country=us'
@@ -132,6 +141,7 @@ jobs:
         if: inputs.kind != 'test'
         timeout-minutes: 300
         run: |
+          exec > >(tee -a "$WORK/runner.log") 2>&1
           cd "$WORK"
           touch serial.log
           sqldisc=()
@@ -192,6 +202,7 @@ jobs:
       - name: Pack the image
         if: inputs.kind != 'test'
         run: |
+          exec > >(tee -a "$WORK/runner.log") 2>&1
           cd "$WORK"
           rm -f win.iso sql.iso cfg.iso vars.fd
           bytes=$(stat -c %s disk.vmdk)
@@ -206,6 +217,7 @@ jobs:
       # ---------- both kinds ----------
       - name: Encrypt to the owner key
         run: |
+          exec > >(tee -a "$WORK/runner.log") 2>&1
           node golden/golden-crypto.mjs encrypt "$IMAGE" "$WORK/out" "$WORK/owner.pem" "${CHUNK:-1073741824}"
           rm -f "$IMAGE"
           ls -l "$WORK/out"
@@ -225,3 +237,101 @@ jobs:
           oras push "${ref}:run-${GITHUB_RUN_ID}" --artifact-type application/vnd.materialvmlabs.golden.v1 $files
           oras tag "${ref}:run-${GITHUB_RUN_ID}" latest
           echo "Published ${ref}:run-${GITHUB_RUN_ID} and :latest" >> "$GITHUB_STEP_SUMMARY"
+
+      # ---------- the report, made for every build, also a failed one ----------
+      - name: Report details
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+          KIND: ${{ inputs.kind }}
+        run: |
+          mkdir -p "$WORK/logs" "$WORK/bundle" "$WORK/out"
+          if [ -f "$WORK/serial.log" ]; then tr -d '\r\000' < "$WORK/serial.log" > "$WORK/logs/machine.log"; fi
+          if [ -f "$WORK/runner.log" ]; then cp "$WORK/runner.log" "$WORK/logs/runner.log"; fi
+          if [ -f "$WORK/screen.png" ]; then cp "$WORK/screen.png" "$WORK/logs/last-screen.png"; fi
+          ls "$WORK/logs" >/dev/null && { uname -a; df -h /; free -h; nproc; qemu-system-x86_64 --version 2>/dev/null | head -1; } > "$WORK/logs/runner-details.txt" 2>&1 || true
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" > "$WORK/jobs.json"
+          node golden/golden-report.mjs meta "$WORK/meta.json" --jobs "$WORK/jobs.json" --image "$WORK/out" --logs "$WORK/logs" --owner "$WORK/owner.pem"
+          cat "$WORK/meta.json"
+      - name: Report as a web page, a container image and a desktop app
+        if: always()
+        env:
+          GOLDEN_REDACT: ${{ secrets.MVL_GOLDEN_ADMIN_PASSWORD }}
+          GOLDEN_VOCABULARY: ${{ secrets.MVL_GOLDEN_VOCABULARY }}
+          KIND: ${{ inputs.kind }}
+        run: |
+          cd "$WORK"
+          node "$GITHUB_WORKSPACE/golden/golden-report.mjs" site bundle/site --meta meta.json --logs logs
+          mkdir -p ctx && cp -r bundle/site ctx/site
+          printf 'FROM %s\nCOPY site /usr/share/nginx/html\nLABEL org.opencontainers.image.title="Golden image build report"\n' "$NGINX" > ctx/Dockerfile
+          docker build -q -t "golden-report-$KIND:run-$GITHUB_RUN_ID" ctx
+          docker save "golden-report-$KIND:run-$GITHUB_RUN_ID" | gzip -6 > bundle/report-image.tar.gz
+          curl -fsSL --retry 5 -o electron.zip "https://github.com/electron/electron/releases/download/v$ELECTRON/electron-v$ELECTRON-win32-x64.zip"
+          echo "$ELECTRON_SHA256  electron.zip" | sha256sum -c -
+          mkdir -p desktop && unzip -q electron.zip -d desktop && rm electron.zip
+          mv desktop/electron.exe "desktop/Golden build report.exe"
+          rm -f desktop/resources/default_app.asar
+          mkdir -p desktop/resources/app && cp -r bundle/site desktop/resources/app/site
+          cp "$GITHUB_WORKSPACE/golden/report-desktop.cjs" desktop/resources/app/main.cjs
+          printf '{"name":"golden-build-report","productName":"Golden build report","version":"1.0.0","main":"main.cjs"}' > desktop/resources/app/package.json
+          (cd desktop && zip -q -r -5 ../bundle/desktop.zip .)
+          printf '{"version":1,"kind":"%s","runId":%s,"image":"golden-report-%s:run-%s","desktop":"Golden build report.exe"}' "$KIND" "$GITHUB_RUN_ID" "$KIND" "$GITHUB_RUN_ID" > bundle/bundle.json
+          tar -cf report.tar -C bundle .
+          ls -l bundle
+      - name: Encrypt and publish the report
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ inputs.kind }}
+        run: |
+          cd "$WORK"
+          if [ ! -f report.tar ]; then echo "::warning::The report was not made, so there is nothing to publish."; exit 0; fi
+          node "$GITHUB_WORKSPACE/golden/golden-crypto.mjs" encrypt report.tar out-report owner.pem 1073741824
+          rm -rf report.tar bundle desktop ctx
+          repo=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          ref="ghcr.io/${repo}/golden-report-$KIND"
+          echo "$GH_TOKEN" | oras login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          (cd out-report && oras push "${ref}:run-${GITHUB_RUN_ID}" --artifact-type application/vnd.materialvmlabs.golden.v1 $(ls | sort | sed 's/$/:application\/octet-stream/' | tr '\n' ' ') && oras tag "${ref}:run-${GITHUB_RUN_ID}" latest)
+          (cd out-report && zip -q -0 "../golden-report-$KIND.zip" *)
+      - name: Release for manual download
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ inputs.kind }}
+        run: |
+          cd "$WORK"
+          cp meta.json build.json
+          tag="golden-$KIND-$GITHUB_RUN_ID"
+          printf 'Encrypted parts of the %s golden image. Only the PC holding key %s can open them, with Material VM Labs.\n\nBuild run: %s/%s/actions/runs/%s\n' "$KIND" "$(node -p "require('./meta.json').keyId")" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > notes.md
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Golden image: $KIND" --notes-file notes.md build.json "golden-report-$KIND.zip"
+          for f in out/*; do gh release upload "$tag" "$f" --repo "$GITHUB_REPOSITORY"; done
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets --jq '"draft \(.isDraft) prerelease \(.isPrerelease) files \(.assets|length)"'
+
+  page:
+    needs: build
+    if: always() && inputs.kind != 'none'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: golden-page
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Collect the builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node golden/golden-report.mjs builds builds.json && node golden/golden-report.mjs page site --builds builds.json
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
