@@ -266,11 +266,12 @@ function Start-MvlMachine {
 }
 
 function Stop-MvlMachine {
-    param([Parameter(Mandatory)][string]$Name, [switch]$Hard)
+    # ShutdownMinutes is how long Windows gets to shut down by itself before the power goes off.
+    param([Parameter(Mandatory)][string]$Name, [switch]$Hard, [ValidateRange(1, 180)][int]$ShutdownMinutes = 5)
     $s = Get-MvlState $Name
     Invoke-MvlBackend $s Stop @{ Hard = [bool]$Hard }
     if (-not $Hard) {
-        try { Wait-MvlCondition -TimeoutMinutes 5 -IntervalSeconds 10 -Waiting 'shutdown' -Condition { (Invoke-MvlBackend $s Power) -eq 'off' } | Out-Null }
+        try { Wait-MvlCondition -TimeoutMinutes $ShutdownMinutes -IntervalSeconds 10 -Waiting 'shutdown' -Condition { (Invoke-MvlBackend $s Power) -eq 'off' } | Out-Null }
         catch { Write-MvlPhase 'Soft shutdown timed out; powering off.' warn; Invoke-MvlBackend $s Stop @{ Hard = $true } }
     }
     Write-MvlPhase "'$Name' is off." ok

@@ -595,6 +595,21 @@ Check 'a machine from a golden image gets answers without a disk wipe and no ins
     } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+Check 'a restart in the middle of a job never cuts the power while Windows finishes updates' {
+    $mod = Get-Module MaterialVmLabs
+    $r = & $mod {
+        $script:waits = @()
+        function Get-MvlState { [pscustomobject]@{ name = 'x'; hypervisor = 'vmware' } }
+        function Invoke-MvlBackend { }
+        function Sync-MvlNetworkBeforeStart { }
+        function Write-MvlPhase { }
+        function Wait-MvlCondition { param($Condition, $TimeoutMinutes, $IntervalSeconds, $Waiting, $OnTick) $script:waits += $TimeoutMinutes; $true }
+        Restart-MvlGuest 'x'
+        $script:waits -join ','
+    }
+    $r -eq '60,60'
+}
+
 Check 'golden image preparation runs once at a time and a restart in progress is not a failure' {
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-prep.ps1')
     $lock = $t.IndexOf("if (-not $" + 'mine) { exit 0 }'); $run = $t.IndexOf('MvlGoldenPrep'' -Value')
