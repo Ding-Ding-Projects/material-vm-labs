@@ -159,6 +159,8 @@ ${mode === 'add' ? `<div class="row"><label class="field grow">First name<input 
     { id: 'exchange', title: 'Exchange Server', what: 'Exchange Server Subscription Edition with the Mailbox role, the domain prepared for it, and a mailbox for every existing user. Runs as a 180-day trial without a product key.', time: 'About 2 to 3 hours, including Windows updates', download: 'About 7 GB, from Microsoft', space: 60 },
     { id: 'catalog', needs: 'configmgr', again: true, title: 'Software Center catalog', what: 'Every installable public Ding Ding Projects app from the Ding Ding Projects App Store, offered in Software Center to every domain user. Each installer must match the SHA-256 digest GitHub publishes for it. Run it again to pick up new releases.', time: 'About 30 to 60 minutes', download: 'About 10 GB, from GitHub releases', space: 30 }
   ];
+  // A machine made from the image built for a role has most of that role in place already.
+  const roleTime = (r, dc) => (dc.GoldenKind === r.id ? (r.id === 'configmgr' ? 'About 45 minutes, from the golden image' : 'Shorter, from the golden image') : r.time);
   function openRoles(ctx, name) {
     const { openSheet, startJob, esc, toast } = ctx;
     const dc = (ctx.machines() || []).find((m) => m.Name.toLowerCase() === name.toLowerCase());
@@ -168,7 +170,7 @@ ${mode === 'add' ? `<div class="row"><label class="field grow">First name<input 
     const action = (r) => (r.id === 'catalog' ? (catalogState ? 'Refresh Software Center' : 'Fill Software Center') : `Install ${r.title}`);
     openSheet(`<span class="eyebrow">${esc(dc.Domain)} · ${esc(dc.Name)}</span><h2>One-click roles</h2>
 <p class="dcw-lead">Optional extras installed on the domain controller, fully automatic. Each one raises the machine to 16 GB of memory and adds a temporary internet adapter so it can download from Microsoft; the adapter is removed when it finishes.</p>
-<div class="dl-roles">${ROLES.filter((r) => !r.needs || have.includes(r.needs)).map((r) => `<section class="card"><span class="eyebrow">${esc(r.time)}</span><h3 style="margin:0">${esc(r.title)}</h3><p class="small" style="margin:0">${esc(r.what)}</p><p class="small" style="margin:0">${esc(r.download)} · needs about ${r.space} GB free on this PC</p>${r.id === 'catalog' && catalogState ? `<p class="small" style="margin:0">Offers ${Number(catalogState.offered)} apps (${Number(catalogState.skipped)} skipped, ${Number(catalogState.failed)} failed), updated ${esc(new Date(catalogState.updatedUtc).toLocaleString(undefined, { hourCycle: 'h23', dateStyle: 'medium', timeStyle: 'short' }))}.</p>` : ''}
+<div class="dl-roles">${ROLES.filter((r) => !r.needs || have.includes(r.needs)).map((r) => `<section class="card"><span class="eyebrow">${esc(roleTime(r, dc))}</span><h3 style="margin:0">${esc(r.title)}</h3><p class="small" style="margin:0">${esc(r.what)}</p><p class="small" style="margin:0">${esc(r.download)} · needs about ${r.space} GB free on this PC</p>${r.id === 'catalog' && catalogState ? `<p class="small" style="margin:0">Offers ${Number(catalogState.offered)} apps (${Number(catalogState.skipped)} skipped, ${Number(catalogState.failed)} failed), updated ${esc(new Date(catalogState.updatedUtc).toLocaleString(undefined, { hourCycle: 'h23', dateStyle: 'medium', timeStyle: 'short' }))}.</p>` : ''}
 <div class="row" style="justify-content:flex-end">${have.includes(r.id) && !r.again ? '<span class="pill">Installed</span>' : `<button type="button" class="btn primary" data-role="${r.id}">${esc(action(r))}</button>`}</div></section>`).join('')}</div>
 <label class="field">Organization name<input data-org value="${esc((dc.Domain || 'Lab').split('.')[0].replace(/^./, (c) => c.toUpperCase()))} Lab" autocomplete="off"></label>
 <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-close>Close</button></div>`, (el, close) => {
@@ -179,7 +181,7 @@ ${mode === 'add' ? `<div class="row"><label class="field grow">First name<input 
         const org = el.querySelector('[data-org]').value.trim();
         if (!/^[A-Za-z0-9][A-Za-z0-9 -]{0,63}$/.test(org)) { if (toast) toast('The organization name may hold letters, digits, spaces and hyphens.', 'error'); return; }
         close();
-        startJob(`${action(r)} on ${dc.Name} (${r.time.toLowerCase()})`, 'role', { name: dc.Name, role: r.id, org }, { okText: r.id === 'catalog' ? `Software Center on ${dc.Name} offers the public Ding Ding Projects apps.` : `${r.title} is installed on ${dc.Name}.` });
+        startJob(`${action(r)} on ${dc.Name} (${roleTime(r, dc).toLowerCase()})`, 'role', { name: dc.Name, role: r.id, org }, { okText: r.id === 'catalog' ? `Software Center on ${dc.Name} offers the public Ding Ding Projects apps.` : `${r.title} is installed on ${dc.Name}.` });
         if (toast) toast('Started. Follow it in Running operations.');
       }));
     });

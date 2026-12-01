@@ -38,7 +38,13 @@ $Downloads = @{
     'vc_redist.x86.exe' = 'https://aka.ms/vs/17/release/vc_redist.x86.exe'
 }
 # A machine made from a golden image already has the runtimes, the ADK, a prepared SQL Server and the extracted media.
-$golden = Test-Path -LiteralPath 'C:\MaterialVmLabs\golden.json'
+# It helps only the role it was built for; images from before kinds existed are Configuration Manager's.
+$goldenKind = ''
+if (Test-Path -LiteralPath 'C:\MaterialVmLabs\golden.json') {
+    try { $goldenKind = [string](Get-Content -LiteralPath 'C:\MaterialVmLabs\golden.json' -Raw | ConvertFrom-Json).kind } catch { }
+    if (-not $goldenKind) { $goldenKind = 'configmgr' }
+}
+$golden = $goldenKind -eq $Role
 function Get-ExchangeSetupState([string]$Key = 'HKLM:\SOFTWARE\Microsoft\ExchangeServer\v15') {
     # What Exchange Setup itself recorded. ConfiguredVersion appears when a role is finished; Watermark is the
     # task an unfinished role stopped at. A service existing proves nothing: it is created half way through

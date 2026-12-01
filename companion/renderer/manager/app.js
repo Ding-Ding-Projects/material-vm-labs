@@ -773,7 +773,9 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     <p class="small" style="margin:0" id="goldenHashNote"></p>
     <div class="row"><button type="button" class="btn primary" id="goldenSetup">Set up golden image builds</button><button type="button" class="btn cyan" id="goldenBuild">Build a test image</button><button type="button" class="btn cyan" id="goldenDownload">Download and check the test image</button></div>
     <p class="small" style="margin:0">The Configuration Manager image is Windows Server 2025 (evaluation) with SQL Server, the Windows ADK and the Configuration Manager files already in place. Building it takes two to four hours on GitHub's runner; the download is about 15 GB.</p>
-    <div class="row"><button type="button" class="btn cyan" id="goldenBuildCm">Build the Configuration Manager image</button><button type="button" class="btn cyan" id="goldenDownloadCm">Download the Configuration Manager image</button></div>`;
+    <div class="row"><button type="button" class="btn cyan" id="goldenBuildCm">Build the Configuration Manager image</button><button type="button" class="btn cyan" id="goldenDownloadCm">Download the Configuration Manager image</button></div>
+    <p class="small" style="margin:0">The Exchange image is Windows Server 2025 (evaluation) with every Windows update, the Windows features and runtimes Exchange needs, and the Exchange media already in place.</p>
+    <div class="row"><button type="button" class="btn cyan" id="goldenBuildEx">Build the Exchange image</button><button type="button" class="btn cyan" id="goldenDownloadEx">Download the Exchange image</button></div>`;
   P.media.append(golden);
   const goldenHash = $('#goldenCheckHashes', golden);
   goldenHash.checked = localStorage.getItem('mvl.golden.checkHashes') !== 'off';
@@ -805,18 +807,18 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     st.textContent = d.setup
       ? `This PC's key ${d.keyId}. Builds run in ${d.setup.repo}${hasPw ? ', with your Administrator password set' : ', without an Administrator password yet'}.`
       : `This PC's key ${d.keyId}. Not set up yet: set up golden image builds to make the repository.`;
-    for (const id of ['#goldenBuild', '#goldenDownload', '#goldenDownloadCm']) $(id, golden).disabled = !d.setup;
-    $('#goldenBuildCm', golden).disabled = !hasPw;
+    for (const id of ['#goldenBuild', '#goldenDownload', '#goldenDownloadCm', '#goldenDownloadEx']) $(id, golden).disabled = !d.setup;
+    $('#goldenBuildCm', golden).disabled = $('#goldenBuildEx', golden).disabled = !hasPw;
     if (d.setup && d.setup.repo) $('#goldenRepo', golden).value = d.setup.repo.split('/').pop();
     // A build keeps running on GitHub while this app is closed or the PC restarts. When the app finds
     // one it is not following yet (it opened again, or the follow stopped), it picks it back up.
     const builds = (d.setup && d.setup.builds) || {};
     for (const kind of Object.keys(builds)) {
-      if (!/^(test|configmgr)$/.test(kind) || goldenFollowing.has(kind)) continue;
+      if (!/^(test|configmgr|exchange)$/.test(kind) || goldenFollowing.has(kind)) continue;
       goldenFollowing.add(kind);
-      const label = kind === 'configmgr' ? 'the Configuration Manager' : 'the test';
+      const label = kind === 'configmgr' ? 'the Configuration Manager' : kind === 'exchange' ? 'the Exchange' : 'the test';
       startJob(`Follow ${label} golden image build on GitHub (picked up again)`, 'golden-follow', { kind }, {
-        okText: `The ${kind === 'configmgr' ? 'Configuration Manager' : 'test'} golden image build finished on GitHub.`,
+        okText: `The ${kind === 'configmgr' ? 'Configuration Manager' : kind === 'exchange' ? 'Exchange' : 'test'} golden image build finished on GitHub.`,
         after: () => { goldenFollowing.delete(kind); refreshGolden(); }
       });
     }
@@ -845,6 +847,14 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   });
   $('#goldenDownloadCm', golden).addEventListener('click', () => {
     startJob('Download the Configuration Manager golden image', 'golden-download', { kind: 'configmgr', skipHashes: !goldenHash.checked }, { okText: 'The Configuration Manager golden image is on this PC and matches its build.' });
+  });
+  $('#goldenBuildEx', golden).addEventListener('click', async () => {
+    if (!(await confirmSheet({ title: 'Build the Exchange image?', body: 'GitHub\'s runner downloads Windows Server 2025 (evaluation) and Exchange Server from Microsoft, installs Windows with your Administrator password, every Windows update and everything Exchange needs, generalizes the result and publishes it encrypted to this PC\'s key. It takes two to four hours and can be left running.', label: 'Build' }))) return;
+    goldenFollowing.add('exchange');
+    startJob('Build the Exchange golden image on GitHub (2 to 4 hours)', 'golden-build', { kind: 'exchange' }, { okText: 'The Exchange golden image was built and published as ciphertext.', after: () => { goldenFollowing.delete('exchange'); refreshGolden(); } });
+  });
+  $('#goldenDownloadEx', golden).addEventListener('click', () => {
+    startJob('Download the Exchange golden image', 'golden-download', { kind: 'exchange', skipHashes: !goldenHash.checked }, { okText: 'The Exchange golden image is on this PC and matches its build.' });
   });
   refreshGolden();
   const serverMediaButton = $('#serverMediaChoose', serverMedia);

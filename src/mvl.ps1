@@ -19,9 +19,9 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
   mvl client <sub-machine>        install the Configuration Manager client on a machine that joined before the site existed, and prove the site manages it
   mvl role <dc> exchange|configmgr|catalog [--org "Corp Lab"] [--site LAB]   one-click Exchange Server SE or Configuration Manager; catalog fills Software Center with every public Ding Ding Projects app
   mvl golden setup [--repo name] [--password-stdin]   make or reuse a public repository for encrypted golden image builds (GitHub CLI); the images' Administrator password on standard input
-  mvl golden build [test|configmgr]   build on GitHub's runner; only ciphertext only this PC can open is published
-  mvl golden follow [test|configmgr]  follow a build still running on GitHub again (after the app closed or the PC restarted)
-  mvl golden download [test|configmgr] [--skip-hashes]   download, decrypt with this PC's key, and check it
+  mvl golden build [test|configmgr|exchange]   build on GitHub's runner; only ciphertext only this PC can open is published
+  mvl golden follow [test|configmgr|exchange]  follow a build still running on GitHub again (after the app closed or the PC restarted)
+  mvl golden download [test|configmgr|exchange] [--skip-hashes]   download, decrypt with this PC's key, and check it
   mvl users <dc>                  list the domain's users
   mvl user-add <dc> --sam alice [--first --last --groups "Domain Admins" --must-change]   password on standard input
   mvl user-reset <dc> --sam alice [--must-change]   new password on standard input;  mvl user-disable|user-enable <dc> --sam alice
@@ -110,7 +110,7 @@ try {
             if (Get-Opt 'netbios') { $dcArgs.NetbiosName = Get-Opt 'netbios' }
             if ($addr) { $dcArgs.Address = $addr; $dcArgs.PrefixLength = $prefix }
             if (Get-Opt 'iso') { $dcArgs.IsoPath = Get-Opt 'iso' }
-            if (Has-Flag 'golden') { $dcArgs.Golden = $true }
+            if (Has-Flag 'golden') { $dcArgs.Golden = $true; $gk = Get-Opt 'golden' ''; if ($gk -in 'configmgr', 'exchange') { $dcArgs.GoldenKind = $gk } }
             if (Get-Opt 'index') { $dcArgs.ImageIndex = [int](Get-Opt 'index') }
             $s = New-MvlDomainController @dcArgs
             $pw = $null
@@ -158,7 +158,7 @@ try {
                     & (Get-Module MaterialVmLabs) { param($k, $r) Set-MvlGoldenRunRecord -Kind $k -Run $r } $kind ([pscustomobject]@{ databaseId = [long]$id; url = "https://github.com/$($st.repo)/actions/runs/$id" })
                     Out-Result (Get-MvlGoldenState)
                 }
-                default { throw 'usage: mvl golden setup [--repo name] | build [test|configmgr] | follow [test|configmgr] | download [test|configmgr] [--skip-hashes] | status' }
+                default { throw 'usage: mvl golden setup [--repo name] | build [test|configmgr|exchange] | follow [test|configmgr|exchange] | download [test|configmgr|exchange] [--skip-hashes] | status' }
             }
         }
         'users' {

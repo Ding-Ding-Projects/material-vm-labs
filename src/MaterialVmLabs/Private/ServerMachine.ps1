@@ -82,6 +82,8 @@ function New-MvlServerMachine {
             mediaFile = [IO.Path]::GetFileName($iso)
             mediaSha256 = $media.sha256
             golden = [bool]$GoldenDisk
+            # Images live in a folder named after their kind.
+            goldenKind = $(if ($GoldenDisk) { Split-Path -Leaf (Split-Path -Parent $GoldenDisk) } else { '' })
             vmPath = ''
             status = 'creating'
             baseline = $null
@@ -365,7 +367,8 @@ function New-MvlDomainController {
         [ValidateSet('auto', 'vmware', 'virtualbox')][string]$Hypervisor = 'auto',
         [string]$AdministratorPassword,
         [switch]$RandomPassword,
-        [switch]$Golden
+        [switch]$Golden,
+        [ValidateSet('configmgr', 'exchange')][string]$GoldenKind = 'configmgr'
     )
     Test-MvlName $Name
     if (Test-Path -LiteralPath (Join-Path (Get-MvlVmDir $Name) 'vm.json')) { throw "A lab machine named '$Name' already exists." }
@@ -393,8 +396,8 @@ function New-MvlDomainController {
     Assert-MvlServerAddress -Address $Address -PrefixLength $PrefixLength
 
     if ($Golden) {
-        $image = Get-MvlGoldenServerImage
-        if (-not $image) { throw 'No golden image is on this PC. Build and download the Configuration Manager image on the Media page first.' }
+        $image = Get-MvlGoldenServerImage -Kind $GoldenKind
+        if (-not $image) { throw "The $(if ($GoldenKind -eq 'exchange') { 'Exchange' } else { 'Configuration Manager' }) golden image is not on this PC. Build and download it on the Media page first." }
         Write-MvlPhase 'Checking the golden image before using it.'
         if ((Get-MvlFileSha256 $image.path) -ne $image.sha256) { throw "The golden image no longer matches the SHA-256 its build recorded: $($image.path). Download it again." }
         Write-MvlPhase 'Golden image SHA-256 matches its build.' ok
@@ -455,5 +458,6 @@ function Get-MvlDomainControllerPlan {
         hostAddress = $(if ($net) { $net.hostAddress } else { '' }); networkProblem = $netError
         mediaDownloaded = (Test-Path -LiteralPath $serverMedia)
         goldenReady = [bool](Get-MvlGoldenServerImage)
+        goldenExchangeReady = [bool](Get-MvlGoldenServerImage -Kind exchange)
     }
 }

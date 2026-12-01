@@ -44,7 +44,7 @@ function buildArgs(op, p) {
       if (p.netbios) a.push('--netbios', need(NETBIOS, p.netbios, 'short domain name'));
       if (p.computer) a.push('--computer', need(NETBIOS, p.computer, 'computer name'));
       if (p.ip) a.push('--ip', need(/^(\d{1,3}\.){3}\d{1,3}\/(1[6-9]|2\d|30)$/, p.ip, 'address'));
-      if (p.golden === true) { if (p.iso) fail('choose either the golden image or an ISO'); a.push('--golden'); }
+      if (p.golden) { if (p.iso) fail('choose either the golden image or an ISO'); a.push('--golden'); if (p.golden !== true) a.push(need(/^(configmgr|exchange)$/, p.golden, 'golden image kind')); }
       if (p.iso) a.push('--iso', need(/^[A-Za-z]:\\[^\x00-\x1f"<>|?*]+\.iso$/i, p.iso, 'local Server ISO path'));
       if (p.index) a.push('--index', int(p.index, 1, 64, 'image index'));
       a.push('--edition', need(/^(desktop|core)$/, p.edition || 'desktop', 'edition'));
@@ -68,10 +68,10 @@ function buildArgs(op, p) {
       if (p.secret) a.push('--password-stdin');
       return a;
     }
-    case 'golden-build': return ['golden', 'build', need(/^(test|configmgr)$/, p.kind || 'test', 'image kind')];
-    case 'golden-follow': return ['golden', 'follow', need(/^(test|configmgr)$/, p.kind || 'configmgr', 'image kind')];
+    case 'golden-build': return ['golden', 'build', need(/^(test|configmgr|exchange)$/, p.kind || 'test', 'image kind')];
+    case 'golden-follow': return ['golden', 'follow', need(/^(test|configmgr|exchange)$/, p.kind || 'configmgr', 'image kind')];
     case 'golden-download': {
-      const a = ['golden', 'download', need(/^(test|configmgr)$/, p.kind || 'test', 'image kind')];
+      const a = ['golden', 'download', need(/^(test|configmgr|exchange)$/, p.kind || 'test', 'image kind')];
       if (p.skipHashes === true) a.push('--skip-hashes');
       return a;
     }

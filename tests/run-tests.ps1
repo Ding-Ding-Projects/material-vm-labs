@@ -786,6 +786,23 @@ Check 'a restart in the middle of a job never cuts the power while Windows finis
     $r -eq '60,60'
 }
 
+Check 'a golden image only shortens the role it was built for, and both images are built the same way' {
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    if ($t -notmatch '(?ms)^\$goldenKind = ''''.*?^\$golden = \$goldenKind -eq \$Role') { return $false }
+    $code = $Matches[0]
+    $f = Join-Path ([IO.Path]::GetTempPath()) ('mvl-kind-' + [guid]::NewGuid().ToString('N') + '.json')
+    $sb = [scriptblock]::Create("param(`$Role)`n" + $code.Replace('C:\MaterialVmLabs\golden.json', $f) + "`n`$golden")
+    try {
+        $none = & $sb exchange
+        Set-Content -LiteralPath $f -Value '{"version":1}'; $old = (& $sb configmgr), (& $sb exchange)
+        Set-Content -LiteralPath $f -Value '{"version":1,"kind":"exchange"}'; $ex = (& $sb exchange), (& $sb configmgr)
+    } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
+    $w = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-image.yml')
+    $p = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-prep.ps1')
+    (-not $none) -and ("$old" -eq 'True False') -and ("$ex" -eq 'True False') -and ($w -match 'options: \[test, configmgr, exchange\]') -and ($w -notmatch "kind == 'configmgr'") -and
+    ($w -match 'kind\.txt') -and ($w -match 'golden-%s\.vmdk') -and ($p -match 'Install-Updates\) -gt 0') -and ($p -match 'StartComponentCleanup') -and ($p -match 'kind = \$kind')
+}
+
 Check 'golden image preparation runs once at a time and a restart in progress is not a failure' {
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-prep.ps1')
     $lock = $t.IndexOf("if (-not $" + 'mine) { exit 0 }'); $run = $t.IndexOf('MvlGoldenPrep'' -Value')

@@ -5,7 +5,7 @@
 # runner gets only this PC's public key (a repository secret) and publishes only ciphertext to the
 # GitHub Container Registry. See Golden.ps1 for the key.
 
-$script:MvlGoldenKinds = @('test', 'configmgr')
+$script:MvlGoldenKinds = @('test', 'configmgr', 'exchange')
 $script:MvlGoldenRepoDefault = 'material-vm-labs-golden'
 
 function Get-MvlGh {
@@ -197,7 +197,7 @@ function Watch-MvlGoldenRun {
 function Start-MvlGoldenBuild {
     # Starts the workflow on the public runner and follows it. If a build of this kind is already running
     # (started before the app was closed or the PC restarted), it is followed instead of starting another.
-    param([ValidateSet('test', 'configmgr')][string]$Kind = 'test')
+    param([ValidateSet('test', 'configmgr', 'exchange')][string]$Kind = 'test')
     $s = Get-MvlGoldenState
     if (-not $s) { throw 'Set up golden image builds first (mvl golden setup).' }
     if ($Kind -ne 'test' -and -not ($s.PSObject.Properties['adminPassword'] -and $s.adminPassword)) { throw 'Set up golden image builds again with your Administrator password first; a Windows image needs it.' }
@@ -222,7 +222,7 @@ function Start-MvlGoldenBuild {
 
 function Resume-MvlGoldenBuild {
     # Picks up following every build still running on GitHub; used when the app opens.
-    param([ValidateSet('test', 'configmgr')][string]$Kind = 'configmgr')
+    param([ValidateSet('test', 'configmgr', 'exchange')][string]$Kind = 'configmgr')
     $s = Get-MvlGoldenState
     if (-not $s) { throw 'Set up golden image builds first (mvl golden setup).' }
     $active = Get-MvlGoldenActiveRun -Kind $Kind
@@ -239,7 +239,7 @@ function Resume-MvlGoldenBuild {
 function Save-MvlGoldenImage {
     # Downloads the latest ciphertext of a kind and decrypts it with this PC's key. A test image is then
     # regenerated from its seed and compared byte for byte, and removed again.
-    param([ValidateSet('test', 'configmgr')][string]$Kind = 'test', [switch]$SkipHashes)
+    param([ValidateSet('test', 'configmgr', 'exchange')][string]$Kind = 'test', [switch]$SkipHashes)
     $s = Get-MvlGoldenState
     if (-not $s) { throw 'Set up golden image builds first (mvl golden setup).' }
     $ref = "ghcr.io/$($s.repo.ToLowerInvariant())/golden-$Kind`:latest"
@@ -282,8 +282,9 @@ function Save-MvlGoldenImage {
 }
 
 function Get-MvlGoldenServerImage {
-    # The downloaded and verified Configuration Manager image on this PC, or nothing.
-    $file = Join-Path (Join-Path (Get-MvlGoldenDir) 'configmgr') 'golden.image.json'
+    # The downloaded and verified image of one kind on this PC, or nothing.
+    param([ValidateSet('configmgr', 'exchange')][string]$Kind = 'configmgr')
+    $file = Join-Path (Join-Path (Get-MvlGoldenDir) $Kind) 'golden.image.json'
     if (-not (Test-Path -LiteralPath $file)) { return $null }
     try { $info = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json } catch { return $null }
     if (-not ($info.PSObject.Properties['path'] -and $info.path -and $info.sha256 -match '\A[0-9a-f]{64}\z')) { return $null }
