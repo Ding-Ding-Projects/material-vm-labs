@@ -282,6 +282,28 @@ Check 'roles give the sign-in account a real profile before the first step' {
     $order -and ($LASTEXITCODE -eq 0) -and ("$out" -match 'profile already registered')
 }
 
+Check 'the Software Center detection rule finds an app only by its reviewed display name' {
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\software-catalog.ps1')
+    if ($t -notmatch '(?ms)^function New-DetectionScript\(.*?^\}') { return $false }
+    . ([scriptblock]::Create($Matches[0]))
+    $name = "Mvl Detection Probe $([guid]::NewGuid().ToString('N'))"
+    $key = "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MvlProbe-$([guid]::NewGuid().ToString('N'))"
+    $rule = [scriptblock]::Create((New-DetectionScript @($name, "O'Brien's App")))
+    $before = @(& $rule)
+    try {
+        $null = New-Item -Path $key -Force
+        New-ItemProperty -Path $key -Name DisplayName -Value $name | Out-Null
+        $after = @(& $rule)
+    } finally { Remove-Item -Path $key -Recurse -Force -ErrorAction SilentlyContinue }
+    ($before.Count -eq 0) -and ($after.Count -eq 1) -and ($after[0] -eq 'Installed')
+}
+
+Check 'the Software Center catalog is a re-runnable step after Configuration Manager' {
+    $roles = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\Roles.ps1')
+    $step = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    ($roles -match "catalog\s+= @\('network', 'catalog', 'cleanup'\)") -and ($roles -match "notcontains 'configmgr'") -and ($step -match "'catalog' \{") -and ($step -match "ValidateSet\('exchange', 'configmgr', 'catalog'\)")
+}
+
 Check 'the role installer runner keeps a spaced value as one argument' {
     # Seen 2026-12-01: /SQLSVCACCOUNT=NT AUTHORITY\SYSTEM reached SQL Server setup as two arguments.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')

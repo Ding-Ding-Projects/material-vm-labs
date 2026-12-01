@@ -60,7 +60,7 @@ function buildArgs(op, p) {
     }
     case 'users': return ['users', need(NAME, p.name, 'domain controller name')];
     case 'role': {
-      const a = ['role', need(NAME, p.name, 'domain controller name'), need(/^(exchange|configmgr)$/, p.role, 'role')];
+      const a = ['role', need(NAME, p.name, 'domain controller name'), need(/^(exchange|configmgr|catalog)$/, p.role, 'role')];
       if (p.org) a.push('--org', need(/^[A-Za-z0-9][A-Za-z0-9 -]{0,63}$/, p.org, 'organization name'));
       if (p.site) a.push('--site', need(/^[A-Z0-9]{3}$/, p.site, 'site code'));
       return a;

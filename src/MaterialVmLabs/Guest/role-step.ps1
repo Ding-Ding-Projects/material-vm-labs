@@ -4,8 +4,8 @@
 # Exit codes: 0 step done, 3010 restart then run the same step again, anything else failed.
 # Every step is safe to run again. The log is C:\MaterialVmLabs\roles\<role>.log.
 param(
-    [Parameter(Mandatory)][ValidateSet('exchange', 'configmgr')][string]$Role,
-    [Parameter(Mandatory)][ValidateSet('network', 'update', 'prereqs', 'prepare', 'install', 'finish', 'cleanup')][string]$Step,
+    [Parameter(Mandatory)][ValidateSet('exchange', 'configmgr', 'catalog')][string]$Role,
+    [Parameter(Mandatory)][ValidateSet('network', 'update', 'prereqs', 'prepare', 'install', 'finish', 'catalog', 'cleanup')][string]$Step,
     [Parameter(Mandatory)][string]$OrganizationName,
     [ValidatePattern('\A[A-Z0-9]{3}\z')][string]$SiteCode = 'LAB'
 )
@@ -272,6 +272,11 @@ CurrentBranch=1
                 Set-CMBoundaryGroup -Name 'Lab' -AddSiteSystemServerName "$env:COMPUTERNAME.$($d.DNSRoot)"
             }
             Write-Log 'role ready'
+        }
+        'catalog' {
+            # Publishes every installable public Ding Ding Projects app to Software Center; see software-catalog.ps1.
+            & (Join-Path $root 'software-catalog.ps1') -SiteCode $SiteCode -LogPath $log
+            if ($LASTEXITCODE -ne 0) { throw 'The Software Center catalog was not published; the reason is in this log.' }
         }
         'cleanup' {
             # Leaves the domain's DNS as it was before the install.

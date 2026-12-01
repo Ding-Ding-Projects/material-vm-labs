@@ -16,7 +16,7 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
         --ip a.b.c.d/24 (default: picked on the host-only network)  --iso <path> --index n  --edition desktop|core
         --hv auto|vmware|virtualbox   (downloads the free Server 2025 evaluation from Microsoft when no --iso is given)
   mvl member <dc> <name> [--user alice]   Windows 11 joined to that domain controller's domain (Configuration Manager client too, when it runs a site)
-  mvl role <dc> exchange|configmgr [--org "Corp Lab"] [--site LAB]   one-click Exchange Server SE or Configuration Manager on the domain controller
+  mvl role <dc> exchange|configmgr|catalog [--org "Corp Lab"] [--site LAB]   one-click Exchange Server SE or Configuration Manager; catalog fills Software Center with every public Ding Ding Projects app
   mvl users <dc>                  list the domain's users
   mvl user-add <dc> --sam alice [--first --last --groups "Domain Admins" --must-change]   password on standard input
   mvl user-reset <dc> --sam alice [--must-change]   new password on standard input;  mvl user-disable|user-enable <dc> --sam alice
@@ -120,9 +120,9 @@ try {
         }
         'role' {
             $role = if ($Argv.Count -gt 2 -and -not $Argv[2].StartsWith('--')) { $Argv[2] } else { $null }
-            if (-not $name -or $role -notin @('exchange', 'configmgr')) { throw 'usage: mvl role <domain-controller> exchange|configmgr [--org "Corp Lab"] [--site LAB]' }
+            if (-not $name -or $role -notin @('exchange', 'configmgr', 'catalog')) { throw 'usage: mvl role <domain-controller> exchange|configmgr|catalog [--org "Corp Lab"] [--site LAB]' }
             $s = Install-MvlServerRole -Name $name -Role $role -OrganizationName (Get-Opt 'org' 'Lab') -SiteCode (Get-Opt 'site' 'LAB')
-            Out-Result ([pscustomobject]@{ name = $s.name; roles = @($s.roles); memoryMB = $s.memoryMB })
+            Out-Result ([pscustomobject]@{ name = $s.name; roles = @($s.roles); memoryMB = $s.memoryMB; softwareCatalog = $(if ($s.PSObject.Properties['softwareCatalog']) { $s.softwareCatalog } else { $null }) })
         }
         'users' {
             if (-not $name) { throw 'usage: mvl users <domain-controller>' }

@@ -240,6 +240,7 @@ function Get-MvlMachine {
             Joined = [bool]($s.PSObject.Properties['joined'] -and $s.joined)
             ConfigMgrClient = [bool]($s.PSObject.Properties['configMgrClient'] -and $s.configMgrClient)
             Roles = @($(if ($s.PSObject.Properties['roles'] -and $s.roles) { $s.roles } else { @() }))
+            SoftwareCatalog = $(if ($s.PSObject.Properties['softwareCatalog']) { $s.softwareCatalog } else { $null })
         }
     }
 }

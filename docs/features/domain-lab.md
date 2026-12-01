@@ -72,6 +72,30 @@ creating anything.
   updates first. Exchange and Configuration Manager on a domain controller are supported by
   Microsoft for labs but not recommended for production.
 - Each takes about two to three hours.
+- Before the first step, the role makes sure the domain Administrator has a real Windows profile.
+  Without it every sign-in got a temporary profile and SQL Server setup failed inside it.
+
+## Software Center catalog
+
+Once Configuration Manager is installed, the Roles sheet offers **Fill Software Center**
+(`mvl role <dc> catalog`). It reads the app list (`data/catalog.v1.json`) and the reviewed
+install rules (`data/install-adapters.v1.json`) from the public Ding Ding Projects App Store repository,
+then for every installable app:
+
+- takes the latest public release and the one file that matches the reviewed installer pattern;
+- downloads it on the domain controller and keeps it only if its bytes match the SHA-256 digest
+  GitHub publishes for it (the apps are not code-signed, so that digest is the integrity check);
+- creates a Configuration Manager application with the reviewed silent arguments and a detection
+  rule built from the app's reviewed registry display names, distributes it, and deploys it as
+  **Available** to All Users, so every domain user sees it in Software Center. Squirrel apps install
+  per user; the others install for the whole machine.
+
+Portable ZIP apps and apps the App Store marks as not installable are skipped with their reason.
+Run it again to pick up new releases: unchanged apps are left alone. It needs about 30 GB free on
+this PC, uses the temporary internet adapter like the roles, and keeps the result (offered, skipped,
+failed, and the App Store commit it used) on the machine record. Software Center can install these
+apps but not uninstall them yet, and an app only counts as needing an install when its display name
+is missing, so Squirrel apps rely on their own updater for new versions.
 
 ## When something goes wrong
 
@@ -90,4 +114,6 @@ hour after the install, the run stops with that reason instead of waiting longer
 | Sub machines | Proven: Windows 11 installed, joined and secure channel checked in 13 minutes |
 | Users and passwords | Proven from the command line (list, create, reset, disable, enable) and in the app (list) |
 | Exchange Server role | Not yet run |
-| Configuration Manager role | Blocked: network, the C++ runtimes, ODBC and the ADK install for real, but the SQL Server 2022 download bootstrapper sits idle when run unattended in the guest. The step now stops after 20 minutes and says so; placing `SQLServer2022-x64-ENU-Dev.iso` in `C:\MaterialVmLabs\roles\configmgr\sql` on the domain controller lets the role continue. |
+| Configuration Manager role | In progress, 2026-12-01: network and every prerequisite (C++ runtimes, ODBC, ADK, WinPE, SQL Server 2022 Developer from its ISO, WSUS) installed for real from the app; the site install itself has not finished yet |
+| Software Center catalog | Built, not yet run |
+| Sub machine Configuration Manager client and Software Center | Not yet proven |

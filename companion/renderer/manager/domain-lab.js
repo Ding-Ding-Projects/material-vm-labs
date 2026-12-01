@@ -155,18 +155,21 @@ ${mode === 'add' ? `<div class="row"><label class="field grow">First name<input 
   }
 
   const ROLES = [
-    { id: 'configmgr', title: 'Configuration Manager', what: 'A primary site with SQL Server 2022 Developer, the Windows ADK, WSUS, Active Directory discovery and a boundary for the lab network. Every sub machine made afterwards gets its client automatically.', time: 'About 2 to 3 hours', download: 'About 6 GB, from Microsoft' },
-    { id: 'exchange', title: 'Exchange Server', what: 'Exchange Server Subscription Edition with the Mailbox role, the domain prepared for it, and a mailbox for every existing user. Runs as a 180-day trial without a product key.', time: 'About 2 to 3 hours, including Windows updates', download: 'About 7 GB, from Microsoft' }
+    { id: 'configmgr', title: 'Configuration Manager', what: 'A primary site with SQL Server 2022 Developer, the Windows ADK, WSUS, Active Directory discovery and a boundary for the lab network. Every sub machine made afterwards gets its client automatically.', time: 'About 2 to 3 hours', download: 'About 6 GB, from Microsoft', space: 60 },
+    { id: 'exchange', title: 'Exchange Server', what: 'Exchange Server Subscription Edition with the Mailbox role, the domain prepared for it, and a mailbox for every existing user. Runs as a 180-day trial without a product key.', time: 'About 2 to 3 hours, including Windows updates', download: 'About 7 GB, from Microsoft', space: 60 },
+    { id: 'catalog', needs: 'configmgr', again: true, title: 'Software Center catalog', what: 'Every installable public Ding Ding Projects app from the Ding Ding Projects App Store, offered in Software Center to every domain user. Each installer must match the SHA-256 digest GitHub publishes for it. Run it again to pick up new releases.', time: 'About 30 to 60 minutes', download: 'About 10 GB, from GitHub releases', space: 30 }
   ];
   function openRoles(ctx, name) {
     const { openSheet, startJob, esc, toast } = ctx;
     const dc = (ctx.machines() || []).find((m) => m.Name.toLowerCase() === name.toLowerCase());
     if (!dc) return;
     const have = dc.Roles || [];
+    const catalogState = dc.SoftwareCatalog || null;
+    const action = (r) => (r.id === 'catalog' ? (catalogState ? 'Refresh Software Center' : 'Fill Software Center') : `Install ${r.title}`);
     openSheet(`<span class="eyebrow">${esc(dc.Domain)} · ${esc(dc.Name)}</span><h2>One-click roles</h2>
 <p class="dcw-lead">Optional extras installed on the domain controller, fully automatic. Each one raises the machine to 16 GB of memory and adds a temporary internet adapter so it can download from Microsoft; the adapter is removed when it finishes.</p>
-<div class="dl-roles">${ROLES.map((r) => `<section class="card"><span class="eyebrow">${esc(r.time)}</span><h3 style="margin:0">${esc(r.title)}</h3><p class="small" style="margin:0">${esc(r.what)}</p><p class="small" style="margin:0">${esc(r.download)} · needs about 60 GB free on this PC</p>
-<div class="row" style="justify-content:flex-end">${have.includes(r.id) ? '<span class="pill">Installed</span>' : `<button type="button" class="btn primary" data-role="${r.id}">Install ${esc(r.title)}</button>`}</div></section>`).join('')}</div>
+<div class="dl-roles">${ROLES.filter((r) => !r.needs || have.includes(r.needs)).map((r) => `<section class="card"><span class="eyebrow">${esc(r.time)}</span><h3 style="margin:0">${esc(r.title)}</h3><p class="small" style="margin:0">${esc(r.what)}</p><p class="small" style="margin:0">${esc(r.download)} · needs about ${r.space} GB free on this PC</p>${r.id === 'catalog' && catalogState ? `<p class="small" style="margin:0">Offers ${Number(catalogState.offered)} apps (${Number(catalogState.skipped)} skipped, ${Number(catalogState.failed)} failed), updated ${esc(new Date(catalogState.updatedUtc).toLocaleString())}.</p>` : ''}
+<div class="row" style="justify-content:flex-end">${have.includes(r.id) && !r.again ? '<span class="pill">Installed</span>' : `<button type="button" class="btn primary" data-role="${r.id}">${esc(action(r))}</button>`}</div></section>`).join('')}</div>
 <label class="field">Organization name<input data-org value="${esc((dc.Domain || 'Lab').split('.')[0].replace(/^./, (c) => c.toUpperCase()))} Lab" autocomplete="off"></label>
 <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-close>Close</button></div>`, (el, close) => {
       el.classList.add('create-sheet');
@@ -176,7 +179,7 @@ ${mode === 'add' ? `<div class="row"><label class="field grow">First name<input 
         const org = el.querySelector('[data-org]').value.trim();
         if (!/^[A-Za-z0-9][A-Za-z0-9 -]{0,63}$/.test(org)) { if (toast) toast('The organization name may hold letters, digits, spaces and hyphens.', 'error'); return; }
         close();
-        startJob(`Install ${r.title} on ${dc.Name} (${r.time.toLowerCase()})`, 'role', { name: dc.Name, role: r.id, org }, { okText: `${r.title} is installed on ${dc.Name}.` });
+        startJob(`${action(r)} on ${dc.Name} (${r.time.toLowerCase()})`, 'role', { name: dc.Name, role: r.id, org }, { okText: r.id === 'catalog' ? `Software Center on ${dc.Name} offers the public Ding Ding Projects apps.` : `${r.title} is installed on ${dc.Name}.` });
         if (toast) toast('Started. Follow it in Running operations.');
       }));
     });

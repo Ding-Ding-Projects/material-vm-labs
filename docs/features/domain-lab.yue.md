@@ -44,6 +44,17 @@ mvl role dc-1 exchange --org "Corp Lab"
 - 安裝期間網域控制站會加一張臨時 NAT 網卡，淨係由驗證過嘅 Microsoft 地址下載，再檢查每個安裝程式嘅 Microsoft 簽名。呢張網卡唔會登記入網域 DNS，裝完就拆走。呢部電腦乜都唔使裝。
 - Server 2025 上面嘅 Exchange 要 2025 年 11 月或者之後嘅更新，所以角色會先裝 Windows 更新。Microsoft 支援喺網域控制站裝 Exchange 同 Configuration Manager 做實驗，但唔建議用喺正式環境。
 - 每個大約要兩至三個鐘。
+- 第一步之前，角色會確保網域 Administrator 有個真嘅 Windows profile。冇嘅話每次登入都係臨時 profile，SQL Server 安裝會喺入面失敗。
+
+## Software Center 軟件目錄
+
+裝好 Configuration Manager 之後，「角色」頁會多咗 **填滿 Software Center**（`mvl role <dc> catalog`）。佢會由公開嘅 Ding Ding Projects App Store 讀程式清單（`data/catalog.v1.json`）同審過嘅安裝規則（`data/install-adapters.v1.json`），然後每個可以安裝嘅程式：
+
+- 攞最新嘅公開發佈版，同埋唯一一個對得上審過安裝程式格式嘅檔案；
+- 喺網域控制站下載，要對得上 GitHub 公佈嘅 SHA-256 先會留低（呢啲程式冇程式碼簽名，所以就靠呢個驗證）；
+- 用審過嘅靜默參數，同用審過嘅登錄檔顯示名稱做嘅偵測規則，建立 Configuration Manager 應用程式，派發內容，再以 **可用** 部署俾 All Users，每個網域用戶都喺 Software Center 見到。Squirrel 程式裝喺用戶自己度，其他裝喺成部機。
+
+可攜式 ZIP 程式同 App Store 標明唔可以裝嘅程式會略過，並寫低原因。再撳一次就會攞新版本，冇變嘅唔會郁。呢部電腦要有大約 30 GB 空位，同角色一樣用臨時上網網卡，結果（提供咗幾多、略過、失敗，同用咗 App Store 邊個 commit）記喺部機嘅記錄度。暫時 Software Center 可以裝但未可以解除安裝；而且淨係搵唔到顯示名稱先當未裝，所以 Squirrel 程式靠佢哋自己嘅更新程式攞新版。
 
 ## 出事點算
 
@@ -58,4 +69,6 @@ mvl role dc-1 exchange --org "Corp Lab"
 | 子機 | 證實：Windows 11 安裝、加入網域同檢查安全通道，用咗 13 分鐘 |
 | 用戶同密碼 | 命令列證實（列出、建立、重設、停用、啟用），app 證實列出 |
 | Exchange Server 角色 | 未試 |
-| Configuration Manager 角色 | 卡住：網絡、C++ 執行環境、ODBC 同 ADK 都真係裝到，但 SQL Server 2022 下載程式喺 guest 無人值守行嗰陣唔郁。而家 20 分鐘後會停低講明原因；將 `SQLServer2022-x64-ENU-Dev.iso` 放入網域控制站嘅 `C:\MaterialVmLabs\roles\configmgr\sql`，角色就可以繼續。 |
+| Configuration Manager 角色 | 進行緊，2026-12-01：網絡同所有先決條件（C++ 執行環境、ODBC、ADK、WinPE、由 ISO 裝嘅 SQL Server 2022 Developer、WSUS）都喺 app 度真係裝好；站台本身仲未裝完 |
+| Software Center 軟件目錄 | 做好咗，未試 |
+| 子機嘅 Configuration Manager 用戶端同 Software Center | 未證實 |

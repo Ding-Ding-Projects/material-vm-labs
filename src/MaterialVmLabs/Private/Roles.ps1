@@ -8,8 +8,10 @@
 $script:MvlRoleSteps = @{
     exchange  = @('network', 'update', 'prereqs', 'prepare', 'install', 'finish', 'cleanup')
     configmgr = @('network', 'prereqs', 'prepare', 'install', 'finish', 'cleanup')
+    # Not a role of its own: it fills Software Center on a site that already has Configuration Manager, and can run again.
+    catalog   = @('network', 'catalog', 'cleanup')
 }
-$script:MvlRoleLabels = @{ exchange = 'Exchange Server SE'; configmgr = 'Configuration Manager' }
+$script:MvlRoleLabels = @{ exchange = 'Exchange Server SE'; configmgr = 'Configuration Manager'; catalog = 'Software Center catalog' }
 
 function Set-MvlMachineMemory {
     param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][int]$MemoryMB)
@@ -39,7 +41,7 @@ function Set-MvlTemporaryNat {
 function Install-MvlServerRole {
     param(
         [Parameter(Mandatory)][string]$Name,
-        [Parameter(Mandatory)][ValidateSet('exchange', 'configmgr')][string]$Role,
+        [Parameter(Mandatory)][ValidateSet('exchange', 'configmgr', 'catalog')][string]$Role,
         [string]$OrganizationName = 'Lab',
         [ValidatePattern('\A[A-Z0-9]{3}\z')][string]$SiteCode = 'LAB',
         [int]$MemoryMB = 16384
@@ -47,10 +49,15 @@ function Install-MvlServerRole {
     $dc = Get-MvlDomainController $Name
     $label = $script:MvlRoleLabels[$Role]
     $roles = if ($dc.PSObject.Properties['roles'] -and $dc.roles) { @($dc.roles) } else { @() }
-    if ($roles -contains $Role) { throw "$label is already installed on '$Name'." }
+    if ($Role -eq 'catalog') {
+        if ($roles -notcontains 'configmgr') { throw "Install Configuration Manager on '$Name' first; Software Center comes with it." }
+        # The catalog joins the site that is already there, whatever its code.
+        if ($dc.PSObject.Properties['configMgr'] -and $dc.configMgr.siteCode) { $SiteCode = [string]$dc.configMgr.siteCode }
+    } elseif ($roles -contains $Role) { throw "$label is already installed on '$Name'." }
     if ($OrganizationName -notmatch '\A[A-Za-z0-9][A-Za-z0-9 -]{0,63}\z') { throw 'The organization name may hold letters, digits, spaces and hyphens.' }
     $free = (Get-PSDrive -Name ((Get-MvlVmDir $Name).Substring(0, 1))).Free
-    if ($free -lt 60GB) { throw "$label needs about 60 GB free on this PC's disk for downloads and the install; $([math]::Round($free / 1GB)) GB is free." }
+    $need = if ($Role -eq 'catalog') { 30GB } else { 60GB }
+    if ($free -lt $need) { throw "$label needs about $([int]($need / 1GB)) GB free on this PC's disk for downloads and the install; $([math]::Round($free / 1GB)) GB is free." }
     $started = Get-Date
 
     Write-MvlPhase "Preparing $Name for $label`: $([int]($MemoryMB / 1024)) GB memory and a temporary internet adapter."
@@ -66,7 +73,8 @@ function Install-MvlServerRole {
         $script = 'C:\MaterialVmLabs\roles\role-step.ps1'
         Invoke-MvlBackend $dc MkDir @{ GuestPath = 'C:\MaterialVmLabs\roles' }
         Invoke-MvlBackend $dc ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\role-step.ps1'); GuestPath = $script }
-        $ps = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        if ($Role -eq 'catalog') { Invoke-MvlBackend $dc ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\software-catalog.ps1'); GuestPath = 'C:\MaterialVmLabs\roles\software-catalog.ps1' } }
+        $ps ='C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
         # Installers fail inside a temporary profile, which every sign-in got until the account had a
         # real one (seen 2026-12-01). Create it first; it is a no-op once it exists.
         $profileScript = 'C:\MaterialVmLabs\roles\ensure-profile.ps1'
@@ -101,12 +109,30 @@ function Install-MvlServerRole {
             }
             if ($code -ne 0) { throw "$label step '$step' still had work after six restarts." }
         }
+        $catalogSummary = $null
+        if ($Role -eq 'catalog') {
+            $local = Join-Path ([IO.Path]::GetTempPath()) ("mvl-catalog-" + [guid]::NewGuid().ToString('N') + '.json')
+            try {
+                Invoke-MvlBackend $dc FromGuest @{ GuestPath = 'C:\MaterialVmLabs\roles\software-catalog.json'; HostPath = $local }
+                $catalogSummary = Get-Content -LiteralPath $local -Raw | ConvertFrom-Json
+            } finally { Remove-Item -LiteralPath $local -ErrorAction SilentlyContinue }
+            foreach ($a in @($catalogSummary.apps)) {
+                if ($a.status -in 'skipped', 'failed') { Write-MvlPhase "$($a.status): $($a.name). $($a.detail)" $(if ($a.status -eq 'failed') { 'fail' } else { 'info' }) }
+            }
+            Write-MvlPhase "Software Center offers $($catalogSummary.offered) apps ($($catalogSummary.skipped) skipped, $($catalogSummary.failed) failed)." ok
+        }
         Write-MvlPhase "Removing the temporary internet adapter and saving the new clean baseline."
         Stop-MvlMachine $Name
         $dc = Get-MvlState $Name
         Set-MvlTemporaryNat -State $dc -Enabled $false
         $dc.PSObject.Properties.Remove('roleInstall')
-        $dc | Add-Member -NotePropertyName roles -NotePropertyValue (@($roles) + $Role) -Force
+        if ($Role -eq 'catalog') {
+            $dc | Add-Member -NotePropertyName softwareCatalog -NotePropertyValue ([pscustomobject]@{
+                    offered = [int]$catalogSummary.offered; skipped = [int]$catalogSummary.skipped; failed = [int]$catalogSummary.failed
+                    sourceCommit = [string]$catalogSummary.sourceCommit; updatedUtc = [string]$catalogSummary.generatedUtc }) -Force
+        } else {
+            $dc | Add-Member -NotePropertyName roles -NotePropertyValue (@($roles) + $Role) -Force
+        }
         if ($Role -eq 'configmgr') { $dc | Add-Member -NotePropertyName configMgr -NotePropertyValue ([pscustomobject]@{ siteCode = $SiteCode }) -Force }
         if ($Role -eq 'exchange') { $dc | Add-Member -NotePropertyName exchange -NotePropertyValue ([pscustomobject]@{ organization = $OrganizationName; database = 'DB01' }) -Force }
         Save-MvlState $dc
