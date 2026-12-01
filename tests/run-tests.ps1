@@ -448,7 +448,7 @@ Check 'Configuration Manager steps make the site drive themselves instead of ass
 Check 'retrying a role that already ran does not need room for the whole install again' {
     # Seen 2026-12-01: a retry of the last step was refused for 51 GB free against 60 GB.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\Roles.ps1')
-    ($t -match '\$resuming = .*roleInstall\.role -eq \$Role') -and ($t -match 'if \(\$resuming\) \{ 15GB \}')
+    ($t -match '\$resuming = .*roleInstall\.role -eq \$Role') -and ($t -match '\$again = \$Role -eq ''catalog'' .*softwareCatalog') -and ($t -match 'if \(\$resuming -or \$again\) \{ 15GB \}')
 }
 
 Check 'the failure screen never shows the CLI''s raw JSON result line' {
