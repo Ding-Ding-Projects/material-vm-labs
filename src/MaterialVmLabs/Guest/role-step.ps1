@@ -39,6 +39,37 @@ $Downloads = @{
 }
 # A machine made from a golden image already has the runtimes, the ADK, a prepared SQL Server and the extracted media.
 $golden = Test-Path -LiteralPath 'C:\MaterialVmLabs\golden.json'
+function Get-ExchangeSetupState([string]$Key = 'HKLM:\SOFTWARE\Microsoft\ExchangeServer\v15') {
+    # What Exchange Setup itself recorded. ConfiguredVersion appears when a role is finished; Watermark is the
+    # task an unfinished role stopped at. A service existing proves nothing: it is created half way through
+    # (seen 2026-12-01: a failed install left one behind).
+    $mark = ''; $seen = $false; $done = $true
+    foreach ($role in 'AdminTools', 'HubTransportRole', 'ClientAccessRole', 'MailboxRole', 'CafeRole', 'FrontendTransportRole') {
+        $v = Get-ItemProperty -LiteralPath (Join-Path $Key $role) -ErrorAction SilentlyContinue
+        if (-not $v) { $done = $false; continue }
+        if ($v.PSObject.Properties['UnpackedVersion']) { $seen = $true }
+        if ($v.PSObject.Properties['Watermark']) { $seen = $true; $done = $false; $mark = [string]$v.Watermark }
+        if (-not $v.PSObject.Properties['ConfiguredVersion']) { $done = $false }
+    }
+    [pscustomobject]@{ State = $(if (-not $seen) { 'none' } elseif ($done) { 'installed' } else { 'partial' }); Watermark = $mark }
+}
+function Invoke-ExchangeSetup([scriptblock]$Run) {
+    # Setup continues from its watermark, and one of its own tasks can fail by accident: on 2026-12-01 its logger
+    # could not take the several-line answer of one web server command. Run it again while it gets further;
+    # three stops at the same place is a real failure.
+    $last = $null; $same = 0
+    while ($true) {
+        $failure = ''
+        try { & $Run } catch { $failure = $_.Exception.Message }
+        $s = Get-ExchangeSetupState
+        if (-not $failure -and $s.State -eq 'installed') { return }
+        if (-not $failure) { $failure = "Setup ended without an error, but Exchange is $($s.State)." }
+        if ($s.Watermark -eq $last) { $same++ } else { $same = 1; $last = $s.Watermark }
+        if ($same -ge 3) { throw "$failure It stopped three times at '$($s.Watermark)'; see C:\ExchangeSetupLogs\ExchangeSetup.log." }
+        Write-Log "Exchange Setup stopped at '$($s.Watermark)' ($failure); continuing from there"
+        Start-Sleep -Seconds 30
+    }
+}
 function Get-Download([string]$Name) {
     # curl reports progress on stderr; under Stop, Windows PowerShell 5.1 would turn that into a terminating error.
     $ErrorActionPreference = 'Continue'
@@ -214,6 +245,8 @@ try {
         }
         'prepare' {
             if ($Role -eq 'exchange') {
+                # The directory is prepared before the install begins; Setup will not do it again half way through one.
+                if ((Get-ExchangeSetupState).State -ne 'none') { Write-Log 'Active Directory is already prepared; the install had begun'; exit 0 }
                 $drive = (Get-DiskImage -ImagePath (Get-Download 'ExchangeSE.iso') | Get-Volume -ErrorAction SilentlyContinue).DriveLetter
                 if (-not $drive) { $drive = (Mount-DiskImage -ImagePath (Join-Path $media 'ExchangeSE.iso') -PassThru | Get-Volume).DriveLetter }
                 $setup = "${drive}:\Setup.exe"
@@ -264,10 +297,10 @@ try {
         }
         'install' {
             if ($Role -eq 'exchange') {
-                if (Get-Service MSExchangeServiceHost -ErrorAction SilentlyContinue) { Write-Log 'Exchange already installed'; exit 0 }
+                if ((Get-ExchangeSetupState).State -eq 'installed') { Write-Log 'Exchange already installed'; exit 0 }
                 $drive = (Get-DiskImage -ImagePath (Join-Path $media 'ExchangeSE.iso') | Get-Volume -ErrorAction SilentlyContinue).DriveLetter
                 if (-not $drive) { $drive = (Mount-DiskImage -ImagePath (Join-Path $media 'ExchangeSE.iso') -PassThru | Get-Volume).DriveLetter }
-                Invoke-Checked "${drive}:\Setup.exe" @('/IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF', '/Mode:Install', '/Roles:Mailbox', '/MdbName:DB01') @(0) | Out-Null
+                Invoke-ExchangeSetup { Invoke-Checked "${drive}:\Setup.exe" @('/IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF', '/Mode:Install', '/Roles:Mailbox', '/MdbName:DB01') @(0) | Out-Null }
             } else {
                 if (Get-Service SMS_EXECUTIVE -ErrorAction SilentlyContinue) { Write-Log 'Configuration Manager already installed'; exit 0 }
                 $fqdn = "$env:COMPUTERNAME.$((Get-Domain).DNSRoot)".ToLowerInvariant()

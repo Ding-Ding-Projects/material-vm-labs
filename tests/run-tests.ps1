@@ -502,6 +502,40 @@ Check 'a guest program that vanished is noticed instead of waited for forever' {
     }
 }
 
+Check 'a half-finished Exchange install is never taken for a finished one, and Setup is continued while it gets further' {
+    # Seen 2026-12-01: a failed install left MSExchangeServiceHost running, which the next try took as proof.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    foreach ($fn in 'Get-ExchangeSetupState', 'Invoke-ExchangeSetup') {
+        if ($t -notmatch "(?ms)^function $fn\(.*?^\}") { return $false }
+        . ([scriptblock]::Create($Matches[0]))
+    }
+    if ($t -match 'if \(Get-Service MSExchangeServiceHost -ErrorAction SilentlyContinue\) \{ Write-Log ''Exchange already') { return $false }
+    $k = 'HKCU:\Software\mvl-test-' + [guid]::NewGuid().ToString('N')
+    try {
+        $none = (Get-ExchangeSetupState $k).State
+        foreach ($r in 'AdminTools', 'HubTransportRole', 'ClientAccessRole', 'MailboxRole', 'CafeRole', 'FrontendTransportRole') {
+            New-Item -Path (Join-Path $k $r) -Force | Out-Null
+            New-ItemProperty -Path (Join-Path $k $r) -Name UnpackedVersion -Value '15.2' | Out-Null
+        }
+        New-ItemProperty -Path (Join-Path $k 'ClientAccessRole') -Name Watermark -Value 'ClientAccessComponent___UnlockModulesInAppHost' | Out-Null
+        $half = Get-ExchangeSetupState $k
+        foreach ($r in 'AdminTools', 'HubTransportRole', 'ClientAccessRole', 'MailboxRole', 'CafeRole', 'FrontendTransportRole') { New-ItemProperty -Path (Join-Path $k $r) -Name ConfiguredVersion -Value '15.2' | Out-Null }
+        $marked = (Get-ExchangeSetupState $k).State
+        Remove-ItemProperty -Path (Join-Path $k 'ClientAccessRole') -Name Watermark
+        $full = (Get-ExchangeSetupState $k).State
+    } finally { Remove-Item -Path $k -Recurse -Force -ErrorAction SilentlyContinue }
+    function Write-Log([string]$m) { }
+    function Start-Sleep { }
+    $script:runs = 0
+    function Get-ExchangeSetupState { if ($script:runs -ge 3) { [pscustomobject]@{ State = 'installed'; Watermark = '' } } else { [pscustomobject]@{ State = 'partial'; Watermark = "task$($script:runs)" } } }
+    Invoke-ExchangeSetup { $script:runs++; if ($script:runs -lt 3) { throw 'Setup.exe exited with 1.' } }
+    $further = $script:runs -eq 3
+    $script:runs = 0
+    function Get-ExchangeSetupState { [pscustomobject]@{ State = 'partial'; Watermark = 'same' } }
+    $stopped = try { Invoke-ExchangeSetup { $script:runs++; throw 'Setup.exe exited with 1.' }; $false } catch { $_.Exception.Message -match 'three times at ''same''' }
+    ($none -eq 'none') -and ($half.State -eq 'partial') -and ($half.Watermark -like '*UnlockModules*') -and ($marked -eq 'partial') -and ($full -eq 'installed') -and $further -and $stopped -and ($script:runs -eq 3)
+}
+
 Check 'only an interrupted role install counts as interrupted: not a running, failed or cancelled one' {
     $mod = Get-Module MaterialVmLabs
     $d = Join-Path ([IO.Path]::GetTempPath()) ('mvl-ri-' + [guid]::NewGuid().ToString('N'))
