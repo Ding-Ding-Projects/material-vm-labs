@@ -13,6 +13,8 @@ First public release of Material VM Labs.
 - Setup installs into its own folder. Earlier builds installed into the folder that also holds lab
   machines, media and keys, and the installer deletes that folder on reinstall or uninstall. Update an
   earlier build from inside the app before uninstalling it, and do not run an earlier Setup again.
+- A role install continues by itself when the app opens again after this PC restarted, suspended machines
+  are woken before their settings change, and a machine that restarts by itself under a step is noticed.
 - Setup puts the `mvl` command on the user PATH; uninstalling removes it.
 - Unattended installs from official Microsoft evaluation media with hash verification, guest tools and
   a clean baseline snapshot.

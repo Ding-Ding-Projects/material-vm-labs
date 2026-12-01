@@ -121,6 +121,18 @@ always wins.
 Host-only machines also cannot reach Microsoft to activate the Windows evaluation, so it can show an
 expired notice and restart itself about once an hour. Switch the machine to NAT for a few minutes to activate it.
 
+## When this PC or the machine restarts
+
+- **This PC restarts during a role.** VMware suspends the machine and the install stops. Open the app again
+  and it continues the role by itself, with the same options. A role that failed or that you cancelled is
+  never continued by itself. A suspended machine shows as **Suspended** and is woken and shut down properly
+  before its settings change.
+- **The machine restarts by itself during a step.** Finishing Windows updates can do that. The app notices
+  within about two minutes of the machine coming back and runs the step again.
+
+Both were added after they happened on 2026-12-01. The app must be open for a role to continue; it does not
+start itself when Windows starts.
+
 ## When something goes wrong
 
 The machine's status becomes `failed` with the error in `vm.json`, and a `failure.png` is saved.

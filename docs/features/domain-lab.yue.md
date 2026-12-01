@@ -69,6 +69,13 @@ Host-only 網絡冇 router，冇 gateway 嘅話 Windows 會話完全冇網絡，
 
 Host-only 嘅機亦都去唔到 Microsoft 啟動 Windows 評估版，所以可能會顯示過期，大約每個鐘重開一次。轉去 NAT 幾分鐘就啟動到。
 
+## 呢部電腦或者部機重開
+
+- **裝緊角色嗰陣呢部電腦重開。** VMware 會將部機暫停，安裝就停低。再開個 app，佢會用返同樣設定自己繼續。失敗咗或者你自己取消嘅角色唔會自動繼續。暫停咗嘅機會顯示 **Suspended**，改設定之前會先叫醒、正經熄機。
+- **行緊某一步嗰陣部機自己重開。** Windows 裝完更新有時會咁。部機返嚟之後大約兩分鐘內就會發現，再行過嗰一步。
+
+兩樣都係 2026-12-01 真係發生過先加。要開住個 app 先會繼續；Windows 開機嗰陣 app 唔會自己開。
+
 ## 出事點算
 
 部機嘅狀態會變成 `failed`，錯誤寫喺 `vm.json`，仲會存一張 `failure.png`。安裝期間每五分鐘存一張畫面。如果裝完一個鐘 guest 工具都未開，就會講明原因停低，唔會再等落去。guest 記錄：子機嘅 `C:\MaterialVmLabs\join-domain.log`，網域控制站嘅 `C:\MaterialVmLabs\roles\<role>.log`、`C:\ProgramData\MaterialVmLabs\Server\server-exchange.log` 同 `C:\Windows\debug\dcpromo.log`。
