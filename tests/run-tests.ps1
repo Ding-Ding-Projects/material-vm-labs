@@ -554,6 +554,22 @@ Check 'a joined machine gets a gateway of last resort so BITS works, and never l
     $true
 }
 
+Check 'following a golden build rides out server errors and stops only for a real answer' {
+    $mod = Get-Module MaterialVmLabs
+    $yes = 'HTTP 502: Bad Gateway', 'HTTP 503', 'HTTP 429: too many requests', 'error connecting to api.github.com', 'net/http: TLS handshake timeout', 'unexpected EOF'
+    $no = 'HTTP 404: Not Found (https://api.github.com/repos/x/y/actions/runs/1)', 'HTTP 401: Bad credentials', 'To get started with GitHub CLI, please run: gh auth login', ''
+    foreach ($e in $yes) { if (-not (& $mod { param($x) Test-MvlGhTransient $x } $e)) { return $false } }
+    foreach ($e in $no) { if (& $mod { param($x) Test-MvlGhTransient $x } $e) { return $false } }
+    # The real loop: two bad answers, then a finished run.
+    $r = & $mod {
+        $script:n = 0
+        function Invoke-MvlGh { $script:n++; if ($script:n -lt 3) { [pscustomobject]@{ ExitCode = 1; StdOut = ''; StdErr = 'HTTP 502: Bad Gateway' } } else { [pscustomobject]@{ ExitCode = 0; StdErr = ''; StdOut = '{"status":"completed","conclusion":"success","jobs":[]}' } } }
+        function Start-Sleep { }; function Set-MvlGoldenRunRecord { }; function Write-MvlPhase { }
+        Watch-MvlGoldenRun -State ([pscustomobject]@{ repo = 'o/r' }) -Kind test -Run ([pscustomobject]@{ databaseId = 1; url = 'u' })
+    }
+    $r.runId -eq 1
+}
+
 Check 'golden image preparation runs once at a time and a restart in progress is not a failure' {
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-prep.ps1')
     $lock = $t.IndexOf("if (-not $" + 'mine) { exit 0 }'); $run = $t.IndexOf('MvlGoldenPrep'' -Value')

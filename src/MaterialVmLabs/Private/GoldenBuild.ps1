@@ -14,6 +14,14 @@ function Get-MvlGh {
     return $cmd.Source
 }
 
+function Test-MvlGhTransient {
+    # Pure: is this gh error one that goes away by itself (server errors, rate limits, dropped connections)?
+    # A real answer, such as a missing run or a sign-in problem, is not.
+    param([AllowEmptyString()][string]$ErrorText)
+    return ($ErrorText -match 'HTTP (5\d\d|429)|connect|timeout|timed out|no such host|EOF|reset by peer|network|rate limit|stream error|TLS handshake') -and
+        ($ErrorText -notmatch 'HTTP (401|404|410|422)|gh auth login')
+}
+
 function Invoke-MvlGh {
     # Runs gh with an argument array and optional standard input (a secret or a JSON body never goes in an argument).
     param([Parameter(Mandatory)][string[]]$Arguments, [string]$StandardInput, [switch]$AllowFailure)
@@ -36,6 +44,8 @@ function Invoke-MvlGh {
             while (-not (Test-MvlInternet 'api.github.com')) { Start-Sleep -Seconds 15 }
             continue
         }
+        # GitHub answering with a server error, or a timeout that has already cleared, passes by itself.
+        if ($try -le 8 -and (Test-MvlGhTransient $r.StdErr)) { Start-Sleep -Seconds ([math]::Min(60, 5 * $try)); continue }
         if ($AllowFailure) { return $r }
         throw "gh $($Arguments[0]) failed: $(($r.StdErr + ' ' + $r.StdOut).Trim())"
     }
@@ -157,7 +167,16 @@ function Watch-MvlGoldenRun {
     Write-MvlPhase "Following $($Run.url). The build keeps running on GitHub if this app is closed or the PC restarts; the app picks it up again when it opens."
     $seen = @{}
     while ($true) {
-        $v = (Invoke-MvlGh -Arguments @('run', 'view', "$($Run.databaseId)", '--repo', $State.repo, '--json', 'status,conclusion,jobs')).StdOut | ConvertFrom-Json
+        # Following never gives up on GitHub being unwell (seen 2026-12-01: one bad answer ended it after 50
+        # minutes while the build went on to finish). Only a real answer stops it.
+        $q = Invoke-MvlGh -Arguments @('run', 'view', "$($Run.databaseId)", '--repo', $State.repo, '--json', 'status,conclusion,jobs') -AllowFailure
+        if ($q.ExitCode -ne 0) {
+            if (-not (Test-MvlGhTransient $q.StdErr)) { throw "gh run view failed: $(($q.StdErr + ' ' + $q.StdOut).Trim())" }
+            Write-MvlPhase 'GitHub is not answering properly; still following, trying again in a minute.' warn
+            Start-Sleep -Seconds 60
+            continue
+        }
+        $v = $q.StdOut | ConvertFrom-Json
         foreach ($step in @($v.jobs | ForEach-Object { $_.steps })) {
             $k = "$($step.number)-$($step.status)-$($step.conclusion)"
             if ($step.status -eq 'completed' -and -not $seen.ContainsKey($k)) {
