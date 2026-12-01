@@ -168,7 +168,7 @@ function Get-MvlHostOnlySuggestion {
         $guest = [BitConverter]::GetBytes([uint32]($network + $pick))
         [Array]::Reverse($guest)
         $try = ([Net.IPAddress]::new($guest)).ToString()
-        $address = $try
+        if ($Taken -notcontains $try) { $address = $try }
     }
     if (-not $address) { throw 'Every address the app can offer on the host-only network is used by another domain controller.' }
     [pscustomobject]@{ hostAddress = $HostAddress; prefixLength = $PrefixLength; suggested = $address }
