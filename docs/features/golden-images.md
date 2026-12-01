@@ -69,7 +69,7 @@ minutes. Only a real answer, such as an unknown image or a refused request, stop
 | Encryption format | Proven by automated tests: round trip across several parts, a changed byte refused (also with hash checks off), swapped and dropped parts refused, another key refused; each check fails when its protection is removed |
 | Key sealed to this PC | Proven by an automated test: made, sealed with DPAPI, used to decrypt, no readable private key on disk |
 | GitHub-hosted runner | Probed on 2026-12-01: hardware virtualization (KVM) available, 38 GB free after cleanup |
-| Set up, build and download from the app | Built, not yet run end to end |
+| Set up, build and download from the app | Proven on 2026-12-01 from the app's Golden images card: set up reused an existing public repository and set the secret; the test build finished green on a GitHub-hosted runner; the 300 MiB test image came down as three parts with SHA-256 checked, decrypted with this PC's key and matched its seed byte for byte. Creating a brand-new repository and a download with Check download hashes off have not been run yet |
 | Configuration Manager golden image | Not built yet |
 
 ## Suggested articles

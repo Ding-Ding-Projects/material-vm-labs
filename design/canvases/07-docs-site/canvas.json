@@ -1,0 +1,356 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-01T12:00:00Z"
+ },
+ "title": "Material VM Labs: documentation site redesign",
+ "launch": {
+  "view": "canvas",
+  "page": "home"
+ },
+ "pages": [
+  {
+   "id": "home",
+   "name": "Front door"
+  },
+  {
+   "id": "domain",
+   "name": "Windows domain lab"
+  },
+  {
+   "id": "catalog",
+   "name": "Software Center catalog"
+  },
+  {
+   "id": "images",
+   "name": "Encrypted golden images"
+  },
+  {
+   "id": "downloads",
+   "name": "Downloads and reliability"
+  },
+  {
+   "id": "guides",
+   "name": "Guides"
+  },
+  {
+   "id": "phone",
+   "name": "Phone"
+  }
+ ],
+ "boards": {
+  "Home.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2340,
+   "title": "Home: hero and what is new",
+   "page": "home",
+   "is_interactive": true
+  },
+  "HomeSections.dc.html": {
+   "x": 1900,
+   "y": 0,
+   "w": 1440,
+   "h": 3890,
+   "title": "Home: steps, command builder, FAQ and download",
+   "page": "home",
+   "is_interactive": true
+  },
+  "DomainLab.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1980,
+   "title": "Domain lab: wizard, tree and users",
+   "page": "domain",
+   "is_interactive": true
+  },
+  "Roles.dc.html": {
+   "x": 1900,
+   "y": 0,
+   "w": 1440,
+   "h": 1740,
+   "title": "One-click roles",
+   "page": "domain",
+   "is_interactive": true
+  },
+  "Catalog.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2270,
+   "title": "Software Center catalog",
+   "page": "catalog",
+   "is_interactive": true
+  },
+  "Encryption.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1620,
+   "title": "Encrypted golden images: the flow",
+   "page": "images",
+   "is_interactive": true
+  },
+  "KeySafety.dc.html": {
+   "x": 1900,
+   "y": 0,
+   "w": 1440,
+   "h": 1330,
+   "title": "Golden images: what stays where",
+   "page": "images",
+   "is_interactive": true
+  },
+  "Downloads.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1240,
+   "title": "Downloads that survive Wi-Fi drops",
+   "page": "downloads",
+   "is_interactive": true
+  },
+  "Reliability.dc.html": {
+   "x": 1900,
+   "y": 0,
+   "w": 1440,
+   "h": 1500,
+   "title": "How a stall is detected",
+   "page": "downloads",
+   "is_interactive": true
+  },
+  "Guides.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1740,
+   "title": "Guides: task-led reader",
+   "page": "guides",
+   "is_interactive": true
+  },
+  "HomePhone.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 3190,
+   "title": "Home on a phone",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "DomainPhone.dc.html": {
+   "x": 820,
+   "y": 0,
+   "w": 390,
+   "h": 2640,
+   "title": "Domain lab and roles on a phone",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "ImagesPhone.dc.html": {
+   "x": 1640,
+   "y": 0,
+   "w": 390,
+   "h": 1660,
+   "title": "Golden images and downloads on a phone",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "GuidesPhone.dc.html": {
+   "x": 2460,
+   "y": 0,
+   "w": 390,
+   "h": 1720,
+   "title": "Guides on a phone",
+   "page": "phone",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Home.dc.html",
+  "HomeSections.dc.html",
+  "DomainLab.dc.html",
+  "Roles.dc.html",
+  "Catalog.dc.html",
+  "Encryption.dc.html",
+  "KeySafety.dc.html",
+  "Downloads.dc.html",
+  "Reliability.dc.html",
+  "Guides.dc.html",
+  "HomePhone.dc.html",
+  "DomainPhone.dc.html",
+  "ImagesPhone.dc.html",
+  "GuidesPhone.dc.html"
+ ],
+ "notes": {
+  "n-home": {
+   "x": 1480,
+   "y": 0,
+   "w": 360,
+   "fill": "teal",
+   "page": "home",
+   "text": "Shows: the front door. Hero copy and download buttons on the left; the manager window bleeds off the right edge showing dc-1 (corp.lab.test) with two joined Windows 11 machines; a verified card straddles its edge (DNS, SYSVOL, NETLOGON, 20.5 minutes). Then four honest stats and six feature tiles, each with its proof badge. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. satellite hides the verified card. The chevron on dc-1 collapses the tree; the moon button switches theme. Stands for: the real site home page. Dramatic motion: drifting accent backdrop, the window sliding in, connector lines drawing, the status rolling Promoting, Self-checking, Ready, checks ticking. Not built yet: draft only; nothing here is on the live site."
+  },
+  "n-homesections": {
+   "x": 3380,
+   "y": 0,
+   "w": 360,
+   "fill": "teal",
+   "page": "home",
+   "text": "Shows: the rest of the home page, modernized. Three steps with a progress line that fills, the command builder (now with a Domain controller option), the PC versus lab machine comparison, the FAQ (two new questions: the golden image key and Wi-Fi drops) and the download band. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. faqOpen opens every answer. Pick a system, user and network in the builder and watch the command change in place; open and close FAQ items. Stands for: the existing home sections. Not built yet: draft; the builder only shows example commands and runs nothing."
+  },
+  "n-domainlab": {
+   "x": 1480,
+   "y": 0,
+   "w": 360,
+   "fill": "teal",
+   "page": "domain",
+   "text": "Shows: the domain lab page. Left: the Create a domain controller wizard with corp.lab.test typing in and the short name, computer name and address (198.51.100.10, a documentation address) worked out. Right: the six things the app does, with a rail that fills. Below: the machine tree and the users table, each with its proof badge. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. promoted swaps the wizard for the finished tree and ticks every step. Stands for: a domain controller proven 2026-11-30 in 20.5 minutes, sub machines joined in 13 minutes, users proven from the command line and listed in the app. Not built yet: draft page; the wizard picture is an illustration."
+  },
+  "n-roles": {
+   "x": 3380,
+   "y": 0,
+   "w": 360,
+   "fill": "teal",
+   "page": "domain",
+   "text": "Shows: one-click roles. The Configuration Manager card has a progress ring (6 of 7) and its real phases; the last one, discovery and the lab boundary, is still in progress. Exchange is marked Built, not yet run; the client on sub machines is marked Not yet proven. Four cards explain the temporary adapter, verified sources, nothing on this PC and Wi-Fi drops. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. failure shows how a failed step would look, clearly labelled as an example. Stands for: the site install that finished on 2026-12-01 through the app. Not built yet: the page itself; the role is not claimed done."
+  },
+  "n-catalog": {
+   "x": 1480,
+   "y": 0,
+   "w": 360,
+   "fill": "teal",
+   "page": "catalog",
+   "text": "Shows: the Software Center catalog. A five-step flow (App Store catalog, latest release, SHA-256 must match, an application, Software Center) with light running along the wire, then a Software Center window bleeding off the right with app tiles. App names are deliberately placeholder bars, not invented products. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. mismatch marks one installer as not offered because its SHA-256 did not match; many shows twelve tiles instead of eight. Stands for: the one-click catalog role. Not built yet: the catalog is built but has not been run; uninstall from Software Center is not supported yet."
+  },
+  "n-encryption": {
+   "x": 1480,
+   "y": 0,
+   "w": 360,
+   "fill": "teal",
+   "page": "images",
+   "text": "Shows: how encrypted golden images work, in three zones: your PC (key pair, private key sealed with DPAPI), the GitHub runner (image split into 1 GiB parts, each locked with AES-256-GCM) and the Container Registry (ciphertext only), then the download coming back. The public key flies from the PC to the runner. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. tampered changes part 3 and shows the download being refused. Stands for: mvl golden setup, build and download. Proven: the encryption format and key by automated tests. Not built yet: the first real cloud build has not run."
+  },
+  "n-keysafety": {
+   "x": 3380,
+   "y": 0,
+   "w": 360,
+   "fill": "teal",
+   "page": "images",
+   "text": "Shows: what stays on your PC (private key, decrypted image) and what is on GitHub (the public key as a repository secret, ciphertext parts and logs), the Check download hashes switch, and what happens if you lose the PC. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. hashCheck sets the switch; you can also flip the switch on the board. Off skips the SHA-256 checks but authenticated decryption stays on. Stands for: the real setting, on by default. Not built yet: draft page; the switch here changes only the picture."
+  },
+  "n-downloads": {
+   "x": 1480,
+   "y": 0,
+   "w": 360,
+   "fill": "teal",
+   "page": "downloads",
+   "text": "Shows: a download card (labelled Illustration) and a five-step strip: downloading, connection lost, waiting with no time limit, back online, checked. A highlight walks along the strip. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. offline shows the waiting state with the kept bytes; error shows the one kind of stop, a SHA-256 that does not match. Stands for: every download (Windows media, Linux images, role installers, the catalog) waiting and resuming. No sizes or percentages are shown on purpose. Not built yet: draft page."
+  },
+  "n-reliability": {
+   "x": 3380,
+   "y": 0,
+   "w": 360,
+   "fill": "teal",
+   "page": "downloads",
+   "text": "Shows: why downloads are judged by speed, not by a clock. A speed chart (labelled illustration, not measured data) draws in against a 1 KB/s line; a highlighted band marks under 1 KB/s for two minutes. Three cards: waits, resumes, stops only on a real error. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. stalled off shows a slow download that never counts as a stall. Stands for: the stall rule in the download code. Not built yet: draft page."
+  },
+  "n-guides": {
+   "x": 1480,
+   "y": 0,
+   "w": 360,
+   "fill": "teal",
+   "page": "guides",
+   "text": "Shows: the guides reader organized by task (Start here, Build a domain lab, Golden images, Reference), a search bar with its regex builder next to it, the Create a domain controller guide with clickable steps that track your progress, a callout, the commands and an on-this-page list. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. regex opens the regex builder (also the .* button). Type in the search; click steps to mark them done. Stands for: the docs reader, led by tasks instead of file names. Not built yet: progress is not saved; the builder chips are not wired."
+  },
+  "n-homephone": {
+   "x": 430,
+   "y": 0,
+   "w": 340,
+   "fill": "teal",
+   "page": "phone",
+   "text": "Shows: the home page at 390 px. Hero, stacked full-width buttons, a cropped manager window with the domain tree, stats in two columns, all six feature cards with their badges, and the download band. Nothing from the desktop page is dropped; the site menu opens as a sheet. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. Open the menu button in the top bar. Not built yet: draft."
+  },
+  "n-domainphone": {
+   "x": 1250,
+   "y": 0,
+   "w": 340,
+   "fill": "teal",
+   "page": "phone",
+   "text": "Shows: the domain lab and roles at 390 px: the wizard field typing corp.lab.test, the six steps, the machine tree, and the three role cards with the same honest badges as the desktop. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. promoted ticks every step. Not built yet: draft."
+  },
+  "n-imagesphone": {
+   "x": 2070,
+   "y": 0,
+   "w": 340,
+   "fill": "teal",
+   "page": "phone",
+   "text": "Shows: the encryption flow as a vertical chain (PC, runner, registry, back to the PC) and the Wi-Fi download card at 390 px. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. tampered refuses a changed part; offline shows the waiting download. Not built yet: draft."
+  },
+  "n-guidesphone": {
+   "x": 2890,
+   "y": 0,
+   "w": 340,
+   "fill": "teal",
+   "page": "phone",
+   "text": "Shows: the guides reader at 390 px: search with the regex builder button beside it, a contents button that opens the task list, and the steps with progress. Try: Tweaks on every board: accent (seed colour), motion (off stills every animation and transition) and dark. regex opens the builder. Tap Contents; tap steps. Not built yet: draft; progress is not saved."
+  },
+  "t-home": {
+   "kind": "title1",
+   "x": 0,
+   "y": -260,
+   "maxW": 3740,
+   "page": "home",
+   "text": "Front door: hero, what is new and the home sections"
+  },
+  "t-domain": {
+   "kind": "title1",
+   "x": 0,
+   "y": -260,
+   "maxW": 3740,
+   "page": "domain",
+   "text": "Windows domain lab: domain controller, sub machines, users and roles"
+  },
+  "t-catalog": {
+   "kind": "title1",
+   "x": 0,
+   "y": -260,
+   "maxW": 1840,
+   "page": "catalog",
+   "text": "Software Center catalog"
+  },
+  "t-images": {
+   "kind": "title1",
+   "x": 0,
+   "y": -260,
+   "maxW": 3740,
+   "page": "images",
+   "text": "Encrypted golden images"
+  },
+  "t-downloads": {
+   "kind": "title1",
+   "x": 0,
+   "y": -260,
+   "maxW": 3740,
+   "page": "downloads",
+   "text": "Downloads that survive Wi-Fi drops"
+  },
+  "t-guides": {
+   "kind": "title1",
+   "x": 0,
+   "y": -260,
+   "maxW": 1840,
+   "page": "guides",
+   "text": "Guides: the task-led reader"
+  },
+  "t-phone": {
+   "kind": "title1",
+   "x": 0,
+   "y": -260,
+   "maxW": 3220,
+   "page": "phone",
+   "text": "Phone (390 px): the key pages"
+  }
+ }
+}

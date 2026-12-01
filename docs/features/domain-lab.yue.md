@@ -70,6 +70,6 @@ mvl role dc-1 exchange --org "Corp Lab"
 | 子機 | 證實：Windows 11 安裝、加入網域同檢查安全通道，用咗 13 分鐘 |
 | 用戶同密碼 | 命令列證實（列出、建立、重設、停用、啟用），app 證實列出 |
 | Exchange Server 角色 | 未試 |
-| Configuration Manager 角色 | 進行緊，2026-12-01：經 app 嘅一鍵角色，所有先決條件（C++ 執行環境、ODBC、ADK、WinPE、由 ISO 裝嘅 SQL Server 2022 Developer、WSUS）、schema 擴展同主站台安裝本身都真係裝好咗；最後一步（探索同實驗室邊界）仲做緊 |
+| Configuration Manager 角色 | 進行緊，2026-12-01：經 app 嘅一鍵角色，所有先決條件（C++ 執行環境、ODBC、ADK、WinPE、由 ISO 裝嘅 SQL Server 2022 Developer、WSUS）、schema 擴展同主站台安裝本身都真係裝好咗；最後一步（探索同實驗室邊界）都完成咗，部機記錄咗呢個角色同新嘅乾淨基準。中間重試同修正咗好多次；所有修正齊晒之後由頭行一次，仲未證實 |
 | Software Center 軟件目錄 | 做好咗，未試 |
 | 子機嘅 Configuration Manager 用戶端同 Software Center | 未證實 |

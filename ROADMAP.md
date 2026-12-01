@@ -23,8 +23,8 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Windows 11 sub machines joined to the domain (proven), with the Configuration Manager client when a site exists (not yet proven)
 - [x] Domain users and passwords in the app (proven against a real domain controller)
 - [ ] One-click Exchange Server SE (built, not yet run)
-- [ ] One-click Configuration Manager primary site (in progress: prerequisites, schema and the site install itself finished from the app on 2026-12-01; the final discovery and boundary step is being finished)
-- [ ] Encrypted golden images built on GitHub's public runners (key and encryption format proven by tests; first cloud test build not yet run; Configuration Manager image not built yet)
+- [ ] One-click Configuration Manager primary site (finished through the app on 2026-12-01 after repeated retries and fixes; a clean first run with every fix in place is not yet proven)
+- [ ] Encrypted golden images built on GitHub's public runners (proven end to end with a test image from the app on 2026-12-01; the Configuration Manager image itself is not built yet)
 - [ ] Downloads that wait out dropped Wi-Fi with no time limit (built and tested locally; not yet tested by pulling the Wi-Fi during a real install)
 - [ ] Software Center catalog of every installable public Ding Ding Projects app, from the App Store's published install rules (built, not yet run)
 - [x] Personal wording keeps host names, paths and identifiers literal
