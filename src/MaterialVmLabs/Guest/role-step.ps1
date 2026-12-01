@@ -53,6 +53,13 @@ function Get-Download([string]$Name) {
 function Invoke-Checked([string]$File, [string[]]$Arguments, [int[]]$Ok = @(0, 3010), [int]$TimeoutMinutes = 180) {
     # Every installer gets a deadline: one that waits for a window in this non-interactive session would
     # otherwise hang the whole role forever (seen 2026-11-30 with the SQL Server download bootstrapper).
+    # Start-Process joins the list with bare spaces, so a value such as NT AUTHORITY\SYSTEM split into two
+    # arguments and SQL Server setup saw an empty account name (seen 2026-12-01). Quote any spaced value.
+    $Arguments = @($Arguments | ForEach-Object {
+            if ($_ -notmatch ' ' -or $_ -match '"') { $_ }
+            elseif ($_ -match '^(/[^=]+=)(.*)$') { $Matches[1] + '"' + $Matches[2] + '"' }
+            else { '"' + $_ + '"' }
+        })
     Write-Log "running $(Split-Path $File -Leaf) $($Arguments -join ' ')"
     $p = Start-Process -FilePath $File -ArgumentList $Arguments -PassThru -NoNewWindow
     # Without -Wait, Windows PowerShell 5.1 only keeps ExitCode if the process handle is opened now

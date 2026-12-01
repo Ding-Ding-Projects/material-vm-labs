@@ -267,6 +267,19 @@ $refused = try { Invoke-Checked "$env:SystemRoot\System32\cmd.exe" @('/c', 'exit
     & $sb
 }
 
+Check 'the role installer runner keeps a spaced value as one argument' {
+    # Seen 2026-12-01: /SQLSVCACCOUNT=NT AUTHORITY\SYSTEM reached SQL Server setup as two arguments.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    if ($t -notmatch '(?ms)^function Invoke-Checked\(.*?^\}') { return $false }
+    $fn = $Matches[0]
+    $dir = Join-Path ([IO.Path]::GetTempPath()) ('mvl-args-' + [guid]::NewGuid().ToString('N'))
+    $null = New-Item -ItemType Directory -Path $dir
+    $probe = Join-Path $dir 'count.ps1'; $out = Join-Path $dir 'count.txt'
+    Set-Content -LiteralPath $probe -Value ('$args.Count | Set-Content -LiteralPath ''' + $out + '''')
+    $sb = [scriptblock]::Create("function Write-Log([string]`$m) { }`n$fn`n" + '$null = Invoke-Checked "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" @(''-NoProfile'', ''-ExecutionPolicy'', ''Bypass'', ''-File'', $args[0], ''/A=NT AUTHORITY\SYSTEM'', ''/B=plain'') @(0) 2')
+    try { & $sb $probe; ((Get-Content -LiteralPath $out -Raw).Trim() -eq '2') } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 Check 'every PowerShell script carries a UTF-8 BOM so Windows PowerShell 5.1 reads it correctly' {
     $missing = Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|out)\\' } | Where-Object {
         $b = [IO.File]::ReadAllBytes($_.FullName)
