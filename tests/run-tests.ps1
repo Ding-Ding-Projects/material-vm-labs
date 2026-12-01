@@ -254,6 +254,19 @@ Check 'the role installer log never leaks into a function return value' {
     ($result.Count -eq 1) -and ($result[0] -eq 'C:\path.exe')
 }
 
+Check 'the role installer runner reports a real exit code and accepts the allowed ones' {
+    # Seen 2026-11-30: a deadline added with WaitForExit lost every exit code in Windows PowerShell 5.1.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    if ($t -notmatch '(?ms)^function Invoke-Checked\(.*?^\}') { return $false }
+    $fn = $Matches[0]
+    $sb = [scriptblock]::Create("function Write-Log([string]`$m) { }`n$fn`n" + @'
+$ok = Invoke-Checked "$env:SystemRoot\System32\cmd.exe" @('/c', 'exit 3') @(0, 3) 1
+$refused = try { Invoke-Checked "$env:SystemRoot\System32\cmd.exe" @('/c', 'exit 5') @(0) 1; $false } catch { $_.Exception.Message -match 'exited with 5' }
+($ok -eq 3) -and $refused
+'@)
+    & $sb
+}
+
 Check 'every PowerShell script carries a UTF-8 BOM so Windows PowerShell 5.1 reads it correctly' {
     $missing = Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|out)\\' } | Where-Object {
         $b = [IO.File]::ReadAllBytes($_.FullName)

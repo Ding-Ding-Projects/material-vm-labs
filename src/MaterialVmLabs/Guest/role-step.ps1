@@ -55,6 +55,9 @@ function Invoke-Checked([string]$File, [string[]]$Arguments, [int[]]$Ok = @(0, 3
     # otherwise hang the whole role forever (seen 2026-11-30 with the SQL Server download bootstrapper).
     Write-Log "running $(Split-Path $File -Leaf) $($Arguments -join ' ')"
     $p = Start-Process -FilePath $File -ArgumentList $Arguments -PassThru -NoNewWindow
+    # Without -Wait, Windows PowerShell 5.1 only keeps ExitCode if the process handle is opened now
+    # (seen 2026-11-30: every installer reported an empty exit code and was treated as failed).
+    $null = $p.Handle
     if (-not $p.WaitForExit($TimeoutMinutes * 60000)) {
         try { $p.Kill() } catch { }
         throw "$(Split-Path $File -Leaf) did not finish within $TimeoutMinutes minutes and was stopped."
