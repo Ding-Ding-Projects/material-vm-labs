@@ -81,6 +81,29 @@ function Invoke-ExchangeSetup([scriptblock]$Run) {
         Start-Sleep -Seconds 30
     }
 }
+function Get-MailDomain([string]$Domain) {
+    # Pure. Exchange's delivery service refuses every recipient in a top-level domain RFC 2606 reserves, whatever
+    # the receive connectors say (seen 2026-12-01: "501 5.1.4 Recipient address reserved by RFC 2606"), and lab
+    # domains end in .test. Mail then uses the same name under .internal, which is kept for private networks.
+    if ($Domain -match '^(.+)\.(test|example|invalid|localhost)$') { return "$($Matches[1]).internal" }
+    return $Domain
+}
+function Send-ProofMail([string]$Address) {
+    # The role is ready when a message really arrives, not when the services run.
+    $subject = "Mail check $([guid]::NewGuid().ToString('N'))"
+    for ($try = 1; ; $try++) {
+        try { Send-MailMessage -SmtpServer localhost -From $Address -To $Address -Subject $subject -Body 'Sent by the install to prove mail works.' -ErrorAction Stop; break }
+        catch { if ($try -ge 20) { throw "Exchange did not accept a test message: $($_.Exception.Message)" }; Start-Sleep -Seconds 15 }
+    }
+    for ($i = 1; $i -le 40; $i++) {
+        $events = @(Get-MessageTrackingLog -MessageSubject $subject -ResultSize 50)
+        if ($events | Where-Object { $_.EventId -eq 'DELIVER' }) { Write-Log "a test message to $Address was delivered"; return }
+        $bad = $events | Where-Object { $_.EventId -eq 'FAIL' } | Select-Object -First 1
+        if ($bad) { throw "A test message to $Address was refused: $($bad.RecipientStatus)" }
+        Start-Sleep -Seconds 15
+    }
+    throw "A test message to $Address was not delivered within 10 minutes."
+}
 function Get-Download([string]$Name) {
     # curl reports progress on stderr; under Stop, Windows PowerShell 5.1 would turn that into a terminating error.
     $ErrorActionPreference = 'Continue'
@@ -376,7 +399,14 @@ CurrentBranch=1
                 }
                 # Exchange can be up before AD Web Services answers (seen 2026-12-01: "Server instance not found on
                 # the given port"); Get-Domain waits for it.
-                Get-Domain | Out-Null
+                $forest = (Get-Domain).DNSRoot
+                $mailDomain = Get-MailDomain $forest
+                if ($mailDomain -ne $forest) {
+                    if (-not (Get-AcceptedDomain | Where-Object { "$($_.DomainName)" -eq $mailDomain })) { New-AcceptedDomain -Name 'Lab mail' -DomainName $mailDomain -DomainType Authoritative | Out-Null }
+                    # The old addresses keep working as second addresses.
+                    Set-EmailAddressPolicy 'Default Policy' -EnabledEmailAddressTemplates "SMTP:%m@$mailDomain", "smtp:%m@$forest"
+                    Write-Log "mail addresses use $mailDomain, because Exchange refuses .$($forest.Split('.')[-1])"
+                }
                 $skip =@('Administrator', 'Guest', 'krbtgt', 'DefaultAccount')
                 foreach ($u in Get-ADUser -Filter 'Enabled -eq $true' | Where-Object { $_.SamAccountName -notin $skip -and $_.SamAccountName -notlike 'HealthMailbox*' -and $_.SamAccountName -notlike 'SM_*' }) {
                     if (-not (Get-Recipient -Identity $u.SamAccountName -ErrorAction SilentlyContinue)) {
@@ -384,6 +414,8 @@ CurrentBranch=1
                     }
                 }
                 if (-not (Get-Recipient -Identity Administrator -ErrorAction SilentlyContinue)) { Enable-Mailbox -Identity Administrator -Database DB01 | Out-Null }
+                Update-EmailAddressPolicy 'Default Policy'
+                Send-ProofMail "$((Get-Mailbox -Identity Administrator).PrimarySmtpAddress)"
             } else {
                 Enter-CMSite $SiteCode
                 $d = Get-Domain

@@ -544,7 +544,7 @@ Check 'a half-finished Exchange install is never taken for a finished one, and S
 Check 'making mailboxes waits for the directory service first' {
     # Seen 2026-12-01: Exchange was installed and the next step failed 90 seconds after the restart.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
-    $wait = $t.IndexOf('Get-Domain | Out-Null'); $use = $t.IndexOf('foreach ($u in Get-ADUser')
+    $wait = $t.IndexOf('$forest = (Get-Domain).DNSRoot'); $use = $t.IndexOf('foreach ($u in Get-ADUser')
     ($wait -gt 0) -and ($use -gt $wait)
 }
 
@@ -560,6 +560,22 @@ Check 'a role counts as installed only after its baseline is saved, and nobody e
         try { Start-MvlMachine x; $false } catch { $_.Exception.Message -match 'is being given a role \(exchange, step baseline\)' }
     }
     ($base -gt 0) -and ($gone -gt $base) -and $refused
+}
+
+Check 'Exchange mail uses a domain it accepts, and is ready only when a real message arrives' {
+    # Seen 2026-12-01: every lab domain ends in .test, and Exchange refused all mail to it.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    foreach ($fn in 'Get-MailDomain', 'Send-ProofMail') {
+        if ($t -notmatch "(?ms)^function $fn\(.*?^\}") { return $false }
+        . ([scriptblock]::Create($Matches[0]))
+    }
+    $names = ((Get-MailDomain 'mail.lab.test'), (Get-MailDomain 'a.example'), (Get-MailDomain 'corp.contoso.com'), (Get-MailDomain 'test.lab.local')) -join ' '
+    function Write-Log([string]$m) { }; function Start-Sleep { }; function Send-MailMessage { }
+    function Get-MessageTrackingLog { [pscustomobject]@{ EventId = 'RECEIVE'; RecipientStatus = '' }; [pscustomobject]@{ EventId = $script:ev; RecipientStatus = '501 5.1.4 reserved' } }
+    $script:ev = 'DELIVER'; $ok = try { Send-ProofMail 'a@b.internal'; $true } catch { $false }
+    $script:ev = 'FAIL'; $no = try { Send-ProofMail 'a@b.internal'; $false } catch { $_.Exception.Message -match 'refused: 501' }
+    $script:ev = 'SEND'; $never = try { Send-ProofMail 'a@b.internal'; $false } catch { $_.Exception.Message -match 'not delivered within' }
+    ($names -eq 'mail.lab.internal a.internal corp.contoso.com test.lab.local') -and $ok -and $no -and $never -and ($t.IndexOf('Send-ProofMail "$(') -gt $t.IndexOf('Update-EmailAddressPolicy'))
 }
 
 Check 'only an interrupted role install counts as interrupted: not a running, failed or cancelled one' {
