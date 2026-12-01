@@ -16,6 +16,20 @@ const { root } = require('../shared/repo');
   const updateExe = path.resolve(path.dirname(process.execPath), '..', 'Update.exe');
   const exe = path.basename(process.execPath);
   if (action.kind === 'shortcut') {
+    // The mvl command goes on (or off) the user's PATH. A problem here never blocks the install,
+    // update or uninstall; it is written to a log beside the app's data.
+    try {
+      const cliPath = require('../shared/cli-path');
+      if (action.args[0] === '--removeShortcut') cliPath.uninstall();
+      else cliPath.install(require('../shared/repo').unpackEmbedded().dir);
+    } catch (e) {
+      try {
+        const dir = path.join(process.env.LOCALAPPDATA || '', 'MaterialVmLabs');
+        fs.mkdirSync(dir, { recursive: true });
+        fs.appendFileSync(path.join(dir, 'install.log'), `${new Date().toISOString()} mvl on PATH: ${e.message}
+`);
+      } catch { /* nothing more can be done during an installer event */ }
+    }
     try {
       const child = spawn(updateExe, [...action.args, exe], { detached: true, windowsHide: true, stdio: 'ignore' });
       child.on('close', () => app.quit());

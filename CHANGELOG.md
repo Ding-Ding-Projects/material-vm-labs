@@ -10,6 +10,7 @@ First public release of Material VM Labs.
 - Windows domain lab (in progress): a guided Windows Server 2025 domain controller, a machine tree
   with joined Windows 11 sub machines, domain users and passwords, and one-click Exchange Server and
   Configuration Manager roles.
+- Setup puts the `mvl` command on the user PATH; uninstalling removes it.
 - Unattended installs from official Microsoft evaluation media with hash verification, guest tools and
   a clean baseline snapshot.
 - Fresh-host build receipts (`mvl build`), installer tests (`mvl install`), screenshots, Remote Desktop,

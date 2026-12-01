@@ -67,7 +67,7 @@ Every feature and its honest status: [docs/features/README.md](docs/features/REA
 ## Quick start
 
 ```bat
-mvl.bat install-cli                      :: puts `mvl` on PATH (per-user, no PATH edit)
+mvl.bat install-cli                      :: source checkout only: Setup puts `mvl` on PATH by itself
 mvl hv                                   :: which hypervisor will be used and why
 mvl up proof-1 --project my-repo         :: create (first time) or reset+start
 mvl rdp proof-1                          :: Remote Desktop, already signed in

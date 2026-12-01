@@ -78,4 +78,4 @@ function locate(app) {
   }
 }
 
-module.exports = { root, readEmbedded, isCheckout, locate };
+module.exports = { root, readEmbedded, isCheckout, locate, unpackEmbedded };
