@@ -261,6 +261,9 @@ Check 'the role installer runner reports a real exit code and accepts the allowe
     $fn = $Matches[0]
     $sb = [scriptblock]::Create("function Write-Log([string]`$m) { }`n$fn`n" + @'
 $ok = Invoke-Checked "$env:SystemRoot\System32\cmd.exe" @('/c', 'exit 3') @(0, 3) 1
+# Seen 2026-12-01: a tool with no arguments (extadsch.exe) failed before it started.
+$none = Invoke-Checked "$env:SystemRoot\System32\hostname.exe" @() @(0) 1
+if ($none -ne 0) { return $false }
 $refused = try { Invoke-Checked "$env:SystemRoot\System32\cmd.exe" @('/c', 'exit 5') @(0) 1; $false } catch { $_.Exception.Message -match 'exited with 5' }
 ($ok -eq 3) -and $refused
 '@)
