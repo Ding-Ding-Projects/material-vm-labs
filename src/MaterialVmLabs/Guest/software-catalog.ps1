@@ -80,7 +80,8 @@ try {
     $domain = Get-ADDomain
     $fqdn = "$env:COMPUTERNAME.$($domain.DNSRoot)"
     # Software Center shows user deployments to domain users, so they must be discovered into All Users.
-    Set-CMDiscoveryMethod -ActiveDirectoryUserDiscovery -SiteCode $SiteCode -Enabled $true -AddActiveDirectoryContainer "LDAP://$($domain.DistinguishedName)" | Out-Null
+    # The catalog is meant to be run again, so the container may already be there from last time.
+    Invoke-OnceOk { Set-CMDiscoveryMethod -ActiveDirectoryUserDiscovery -SiteCode $SiteCode -Enabled $true -AddActiveDirectoryContainer "LDAP://$($domain.DistinguishedName)" | Out-Null }
     Invoke-CMUserDiscovery -SiteCode $SiteCode
 
     foreach ($app in @($catalog.apps)) {

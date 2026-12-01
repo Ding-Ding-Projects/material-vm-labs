@@ -10,6 +10,9 @@ param(
     [ValidatePattern('\A[A-Z0-9]{3}\z')][string]$SiteCode = 'LAB'
 )
 $ErrorActionPreference = 'Stop'
+# No step uses the AD: drive, and making it failed right after a schema change (seen 2026-12-01). Set here
+# so every cmdlet that loads the ActiveDirectory module by itself (Get-ADUser, New-ADObject) is covered.
+$env:ADPS_LoadDefaultDrive = 0
 $root = 'C:\MaterialVmLabs\roles'
 $media = Join-Path $root $Role
 New-Item -ItemType Directory -Path $media -Force | Out-Null
@@ -150,19 +153,19 @@ try {
                     Web-Http-Errors, Web-Http-Logging, Web-Http-Redirect, Web-Http-Tracing, Web-ISAPI-Ext, Web-ISAPI-Filter, Web-Metabase, Web-Mgmt-Console, Web-Mgmt-Service,
                     Web-Net-Ext45, Web-Request-Monitor, Web-Server, Web-Stat-Compression, Web-Static-Content, Web-Windows-Auth, Web-WMI, Windows-Identity-Foundation, RSAT-ADDS | Out-Null
                 Set-Service RemoteRegistry -StartupType Automatic; Start-Service RemoteRegistry
-                Invoke-Checked (Get-Download 'vc2012.exe') @('/install', '/quiet', '/norestart') @(0, 1638, 3010) | Out-Null
-                Invoke-Checked (Get-Download 'vc2013.exe') @('/install', '/quiet', '/norestart') @(0, 1638, 3010) | Out-Null
-                Invoke-Checked 'msiexec.exe' @('/i', (Get-Download 'rewrite.msi'), '/qn', '/norestart') @(0, 1638, 3010) | Out-Null
+                Invoke-Checked (Get-Download 'vc2012.exe') @('/install', '/quiet', '/norestart') @(0, 1638, 3010) 30 | Out-Null
+                Invoke-Checked (Get-Download 'vc2013.exe') @('/install', '/quiet', '/norestart') @(0, 1638, 3010) 30 | Out-Null
+                Invoke-Checked 'msiexec.exe' @('/i', (Get-Download 'rewrite.msi'), '/qn', '/norestart') @(0, 1638, 3010) 30 | Out-Null
                 $iso = Get-Download 'ExchangeSE.iso'
                 $drive = (Get-DiskImage -ImagePath $iso | Get-Volume -ErrorAction SilentlyContinue).DriveLetter
                 if (-not $drive) { $drive = (Mount-DiskImage -ImagePath $iso -PassThru | Get-Volume).DriveLetter }
-                Invoke-Checked "${drive}:\UCMARedist\Setup.exe" @('/q') @(0, 1638, 3010) | Out-Null
+                Invoke-Checked "${drive}:\UCMARedist\Setup.exe" @('/q') @(0, 1638, 3010) 30 | Out-Null
             } else {
                 Install-WindowsFeature NET-Framework-Features, NET-Framework-Core, RDC, BITS, BITS-IIS-Ext, Web-Server, Web-ISAPI-Ext, Web-Windows-Auth, Web-Metabase,
                     Web-WMI, Web-Mgmt-Console, UpdateServices-Services, UpdateServices-DB, UpdateServices-RSAT | Out-Null
-                Invoke-Checked (Get-Download 'vc_redist.x64.exe') @('/install', '/quiet', '/norestart') @(0, 1638, 3010) | Out-Null
-                Invoke-Checked (Get-Download 'vc_redist.x86.exe') @('/install', '/quiet', '/norestart') @(0, 1638, 3010) | Out-Null
-                Invoke-Checked 'msiexec.exe' @('/i', (Get-Download 'msodbcsql.msi'), '/qn', '/norestart', 'IACCEPTMSODBCSQLLICENSETERMS=YES') @(0, 1638, 3010) | Out-Null
+                Invoke-Checked (Get-Download 'vc_redist.x64.exe') @('/install', '/quiet', '/norestart') @(0, 1638, 3010) 30 | Out-Null
+                Invoke-Checked (Get-Download 'vc_redist.x86.exe') @('/install', '/quiet', '/norestart') @(0, 1638, 3010) 30 | Out-Null
+                Invoke-Checked 'msiexec.exe' @('/i', (Get-Download 'msodbcsql.msi'), '/qn', '/norestart', 'IACCEPTMSODBCSQLLICENSETERMS=YES') @(0, 1638, 3010) 30 | Out-Null
                 $adk = Join-Path $media 'adk'
                 if (-not (Test-Path "$env:ProgramFiles (x86)\Windows Kits\10\Assessment and Deployment Kit\Deployment Tools")) {
                     Invoke-Checked (Get-Download 'adksetup.exe') @('/quiet', '/norestart', '/features', 'OptionId.DeploymentTools', 'OptionId.UserStateMigrationTool', '/ceip', 'off') | Out-Null
@@ -297,8 +300,27 @@ CurrentBranch=1
         }
         'finish' {
             if ($Role -eq 'exchange') {
+                # This step runs right after a restart, and Exchange takes several minutes to start on a domain
+                # controller. Wait (at most 30 minutes) for its services and for the database to be mounted
+                # before making mailboxes, instead of failing on the first cmdlet.
+                foreach ($svc in 'MSExchangeADTopology', 'MSExchangeIS', 'MSExchangeServiceHost') {
+                    for ($i = 1; (Get-Service $svc -ErrorAction SilentlyContinue).Status -ne 'Running'; $i++) {
+                        if ($i -eq 1) { Write-Log "waiting for the $svc service" }
+                        if ($i -ge 120) { throw "The Exchange service $svc was not running after 30 minutes." }
+                        try { Start-Service $svc -ErrorAction Stop } catch { }
+                        Start-Sleep -Seconds 15
+                    }
+                }
                 Add-PSSnapin Microsoft.Exchange.Management.PowerShell.SnapIn
-                $skip = @('Administrator', 'Guest', 'krbtgt', 'DefaultAccount')
+                for ($i = 1; ; $i++) {
+                    $db = try { Get-MailboxDatabase -Identity DB01 -Status -ErrorAction Stop } catch { $null }
+                    if ($db -and $db.Mounted) { break }
+                    if ($i -eq 1) { Write-Log 'waiting for mailbox database DB01 to be mounted' }
+                    if ($i -ge 120) { throw 'Mailbox database DB01 was not mounted after 30 minutes.' }
+                    if ($db) { try { Mount-Database -Identity DB01 -ErrorAction Stop } catch { } }
+                    Start-Sleep -Seconds 15
+                }
+                $skip =@('Administrator', 'Guest', 'krbtgt', 'DefaultAccount')
                 foreach ($u in Get-ADUser -Filter 'Enabled -eq $true' | Where-Object { $_.SamAccountName -notin $skip -and $_.SamAccountName -notlike 'HealthMailbox*' -and $_.SamAccountName -notlike 'SM_*' }) {
                     if (-not (Get-Recipient -Identity $u.SamAccountName -ErrorAction SilentlyContinue)) {
                         Enable-Mailbox -Identity $u.SamAccountName -Database DB01 | Out-Null; Write-Log "mailbox for $($u.SamAccountName)"
@@ -308,14 +330,16 @@ CurrentBranch=1
             } else {
                 Enter-CMSite $SiteCode
                 $d = Get-Domain
-                Set-CMDiscoveryMethod -ActiveDirectorySystemDiscovery -SiteCode $SiteCode -Enabled $true -AddActiveDirectoryContainer "LDAP://$($d.DistinguishedName)" | Out-Null
+                # Every call below is safe to run again: a retry of this step must not fail because the first
+                # try already added the container or the boundary.
+                Invoke-OnceOk { Set-CMDiscoveryMethod -ActiveDirectorySystemDiscovery -SiteCode $SiteCode -Enabled $true -AddActiveDirectoryContainer "LDAP://$($d.DistinguishedName)" | Out-Null }
                 $lab = (Get-Content -LiteralPath 'C:\ProgramData\MaterialVmLabs\Server\server.json' -Raw | ConvertFrom-Json)
                 $net = ([Net.IPAddress]::Parse($lab.address)).GetAddressBytes()
                 $boundary = "{0}.{1}.{2}.0/{3}" -f $net[0], $net[1], $net[2], $lab.prefixLength
                 if (-not (Get-CMBoundary -BoundaryName 'Lab network')) { New-CMBoundary -Name 'Lab network' -Type IPSubnet -Value $boundary | Out-Null }
                 if (-not (Get-CMBoundaryGroup -Name 'Lab')) { New-CMBoundaryGroup -Name 'Lab' -DefaultSiteCode $SiteCode | Out-Null }
-                Add-CMBoundaryToGroup -BoundaryName 'Lab network' -BoundaryGroupName 'Lab'
-                Set-CMBoundaryGroup -Name 'Lab' -AddSiteSystemServerName "$env:COMPUTERNAME.$($d.DNSRoot)"
+                Invoke-OnceOk { Add-CMBoundaryToGroup -BoundaryName 'Lab network' -BoundaryGroupName 'Lab' }
+                Invoke-OnceOk { Set-CMBoundaryGroup -Name 'Lab' -AddSiteSystemServerName "$env:COMPUTERNAME.$($d.DNSRoot)" }
             }
             Write-Log 'role ready'
         }

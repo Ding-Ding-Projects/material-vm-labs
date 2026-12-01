@@ -441,6 +441,24 @@ Check 'the failure screen never shows the CLI''s raw JSON result line' {
     ($t -match 'filter\(\(l\) => l && !/\^\\s\*\\\{\.\*"ok"') -and ($t -match 'tail\.push\(error\)')
 }
 
+Check 'a Configuration Manager change that was already made is accepted, any other error is passed on' {
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\configmgr-site.ps1')
+    if ($t -notmatch '(?ms)^function Invoke-OnceOk\(.*?^\}') { return $false }
+    . ([scriptblock]::Create($Matches[0]))
+    function Write-Log([string]$m) { }
+    $accepted = try { Invoke-OnceOk { throw 'The boundary is already a member of the group.' }; $true } catch { $false }
+    $passed = try { Invoke-OnceOk { throw 'Access is denied.' }; $false } catch { $_.Exception.Message -eq 'Access is denied.' }
+    $step = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    $accepted -and $passed -and ($step -match 'Invoke-OnceOk \{ Add-CMBoundaryToGroup')
+}
+
+Check 'Exchange waits for its services and database, and small installers have short deadlines' {
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    ($t -match "'MSExchangeADTopology', 'MSExchangeIS'") -and ($t -match 'Get-MailboxDatabase -Identity DB01 -Status') -and
+    ($t.IndexOf('MSExchangeADTopology') -lt $t.IndexOf('Add-PSSnapin Microsoft.Exchange')) -and
+    ($t -notmatch '@\(0, 1638, 3010\) \| Out-Null') -and ($t -match '(?m)^\$env:ADPS_LoadDefaultDrive = 0')
+}
+
 Check 'the role installer runner keeps a spaced value as one argument' {
     # Seen 2026-12-01: /SQLSVCACCOUNT=NT AUTHORITY\SYSTEM reached SQL Server setup as two arguments.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')

@@ -1,5 +1,15 @@
 ﻿# Configuration Manager helpers shared by role-step.ps1 and software-catalog.ps1 (they provide Write-Log).
 
+function Invoke-OnceOk([scriptblock]$Action) {
+    # Runs a Configuration Manager change that may already have been made by an earlier try. "Already
+    # exists" answers are logged and accepted; every other error is passed on.
+    try { & $Action }
+    catch {
+        if ($_.Exception.Message -match 'already (exists|been added|a member|contains|assigned)|duplicate|is already') { Write-Log "already in place: $($_.Exception.Message)" }
+        else { throw }
+    }
+}
+
 function Enter-CMSite([string]$SiteCode) {
     # Loads the console's PowerShell module and switches to the site drive. The module only makes that
     # drive by itself once the console has connected before, which never happened right after an unattended
