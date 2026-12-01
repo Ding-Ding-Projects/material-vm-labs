@@ -147,7 +147,11 @@ Check 'the guest address is picked inside the host-only subnet and never collide
     $a = & $mod { Get-MvlHostOnlySuggestion -HostAddress '198.51.100.1' -PrefixLength 24 }
     $b = & $mod { Get-MvlHostOnlySuggestion -HostAddress '198.51.100.10' -PrefixLength 24 }
     $c = & $mod { Get-MvlHostOnlySuggestion -HostAddress '198.18.5.1' -PrefixLength 16 }
-    ($a.suggested -eq '198.51.100.10') -and ($b.suggested -eq '198.51.100.11') -and ($c.suggested -eq '198.18.0.10')
+    # A second domain controller must never be offered the first one's address.
+    $d = & $mod { Get-MvlHostOnlySuggestion -HostAddress '198.51.100.1' -PrefixLength 24 -Taken @('198.51.100.10', '198.51.100.11') }
+    $full = $false
+    try { $null = & $mod { Get-MvlHostOnlySuggestion -HostAddress '198.51.100.1' -PrefixLength 28 -Taken @(10..14 | ForEach-Object { "198.51.100.$_" }) } } catch { $full = $_.Exception.Message -match 'Every address' }
+    ($d.suggested -eq '198.51.100.12') -and $full -and ($a.suggested -eq '198.51.100.10') -and ($b.suggested -eq '198.51.100.11') -and ($c.suggested -eq '198.18.0.10')
 }
 Check 'forest names refuse a single label, a numeric top label and a too-long short name' {
     . (Join-Path $root 'src\MaterialVmLabs\Guest\ServerForest.ps1')

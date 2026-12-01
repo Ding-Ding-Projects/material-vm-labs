@@ -146,22 +146,32 @@ function Get-MvlHostOnlyNetwork {
     $ip = Get-NetIPAddress -InterfaceIndex $adapter.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue |
         Where-Object { $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1
     if (-not $ip) { throw "The $Kind host-only adapter has no IPv4 address. Check its settings in the hypervisor's network manager." }
-    return (Get-MvlHostOnlySuggestion -HostAddress $ip.IPAddress -PrefixLength ([int]$ip.PrefixLength))
+    $taken = @(Get-MvlAllStates | Where-Object { $_.PSObject.Properties['profile'] -and $_.profile -eq 'server-forest' -and $_.PSObject.Properties['address'] -and $_.address } | ForEach-Object { [string]$_.address })
+    return (Get-MvlHostOnlySuggestion -HostAddress $ip.IPAddress -PrefixLength ([int]$ip.PrefixLength) -Taken $taken)
 }
 
 function Get-MvlHostOnlySuggestion {
-    # Pure: from the host's address and prefix, the guest address with host part 10 (11 if the host is .10).
-    param([Parameter(Mandatory)][string]$HostAddress, [Parameter(Mandatory)][int]$PrefixLength)
+    # Pure: from the host's address and prefix, the first free guest address from host part 10 up. Addresses
+    # in -Taken belong to other domain controllers; two labs must never be offered the same one.
+    param([Parameter(Mandatory)][string]$HostAddress, [Parameter(Mandatory)][int]$PrefixLength, [string[]]$Taken = @())
     if ($PrefixLength -lt 16 -or $PrefixLength -gt 28) { throw "The host-only network /$PrefixLength is outside the supported /16 to /28 range." }
     $bytes = ([Net.IPAddress]::Parse($HostAddress)).GetAddressBytes()
     [Array]::Reverse($bytes)
     $value = [uint64][BitConverter]::ToUInt32($bytes, 0)
     $hostMask = ([uint64]1 -shl (32 - $PrefixLength)) - 1
     $network = $value - ($value -band $hostMask)
-    $pick = if (($value -band $hostMask) -eq 10) { 11 } else { 10 }
-    $guest = [BitConverter]::GetBytes([uint32]($network + $pick))
-    [Array]::Reverse($guest)
-    [pscustomobject]@{ hostAddress = $HostAddress; prefixLength = $PrefixLength; suggested = ([Net.IPAddress]::new($guest)).ToString() }
+    $address = ''
+    # Stop below 14: the smallest supported network, a /28, has 14 usable addresses.
+    $last = [math]::Min([int]$hostMask - 1, 99)
+    for ($pick = 10; $pick -le $last -and -not $address; $pick++) {
+        if (($value -band $hostMask) -eq $pick) { continue }
+        $guest = [BitConverter]::GetBytes([uint32]($network + $pick))
+        [Array]::Reverse($guest)
+        $try = ([Net.IPAddress]::new($guest)).ToString()
+        $address = $try
+    }
+    if (-not $address) { throw 'Every address the app can offer on the host-only network is used by another domain controller.' }
+    [pscustomobject]@{ hostAddress = $HostAddress; prefixLength = $PrefixLength; suggested = $address }
 }
 
 function Get-MvlNetbiosSuggestion {
