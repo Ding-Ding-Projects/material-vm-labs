@@ -298,6 +298,12 @@ Check 'the Software Center detection rule finds an app only by its reviewed disp
     ($before.Count -eq 0) -and ($after.Count -eq 1) -and ($after[0] -eq 'Installed')
 }
 
+Check 'the Configuration Manager download is extracted with the 7-Zip silent switches' {
+    # Seen 2026-12-01: '-s -d' opened the 7-Zip folder dialog in session 0 and the install waited 49 minutes.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    ($t -match "Get-Download 'ConfigMgr\.exe'\) @\('-y', `"-o\`$cm`"\)") -and ($t -notmatch "Get-Download 'ConfigMgr\.exe'\) @\('-s'")
+}
+
 Check 'the Software Center catalog is a re-runnable step after Configuration Manager' {
     $roles = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\Roles.ps1')
     $step = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')

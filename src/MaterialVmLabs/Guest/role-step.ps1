@@ -182,7 +182,9 @@ try {
                 Invoke-Checked $setup @('/IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF', '/PrepareAllDomains') @(0) | Out-Null
             } else {
                 $cm = Join-Path $media 'cm'
-                if (-not (Test-Path (Join-Path $cm 'SMSSETUP\BIN\X64\setup.exe'))) { Invoke-Checked (Get-Download 'ConfigMgr.exe') @('-s', "-d`"$cm`"") @(0) | Out-Null }
+                # ConfigMgr.exe is a 7-Zip self-extractor: -y -o<folder> extracts silently. Other switches open its
+                # folder dialog, which nobody can answer in this session (seen 2026-12-01: it waited 49 minutes).
+                if (-not (Test-Path (Join-Path $cm 'SMSSETUP\BIN\X64\setup.exe'))) { Invoke-Checked (Get-Download 'ConfigMgr.exe') @('-y', "-o$cm") @(0) 30 | Out-Null }
                 Invoke-Checked (Join-Path $cm 'SMSSETUP\BIN\X64\extadsch.exe') @() @(0) | Out-Null
                 $d = Get-Domain
                 $sys = "CN=System,$($d.DistinguishedName)"
