@@ -10,11 +10,23 @@ function Invoke-MvlVmrun {
 }
 
 function Invoke-MvlVmrunGuest {
-    param([Parameter(Mandatory)]$State, [string[]]$Arguments, [switch]$AllowFailure)
+    param([Parameter(Mandatory)]$State, [string[]]$Arguments, [switch]$AllowFailure, [int]$TimeoutSeconds = 0, [scriptblock]$Watch)
     $hv = Get-MvlHypervisorForState $State
     $pw = Unprotect-MvlSecret $State.name
     $user = Get-MvlGuestSignIn $State
-    return Invoke-MvlNative -FilePath $hv.Vmrun -ArgumentList (@('-T', 'ws', '-gu', $user.qualified, '-gp', $pw) + $Arguments) -AllowFailure:$AllowFailure -Display 'vmrun guest operation'
+    return Invoke-MvlNative -FilePath $hv.Vmrun -ArgumentList (@('-T', 'ws', '-gu', $user.qualified, '-gp', $pw) + $Arguments) -AllowFailure:$AllowFailure -Display 'vmrun guest operation' -TimeoutSeconds $TimeoutSeconds -Watch $Watch
+}
+
+function Get-MvlVmwareGuestProgramState {
+    # Is a program the guest account started still there? 'unknown' when the guest is not answering.
+    param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][string]$Program)
+    $r = Invoke-MvlVmrunGuest $State @('listProcessesInGuest', $State.vmPath) -AllowFailure -TimeoutSeconds 120
+    if ($r.ExitCode -ne 0 -or $r.StdOut -notmatch 'pid=') { return 'unknown' }
+    # VMware gives only the owner and the file name.
+    $user = [regex]::Escape((Get-MvlGuestSignIn $State).qualified.Split([char]92)[-1])
+    $image = [regex]::Escape($Program.Split([char]92)[-1])
+    if ($r.StdOut -match "(?im)owner=(?:[^,]*\\)?$user, cmd=[^\r\n]*$image") { return 'alive' }
+    return 'gone'
 }
 
 function New-MvlVmwareVm {
@@ -166,7 +178,7 @@ function New-MvlVmwareGuestDir {
 }
 function Test-MvlVmwareGuestFile {
     param($State, [string]$GuestPath)
-    $r = Invoke-MvlVmrunGuest $State @('fileExistsInGuest', $State.vmPath, $GuestPath) -AllowFailure
+    $r = Invoke-MvlVmrunGuest $State @('fileExistsInGuest', $State.vmPath, $GuestPath) -AllowFailure -TimeoutSeconds 120
     return ($r.ExitCode -eq 0 -and $r.StdOut -match 'exists' -and $r.StdOut -notmatch 'does not exist')
 }
 function Start-MvlVmwareGuestProgram {
@@ -176,7 +188,11 @@ function Start-MvlVmwareGuestProgram {
     if ($Interactive) { $a += '-interactive' }
     $a += $Program
     $a += $ProgramArgs
-    return Invoke-MvlVmrunGuest $State $a -AllowFailure
+    if ($NoWait) { return Invoke-MvlVmrunGuest $State $a -AllowFailure }
+    # vmrun waits forever for a program that went away because Windows restarted by itself (seen 2026-12-01:
+    # an update's second restart left a role hanging for 87 minutes), so keep an eye on the program too.
+    $watch = { Get-MvlVmwareGuestProgramState -State $State -Program $Program }
+    return Invoke-MvlVmrunGuest $State $a -AllowFailure -Watch $watch
 }
 function Test-MvlVmwareGuestReady {
     param($State)

@@ -478,6 +478,30 @@ Check 'a suspended machine is recognised, and a role never changes its settings 
     } finally { Remove-Item -LiteralPath $d -Recurse -Force }
 }
 
+Check 'a guest program that vanished is noticed instead of waited for forever' {
+    # Seen 2026-12-01: an update's second restart left vmrun waiting 87 minutes for a program that was gone.
+    $mod = Get-Module MaterialVmLabs
+    & $mod {
+        $cmd = "$env:SystemRoot\System32\ping.exe"
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        $gone = Invoke-MvlNative -FilePath $cmd -ArgumentList '-n', '40', '127.0.0.1' -AllowFailure -WatchSeconds 1 -Watch { 'gone' }
+        $fast = $sw.Elapsed.TotalSeconds -lt 15
+        $script:turn = 0
+        $alive = Invoke-MvlNative -FilePath $cmd -ArgumentList '-n', '5', '127.0.0.1' -AllowFailure -WatchSeconds 1 -Watch { $script:turn++; if ($script:turn % 2) { 'gone' } else { 'unknown' } }
+        $late = Invoke-MvlNative -FilePath $cmd -ArgumentList '-n', '40', '127.0.0.1' -AllowFailure -TimeoutSeconds 1
+        function Get-MvlGuestSignIn { [pscustomobject]@{ qualified = 'MAIL\Administrator' } }
+        function Invoke-MvlVmrunGuest { [pscustomobject]@{ ExitCode = $script:lpCode; StdOut = $script:lpOut; StdErr = '' } }
+        $st = [pscustomobject]@{ vmPath = 'x' }; $prog = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        $script:lpCode = 0; $script:lpOut = "Process list: 2`r`npid=4, owner=NT AUTHORITY\SYSTEM, cmd=powershell.exe`r`npid=9, owner=MAIL\Administrator, cmd=powershell.exe`r`n"
+        $a = Get-MvlVmwareGuestProgramState -State $st -Program $prog
+        $script:lpOut = "Process list: 1`r`npid=4, owner=NT AUTHORITY\SYSTEM, cmd=powershell.exe`r`n"
+        $b = Get-MvlVmwareGuestProgramState -State $st -Program $prog
+        $script:lpCode = 1; $script:lpOut = 'Error: The VMware Tools are not running'
+        $c = Get-MvlVmwareGuestProgramState -State $st -Program $prog
+        ($gone.ExitCode -eq 74) -and $fast -and ($alive.ExitCode -eq 0) -and ($late.ExitCode -eq 124) -and ((Get-MvlGuestExitCode $gone) -eq 74) -and ("$a $b $c" -eq 'alive gone unknown')
+    }
+}
+
 Check 'only an interrupted role install counts as interrupted: not a running, failed or cancelled one' {
     $mod = Get-Module MaterialVmLabs
     $d = Join-Path ([IO.Path]::GetTempPath()) ('mvl-ri-' + [guid]::NewGuid().ToString('N'))

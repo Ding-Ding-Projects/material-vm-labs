@@ -70,7 +70,13 @@ function Invoke-MvlNative {
         [Parameter(Mandatory)][string]$FilePath,
         [string[]]$ArgumentList = @(),
         [switch]$AllowFailure,
-        [string]$Display
+        [string]$Display,
+        # 0 waits for as long as it takes. Otherwise the program is stopped and exit code 124 is returned.
+        [int]$TimeoutSeconds = 0,
+        # Asked once a minute while the program runs: 'alive', 'gone' or 'unknown'. Two 'gone' answers in a row
+        # stop it and return exit code 74.
+        [scriptblock]$Watch,
+        [int]$WatchSeconds = 60
     )
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = $FilePath
@@ -82,9 +88,20 @@ function Invoke-MvlNative {
     $proc = [System.Diagnostics.Process]::Start($psi)
     $outTask = $proc.StandardOutput.ReadToEndAsync()
     $errTask = $proc.StandardError.ReadToEndAsync()
+    $stopCode = 0
+    if ($TimeoutSeconds -gt 0) {
+        if (-not $proc.WaitForExit($TimeoutSeconds * 1000)) { $stopCode = 124 }
+    } elseif ($Watch) {
+        $gone = 0
+        while (-not $proc.WaitForExit($WatchSeconds * 1000)) {
+            if ((& $Watch) -eq 'gone') { $gone++ } else { $gone = 0 }
+            if ($gone -ge 2) { $stopCode = 74; break }
+        }
+    }
+    if ($stopCode) { try { $proc.Kill() } catch { $stopCode = 0 } }
     $proc.WaitForExit()
     $result = [pscustomobject]@{
-        ExitCode = $proc.ExitCode
+        ExitCode = $(if ($stopCode) { $stopCode } else { $proc.ExitCode })
         StdOut   = $outTask.Result
         StdErr   = $errTask.Result
     }

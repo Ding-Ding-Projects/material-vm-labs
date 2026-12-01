@@ -123,11 +123,20 @@ function Install-MvlServerRole {
             # step the restart is its last action, so the step is done.
             $code = -1
             $transient = 0
+            $lost = 0
             for ($attempt = 1; $attempt -le 6; $attempt++) {
                 Write-MvlPhase ("Step {0} of {1}: {2} ({3}){4}." -f ($i + 1), $steps.Count, $step, $label, $(if ($attempt -gt 1) { ", round $attempt" } else { '' }))
                 $r = Invoke-MvlBackend $dc Run @{ Program = $ps; ProgramArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script, '-Role', $Role, '-Step', $step, '-OrganizationName', $OrganizationName, '-SiteCode', $SiteCode) }
                 $code = Get-MvlGuestExitCode $r
                 if ($code -eq 0) { break }
+                # Exit 74: Windows restarted by itself under the step (finishing updates does that). The step never
+                # got to finish, so let the machine come back and run it again.
+                if ($code -eq 74 -and $lost -lt 4) {
+                    $lost++; $attempt--
+                    Write-MvlPhase 'The domain controller restarted by itself during this step; running the step again when it is back.' warn
+                    Wait-MvlCondition -TimeoutMinutes 60 -IntervalSeconds 10 -Waiting 'guest tools after the restart' -Condition { Invoke-MvlBackend $dc ToolsReady } | Out-Null
+                    continue
+                }
                 # Exit 75: the guest was still finishing a sign-in after a restart. Wait, then run the same step again.
                 if ($code -eq 75 -and $transient -lt 3) {
                     $transient++; $attempt--
