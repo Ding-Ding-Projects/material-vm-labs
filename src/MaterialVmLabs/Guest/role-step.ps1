@@ -76,7 +76,17 @@ function Invoke-Checked([string]$File, [string[]]$Arguments, [int[]]$Ok = @(0, 3
     if ($p.ExitCode -notin $Ok) { throw "$(Split-Path $File -Leaf) exited with $($p.ExitCode)." }
     return $p.ExitCode
 }
-function Get-Domain { Import-Module ActiveDirectory; Get-ADDomain }
+function Get-Domain {
+    # The role never uses the AD: drive, and creating it failed right after extadsch.exe changed the schema
+    # (seen 2026-12-01: "InitializeDefaultDrives ... failed"). Skip the drive and give AD Web Services a
+    # bounded few minutes to answer.
+    $env:ADPS_LoadDefaultDrive = 0
+    Import-Module ActiveDirectory
+    for ($i = 1; ; $i++) {
+        try { return Get-ADDomain }
+        catch { if ($i -ge 36) { throw }; Start-Sleep -Seconds 5 }
+    }
+}
 
 try {
     switch ($Step) {

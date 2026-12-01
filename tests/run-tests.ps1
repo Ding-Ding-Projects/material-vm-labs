@@ -301,6 +301,14 @@ Check 'the Software Center detection rule finds an app only by its reviewed disp
     ($before.Count -eq 0) -and ($after.Count -eq 1) -and ($after[0] -eq 'Installed')
 }
 
+Check 'the role reads the domain without the AD drive and waits for AD Web Services' {
+    # Seen 2026-12-01: loading the ActiveDirectory module failed creating its AD: drive right after the schema changed.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    if ($t -notmatch '(?ms)^function Get-Domain \{.*?^\}') { return $false }
+    $fn = $Matches[0]
+    ($fn.IndexOf('$env:ADPS_LoadDefaultDrive = 0') -ge 0) -and ($fn.IndexOf('$env:ADPS_LoadDefaultDrive') -lt $fn.IndexOf('Import-Module ActiveDirectory')) -and ($fn -match 'Get-ADDomain') -and ($fn -match '-ge 36')
+}
+
 Check 'the Configuration Manager download is extracted with the 7-Zip silent switches' {
     # Seen 2026-12-01: '-s -d' opened the 7-Zip folder dialog in session 0 and the install waited 49 minutes.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')

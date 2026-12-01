@@ -75,6 +75,9 @@ try {
     }
     Import-Module $console
     Set-Location "$($SiteCode):"
+    # Same as role-step.ps1: no AD: drive, which failed to load right after a schema change.
+    $env:ADPS_LoadDefaultDrive = 0
+    Import-Module ActiveDirectory
     $domain = Get-ADDomain
     $fqdn = "$env:COMPUTERNAME.$($domain.DNSRoot)"
     # Software Center shows user deployments to domain users, so they must be discovered into All Users.
