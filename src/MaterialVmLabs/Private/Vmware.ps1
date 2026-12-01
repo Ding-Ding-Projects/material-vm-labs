@@ -18,12 +18,14 @@ function Invoke-MvlVmrunGuest {
 }
 
 function New-MvlVmwareVm {
-    param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][string]$InstallIso, [Parameter(Mandatory)][string]$SeedIso)
+    param([Parameter(Mandatory)]$State, [string]$InstallIso = '', [Parameter(Mandatory)][string]$SeedIso, [string]$GoldenDisk = '')
+    if (-not $InstallIso -and -not $GoldenDisk) { throw 'An installation disc or a golden image is needed.' }
     $hv = Find-MvlVmware
     $dir = Get-MvlVmDir $State.name
     $vmx = Join-Path $dir "$($State.name).vmx"
     $disk = Join-Path $dir 'disk.vmdk'
-    Invoke-MvlNative -FilePath $hv.DiskManager -ArgumentList @('-c', '-s', "$($State.diskGB)GB", '-a', 'nvme', '-t', '0', $disk) -Display 'vmware-vdiskmanager' | Out-Null
+    if ($GoldenDisk) { Invoke-MvlNative -FilePath $hv.DiskManager -ArgumentList @('-r', $GoldenDisk, '-t', '0', $disk) -Display 'vmware-vdiskmanager' | Out-Null }
+    else { Invoke-MvlNative -FilePath $hv.DiskManager -ArgumentList @('-c', '-s', "$($State.diskGB)GB", '-a', 'nvme', '-t', '0', $disk) -Display 'vmware-vdiskmanager' | Out-Null }
     $netType = switch ($State.network) { 'hostonly' { 'hostonly' } 'bridged' { 'bridged' } default { 'nat' } }
     $lines = @(
         '.encoding = "UTF-8"', 'config.version = "8"', 'virtualHW.version = "21"',
@@ -58,6 +60,8 @@ function New-MvlVmwareVm {
             "sharedFolder0.hostPath = `"$($State.sharedFolder.hostPath)`"", "sharedFolder0.guestName = `"$($State.name)`"", 'sharedFolder0.expiration = "never"',
             'hgfs.mapRootShare = "TRUE"', 'hgfs.linkRootShare = "TRUE"')
     }
+    # With no installation disc the first drive stays out, so nothing can boot into Windows Setup and wipe the image.
+    if (-not $InstallIso) { $lines = @($lines | Where-Object { $_ -notlike 'sata0:0.*' }) + 'sata0:0.present = "FALSE"' }
     [IO.File]::WriteAllLines($vmx, $lines, (New-Object Text.UTF8Encoding($false)))
     return $vmx
 }

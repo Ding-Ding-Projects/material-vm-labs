@@ -4,9 +4,11 @@ function New-MvlServerMachine {
     param(
         [Parameter(Mandatory)][string]$Name,
         [Parameter(Mandatory)][string]$ComputerName,
-        [Parameter(Mandatory)][string]$IsoPath,
+        [string]$IsoPath = '',
         [Parameter(Mandatory)][ValidatePattern('\A[0-9a-fA-F]{64}\z')][string]$MediaSha256,
-        [Parameter(Mandatory)][ValidateRange(1, 65535)][int]$ImageIndex,
+        [ValidateRange(1, 65535)][int]$ImageIndex = 1,
+        # A verified golden image to start from instead of installing Windows from a disc.
+        [string]$GoldenDisk = '',
         [Parameter(Mandatory)][string]$DomainName,
         [Parameter(Mandatory)][string]$NetbiosName,
         [Parameter(Mandatory)][string]$Address,
@@ -18,7 +20,7 @@ function New-MvlServerMachine {
     $dir = Get-MvlVmDir $Name
     if (Test-Path -LiteralPath $dir) { throw "A machine folder already exists for '$Name'." }
     Test-MvlName $Name
-    $answer = New-MvlServerAutounattend -ComputerName $ComputerName -ImageIndex $ImageIndex -AdministratorPassword $AdministratorPassword -StageServerScripts
+    $answer = New-MvlServerAutounattend -ComputerName $ComputerName -ImageIndex $ImageIndex -AdministratorPassword $AdministratorPassword -StageServerScripts -Generalized:([bool]$GoldenDisk)
     . (Join-Path $script:MvlModuleRoot 'Guest\ServerForest.ps1')
     . (Join-Path $script:MvlModuleRoot 'Guest\ServerNetwork.ps1')
     Assert-MvlServerForestNames -ComputerName $ComputerName -DomainName $DomainName -NetbiosName $NetbiosName
@@ -28,12 +30,19 @@ function New-MvlServerMachine {
     $random = $job.ToByteArray()
     $mac = if ($hv.Kind -eq 'vmware') { '005056{0:X2}{1:X2}{2:X2}' -f ($random[0] -band 63), $random[1], $random[2] }
     else { '080027{0:X2}{1:X2}{2:X2}' -f $random[0], $random[1], $random[2] }
-    $iso = (Get-Item -LiteralPath $IsoPath -ErrorAction Stop).FullName
+    if ($GoldenDisk -and $hv.Kind -ne 'vmware') { throw 'Golden images start on VMware first; VirtualBox is not wired yet.' }
+    if (-not $GoldenDisk -and -not $IsoPath) { throw 'Choose a Server ISO or a golden image.' }
+    $iso = (Get-Item -LiteralPath $(if ($GoldenDisk) { $GoldenDisk } else { $IsoPath }) -ErrorAction Stop).FullName
     $mediaLock = [IO.File]::Open($iso, 'Open', 'Read', 'Read')
     try {
-        $media = Get-MvlServerMedia -IsoPath $iso
-        if ($media.sha256 -ne $MediaSha256) { throw 'The Server ISO changed after inspection. Select it again.' }
-        $edition = $media.editions | Where-Object { $_.index -eq $ImageIndex } | Select-Object -First 1
+        if ($GoldenDisk) {
+            $media = [pscustomobject]@{ sha256 = $MediaSha256 }
+            $edition = [pscustomobject]@{ edition = 'ServerStandardEval'; installation = 'Desktop Experience' }
+        } else {
+            $media = Get-MvlServerMedia -IsoPath $iso
+            if ($media.sha256 -ne $MediaSha256) { throw 'The Server ISO changed after inspection. Select it again.' }
+            $edition = $media.editions | Where-Object { $_.index -eq $ImageIndex } | Select-Object -First 1
+        }
         if (-not $edition) { throw 'The selected image index does not identify a supported Server 2025 edition.' }
 
         if ($hv.Kind -eq 'virtualbox') {
@@ -72,6 +81,7 @@ function New-MvlServerMachine {
             installation = $edition.installation
             mediaFile = [IO.Path]::GetFileName($iso)
             mediaSha256 = $media.sha256
+            golden = [bool]$GoldenDisk
             vmPath = ''
             status = 'creating'
             baseline = $null
@@ -83,7 +93,9 @@ function New-MvlServerMachine {
         Protect-MvlSecret -Name $Name -Plain $AdministratorPassword
         try {
             $seed = New-Item -ItemType Directory -Path (Join-Path $dir 'server-seed') -ErrorAction Stop
-            [IO.File]::WriteAllText((Join-Path $seed.FullName 'autounattend.xml'), $answer, [Text.UTF8Encoding]::new($false))
+            # A generalized image looks for Unattend.xml at its first start; Windows Setup looks for autounattend.xml.
+            $answerName = if ($GoldenDisk) { 'Unattend.xml' } else { 'autounattend.xml' }
+            [IO.File]::WriteAllText((Join-Path $seed.FullName $answerName), $answer, [Text.UTF8Encoding]::new($false))
             $guestDir = New-Item -ItemType Directory -Path (Join-Path $seed.FullName 'mvl-server') -ErrorAction Stop
             foreach ($file in @('ServerStage.ps1', 'ServerForest.ps1', 'ServerNetwork.ps1', 'ServerProvision.ps1', 'ServerTools.ps1',
                                 'ServerChannel.ps1', 'ServerExchange.ps1', 'ServerCredential.ps1')) {
@@ -101,7 +113,10 @@ function New-MvlServerMachine {
                 catch { if ($i -eq 10) { throw }; [GC]::Collect(); [GC]::WaitForPendingFinalizers(); Start-Sleep -Seconds 2 }
             }
             $state.vmPath = if ($hv.Kind -eq 'vmware') {
-                New-MvlVmwareVm -State $state -InstallIso $iso -SeedIso $seedIso.FullName
+                if ($GoldenDisk) {
+                    Write-MvlPhase 'Copying the golden image into this machine''s own disk.'
+                    New-MvlVmwareVm -State $state -GoldenDisk $iso -SeedIso $seedIso.FullName
+                } else { New-MvlVmwareVm -State $state -InstallIso $iso -SeedIso $seedIso.FullName }
             } else {
                 New-MvlVboxVm -State $state -InstallIso $iso -SeedIso $seedIso.FullName
             }
@@ -241,14 +256,16 @@ function Invoke-MvlServerProvisioning {
         $state.status = 'installing'
         Save-MvlState $state
         Invoke-MvlBackend $state Start
-        Write-MvlPhase 'Powered on; answering the boot-from-CD prompt.'
-        if ($state.hypervisor -eq 'vmware') {
+        $golden = [bool]($state.PSObject.Properties['golden'] -and $state.golden)
+        Write-MvlPhase $(if ($golden) { 'Powered on from the golden image.' } else { 'Powered on; answering the boot-from-CD prompt.' })
+        if ($golden) { }
+        elseif ($state.hypervisor -eq 'vmware') {
             for ($i = 0; $i -lt 6; $i++) { Start-Sleep -Milliseconds 1000; Invoke-MvlBackend $state BootKey | Out-Null }
         } else {
             Send-MvlBootKeyWhilePrompt -State $state -Dir $dir
         }
 
-        Write-MvlPhase "Step 1 of 4: Windows Server is installing unattended (up to $InstallTimeoutMinutes minutes)."
+        Write-MvlPhase $(if ($golden) { 'Step 1 of 4: Windows is setting itself up from the golden image.' } else { "Step 1 of 4: Windows Server is installing unattended (up to $InstallTimeoutMinutes minutes)." })
         Wait-MvlCondition -TimeoutMinutes $InstallTimeoutMinutes -IntervalSeconds 20 -Waiting 'the guest to ask for its recovery password' -Condition {
             $box.advert = Invoke-MvlBackend $state ReadVar @{ Var = $keyVar }
             [bool]($box.advert -and $box.advert -match '\A[A-Za-z0-9+/=]+\z')
@@ -347,10 +364,12 @@ function New-MvlDomainController {
         [ValidateSet('desktop', 'core')][string]$Edition = 'desktop',
         [ValidateSet('auto', 'vmware', 'virtualbox')][string]$Hypervisor = 'auto',
         [string]$AdministratorPassword,
-        [switch]$RandomPassword
+        [switch]$RandomPassword,
+        [switch]$Golden
     )
     Test-MvlName $Name
     if (Test-Path -LiteralPath (Join-Path (Get-MvlVmDir $Name) 'vm.json')) { throw "A lab machine named '$Name' already exists." }
+    if ($Golden -and $IsoPath) { throw 'Choose either the golden image or your own ISO, not both.' }
     $DomainName = $DomainName.Trim().TrimEnd('.').ToLowerInvariant()
     $ComputerName = $ComputerName.ToUpperInvariant()
     if (-not $NetbiosName) { $NetbiosName = Get-MvlNetbiosSuggestion -DomainName $DomainName -ComputerName $ComputerName }
@@ -373,6 +392,20 @@ function New-MvlDomainController {
     }
     Assert-MvlServerAddress -Address $Address -PrefixLength $PrefixLength
 
+    if ($Golden) {
+        $image = Get-MvlGoldenServerImage
+        if (-not $image) { throw 'No golden image is on this PC. Build and download the Configuration Manager image on the Media page first.' }
+        Write-MvlPhase 'Checking the golden image before using it.'
+        if ((Get-MvlFileSha256 $image.path) -ne $image.sha256) { throw "The golden image no longer matches the SHA-256 its build recorded: $($image.path). Download it again." }
+        Write-MvlPhase 'Golden image SHA-256 matches its build.' ok
+        $recovery = ConvertTo-SecureString -String (New-MvlPassword) -AsPlainText -Force
+        New-MvlServerMachine -Name $Name -ComputerName $ComputerName -GoldenDisk $image.path -MediaSha256 $image.sha256 `
+            -DomainName $DomainName -NetbiosName $NetbiosName -Address $Address -PrefixLength $PrefixLength `
+            -AdministratorPassword $AdministratorPassword -Hypervisor $hv.Kind | Out-Null
+        $AdministratorPassword = $null
+        Set-Content -LiteralPath (Join-Path (Get-MvlVmDir $Name) 'recovery-credential.dpapi') -Value (ConvertFrom-SecureString -SecureString $recovery) -Encoding ASCII
+        try { return (Invoke-MvlServerProvisioning -Name $Name -RecoveryPassword $recovery -InstallTimeoutMinutes 45) } finally { $recovery.Dispose() }
+    }
     Write-MvlPhase 'Getting the Windows Server 2025 installation media.'
     $media = if ($IsoPath) { Get-MvlServerMedia -IsoPath $IsoPath } else { Get-MvlMedia -Server }
     $editions = @($media.editions)
@@ -421,5 +454,6 @@ function Get-MvlDomainControllerPlan {
         address = $(if ($net) { $net.suggested } else { '' }); prefixLength = $(if ($net) { $net.prefixLength } else { 0 })
         hostAddress = $(if ($net) { $net.hostAddress } else { '' }); networkProblem = $netError
         mediaDownloaded = (Test-Path -LiteralPath $serverMedia)
+        goldenReady = [bool](Get-MvlGoldenServerImage)
     }
 }

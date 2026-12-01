@@ -570,6 +570,31 @@ Check 'following a golden build rides out server errors and stops only for a rea
     $r.runId -eq 1
 }
 
+Check 'a machine from a golden image gets answers without a disk wipe and no installation disc' {
+    $mod = Get-Module MaterialVmLabs
+    $pw = & $mod { New-MvlPassword }
+    [xml]$plain = & $mod { param($p) New-MvlServerAutounattend -ComputerName DC01 -ImageIndex 2 -AdministratorPassword $p -StageServerScripts } $pw
+    [xml]$gen = & $mod { param($p) New-MvlServerAutounattend -ComputerName DC01 -ImageIndex 1 -AdministratorPassword $p -StageServerScripts -Generalized } $pw
+    $passes = { param($x) (@($x.unattend.settings | ForEach-Object { $_.pass }) | Sort-Object) -join ',' }
+    if ((& $passes $plain) -ne 'oobeSystem,specialize,windowsPE' -or (& $passes $gen) -ne 'oobeSystem,specialize') { return $false }
+    if ($gen.OuterXml -match 'WillWipeDisk|DiskConfiguration' -or $gen.OuterXml -notmatch 'ServerStage' -or $gen.OuterXml -notmatch 'AdministratorPassword') { return $false }
+    # The real VM writer, with the disk tool replaced: the image is converted and no disc can boot Windows Setup.
+    $dir = Join-Path ([IO.Path]::GetTempPath()) ('mvl-golden-' + [guid]::NewGuid().ToString('N'))
+    $null = New-Item -ItemType Directory -Path $dir
+    try {
+        $r = & $mod { param($dir)
+            $script:calls = @()
+            function Find-MvlVmware { [pscustomobject]@{ DiskManager = 'dm'; ToolsIso = 'tools.iso' } }
+            function Get-MvlVmDir { $dir }
+            function Invoke-MvlNative { param($FilePath, $ArgumentList, $Display) $script:calls += , ($ArgumentList -join ' ') }
+            $s = [pscustomobject]@{ name = 'g'; diskGB = 96; memoryMB = 8192; cpus = 4; network = 'hostonly' }
+            $vmx = New-MvlVmwareVm -State $s -GoldenDisk 'C:\golden.vmdk' -SeedIso 'seed.iso'
+            [pscustomobject]@{ call = $script:calls[0]; vmx = [IO.File]::ReadAllText($vmx) }
+        } $dir
+        ($r.call -like '-r C:\golden.vmdk -t 0 *') -and ($r.vmx -match 'sata0:0\.present = "FALSE"') -and ($r.vmx -notmatch 'sata0:0\.fileName') -and ($r.vmx -match 'sata0:1\.fileName = "seed.iso"')
+    } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 Check 'golden image preparation runs once at a time and a restart in progress is not a failure' {
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-prep.ps1')
     $lock = $t.IndexOf("if (-not $" + 'mine) { exit 0 }'); $run = $t.IndexOf('MvlGoldenPrep'' -Value')

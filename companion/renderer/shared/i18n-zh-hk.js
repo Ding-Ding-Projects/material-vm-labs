@@ -88,6 +88,8 @@
     // ---------- domain tree, sub machines, users ----------
     'Add sub machine': '加子機',
     'Install client': '安裝用戶端',
+    'From the golden image': '由黃金映像開始',
+    'Golden image on this PC': '呢部電腦上嘅黃金映像',
     'Add a sub machine': '加一部子機',
     'Users': '用戶',
     'Users and passwords': '用戶同密碼',

@@ -134,6 +134,8 @@ try {
     foreach ($n in 'DefaultPassword', 'AutoLogonCount') { Remove-ItemProperty -Path $winlogon -Name $n -ErrorAction SilentlyContinue }
     Remove-Item -LiteralPath $stageFile -Force -ErrorAction SilentlyContinue
     Get-ChildItem $env:TEMP, 'C:\Windows\Temp' -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    # A kept answer file would outrank the one the new machine is given, and it once held the password.
+    Remove-Item 'C:\Windows\Panther\unattend.xml', 'C:\Windows\Panther\Unattend', 'C:\Windows\System32\Sysprep\unattend.xml' -Recurse -Force -ErrorAction SilentlyContinue
     Write-Log 'GOLDEN-READY generalizing with Sysprep; the machine shuts down when it is done'
     $sp = Start-Process -FilePath "$env:SystemRoot\System32\Sysprep\sysprep.exe" -ArgumentList '/generalize', '/oobe', '/shutdown', '/quiet' -PassThru
     $null = $sp.Handle

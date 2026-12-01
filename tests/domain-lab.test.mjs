@@ -23,6 +23,9 @@ test('dc refuses names the forest check would refuse, and a missing password', (
 
 test('member joins a named domain controller and refuses odd names', () => {
   assert.deepEqual(buildArgs('member', { parent: 'dc-1', name: 'ws-01', user: 'alice' }), ['member', 'dc-1', 'ws-01', '--user', 'alice']);
+  assert.ok(buildArgs('dc', { name: 'dc-1', domain: 'corp.lab.test', randomPassword: true, golden: true }).includes('--golden'));
+  refuses('dc', { name: 'dc-1', domain: 'corp.lab.test', randomPassword: true, golden: true, iso: 'C:\\x.iso' });
+  assert.ok(!buildArgs('dc', { name: 'dc-1', domain: 'corp.lab.test', randomPassword: true }).includes('--golden'));
   assert.deepEqual(buildArgs('client', { name: 'ws-01' }), ['client', 'ws-01']);
   refuses('client', { name: 'ws-01; del' });
   refuses('member', { parent: 'dc-1', name: 'ws 01' });

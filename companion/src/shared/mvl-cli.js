@@ -44,6 +44,7 @@ function buildArgs(op, p) {
       if (p.netbios) a.push('--netbios', need(NETBIOS, p.netbios, 'short domain name'));
       if (p.computer) a.push('--computer', need(NETBIOS, p.computer, 'computer name'));
       if (p.ip) a.push('--ip', need(/^(\d{1,3}\.){3}\d{1,3}\/(1[6-9]|2\d|30)$/, p.ip, 'address'));
+      if (p.golden === true) { if (p.iso) fail('choose either the golden image or an ISO'); a.push('--golden'); }
       if (p.iso) a.push('--iso', need(/^[A-Za-z]:\\[^\x00-\x1f"<>|?*]+\.iso$/i, p.iso, 'local Server ISO path'));
       if (p.index) a.push('--index', int(p.index, 1, 64, 'image index'));
       a.push('--edition', need(/^(desktop|core)$/, p.edition || 'desktop', 'edition'));

@@ -110,6 +110,7 @@ try {
             if (Get-Opt 'netbios') { $dcArgs.NetbiosName = Get-Opt 'netbios' }
             if ($addr) { $dcArgs.Address = $addr; $dcArgs.PrefixLength = $prefix }
             if (Get-Opt 'iso') { $dcArgs.IsoPath = Get-Opt 'iso' }
+            if (Has-Flag 'golden') { $dcArgs.Golden = $true }
             if (Get-Opt 'index') { $dcArgs.ImageIndex = [int](Get-Opt 'index') }
             $s = New-MvlDomainController @dcArgs
             $pw = $null

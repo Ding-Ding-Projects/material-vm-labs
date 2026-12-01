@@ -280,3 +280,13 @@ function Save-MvlGoldenImage {
     }
     return $result
 }
+
+function Get-MvlGoldenServerImage {
+    # The downloaded and verified Configuration Manager image on this PC, or nothing.
+    $file = Join-Path (Join-Path (Get-MvlGoldenDir) 'configmgr') 'golden.image.json'
+    if (-not (Test-Path -LiteralPath $file)) { return $null }
+    try { $info = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json } catch { return $null }
+    if (-not ($info.PSObject.Properties['path'] -and $info.path -and $info.sha256 -match '\A[0-9a-f]{64}\z')) { return $null }
+    if (-not (Test-Path -LiteralPath $info.path) -or (Get-Item -LiteralPath $info.path).Length -ne [long]$info.bytes) { return $null }
+    return $info
+}

@@ -37,6 +37,8 @@ $Downloads = @{
     'vc_redist.x64.exe' = 'https://aka.ms/vs/17/release/vc_redist.x64.exe'
     'vc_redist.x86.exe' = 'https://aka.ms/vs/17/release/vc_redist.x86.exe'
 }
+# A machine made from a golden image already has the runtimes, the ADK, a prepared SQL Server and the extracted media.
+$golden = Test-Path -LiteralPath 'C:\MaterialVmLabs\golden.json'
 function Get-Download([string]$Name) {
     # curl reports progress on stderr; under Stop, Windows PowerShell 5.1 would turn that into a terminating error.
     $ErrorActionPreference = 'Continue'
@@ -151,6 +153,8 @@ try {
             } else {
                 Install-WindowsFeature NET-Framework-Features, NET-Framework-Core, RDC, BITS, BITS-IIS-Ext, Web-Server, Web-ISAPI-Ext, Web-Windows-Auth, Web-Metabase,
                     Web-WMI, Web-Mgmt-Console, UpdateServices-Services, UpdateServices-DB, UpdateServices-RSAT | Out-Null
+                if ($golden) { Write-Log 'golden image: the runtimes and the ADK are already in place' }
+                else {
                 Invoke-Checked (Get-Download 'vc_redist.x64.exe') @('/install', '/quiet', '/norestart') @(0, 1638, 3010) 30 | Out-Null
                 Invoke-Checked (Get-Download 'vc_redist.x86.exe') @('/install', '/quiet', '/norestart') @(0, 1638, 3010) 30 | Out-Null
                 Invoke-Checked 'msiexec.exe' @('/i', (Get-Download 'msodbcsql.msi'), '/qn', '/norestart', 'IACCEPTMSODBCSQLLICENSETERMS=YES') @(0, 1638, 3010) 30 | Out-Null
@@ -160,6 +164,24 @@ try {
                     Invoke-Checked (Get-Download 'adkwinpesetup.exe') @('/quiet', '/norestart', '/features', 'OptionId.WindowsPreinstallationEnvironment', '/ceip', 'off') | Out-Null
                 }
                 $null = $adk
+                }
+                if ($golden -and -not (Get-Service MSSQLSERVER -ErrorAction SilentlyContinue)) {
+                    # The image holds a prepared instance; completing it needs no media and takes a few minutes.
+                    $boot = Get-ChildItem "$env:ProgramFiles\Microsoft SQL Server\160\Setup Bootstrap" -Directory -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName 'setup.exe' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+                    if (-not $boot) { throw 'The golden image has no prepared SQL Server setup to complete.' }
+                    $d = Get-Domain
+                    # The Developer edition's published product key; without it the instance would be a timed evaluation.
+                    Invoke-Checked $boot @('/Q', '/ACTION=CompleteImage', '/INSTANCENAME=MSSQLSERVER', '/INSTANCEID=MSSQLSERVER', '/PID=22222-00000-00000-00000-00000',
+                        "/SQLSVCACCOUNT=NT AUTHORITY\SYSTEM", "/AGTSVCACCOUNT=NT AUTHORITY\SYSTEM", '/AGTSVCSTARTUPTYPE=Automatic',
+                        "/SQLSYSADMINACCOUNTS=`"$($d.NetBIOSName)\Domain Admins`"", '/SQLCOLLATION=SQL_Latin1_General_CP1_CI_AS',
+                        '/TCPENABLED=1', '/IACCEPTSQLSERVERLICENSETERMS') | Out-Null
+                    # CompleteImage has no memory settings, so the limits Configuration Manager checks are set here.
+                    $sql = New-Object System.Data.SqlClient.SqlConnection 'Server=localhost;Integrated Security=true'
+                    $sql.Open()
+                    foreach ($q in "EXEC sp_configure 'show advanced options', 1; RECONFIGURE", "EXEC sp_configure 'min server memory', 4096; EXEC sp_configure 'max server memory', 8192; RECONFIGURE") { $c = $sql.CreateCommand(); $c.CommandText = $q; [void]$c.ExecuteNonQuery() }
+                    $sql.Close()
+                    Write-Log 'SQL Server completed from the golden image'
+                }
                 # SQL Server 2022 Developer, Database Engine only, with the collation and memory Configuration Manager requires.
                 if (-not (Get-Service MSSQLSERVER -ErrorAction SilentlyContinue)) {
                     $sqlMedia = Join-Path $media 'sql'

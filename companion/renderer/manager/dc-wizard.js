@@ -158,7 +158,8 @@
         } else if (id === 'media') {
           const eds = w.iso ? w.iso.editions : [];
           body.innerHTML = `<p class="dcw-lead">Windows Server has to come from somewhere. The free evaluation from Microsoft runs for 180 days, which is plenty for a lab.</p>
-<div class="seg" role="group" aria-label="Installation media"><button type="button" data-media="download" aria-pressed="${w.media === 'download'}">Free download from Microsoft</button><button type="button" data-media="own" aria-pressed="${w.media === 'own'}">Use my own ISO</button></div>
+<div class="seg" role="group" aria-label="Installation media"><button type="button" data-media="download" aria-pressed="${w.media === 'download'}">Free download from Microsoft</button>${w.plan && w.plan.goldenReady ? `<button type="button" data-media="golden" aria-pressed="${w.media === 'golden'}">From the golden image</button>` : ''}<button type="button" data-media="own" aria-pressed="${w.media === 'own'}">Use my own ISO</button></div>
+<p class="small" ${w.media === 'golden' ? '' : 'hidden'}>Starts from the Configuration Manager image on this PC, so Windows is not installed again and the Configuration Manager role has less to do. Checked against the SHA-256 its build recorded.</p>
 <p class="small" data-dl ${w.media === 'download' ? '' : 'hidden'}>Downloaded once from microsoft.com (6 GB) and checked against Microsoft's signatures. Later domain controllers reuse it.</p>
 <div data-ownmedia ${w.media === 'own' ? '' : 'hidden'}><div class="row"><button type="button" class="btn cyan" data-pickiso>Choose a Server 2025 ISO</button><span class="small" role="status" data-isostatus>${w.iso ? esc(w.iso.path.split('\\').pop()) + ' checked' : ''}</span></div>
 <div class="runlist" role="radiogroup" aria-label="Edition" data-eds>${eds.map((e) => `<label class="run"><input type="radio" name="dcwed" value="${esc(e.index)}" ${Number(e.index) === Number(w.index) ? 'checked' : ''}><span class="what">${esc(e.name)}<br><span class="small">${esc(e.installation)}</span></span></label>`).join('')}</div></div>
@@ -192,7 +193,7 @@
 <dt>Computer</dt><dd class="mono">${esc(w.computer)}</dd>
 <dt>Address</dt><dd data-addr>${p ? esc(p.address ? p.address + '/' + p.prefixLength + ' on the host-only network' : 'not available') : esc(w.planError || 'Checking this PC...')}</dd>
 <dt>Hypervisor</dt><dd data-hv>${p ? esc(p.hypervisor === 'vmware' ? 'VMware Workstation' : 'VirtualBox') : '...'}</dd>
-<dt>Media</dt><dd>${esc(w.media === 'own' && w.iso ? w.iso.path.split('\\').pop() : (p && p.mediaDownloaded ? 'Microsoft evaluation, already downloaded' : 'Microsoft evaluation, downloaded now (6 GB)'))}</dd>
+<dt>Media</dt><dd>${esc(w.media === 'golden' ? 'Golden image on this PC' : w.media === 'own' && w.iso ? w.iso.path.split('\\').pop() : (p && p.mediaDownloaded ? 'Microsoft evaluation, already downloaded' : 'Microsoft evaluation, downloaded now (6 GB)'))}</dd>
 <dt>Edition</dt><dd>${esc(ed || '')}</dd></dl>
 <label class="field">Machine name in this app<input data-f="name" class="mono" value="${esc(w.name)}" autocomplete="off" spellcheck="false"></label>
 ${p && p.networkProblem ? `<div class="warn">${esc(p.networkProblem)}</div>` : ''}
@@ -226,6 +227,7 @@ ${p && p.networkProblem ? `<div class="warn">${esc(p.networkProblem)}</div>` : '
         const c = domainChecks(w.domain);
         const nb = (w.netbiosEdited ? w.netbios : netbiosFor(c.value, w.computer)).toUpperCase();
         const params = { name: w.name, domain: c.value, netbios: nb, computer: w.computer, edition: w.edition, hv: w.plan ? w.plan.hypervisor : 'auto' };
+        if (w.media === 'golden') params.golden = true;
         if (w.media === 'own' && w.iso) { params.iso = w.iso.path; params.index = w.index; }
         if (w.pwMode === 'random') params.randomPassword = true; else params.secret = w.pw;
         w.pw = ''; w.pw2 = '';

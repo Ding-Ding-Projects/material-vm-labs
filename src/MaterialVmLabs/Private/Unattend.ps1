@@ -31,7 +31,9 @@ function New-MvlServerAutounattend {
         # Becomes the domain Administrator password at promotion, so Setup must never leave it blank:
         # a blank one stops Setup at the password prompt and fails forest promotion.
         [Parameter(Mandatory)][string]$AdministratorPassword,
-        [switch]$StageServerScripts
+        [switch]$StageServerScripts,
+        # For a generalized image: the same answers without the disk and image parts of Windows Setup.
+        [switch]$Generalized
     )
     if ($ComputerName.EndsWith('-')) { throw 'The computer name cannot end with a hyphen.' }
     Assert-MvlServerPassword $AdministratorPassword
@@ -65,6 +67,7 @@ function New-MvlServerAutounattend {
     }
     $answer.SelectSingleNode("$shell/u:ComputerName", $ns).InnerText = $ComputerName
     $answer.SelectSingleNode('//u:InstallFrom/u:MetaData/u:Value', $ns).InnerText = [string]$ImageIndex
+    if ($Generalized) { $pe = $answer.SelectSingleNode('//u:settings[@pass="windowsPE"]', $ns); [void]$pe.ParentNode.RemoveChild($pe) }
     $xml = $answer.OuterXml.Replace('{{USER_NAME}}', 'Server lab').Replace('{{REQUIREMENT_WAIVER}}', '').
         Replace('{{UI_LANGUAGE}}', 'en-US').Replace('{{LOCALE}}', 'en-US').Replace('{{INPUT_LOCALE}}', '0409:00000409').
         Replace('{{TIME_ZONE}}', 'UTC')
