@@ -48,11 +48,32 @@ function Save-Asset([string]$Url, [string]$Target, [string]$Sha256) {
 
 function New-DetectionScript([string[]]$Names) {
     # Installed when any uninstall entry, per machine or per user, carries one of the reviewed display names.
-    $list = ($Names | ForEach-Object { "'" + ($_ -replace "'", "''") + "'" }) -join ', '
+    # JScript, because clients refuse unsigned PowerShell detection scripts (seen 2026-12-01: every app in
+    # Software Center showed an error) and that setting is not the catalog's to loosen.
+    $list = ($Names | ForEach-Object {
+            '"' + (-join ($_.ToLowerInvariant().ToCharArray() | ForEach-Object { if ("$_" -match '[a-z0-9 ._()-]') { "$_" } else { '\u{0:x4}' -f [int]$_ } })) + '"'
+        }) -join ', '
     return @"
-`$names = @($list)
-`$keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
-foreach (`$k in `$keys) { foreach (`$e in @(Get-ItemProperty -Path `$k -ErrorAction SilentlyContinue)) { if (`$e.PSObject.Properties['DisplayName'] -and `$names -contains `$e.DisplayName) { 'Installed'; return } } }
+var names = [$list];
+var reg = GetObject("winmgmts:{impersonationLevel=impersonate}!\\\\.\\root\\default:StdRegProv");
+function call(method, hive, key, value) {
+    var p = reg.Methods_(method).InParameters.SpawnInstance_();
+    p.hDefKey = hive; p.sSubKeyName = key;
+    if (value) { p.sValueName = value; }
+    return reg.ExecMethod_(method, p); }
+var places = [[0x80000002, "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall"], [0x80000002, "SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall"], [0x80000001, "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall"]];
+var found = false;
+for (var i = 0; i < places.length && !found; i++) {
+    var keys = call("EnumKey", places[i][0], places[i][1]).sNames;
+    if (keys == null) { continue; }
+    keys = new VBArray(keys).toArray();
+    for (var k = 0; k < keys.length && !found; k++) {
+        var shown = call("GetStringValue", places[i][0], places[i][1] + "\\" + keys[k], "DisplayName").sValue;
+        if (shown == null) { continue; }
+        for (var n = 0; n < names.length; n++) { if (String(shown).toLowerCase() == names[n]) { found = true; } }
+    } }
+if (found) { WScript.Echo("Installed"); }
+WScript.Quit(0);
 "@
 }
 
@@ -112,7 +133,7 @@ try {
             if (-not $existing) {
                 New-CMApplication -Name $app.displayName -Publisher 'Ding Ding Projects' -SoftwareVersion $release.tag_name -LocalizedName $app.displayName -LocalizedDescription "Public Ding Ding Projects app from github.com/Ding-Ding-Projects/$($app.repository). Unsigned; verified against the GitHub SHA-256 digest." -AutoInstall $true | Out-Null
                 Add-CMScriptDeploymentType -ApplicationName $app.displayName -DeploymentTypeName $dtName -ContentLocation $unc -InstallCommand $command `
-                    -ScriptLanguage PowerShell -ScriptText (New-DetectionScript @($rule.registryDisplayNames)) `
+                    -ScriptLanguage JavaScript -ScriptText (New-DetectionScript @($rule.registryDisplayNames)) `
                     -InstallationBehaviorType $(if ($perUser) { 'InstallForUser' } else { 'InstallForSystem' }) `
                     -LogonRequirementType $(if ($perUser) { 'OnlyWhenUserLoggedOn' } else { 'WhetherOrNotUserLoggedOn' }) `
                     -UserInteractionMode Hidden -MaximumRuntimeMins 60 -EstimatedRuntimeMins 10 | Out-Null
@@ -125,6 +146,14 @@ try {
                 $row.status = 'updated'; $row.detail = "was $($existing.SoftwareVersion)"
             } else {
                 $row.status = 'unchanged'
+            }
+            if ($existing) {
+                # Apps published before the detection rule changed still carry the one clients refuse.
+                $dt = Get-CMDeploymentType -ApplicationName $app.displayName -DeploymentTypeName $dtName
+                if ($dt.SDMPackageXML -match 'Name="ScriptType" Type="Int32">0<') {
+                    Set-CMScriptDeploymentType -ApplicationName $app.displayName -DeploymentTypeName $dtName -ScriptLanguage JavaScript -ScriptText (New-DetectionScript @($rule.registryDisplayNames)) | Out-Null
+                    $row.status = 'updated'; $row.detail = "$($row.detail) detection rule replaced".Trim()
+                }
             }
             if (-not (Get-CMApplicationDeployment -Name $app.displayName -CollectionName 'All Users' -ErrorAction SilentlyContinue)) {
                 New-CMApplicationDeployment -Name $app.displayName -CollectionName 'All Users' -DeployAction Install -DeployPurpose Available -UserNotification DisplaySoftwareCenterOnly | Out-Null

@@ -294,14 +294,21 @@ Check 'the Software Center detection rule finds an app only by its reviewed disp
     if ($t -notmatch '(?ms)^function New-DetectionScript\(.*?^\}') { return $false }
     . ([scriptblock]::Create($Matches[0]))
     $name = "Mvl Detection Probe $([guid]::NewGuid().ToString('N'))"
-    $key = "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MvlProbe-$([guid]::NewGuid().ToString('N'))"
-    $rule = [scriptblock]::Create((New-DetectionScript @($name, "O'Brien's App")))
+    $key = "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MvlProbe-$([guid]::NewGuid().ToString('N'))"
+    # Written through the provider the rule reads: a packaged terminal has its own private view of HKCU.
+    $reg = @{ Namespace = 'root/default'; ClassName = 'StdRegProv' }
+    $hkcu = [uint32]2147483649
+    # The real script runs under the real script host, as the Configuration Manager client runs it.
+    $js = Join-Path ([IO.Path]::GetTempPath()) ('mvl-detect-' + [guid]::NewGuid().ToString('N') + '.js')
+    [IO.File]::WriteAllText($js, (New-DetectionScript @($name, "O'Brien's App", 'Café "x"')), [Text.Encoding]::ASCII)
+    $rule = { & "$env:SystemRoot\System32\cscript.exe" //nologo //E:JScript $js }
     $before = @(& $rule)
     try {
-        $null = New-Item -Path $key -Force
-        New-ItemProperty -Path $key -Name DisplayName -Value $name | Out-Null
+        $null = Invoke-CimMethod @reg -MethodName CreateKey -Arguments @{ hDefKey = $hkcu; sSubKeyName = $key }
+        $null = Invoke-CimMethod @reg -MethodName SetStringValue -Arguments @{ hDefKey = $hkcu; sSubKeyName = $key; sValueName = 'DisplayName'; sValue = $name }
         $after = @(& $rule)
-    } finally { Remove-Item -Path $key -Recurse -Force -ErrorAction SilentlyContinue }
+    } finally { $null = Invoke-CimMethod @reg -MethodName DeleteKey -Arguments @{ hDefKey = $hkcu; sSubKeyName = $key }; Remove-Item -LiteralPath $js -ErrorAction SilentlyContinue }
+    if ($t -match 'ScriptLanguage PowerShell') { return $false }
     ($before.Count -eq 0) -and ($after.Count -eq 1) -and ($after[0] -eq 'Installed')
 }
 
