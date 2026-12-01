@@ -18,6 +18,7 @@ $log = Join-Path $root "$Role.log"
 # value, so Get-Download returned the log line and the path together (seen 2026-11-30).
 function Write-Log([string]$m) { Add-Content -LiteralPath $log -Value ("{0:yyyy-MM-dd HH:mm:ss} [{1}] {2}" -f (Get-Date), $Step, $m); Write-Host $m }
 . (Join-Path $PSScriptRoot 'network.ps1')
+. (Join-Path $PSScriptRoot 'configmgr-site.ps1')
 
 $Downloads = @{
     'vc2012.exe'        = 'https://download.microsoft.com/download/1/6/B/16B06F60-3B20-4FF2-B699-5E9B7962F9AE/VSU_4/vcredist_x64.exe'
@@ -305,10 +306,7 @@ CurrentBranch=1
                 }
                 if (-not (Get-Recipient -Identity Administrator -ErrorAction SilentlyContinue)) { Enable-Mailbox -Identity Administrator -Database DB01 | Out-Null }
             } else {
-                $console = "${env:ProgramFiles(x86)}\Microsoft Endpoint Manager\AdminConsole\bin\ConfigurationManager.psd1"
-                if (-not (Test-Path $console)) { $console = "${env:ProgramFiles(x86)}\Microsoft Configuration Manager\AdminConsole\bin\ConfigurationManager.psd1" }
-                Import-Module $console
-                Set-Location "$($SiteCode):"
+                Enter-CMSite $SiteCode
                 $d = Get-Domain
                 Set-CMDiscoveryMethod -ActiveDirectorySystemDiscovery -SiteCode $SiteCode -Enabled $true -AddActiveDirectoryContainer "LDAP://$($d.DistinguishedName)" | Out-Null
                 $lab = (Get-Content -LiteralPath 'C:\ProgramData\MaterialVmLabs\Server\server.json' -Raw | ConvertFrom-Json)

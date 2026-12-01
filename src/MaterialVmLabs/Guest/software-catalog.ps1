@@ -23,6 +23,7 @@ $headers = @{ 'User-Agent' = 'material-vm-labs-software-catalog'; 'Accept' = 'ap
 function Write-Log([string]$m) { Add-Content -LiteralPath $LogPath -Value ("{0:yyyy-MM-dd HH:mm:ss} [catalog] {1}" -f (Get-Date), $m); Write-Host $m }
 
 . (Join-Path $PSScriptRoot 'network.ps1')
+. (Join-Path $PSScriptRoot 'configmgr-site.ps1')
 
 function Get-Json([string]$Uri) {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -67,16 +68,12 @@ try {
     $commit = (Get-Json "https://api.github.com/repos/$sourceRepo/commits/main").sha
     $byId = @{}; foreach ($r in $rules.adapters) { $byId[$r.appId] = $r }
 
-    $console = "${env:ProgramFiles(x86)}\Microsoft Endpoint Manager\AdminConsole\bin\ConfigurationManager.psd1"
-    if (-not (Test-Path $console)) { $console = "${env:ProgramFiles(x86)}\Microsoft Configuration Manager\AdminConsole\bin\ConfigurationManager.psd1" }
-    if (-not (Test-Path $console)) { throw 'Configuration Manager is not installed on this server.' }
     New-Item -ItemType Directory -Path $store -Force | Out-Null
     if (-not (Get-SmbShare -Name $share -ErrorAction SilentlyContinue)) {
         New-SmbShare -Name $share -Path $store -ReadAccess 'Everyone' -FullAccess 'BUILTIN\Administrators' | Out-Null
         Write-Log "content share \\$env:COMPUTERNAME\$share created"
     }
-    Import-Module $console
-    Set-Location "$($SiteCode):"
+    Enter-CMSite $SiteCode
     # Same as role-step.ps1: no AD: drive, which failed to load right after a schema change.
     $env:ADPS_LoadDefaultDrive = 0
     Import-Module ActiveDirectory

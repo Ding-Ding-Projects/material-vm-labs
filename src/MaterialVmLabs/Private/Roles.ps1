@@ -74,6 +74,7 @@ function Install-MvlServerRole {
         Invoke-MvlBackend $dc MkDir @{ GuestPath = 'C:\MaterialVmLabs\roles' }
         Invoke-MvlBackend $dc ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\role-step.ps1'); GuestPath = $script }
         Invoke-MvlBackend $dc ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\network.ps1'); GuestPath = 'C:\MaterialVmLabs\roles\network.ps1' }
+        Invoke-MvlBackend $dc ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\configmgr-site.ps1'); GuestPath = 'C:\MaterialVmLabs\roles\configmgr-site.ps1' }
         if ($Role -eq 'catalog') { Invoke-MvlBackend $dc ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\software-catalog.ps1'); GuestPath = 'C:\MaterialVmLabs\roles\software-catalog.ps1' } }
         $ps ='C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
         # Installers fail inside a temporary profile, which every sign-in got until the account had a

@@ -417,6 +417,18 @@ Check 'a golden image encrypted to this PC''s public key opens only through its 
     }
 }
 
+Check 'Configuration Manager steps make the site drive themselves instead of assuming it exists' {
+    # Seen 2026-12-01: right after an unattended install, "A drive with the name 'LAB' does not exist".
+    $site = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\configmgr-site.ps1')
+    $step = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    $cat = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\software-catalog.ps1')
+    $roles = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\Roles.ps1')
+    ($site -match 'New-PSDrive -Name \$SiteCode -PSProvider CMSite') -and
+    ($step -match 'Enter-CMSite \$SiteCode') -and ($cat -match 'Enter-CMSite \$SiteCode') -and
+    ($step -notmatch 'Set-Location "\$\(\$SiteCode\):"') -and ($cat -notmatch 'Set-Location "\$\(\$SiteCode\):"') -and
+    ($roles -match "Guest\\configmgr-site\.ps1")
+}
+
 Check 'the role installer runner keeps a spaced value as one argument' {
     # Seen 2026-12-01: /SQLSVCACCOUNT=NT AUTHORITY\SYSTEM reached SQL Server setup as two arguments.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
