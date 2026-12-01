@@ -34,9 +34,10 @@ function Get-MvlLinuxImage {
         if ($rec.hash -eq $expected -and (Get-Item -LiteralPath $path).Length -eq $rec.length) { Write-MvlPhase "$($img.Label) image already verified." ok; return $rec }
     }
     Write-MvlPhase "Downloading $($img.File) ($($img.Label))."
-    $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
-    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
-    Invoke-MvlNative -FilePath $curl -ArgumentList @('-fL', '--proto', '=https', '--retry', '5', '-o', $path, $img.Url) -Display 'curl' | Out-Null
+    # A partial file from an interrupted run (no receipt yet) is resumed; a finished but outdated one starts
+    # over. The hash check below catches anything wrong either way.
+    if ((Test-Path -LiteralPath $path) -and ((Test-Path -LiteralPath $receipt) -or $Force)) { Remove-Item -LiteralPath $path -Force }
+    Save-MvlDownload -Url $img.Url -Path $path -ExtraArgs @('--proto', '=https')
     Write-MvlPhase "Verifying $($img.Algorithm)."
     $actual = (Get-FileHash -LiteralPath $path -Algorithm $img.Algorithm).Hash.ToLowerInvariant()
     if ($actual -ne $expected) { Remove-Item -LiteralPath $path -Force; throw "$($img.File) $($img.Algorithm) mismatch: got $actual, published $expected." }

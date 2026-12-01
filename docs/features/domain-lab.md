@@ -72,6 +72,10 @@ creating anything.
   updates first. Exchange and Configuration Manager on a domain controller are supported by
   Microsoft for labs but not recommended for production.
 - Each takes about two to three hours.
+- Downloads survive this PC's Wi-Fi going away. A dropped or stalled download waits, with no time
+  limit, until the internet is back and then resumes from the bytes it already has; the guest log
+  says it is waiting. Only a real answer (a missing file, a refused request, a hash that does not
+  match) stops the install. The same applies to Windows installation media and Linux images.
 - Before the first step, the role makes sure the domain Administrator has a real Windows profile.
   Without it every sign-in got a temporary profile and SQL Server setup failed inside it.
 

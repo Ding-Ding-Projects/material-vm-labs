@@ -17,6 +17,7 @@ $log = Join-Path $root "$Role.log"
 # Write-Host, never Write-Output: a log line on the output pipeline became part of a function's return
 # value, so Get-Download returned the log line and the path together (seen 2026-11-30).
 function Write-Log([string]$m) { Add-Content -LiteralPath $log -Value ("{0:yyyy-MM-dd HH:mm:ss} [{1}] {2}" -f (Get-Date), $Step, $m); Write-Host $m }
+. (Join-Path $PSScriptRoot 'network.ps1')
 
 $Downloads = @{
     'vc2012.exe'        = 'https://download.microsoft.com/download/1/6/B/16B06F60-3B20-4FF2-B699-5E9B7962F9AE/VSU_4/vcredist_x64.exe'
@@ -38,8 +39,7 @@ function Get-Download([string]$Name) {
     $target = Join-Path $media $Name
     if (Test-Path -LiteralPath $target) { return $target }
     Write-Log "downloading $Name"
-    & curl.exe -fL --retry 5 -C - -o "$target.part" $Downloads[$Name]
-    if ($LASTEXITCODE -ne 0) { throw "Download of $Name failed (curl exit $LASTEXITCODE)." }
+    Save-Url $Downloads[$Name] "$target.part"   # survives the Wi-Fi going away; see network.ps1
     Move-Item -LiteralPath "$target.part" -Destination $target -Force
     if ($Name -match '\.(exe|msi)\z') {
         $sig = Get-AuthenticodeSignature -LiteralPath $target
@@ -111,19 +111,20 @@ try {
             Set-Content -LiteralPath (Join-Path $root 'temporary-forwarder.txt') -Value $gw -Encoding ASCII
             Clear-DnsServerCache -Force
             Write-Log "DNS forwards to $gw for the install"
-            $ok = $false
-            for ($i = 0; $i -lt 24 -and -not $ok; $i++) { try { $ok = [bool](Resolve-DnsName download.microsoft.com -ErrorAction Stop) } catch { Start-Sleep -Seconds 5 } }
-            if (-not $ok) { throw 'The domain controller cannot reach download.microsoft.com through the temporary adapter.' }
+            # This PC's Wi-Fi may be off right now; wait for it rather than fail.
+            Wait-Internet
             Write-Log 'internet reachable for the install'
         }
         'update' {
             # Installs every available update through Windows Update; Exchange needs the November 2025 or later update on Server 2025.
             $session = New-Object -ComObject Microsoft.Update.Session
-            $found = $session.CreateUpdateSearcher().Search("IsInstalled=0 and Type='Software' and IsHidden=0").Updates
+            $found = Invoke-WithInternet { $session.CreateUpdateSearcher().Search("IsInstalled=0 and Type='Software' and IsHidden=0").Updates }
             if ($found.Count -eq 0) { Write-Log 'no updates left'; exit 0 }
             $batch = New-Object -ComObject Microsoft.Update.UpdateColl
             foreach ($u in $found) { if (-not $u.EulaAccepted) { $u.AcceptEula() }; [void]$batch.Add($u); Write-Log "update: $($u.Title)" }
-            $dl = $session.CreateUpdateDownloader(); $dl.Updates = $batch; [void]$dl.Download()
+            $dl = $session.CreateUpdateDownloader(); $dl.Updates = $batch
+            # Windows Update keeps what it already downloaded, so running Download() again after a drop resumes.
+            Invoke-WithInternet { $r0 = $dl.Download(); if ($r0.ResultCode -notin 2, 3) { throw "Windows Update download result $($r0.ResultCode)" } }
             $inst = $session.CreateUpdateInstaller(); $inst.Updates = $batch; $r = $inst.Install()
             Write-Log "Windows Update result $($r.ResultCode), restart required: $($r.RebootRequired)"
             if ($r.ResultCode -notin 2, 3) { throw "Windows Update finished with result code $($r.ResultCode)." }
@@ -214,11 +215,19 @@ try {
                 # 2026-12-01) left 2,100 good files and one missing. setupdl /VERIFY checks the whole set, and a
                 # stalled download gets two more tries.
                 $setupdl = Join-Path $cm 'SMSSETUP\BIN\X64\setupdl.exe'
+                # It keeps going for as long as the network is down or each attempt adds files; it only gives up
+                # after three attempts in a row that got nowhere while the internet was up.
+                $stuck = 0
                 for ($try = 1; ; $try++) {
                     if ((Test-Path $pre) -and (Invoke-Checked $setupdl @('/VERIFY', $pre) @(0, 1) 30) -eq 0) { Write-Log 'prerequisite files verified'; break }
-                    if ($try -gt 3) { throw 'The Configuration Manager prerequisite files did not download completely after three tries; see C:\ConfigMgrSetup.log.' }
-                    $code = Invoke-Checked $setupdl @('/NOUI', $pre) @(0, 1) 90
-                    if ($code -ne 0) { Write-Log "prerequisite download attempt $try stopped (exit $code); trying again" }
+                    Wait-Internet
+                    $before = @(Get-ChildItem $pre -File -ErrorAction SilentlyContinue).Count
+                    $code = Invoke-Checked $setupdl @('/NOUI', $pre) @(0, 1) 240
+                    $after = @(Get-ChildItem $pre -File -ErrorAction SilentlyContinue).Count
+                    if ($code -eq 0) { continue }
+                    if ($after -gt $before -or -not (Test-Internet)) { $stuck = 0 } else { $stuck++ }
+                    Write-Log "prerequisite download attempt $try stopped (exit $code, $after files); trying again"
+                    if ($stuck -ge 3) { throw 'The Configuration Manager prerequisite download made no progress three times in a row while the internet was up; see C:\ConfigMgrSetup.log.' }
                 }
             }
             Write-Log 'Active Directory prepared'

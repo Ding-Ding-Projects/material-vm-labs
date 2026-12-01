@@ -22,9 +22,12 @@ $sourceRepo = 'Ding-Ding-Projects/ding-ding-app-store'
 $headers = @{ 'User-Agent' = 'material-vm-labs-software-catalog'; 'Accept' = 'application/vnd.github+json' }
 function Write-Log([string]$m) { Add-Content -LiteralPath $LogPath -Value ("{0:yyyy-MM-dd HH:mm:ss} [catalog] {1}" -f (Get-Date), $m); Write-Host $m }
 
+. (Join-Path $PSScriptRoot 'network.ps1')
+
 function Get-Json([string]$Uri) {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    try { return Invoke-RestMethod -Uri $Uri -Headers $headers -UseBasicParsing -TimeoutSec 60 }
+    # A dropped connection waits for the internet and asks again; a real answer such as 403 is passed on.
+    try { return Invoke-WithInternet { Invoke-RestMethod -Uri $Uri -Headers $headers -UseBasicParsing -TimeoutSec 60 } ([Uri]$Uri).Host }
     catch {
         $status = try { [int]$_.Exception.Response.StatusCode } catch { 0 }
         if ($status -eq 403 -or $status -eq 429) { throw "GitHub refused $Uri with $status (the hourly limit for unsigned-in requests is 60). Run the catalog again in an hour." }
@@ -34,9 +37,8 @@ function Get-Json([string]$Uri) {
 
 function Save-Asset([string]$Url, [string]$Target, [string]$Sha256) {
     if ((Test-Path -LiteralPath $Target) -and (Get-FileHash -LiteralPath $Target -Algorithm SHA256).Hash -eq $Sha256) { return 'cached' }
-    $ErrorActionPreference = 'Continue'   # curl reports progress on stderr
-    & curl.exe -fsSL --retry 5 --max-time 3600 -o "$Target.part" $Url
-    if ($LASTEXITCODE -ne 0) { Remove-Item -LiteralPath "$Target.part" -Force -ErrorAction SilentlyContinue; throw "download failed (curl exit $LASTEXITCODE)" }
+    # Resumes after any drop or stall with no time limit (network.ps1); a partial .part is kept for that.
+    Save-Url $Url "$Target.part"
     $actual = (Get-FileHash -LiteralPath "$Target.part" -Algorithm SHA256).Hash
     if ($actual -ne $Sha256) { Remove-Item -LiteralPath "$Target.part" -Force; throw "SHA-256 $actual does not match the published $Sha256; the file was deleted" }
     Move-Item -LiteralPath "$Target.part" -Destination $Target -Force

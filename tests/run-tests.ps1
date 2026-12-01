@@ -312,7 +312,53 @@ Check 'the role reads the domain without the AD drive and waits for AD Web Servi
 Check 'Configuration Manager prerequisite files are verified as a set and a stalled download is retried' {
     # Seen 2026-12-01: setupdl timed out on one file; the old check only asked whether the folder was empty.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
-    ($t -match "@\('/VERIFY', \`$pre\)") -and ($t -match '\$try -gt 3') -and ($t -notmatch "-not \(Get-ChildItem \`$pre")
+    ($t -match "@\('/VERIFY', \`$pre\)") -and ($t -match '\$stuck -ge 3') -and ($t -match 'Wait-Internet') -and ($t -notmatch "-not \(Get-ChildItem \`$pre")
+}
+
+Check 'a guest download waits out a dropped connection and finishes, but a 404 fails at once' {
+    # The user can turn Wi-Fi off and on during a multi-gigabyte install (2026-12-01): the download must wait, not fail.
+    $dir = Join-Path ([IO.Path]::GetTempPath()) ('mvl-net-' + [guid]::NewGuid().ToString('N'))
+    $null = New-Item -ItemType Directory -Path $dir
+    $l = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0); $l.Start(); $port = $l.LocalEndpoint.Port; $l.Stop()
+    $serve = {
+        param($port, $status)
+        $srv = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $port); $srv.Start()
+        try {
+            $c = $srv.AcceptTcpClient(); $s = $c.GetStream(); $buf = New-Object byte[] 4096; [void]$s.Read($buf, 0, 4096)
+            $body = if ($status -eq 200) { 'hello' } else { 'gone' }
+            $msg = [Text.Encoding]::ASCII.GetBytes("HTTP/1.1 $status X`r`nContent-Length: $($body.Length)`r`nConnection: close`r`n`r`n$body")
+            $s.Write($msg, 0, $msg.Length); $s.Flush(); $c.Close()
+        } finally { $srv.Stop() }
+    }
+    $script:waits = 0
+    $jobs = @()
+    try {
+        . (Join-Path $root 'src\MaterialVmLabs\Guest\network.ps1')
+        function Write-Log([string]$m) { }
+        function Start-Sleep { }   # keep the check fast; the real waits are not what is being tested
+        # Nothing is listening yet, so curl fails with a connection error. "The internet comes back" by starting the server.
+        function Wait-Internet([string]$HostName) { $script:waits++; $script:job = Start-Job -ScriptBlock $serve -ArgumentList $port, 200; Microsoft.PowerShell.Utility\Start-Sleep -Milliseconds 1500 }
+        $ok = Join-Path $dir 'ok.bin'
+        Save-Url "http://127.0.0.1:$port/f" $ok
+        $jobs += $script:job
+        $finished = ((Get-Content -LiteralPath $ok -Raw) -eq 'hello') -and ($script:waits -ge 1)
+        # A real answer is not a network problem: a 404 must not wait.
+        $script:waits = 0
+        $jobs += Start-Job -ScriptBlock $serve -ArgumentList $port, 404
+        Microsoft.PowerShell.Utility\Start-Sleep -Milliseconds 1500
+        $refused = try { Save-Url "http://127.0.0.1:$port/g" (Join-Path $dir 'g.bin'); $false } catch { $_.Exception.Message -match 'curl exit 22' }
+        $finished -and $refused -and ($script:waits -eq 0)
+    } finally {
+        $jobs | Where-Object { $_ } | Remove-Job -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+Check 'host media and Linux image downloads go through the network-tolerant downloader' {
+    $media = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\Media.ps1')
+    $linux = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\Linux.ps1')
+    $common = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\Common.ps1')
+    ($media -match 'Save-MvlDownload') -and ($linux -match 'Save-MvlDownload') -and ($media -notmatch "'--retry', '5'") -and ($linux -notmatch "'--retry', '5'") -and ($common -match '--speed-time') -and ($common -notmatch '--max-time')
 }
 
 Check 'the Configuration Manager download is extracted with the 7-Zip silent switches' {

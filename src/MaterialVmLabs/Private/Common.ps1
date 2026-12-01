@@ -24,6 +24,46 @@ function Write-MvlPhase {
     if ($Level -eq 'fail') { [Console]::Error.WriteLine($line) } else { Write-Host $line }
 }
 
+# curl exit codes that mean the connection dropped, stalled or never came up, as opposed to a real answer
+# such as 404 (22) or a bad certificate. These are retried for as long as it takes.
+$script:MvlCurlNetworkExitCodes = @(5, 6, 7, 16, 18, 28, 35, 52, 55, 56, 92)
+
+function Test-MvlInternet {
+    # True when a TCP connection to the host on port 443 opens within five seconds.
+    param([Parameter(Mandatory)][string]$HostName)
+    $client = New-Object Net.Sockets.TcpClient
+    try { $task = $client.ConnectAsync($HostName, 443); return ($task.Wait(5000) -and $client.Connected) }
+    catch { return $false }
+    finally { $client.Close() }
+}
+
+function Save-MvlDownload {
+    # Downloads a URL to a file and survives the network going away: Wi-Fi can drop and come back at any
+    # time. A dropped or stalled transfer waits, with no deadline, until the host answers again and then
+    # resumes from the bytes already on disk. Only a real error (404, refused, bad certificate) stops it.
+    # A stall is "under 1 KB/s for two minutes", never a total time limit, so slow links still finish.
+    param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$Path, [string[]]$ExtraArgs = @())
+    $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
+    $hostName = ([Uri]$Url).Host
+    for ($try = 1; ; $try++) {
+        $r = Invoke-MvlNative -FilePath $curl -ArgumentList (@('-fL', '--retry', '3', '--retry-connrefused', '--connect-timeout', '30', '--speed-limit', '1024', '--speed-time', '120', '-C', '-') + $ExtraArgs + @('-o', $Path, $Url)) -AllowFailure -Display 'curl'
+        if ($r.ExitCode -eq 0) { return }
+        if ($r.ExitCode -eq 33) {
+            # The server will not resume this file; start it again from the beginning.
+            Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue; continue
+        }
+        if ($r.ExitCode -notin $script:MvlCurlNetworkExitCodes) { throw "Download of $Url failed (curl exit $($r.ExitCode)): $(($r.StdErr + ' ' + $r.StdOut).Trim())" }
+        if (-not (Test-MvlInternet $hostName)) {
+            Write-MvlPhase "The internet connection dropped while downloading from $hostName. Waiting for it to come back; the download resumes where it stopped." warn
+            while (-not (Test-MvlInternet $hostName)) { Start-Sleep -Seconds 15 }
+            Write-MvlPhase 'The connection is back; resuming the download.' ok
+        } else {
+            Write-MvlPhase "The download from $hostName was interrupted (curl exit $($r.ExitCode), try $try); resuming." warn
+            Start-Sleep -Seconds 5
+        }
+    }
+}
+
 function Invoke-MvlNative {
     # Runs an executable with an argument array, returns exit code and captured output.
     param(

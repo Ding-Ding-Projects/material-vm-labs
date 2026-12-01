@@ -202,8 +202,7 @@ function Get-MvlMedia {
     $existing = if (Test-Path -LiteralPath $isoPath) { (Get-Item -LiteralPath $isoPath).Length } else { 0 }
     if ($existing -lt $resolved.Length) {
         Write-MvlPhase "Downloading $fileName ($([math]::Round($resolved.Length / 1GB, 2)) GB) from $(([Uri]$resolved.Url).Host)"
-        $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
-        Invoke-MvlNative -FilePath $curl -ArgumentList @('-fL', '--retry', '5', '-C', '-', '-o', $isoPath, $resolved.Url) -Display 'curl' | Out-Null
+        Save-MvlDownload -Url $resolved.Url -Path $isoPath
     } else {
         Write-MvlPhase "Reusing downloaded $fileName ($existing bytes)." ok
     }

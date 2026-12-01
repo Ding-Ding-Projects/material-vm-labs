@@ -44,6 +44,7 @@ mvl role dc-1 exchange --org "Corp Lab"
 - 安裝期間網域控制站會加一張臨時 NAT 網卡，淨係由驗證過嘅 Microsoft 地址下載，再檢查每個安裝程式嘅 Microsoft 簽名。呢張網卡唔會登記入網域 DNS，裝完就拆走。呢部電腦乜都唔使裝。
 - Server 2025 上面嘅 Exchange 要 2025 年 11 月或者之後嘅更新，所以角色會先裝 Windows 更新。Microsoft 支援喺網域控制站裝 Exchange 同 Configuration Manager 做實驗，但唔建議用喺正式環境。
 - 每個大約要兩至三個鐘。
+- 呢部電腦嘅 Wi-Fi 斷咗都唔怕。下載斷線或者卡住會一直等，冇時限，等返上網就由已經落咗嘅位置繼續；guest 記錄會寫住佢等緊。淨係真正嘅錯誤（搵唔到檔案、請求被拒、雜湊對唔上）先會停低。Windows 安裝媒體同 Linux 映像一樣咁做。
 - 第一步之前，角色會確保網域 Administrator 有個真嘅 Windows profile。冇嘅話每次登入都係臨時 profile，SQL Server 安裝會喺入面失敗。
 
 ## Software Center 軟件目錄
