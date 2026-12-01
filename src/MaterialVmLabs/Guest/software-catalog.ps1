@@ -62,6 +62,8 @@ function call(method, hive, key, value) {
     if (value) { p.sValueName = value; }
     return reg.ExecMethod_(method, p); }
 var places = [[0x80000002, "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall"], [0x80000002, "SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall"], [0x80000001, "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall"]];
+// Many installers add a version or details after the name: "Ollama version 0.9", "Thunderbird (x64 en-US)".
+function named(shown, name) { return shown.indexOf(name) == 0 && /^$|^ (\(|(version )?v?\d)/.test(shown.substring(name.length)); }
 var found = false;
 for (var i = 0; i < places.length && !found; i++) {
     var keys = call("EnumKey", places[i][0], places[i][1]).sNames;
@@ -70,7 +72,7 @@ for (var i = 0; i < places.length && !found; i++) {
     for (var k = 0; k < keys.length && !found; k++) {
         var shown = call("GetStringValue", places[i][0], places[i][1] + "\\" + keys[k], "DisplayName").sValue;
         if (shown == null) { continue; }
-        for (var n = 0; n < names.length; n++) { if (String(shown).toLowerCase() == names[n]) { found = true; } }
+        for (var n = 0; n < names.length; n++) { if (named(String(shown).toLowerCase(), names[n])) { found = true; } }
     } }
 if (found) { WScript.Echo("Installed"); }
 WScript.Quit(0);
@@ -148,9 +150,9 @@ try {
                 $row.status = 'unchanged'
             }
             if ($existing) {
-                # Apps published before the detection rule changed still carry the one clients refuse.
+                # Apps published before the detection rule changed still carry the old one.
                 $dt = Get-CMDeploymentType -ApplicationName $app.displayName -DeploymentTypeName $dtName
-                if ($dt.SDMPackageXML -match 'Name="ScriptType" Type="Int32">0<') {
+                if ($dt.SDMPackageXML -notmatch 'function named') {
                     Set-CMScriptDeploymentType -ApplicationName $app.displayName -DeploymentTypeName $dtName -ScriptLanguage JavaScript -ScriptText (New-DetectionScript @($rule.registryDisplayNames)) | Out-Null
                     $row.status = 'updated'; $row.detail = "$($row.detail) detection rule replaced".Trim()
                 }

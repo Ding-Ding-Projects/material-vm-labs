@@ -307,9 +307,14 @@ Check 'the Software Center detection rule finds an app only by its reviewed disp
         $null = Invoke-CimMethod @reg -MethodName CreateKey -Arguments @{ hDefKey = $hkcu; sSubKeyName = $key }
         $null = Invoke-CimMethod @reg -MethodName SetStringValue -Arguments @{ hDefKey = $hkcu; sSubKeyName = $key; sValueName = 'DisplayName'; sValue = $name }
         $after = @(& $rule)
+        # Seen 2026-12-01: Sandboxie-Plus registers itself as "Sandboxie-Plus v1.18.2".
+        $suffixed = foreach ($x in ' v1.18.2', ' 0.104.1', ' version 0.9', ' (x64 en-US)', ' Valley', 's', ' v', ' Version') {
+            $null = Invoke-CimMethod @reg -MethodName SetStringValue -Arguments @{ hDefKey = $hkcu; sSubKeyName = $key; sValueName = 'DisplayName'; sValue = "$name$x" }
+            [int][bool]@(& $rule).Count
+        }
     } finally { $null = Invoke-CimMethod @reg -MethodName DeleteKey -Arguments @{ hDefKey = $hkcu; sSubKeyName = $key }; Remove-Item -LiteralPath $js -ErrorAction SilentlyContinue }
     if ($t -match 'ScriptLanguage PowerShell') { return $false }
-    ($before.Count -eq 0) -and ($after.Count -eq 1) -and ($after[0] -eq 'Installed')
+    ($before.Count -eq 0) -and ($after.Count -eq 1) -and ($after[0] -eq 'Installed') -and (($suffixed -join '') -eq '11110000')
 }
 
 Check 'the role reads the domain without the AD drive and waits for AD Web Services' {
