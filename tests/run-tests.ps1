@@ -505,7 +505,7 @@ Check 'a guest program that vanished is noticed instead of waited for forever' {
 Check 'a half-finished Exchange install is never taken for a finished one, and Setup is continued while it gets further' {
     # Seen 2026-12-01: a failed install left MSExchangeServiceHost running, which the next try took as proof.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
-    foreach ($fn in 'Get-ExchangeSetupState', 'Invoke-ExchangeSetup') {
+    foreach ($fn in 'Get-ExchangeSetupState', 'Clear-ExchangeSetupMark', 'Invoke-ExchangeSetup') {
         if ($t -notmatch "(?ms)^function $fn\(.*?^\}") { return $false }
         . ([scriptblock]::Create($Matches[0]))
     }
@@ -521,15 +521,20 @@ Check 'a half-finished Exchange install is never taken for a finished one, and S
         $half = Get-ExchangeSetupState $k
         foreach ($r in 'AdminTools', 'HubTransportRole', 'ClientAccessRole', 'MailboxRole', 'CafeRole', 'FrontendTransportRole') { New-ItemProperty -Path (Join-Path $k $r) -Name ConfiguredVersion -Value '15.2' | Out-Null }
         $marked = (Get-ExchangeSetupState $k).State
-        Remove-ItemProperty -Path (Join-Path $k 'ClientAccessRole') -Name Watermark
+        # Seen 2026-12-01: Setup refused three times in a row because the mark was still there.
+        function Write-Log([string]$m) { }
+        New-ItemProperty -Path (Join-Path $k 'ClientAccessRole') -Name Action -Value Install | Out-Null
+        Clear-ExchangeSetupMark $k
+        $left = @((Get-ItemProperty -Path (Join-Path $k 'ClientAccessRole')).PSObject.Properties.Name | Where-Object { $_ -in 'Watermark', 'Action' }).Count
         $full = (Get-ExchangeSetupState $k).State
     } finally { Remove-Item -Path $k -Recurse -Force -ErrorAction SilentlyContinue }
     function Write-Log([string]$m) { }
     function Start-Sleep { }
-    $script:runs = 0
+    $script:runs = 0; $script:cleared = 0
+    function Clear-ExchangeSetupMark { $script:cleared++ }
     function Get-ExchangeSetupState { if ($script:runs -ge 3) { [pscustomobject]@{ State = 'installed'; Watermark = '' } } else { [pscustomobject]@{ State = 'partial'; Watermark = "task$($script:runs)" } } }
     Invoke-ExchangeSetup { $script:runs++; if ($script:runs -lt 3) { throw 'Setup.exe exited with 1.' } }
-    $further = $script:runs -eq 3
+    $further = $script:runs -eq 3 -and $script:cleared -eq 3 -and $left -eq 0
     $script:runs = 0
     function Get-ExchangeSetupState { [pscustomobject]@{ State = 'partial'; Watermark = 'same' } }
     $stopped = try { Invoke-ExchangeSetup { $script:runs++; throw 'Setup.exe exited with 1.' }; $false } catch { $_.Exception.Message -match 'three times at ''same''' }

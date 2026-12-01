@@ -53,12 +53,23 @@ function Get-ExchangeSetupState([string]$Key = 'HKLM:\SOFTWARE\Microsoft\Exchang
     }
     [pscustomobject]@{ State = $(if (-not $seen) { 'none' } elseif ($done) { 'installed' } else { 'partial' }); Watermark = $mark }
 }
+function Clear-ExchangeSetupMark([string]$Key = 'HKLM:\SOFTWARE\Microsoft\ExchangeServer\v15') {
+    # Setup refuses to run at all while a role carries the mark of a failed try (its InstallWatermark check).
+    # Without the mark it does that role again from its beginning; finished roles stay finished.
+    foreach ($role in Get-ChildItem -LiteralPath $Key -ErrorAction SilentlyContinue) {
+        $v = Get-ItemProperty -LiteralPath $role.PSPath
+        if (-not $v.PSObject.Properties['Watermark']) { continue }
+        Write-Log "clearing the failed-try mark of $($role.PSChildName) ('$($v.Watermark)')"
+        foreach ($n in 'Watermark', 'Action') { Remove-ItemProperty -LiteralPath $role.PSPath -Name $n -ErrorAction SilentlyContinue }
+    }
+}
 function Invoke-ExchangeSetup([scriptblock]$Run) {
-    # Setup continues from its watermark, and one of its own tasks can fail by accident: on 2026-12-01 its logger
-    # could not take the several-line answer of one web server command. Run it again while it gets further;
-    # three stops at the same place is a real failure.
+    # One of Setup's own tasks can fail by accident: on 2026-12-01 its logger could not take the several-line
+    # answer of one web server command. Run it again while it gets further; three stops at the same place is a
+    # real failure.
     $last = $null; $same = 0
     while ($true) {
+        Clear-ExchangeSetupMark
         $failure = ''
         try { & $Run } catch { $failure = $_.Exception.Message }
         $s = Get-ExchangeSetupState
