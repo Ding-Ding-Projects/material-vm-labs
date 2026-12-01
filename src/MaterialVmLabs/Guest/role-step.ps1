@@ -210,8 +210,15 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw "dsacls could not grant the site server access (exit $LASTEXITCODE)." }
                 $ErrorActionPreference = 'Stop'
                 $pre = Join-Path $media 'prereqs'
-                if (-not (Test-Path $pre) -or -not (Get-ChildItem $pre -ErrorAction SilentlyContinue)) {
-                    Invoke-Checked (Join-Path $cm 'SMSSETUP\BIN\X64\setupdl.exe') @('/NOUI', $pre) @(0) | Out-Null
+                # A non-empty folder is not a complete one: a download that timed out part-way (0x80072EE2, seen
+                # 2026-12-01) left 2,100 good files and one missing. setupdl /VERIFY checks the whole set, and a
+                # stalled download gets two more tries.
+                $setupdl = Join-Path $cm 'SMSSETUP\BIN\X64\setupdl.exe'
+                for ($try = 1; ; $try++) {
+                    if ((Test-Path $pre) -and (Invoke-Checked $setupdl @('/VERIFY', $pre) @(0, 1) 30) -eq 0) { Write-Log 'prerequisite files verified'; break }
+                    if ($try -gt 3) { throw 'The Configuration Manager prerequisite files did not download completely after three tries; see C:\ConfigMgrSetup.log.' }
+                    $code = Invoke-Checked $setupdl @('/NOUI', $pre) @(0, 1) 90
+                    if ($code -ne 0) { Write-Log "prerequisite download attempt $try stopped (exit $code); trying again" }
                 }
             }
             Write-Log 'Active Directory prepared'

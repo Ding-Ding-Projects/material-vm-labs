@@ -309,6 +309,12 @@ Check 'the role reads the domain without the AD drive and waits for AD Web Servi
     ($fn.IndexOf('$env:ADPS_LoadDefaultDrive = 0') -ge 0) -and ($fn.IndexOf('$env:ADPS_LoadDefaultDrive') -lt $fn.IndexOf('Import-Module ActiveDirectory')) -and ($fn -match 'Get-ADDomain') -and ($fn -match '-ge 36')
 }
 
+Check 'Configuration Manager prerequisite files are verified as a set and a stalled download is retried' {
+    # Seen 2026-12-01: setupdl timed out on one file; the old check only asked whether the folder was empty.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    ($t -match "@\('/VERIFY', \`$pre\)") -and ($t -match '\$try -gt 3') -and ($t -notmatch "-not \(Get-ChildItem \`$pre")
+}
+
 Check 'the Configuration Manager download is extracted with the 7-Zip silent switches' {
     # Seen 2026-12-01: '-s -d' opened the 7-Zip folder dialog in session 0 and the install waited 49 minutes.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
