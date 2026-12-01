@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Golden image downloads</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..900&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#cfbcff}a:hover{color:#e8ddff}
+@keyframes gd-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes gd-float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-12px) rotate(-1deg)}}
+@keyframes gd-sweep{from{stroke-dashoffset:620}to{stroke-dashoffset:0}}
+.gd-on .gd-r{animation:gd-rise .6s cubic-bezier(.05,.7,.1,1) both}
+.gd-on .gd-disc{animation:gd-float 7s ease-in-out infinite}
+.gd-on .gd-arc{stroke-dasharray:620;animation:gd-sweep 1.6s cubic-bezier(.2,0,0,1) both}
+.gd-b{transition:border-radius .25s,background-color .2s}
+.gd-b:hover{border-radius:16px}
+.gd-b:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.gd-r,.gd-disc,.gd-arc{animation:none!important}}
+</style>
+</helmet>
+<div class="{{motionClass}}" style="min-height: 100%; background: #121115; color: #e9e3ec; font-family: 'Roboto Flex', system-ui, sans-serif; padding: 40px 24px 64px; box-sizing: border-box">
+<div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+<header class="gd-r" style="display: flex; flex-wrap: wrap; gap: 32px; align-items: center; background: #2a2140; border-radius: 48px; padding: 48px">
+<div style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<p style="margin: 0; font-weight: 700; font-size: 14px; color: {{accent}}">Material VM Labs</p>
+<h1 style="margin: 0; font-size: clamp(40px, 6vw, 76px); line-height: 1; font-weight: 820; letter-spacing: -.03em">Golden images</h1>
+<p style="margin: 0; font-size: 18px; line-height: 28px; max-width: 52ch">Windows Server machines with the slow part already done. Built on a public runner, encrypted to one PC's key, and opened by the Material VM Labs app on that PC.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a class="gd-b" href="#images" style="display: inline-flex; align-items: center; min-height: 56px; padding: 0 28px; border-radius: 28px; background: {{accent}}; color: #22124a; font-weight: 750; text-decoration: none">See the images</a>
+<a class="gd-b" href="#open" style="display: inline-flex; align-items: center; min-height: 56px; padding: 0 28px; border-radius: 28px; background: #43385f; color: #efe8ff; font-weight: 700; text-decoration: none">How to open one</a>
+</div>
+</div>
+<div class="gd-disc" style="flex: 0 1 260px; display: grid; place-items: center">
+<svg width="240" height="240" viewBox="0 0 240 240" role="img" aria-label="A disk with a key in its centre">
+<circle cx="120" cy="120" r="112" fill="#3a2f58"></circle>
+<circle class="gd-arc" cx="120" cy="120" r="98" fill="none" stroke="{{accent}}" stroke-width="14" stroke-linecap="round"></circle>
+<circle cx="120" cy="120" r="54" fill="#1b1727"></circle>
+<path d="M104 112a16 16 0 1 1 22 15l26 26-10 10-8-8-7 7-9-9 5-6-5-5a16 16 0 0 1-14-30z" fill="{{accent}}"></path>
+</svg>
+</div>
+</header>
+
+<section id="images" aria-labelledby="images-h" style="display: flex; flex-direction: column; gap: 20px">
+<h2 id="images-h" style="margin: 0; font-size: 32px; font-weight: 780; letter-spacing: -.02em">Images</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 20px">
+<article class="gd-r" style="background: #1d1b21; border-radius: 36px; padding: 32px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center">
+<h3 style="margin: 0; font-size: 26px; font-weight: 760">Configuration Manager</h3>
+<span style="background: #14532d; color: #c6f6d5; border-radius: 16px; padding: 8px 14px; font-weight: 700; font-size: 13px">Built and checked</span>
+</div>
+<p style="margin: 0; line-height: 24px">Windows Server 2025 evaluation, SQL Server 2022 Developer prepared, the Windows ADK and the Configuration Manager files.</p>
+<dl style="margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; font-size: 15px">
+<dt style="color: #b9b0c4">Built</dt><dd style="margin: 0">2026-12-01, 13:51 to 15:33 UTC</dd>
+<dt style="color: #b9b0c4">Build time</dt><dd style="margin: 0">1 hour 42 minutes</dd>
+<dt style="color: #b9b0c4">Download</dt><dd style="margin: 0">15 encrypted parts, 16.1 GB</dd>
+<dt style="color: #b9b0c4">Opens to</dt><dd style="margin: 0">One 18.3 GB disk</dd>
+<dt style="color: #b9b0c4">Disk SHA-256</dt><dd style="margin: 0; font-family: 'Roboto Mono', monospace; font-size: 13px; overflow-wrap: anywhere">a34916a03a60433773eb291f01dd6eb35ea0e615d8012359cd5989d7e773205d</dd>
+<dt style="color: #b9b0c4">Key</dt><dd style="margin: 0; font-family: 'Roboto Mono', monospace; font-size: 13px">dcd9b49e07616827</dd>
+</dl>
+<details style="background: #26232b; border-radius: 24px; padding: 4px 20px">
+<summary style="min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700">All files in this build</summary>
+<div style="max-height: 180px; overflow: auto; padding-bottom: 16px">
+<sc-for list="{{files}}" as="f" hint-placeholder-count="6">
+<div style="display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid #3a3542; font-family: 'Roboto Mono', monospace; font-size: 13px"><a href="#images">{{f.name}}</a><span style="color: #b9b0c4">{{f.size}}</span></div>
+</sc-for>
+</div>
+</details>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<button class="gd-b" type="button" style="min-height: 52px; border: 0; padding: 0 26px; border-radius: 26px; background: {{accent}}; color: #22124a; font: 750 16px 'Roboto Flex', system-ui, sans-serif; cursor: pointer">Download all parts</button>
+<a class="gd-b" href="#images" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 26px; background: #35303d; color: #efe8ff; text-decoration: none; font-weight: 700">Build run</a>
+</div>
+</article>
+
+<article class="gd-r" style="background: #1d1b21; border-radius: 36px; padding: 32px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center">
+<h3 style="margin: 0; font-size: 26px; font-weight: 760">Exchange Server</h3>
+<span style="background: #1e3a5f; color: #cfe5ff; border-radius: 16px; padding: 8px 14px; font-weight: 700; font-size: 13px">Building now</span>
+</div>
+<p style="margin: 0; line-height: 24px">Windows Server 2025 evaluation with every update, Exchange's Windows features and runtimes, and the Exchange media.</p>
+<div style="background: #26232b; border-radius: 24px; padding: 20px 24px; display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-weight: 700">There is nothing to download yet.</p>
+<p style="margin: 0; line-height: 24px; color: #cdc5d6">The page updates when the build publishes its files. A failed build says so here, with its reason and its run.</p>
+</div>
+<a class="gd-b" href="#images" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 26px; background: #35303d; color: #efe8ff; text-decoration: none; font-weight: 700">Follow the build</a>
+</article>
+</div>
+</section>
+
+<section id="open" aria-labelledby="open-h" style="background: #efe8ff; color: #1f1633; border-radius: 48px; padding: 40px; display: flex; flex-direction: column; gap: 24px">
+<h2 id="open-h" style="margin: 0; font-size: 32px; font-weight: 780; letter-spacing: -.02em">Opening an image</h2>
+<div role="group" aria-label="Steps" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+<button type="button" class="gd-b" aria-pressed="{{s.on}}" onClick="{{s.pick}}" style="{{s.style}}">{{s.label}}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; min-height: 120px">
+<p style="margin: 0; font-size: 24px; font-weight: 740">{{step.title}}</p>
+<p style="margin: 0; font-size: 17px; line-height: 27px; max-width: 64ch">{{step.text}}</p>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 23px; max-width: 72ch">Only the PC holding the private key can open these files. The runner that built them cannot, and neither can anyone who downloads them.</p>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#cfbcff","options":["#cfbcff","#9ecaff","#ffb59d","#a6d8a8"]},"motion":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const at = this.state && this.state.step || 0;
+    const all = [
+      { label: '1. Download', title: 'Put every part in one folder', text: 'Download all the parts and the two small JSON files. The app can also download them for you and check each part against its published SHA-256.' },
+      { label: '2. Choose the folder', title: 'Open Material VM Labs on the PC with the key', text: 'On the Media page choose Open downloaded files and pick that folder. Nothing is uploaded.' },
+      { label: '3. Decrypt', title: 'The app opens it and checks it', text: 'Every part is authenticated as it is decrypted. The finished disk must match the size and SHA-256 its build recorded, or it is deleted.' }
+    ];
+    const accent = this.props.accent ?? '#cfbcff';
+    return {
+      accent, motionClass: (this.props.motion ?? true) ? 'gd-on' : '',
+      files: ['golden.manifest.json', 'golden.image.json'].map((n) => ({ name: n, size: 'small' })).concat(Array.from({ length: 15 }, (_, i) => ({ name: 'golden.part.' + String(i).padStart(4, '0'), size: i < 14 ? '1.00 GiB' : 'rest' }))),
+      step: all[at],
+      steps: all.map((s, i) => ({ label: s.label, on: i === at ? 'true' : 'false', pick: () => this.setState({ step: i }), style: { minHeight: '52px', border: 0, padding: '0 24px', borderRadius: i === at ? '16px' : '26px', background: i === at ? '#3d2a73' : '#d9cdf5', color: i === at ? '#ffffff' : '#1f1633', font: "700 16px 'Roboto Flex', system-ui, sans-serif", cursor: 'pointer' } }))
+    };
+  }
+}
+</script>
+</body>
+</html>

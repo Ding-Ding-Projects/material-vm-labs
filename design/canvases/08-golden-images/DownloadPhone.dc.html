@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Golden image downloads on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..900&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#cfbcff}a:hover{color:#e8ddff}
+@keyframes gp-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.gp-on .gp-r{animation:gp-rise .5s cubic-bezier(.05,.7,.1,1) both}
+button:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.gp-r{animation:none!important}}
+</style>
+</helmet>
+<div class="{{motionClass}}" style="width: 390px; min-height: 1180px; box-sizing: border-box; background: #121115; color: #e9e3ec; font-family: 'Roboto Flex', system-ui, sans-serif; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+<header class="gp-r" style="background: #2a2140; border-radius: 32px; padding: 28px 24px; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-weight: 700; font-size: 13px; color: {{accent}}">Material VM Labs</p>
+<h1 style="margin: 0; font-size: 42px; line-height: 1; font-weight: 820; letter-spacing: -.03em">Golden images</h1>
+<p style="margin: 0; font-size: 16px; line-height: 24px">Machines with the slow part done, encrypted to one PC's key.</p>
+</header>
+<article class="gp-r" style="background: #1d1b21; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 760">Configuration Manager</h2>
+<span style="align-self: flex-start; background: #14532d; color: #c6f6d5; border-radius: 16px; padding: 8px 14px; font-weight: 700; font-size: 13px">Built and checked</span>
+<p style="margin: 0; line-height: 24px">Built 2026-12-01 in 1 hour 42 minutes. 15 parts, 16.1 GB, opens to an 18.3 GB disk.</p>
+<details style="background: #26232b; border-radius: 20px; padding: 0 16px">
+<summary style="min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700">All files in this build</summary>
+<div style="max-height: 160px; overflow: auto; padding-bottom: 12px">
+<sc-for list="{{files}}" as="f" hint-placeholder-count="5">
+<div style="padding: 10px 0; border-top: 1px solid #3a3542; font: 13px 'Roboto Mono', monospace">{{f}}</div>
+</sc-for>
+</div>
+</details>
+<button type="button" style="min-height: 52px; border: 0; border-radius: 26px; background: {{accent}}; color: #22124a; font: 750 16px 'Roboto Flex', system-ui, sans-serif">Download all parts</button>
+</article>
+<article class="gp-r" style="background: #1d1b21; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 760">Exchange Server</h2>
+<span style="align-self: flex-start; background: #1e3a5f; color: #cfe5ff; border-radius: 16px; padding: 8px 14px; font-weight: 700; font-size: 13px">Building now</span>
+<p style="margin: 0; line-height: 24px">There is nothing to download yet.</p>
+</article>
+<section style="background: #efe8ff; color: #1f1633; border-radius: 32px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 24px; font-weight: 780">Opening an image</h2>
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{s.on}}" onClick="{{s.pick}}" style="{{s.style}}">{{s.label}}</button>
+</sc-for>
+<p style="margin: 0; font-size: 16px; line-height: 25px; min-height: 100px">{{step.text}}</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#cfbcff","options":["#cfbcff","#9ecaff","#ffb59d","#a6d8a8"]},"motion":{"editor":"boolean","default":true},"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const at = this.state && this.state.step || 0;
+    const all = [
+      { label: '1. Download', text: 'Put all the parts and the two small JSON files in one folder.' },
+      { label: '2. Choose the folder', text: 'On the PC with the key, open Material VM Labs and choose Open downloaded files.' },
+      { label: '3. Decrypt', text: 'Every part is authenticated, and the disk must match the SHA-256 its build recorded.' }
+    ];
+    return {
+      accent: this.props.accent ?? '#cfbcff', motionClass: (this.props.motion ?? true) ? 'gp-on' : '',
+      files: ['golden.manifest.json', 'golden.image.json'].concat(Array.from({ length: 15 }, (_, i) => 'golden.part.' + String(i).padStart(4, '0'))),
+      step: all[at],
+      steps: all.map((s, i) => ({ label: s.label, on: i === at ? 'true' : 'false', pick: () => this.setState({ step: i }), style: { minHeight: '52px', textAlign: 'left', border: 0, padding: '0 20px', borderRadius: i === at ? '16px' : '26px', background: i === at ? '#3d2a73' : '#d9cdf5', color: i === at ? '#fff' : '#1f1633', font: "700 16px 'Roboto Flex', system-ui, sans-serif" } }))
+    };
+  }
+}
+</script>
+</body>
+</html>

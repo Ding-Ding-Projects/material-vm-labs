@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build report of a failed build</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..900&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffb4ab}a:hover{color:#ffdad6}
+@keyframes rf-in{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.rf-on .rf-r{animation:rf-in .5s cubic-bezier(.05,.7,.1,1) both}
+@media (prefers-reduced-motion:reduce){.rf-r{animation:none!important}}
+</style>
+</helmet>
+<div class="{{motionClass}}" style="min-height: 100%; box-sizing: border-box; background: #17100f; color: #f0e2e0; font-family: 'Roboto Flex', system-ui, sans-serif; padding: 32px 24px 56px">
+<div style="max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+<header class="rf-r" style="background: #5c1512; border-radius: 40px; padding: 40px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-weight: 700; color: {{accent}}">Build report, decrypted on this PC</p>
+<h1 style="margin: 0; font-size: clamp(34px, 4.4vw, 56px); line-height: 1.05; font-weight: 820; letter-spacing: -.03em">The build stopped after 5 hours</h1>
+<p style="margin: 0; font-size: 18px; line-height: 28px; max-width: 64ch">Two copies of the preparation started at the same sign-in. One restarted Windows; the other saw a shutdown already in progress and called that a failure.</p>
+</header>
+<section class="rf-r" style="background: #251a19; border-radius: 32px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 22px">Last lines</h2>
+<pre style="margin: 0; background: #0d0808; border-radius: 24px; padding: 20px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/24px 'Roboto Mono', monospace">09:02:27 Windows features: success=True restart=No
+09:02:27 restarting before stage 1
+09:02:27 Windows features: success=True restart=No
+09:02:27 restarting before stage 1
+09:02:28 GOLDEN-FAILED Failed to restart the computer: A system shutdown is in progress.
+The action 'Install and prepare Windows Server' has timed out after 300 minutes.</pre>
+</section>
+<section class="rf-r" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px">
+<div style="background: #251a19; border-radius: 28px; padding: 28px"><h2 style="margin: 0 0 8px; font-size: 20px">What was published</h2><p style="margin: 0; line-height: 25px">Nothing. A failed build never replaces the last good image.</p></div>
+<div style="background: #251a19; border-radius: 28px; padding: 28px"><h2 style="margin: 0 0 8px; font-size: 20px">What changed afterwards</h2><p style="margin: 0; line-height: 25px">Only one copy of the preparation can run, and a build with no progress for an hour stops by itself.</p></div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#ffb4ab","options":["#ffb4ab","#ffd8a8","#cfbcff"]},"motion":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return { accent: this.props.accent ?? '#ffb4ab', motionClass: (this.props.motion ?? true) ? 'rf-on' : '' }; }
+}
+</script>
+</body>
+</html>

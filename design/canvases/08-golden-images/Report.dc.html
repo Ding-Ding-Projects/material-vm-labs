@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build report</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..900&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9ecaff}a:hover{color:#cfe5ff}
+@keyframes rp-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes rp-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.rp-on .rp-bar{transform-origin:left;animation:rp-grow .9s cubic-bezier(.05,.7,.1,1) both}
+.rp-on .rp-r{animation:rp-rise .45s cubic-bezier(.05,.7,.1,1) both}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.rp-bar,.rp-r{animation:none!important}}
+</style>
+</helmet>
+<div class="{{motionClass}}" style="min-height: 100%; box-sizing: border-box; background: #101418; color: #e1e6ec; font-family: 'Roboto Flex', system-ui, sans-serif; padding: 32px 24px 56px">
+<div style="max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<header style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; justify-content: space-between">
+<div style="min-width: 0">
+<p style="margin: 0 0 6px; font-size: 14px; font-weight: 700; color: {{accent}}">Build report, decrypted on this PC</p>
+<h1 style="margin: 0; font-size: clamp(34px, 4.4vw, 56px); line-height: 1.05; font-weight: 820; letter-spacing: -.03em">Configuration Manager image</h1>
+</div>
+<span style="background: #14532d; color: #c6f6d5; border-radius: 18px; padding: 12px 18px; font-weight: 750">Built, 1 h 42 min</span>
+</header>
+<div role="tablist" aria-label="Report" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{isOverview}}" hint-placeholder-val="{{true}}">
+<section class="rp-r" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px">
+<div style="background: #1a2027; border-radius: 28px; padding: 28px"><h2 style="margin: 0 0 14px; font-size: 20px">What is inside</h2><p style="margin: 0; line-height: 26px">Windows Server 2025 evaluation with Desktop Experience. SQL Server 2022 Developer prepared as an image. The Windows ADK and its WinPE add-on. Configuration Manager media and 54 prerequisite files.</p></div>
+<div style="background: #1a2027; border-radius: 28px; padding: 28px"><h2 style="margin: 0 0 14px; font-size: 20px">Sizes</h2><p style="margin: 0; line-height: 26px">Disk 19,653,001,216 bytes. Compressed 16,099,525,892 bytes, encrypted into 15 parts.</p></div>
+<div style="background: #1a2027; border-radius: 28px; padding: 28px"><h2 style="margin: 0 0 14px; font-size: 20px">Proof</h2><p style="margin: 0 0 10px; font: 13px/20px 'Roboto Mono', monospace; overflow-wrap: anywhere">a34916a03a60433773eb291f01dd6eb35ea0e615d8012359cd5989d7e773205d</p><p style="margin: 0; line-height: 24px">SHA-256 of the disk, recorded on the runner before it was encrypted. Run 46660815092.</p></div>
+</section>
+</sc-if>
+
+<sc-if value="{{isTimeline}}" hint-placeholder-val="{{false}}">
+<section class="rp-r" style="background: #1a2027; border-radius: 32px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 22px">Where the time went</h2>
+<sc-for list="{{stages}}" as="s" hint-placeholder-count="8">
+<div style="display: grid; grid-template-columns: minmax(140px, 240px) 1fr 72px; gap: 16px; align-items: center">
+<span style="font-size: 15px">{{s.name}}</span>
+<span style="background: #29323c; border-radius: 12px; height: 24px; overflow: hidden"><span class="rp-bar" style="{{s.style}}"></span></span>
+<span style="font-variant-numeric: tabular-nums; text-align: right">{{s.time}}</span>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{isLogs}}" hint-placeholder-val="{{false}}">
+<section class="rp-r" style="background: #1a2027; border-radius: 32px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between">
+<h2 style="margin: 0; font-size: 22px">Full log</h2>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; flex: 0 1 320px">Find in the log<input type="search" value="{{query}}" onInput="{{onQuery}}" style="min-height: 48px; border-radius: 24px; border: 0; padding: 0 20px; background: #29323c; color: #fff; font-size: 16px"></label>
+</div>
+<p role="status" style="margin: 0; color: #b7c2cf">{{found}}</p>
+<div style="background: #0a0d10; border-radius: 24px; padding: 20px; max-height: 420px; overflow: auto; font: 14px/24px 'Roboto Mono', monospace">
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="10"><div style="white-space: pre-wrap; overflow-wrap: anywhere">{{l}}</div></sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{isProblems}}" hint-placeholder-val="{{false}}">
+<section class="rp-r" style="display: flex; flex-direction: column; gap: 14px">
+<div style="background: #1a2027; border-radius: 28px; padding: 28px"><h2 style="margin: 0 0 8px; font-size: 22px">This build had no problems</h2><p style="margin: 0; line-height: 25px">Every step ended normally and nothing was retried.</p></div>
+<div style="background: #3a1f22; border-radius: 28px; padding: 28px"><h2 style="margin: 0 0 8px; font-size: 20px">Earlier build, failed and fixed</h2><p style="margin: 0; line-height: 25px">Run 46608312114 stopped after five hours. Two copies of the preparation started at the same sign-in; one restarted Windows and the other called that a failure. Only one copy can run now, and a stalled build stops after an hour.</p></div>
+</section>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#9ecaff","options":["#9ecaff","#cfbcff","#ffb59d","#a6d8a8"]},"motion":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {}, tab = st.tab || 'overview', q = (st.q || '').toLowerCase();
+    const accent = this.props.accent ?? '#9ecaff';
+    const log = ['13:51:27 checkout', '13:51:29 free disk space', '13:54:36 downloading the Microsoft media', '13:57:35 installing Windows Server unattended', '14:17:12 stage 0 starting', '14:36:48 Windows features: success=True restart=No', '14:39:34 stage 1 starting', '14:39:36 running vc_redist.x64.exe /install /quiet /norestart', '14:40:23 running adksetup.exe', '14:50:50 running adkwinpesetup.exe', '14:56:21 runtimes and the ADK installed', '14:58:53 running setup.exe /Q /ACTION=PrepareImage', '15:05:21 SQL Server prepared as an image', '15:06:29 running setupdl.exe /NOUI', '15:14:57 Configuration Manager media and 54 prerequisite files are in place', '15:14:59 generalizing with Sysprep', '15:21:08 packing the image', '15:26:44 encrypting to the owner key', '15:29:54 publishing the ciphertext'];
+    const rows = [['Free disk space', 165], ['Download media', 176], ['Install Windows', 1177], ['Windows features', 1176], ['Runtimes and the ADK', 1150], ['SQL Server', 540], ['Configuration Manager files', 576], ['Generalize', 369], ['Pack', 336], ['Encrypt', 190], ['Publish', 228]];
+    const max = Math.max(...rows.map((r) => r[1]));
+    const hits = log.filter((l) => !q || l.toLowerCase().includes(q));
+    const names = { overview: 'Overview', timeline: 'Timeline', logs: 'Logs', problems: 'Problems' };
+    return {
+      accent, motionClass: (this.props.motion ?? true) ? 'rp-on' : '',
+      isOverview: tab === 'overview', isTimeline: tab === 'timeline', isLogs: tab === 'logs', isProblems: tab === 'problems',
+      tabs: Object.keys(names).map((k) => ({ label: names[k], on: k === tab ? 'true' : 'false', pick: () => this.setState({ tab: k }), style: { minHeight: '52px', border: 0, padding: '0 26px', borderRadius: k === tab ? '16px' : '26px', background: k === tab ? accent : '#1f2730', color: k === tab ? '#0b2036' : '#e1e6ec', font: "750 16px 'Roboto Flex', system-ui, sans-serif", cursor: 'pointer' } })),
+      stages: rows.map(([name, s], i) => ({ name, time: Math.round(s / 60) + ' min', style: { display: 'block', height: '100%', width: (100 * s / max) + '%', background: accent, borderRadius: '12px', animationDelay: (i * 60) + 'ms' } })),
+      query: st.q || '', onQuery: (e) => this.setState({ q: e.target.value }),
+      lines: hits, found: hits.length + ' of ' + log.length + ' lines shown'
+    };
+  }
+}
+</script>
+</body>
+</html>
