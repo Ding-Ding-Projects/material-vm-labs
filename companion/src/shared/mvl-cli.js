@@ -245,7 +245,7 @@ function createRunner({ getRepoDir, getStateRoot, getResolvedRoot }) {
       const sysRoot = process.env.SystemRoot || 'C:\\Windows';
       const ps = path.join(sysRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
       const child = spawn(ps, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, ...args, '--json'], { cwd: repo, env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
-      const job = { pid: child.pid, cancelled: false };
+      const job = { pid: child.pid, cancelled: false, op, name: params && typeof params.name === 'string' ? params.name : '' };
       activeJobs.add(job);
       if (id) jobs.set(id, job);
       // The marker never holds standard input, a password or a token: only the operation, its fixed arguments and a label.
@@ -299,17 +299,25 @@ function createRunner({ getRepoDir, getStateRoot, getResolvedRoot }) {
     });
   }
 
+  // A role someone cancelled must not be mistaken for one a PC restart interrupted, which the app continues by itself.
+  function markCancelled(job) {
+    job.cancelled = true;
+    const root = markerRoot();
+    if (job.op !== 'role' || !root || !NAME.test(job.name)) return;
+    const dir = path.join(root, 'vms', job.name);
+    try { if (fs.existsSync(dir)) fs.writeFileSync(path.join(dir, 'role-cancelled'), new Date().toISOString()); } catch { /* best effort */ }
+  }
   function cancel(id) {
     const job = jobs.get(id);
     if (!job || !job.pid) return false;
-    job.cancelled = true;
+    markCancelled(job);
     spawnSync('taskkill.exe', ['/pid', String(job.pid), '/T', '/F'], { windowsHide: true });
     return true;
   }
   function cancelAll() {
     for (const job of activeJobs) {
       if (!job.pid) continue;
-      job.cancelled = true;
+      markCancelled(job);
       spawnSync('taskkill.exe', ['/pid', String(job.pid), '/T', '/F'], { windowsHide: true });
     }
   }

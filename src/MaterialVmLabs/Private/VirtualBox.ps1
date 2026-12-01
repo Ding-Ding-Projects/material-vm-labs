@@ -55,6 +55,7 @@ function Get-MvlVboxPower {
     param([Parameter(Mandatory)]$State)
     $r = Invoke-MvlVbox @('showvminfo', (Get-MvlVboxName $State), '--machinereadable') -AllowFailure
     if ($r.StdOut -match 'VMState="running"') { return 'running' }
+    if ($r.StdOut -match 'VMState="(saved|paused)"') { return 'suspended' }
     return 'off'
 }
 function Start-MvlVboxVm { param($State) Invoke-MvlVbox @('startvm', (Get-MvlVboxName $State), '--type', 'headless') | Out-Null }

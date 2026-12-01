@@ -240,6 +240,7 @@ function Get-MvlMachine {
             Joined = [bool]($s.PSObject.Properties['joined'] -and $s.joined)
             ConfigMgrClient = [bool]($s.PSObject.Properties['configMgrClient'] -and $s.configMgrClient)
             Roles = @($(if ($s.PSObject.Properties['roles'] -and $s.roles) { $s.roles } else { @() }))
+            RoleInstall = (Get-MvlRoleInstallState $s)
             SoftwareCatalog = $(if ($s.PSObject.Properties['softwareCatalog']) { $s.softwareCatalog } else { $null })
         }
     }
@@ -269,6 +270,12 @@ function Stop-MvlMachine {
     # ShutdownMinutes is how long Windows gets to shut down by itself before the power goes off.
     param([Parameter(Mandatory)][string]$Name, [switch]$Hard, [ValidateRange(1, 180)][int]$ShutdownMinutes = 5)
     $s = Get-MvlState $Name
+    if (-not $Hard -and (Invoke-MvlBackend $s Power) -eq 'suspended') {
+        # A suspended machine cannot shut down; let it wake up first so Windows closes properly.
+        Write-MvlPhase "'$Name' is suspended; waking it up so it can shut down properly."
+        Invoke-MvlBackend $s Start
+        Wait-MvlCondition -TimeoutMinutes 30 -IntervalSeconds 10 -Waiting 'guest tools after waking up' -Condition { Invoke-MvlBackend $s ToolsReady } | Out-Null
+    }
     Invoke-MvlBackend $s Stop @{ Hard = [bool]$Hard }
     if (-not $Hard) {
         try { Wait-MvlCondition -TimeoutMinutes $ShutdownMinutes -IntervalSeconds 10 -Waiting 'shutdown' -Condition { (Invoke-MvlBackend $s Power) -eq 'off' } | Out-Null }

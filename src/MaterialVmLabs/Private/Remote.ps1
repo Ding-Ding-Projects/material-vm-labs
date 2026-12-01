@@ -25,7 +25,7 @@ function Set-MvlNetwork {
     if ($s.PSObject.Properties['profile'] -and $s.profile -eq 'server-forest' -and $Mode -ne 'hostonly') {
         throw 'Server forest guests use host-only networking.'
     }
-    if ((Invoke-MvlBackend $s Power) -eq 'running') { throw "'$Name' is running; stop it before changing its network." }
+    if ((Invoke-MvlBackend $s Power) -in 'running', 'suspended') { throw "'$Name' is running or suspended; stop it before changing its network." }
     Invoke-MvlBackend $s SetNet @{ Mode = $Mode }
     $s.network = $Mode
     Save-MvlState $s

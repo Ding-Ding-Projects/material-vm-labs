@@ -75,6 +75,7 @@
     let pill = ['Idle', 'lime'], rg = ['var(--ok)', 1, 'OFF'];
     if (status && status !== 'ready') { pill = [String(status).replace(/^./, (c) => c.toUpperCase()), /fail|error/i.test(status) ? 'red' : 'cyan']; rg = [/fail|error/i.test(status) ? 'var(--bad)' : 'var(--busy)', /fail|error/i.test(status) ? 0.4 : 0.5, /fail|error/i.test(status) ? 'ERR' : '...']; }
     else if (power === 'running') { pill = ['Running', 'cyan']; rg = ['var(--busy)', 1, 'RUN']; }
+    else if (power === 'suspended') { pill = ['Suspended', 'amber']; rg = ['var(--warn)', 0.6, 'ZZZ']; }
     else if (power === 'unavailable' || power === 'unknown') { pill = ['Unavailable', 'amber']; rg = ['var(--warn)', 0.3, '?']; }
     if (duty) pill = ['Runner on duty', 'amber'];
     return { meta, pill, ring: rg, duty };
@@ -1122,6 +1123,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     else { if (state.machines === null) state.machines = []; state.loadError = 'Could not read the machine list: ' + r.error; }
     state.metas = await api.metas();
     renderAll(true);
+    if (r.ok && window.MVLDomainLab) window.MVLDomainLab.continueRoles({ machines: () => state.machines, startJob });
   }
   async function loadHv() {
     const [a, b] = await Promise.all([cli('hv', {}), cli('hv', { hv: 'virtualbox' })]);

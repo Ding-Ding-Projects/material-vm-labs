@@ -50,7 +50,7 @@ function Update-MvlBaseline {
     # Replaces the clean baseline with the machine's current state (taken while it is off).
     param([Parameter(Mandatory)][string]$Name)
     $s = Get-MvlState $Name
-    if ((Invoke-MvlBackend $s Power) -eq 'running') { Stop-MvlMachine $Name }
+    if ((Invoke-MvlBackend $s Power) -ne 'off') { Stop-MvlMachine $Name }
     if ($s.baseline) {
         if ($s.hypervisor -eq 'vmware') { Invoke-MvlVmrun (Find-MvlVmware) @('deleteSnapshot', $s.vmPath, $s.baseline.name) -AllowFailure | Out-Null }
         else { Invoke-MvlVbox @('snapshot', (Get-MvlVboxName $s), 'delete', $s.baseline.name) -AllowFailure | Out-Null }

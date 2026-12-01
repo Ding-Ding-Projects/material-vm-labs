@@ -185,5 +185,22 @@ ${mode === 'add' ? `<div class="row"><label class="field grow">First name<input 
     });
   }
 
-  window.MVLDomainLab = { openMember, openUsers, openRoles, pwChecks };
+  // A role install the PC's restart interrupted goes on by itself, once for each interruption.
+  const continued = new Set();
+  function continueRoles(ctx) {
+    for (const m of ctx.machines() || []) {
+      const ri = m.RoleInstall;
+      if (!ri || !ri.Interrupted) continue;
+      const id = m.Name + ' ' + ri.StartedUtc;
+      const r = ROLES.find((x) => x.id === ri.Role);
+      if (!r || continued.has(id)) continue;
+      continued.add(id);
+      const params = { name: m.Name, role: ri.Role };
+      if (ri.Organization) params.org = ri.Organization;
+      if (ri.SiteCode) params.site = ri.SiteCode;
+      ctx.startJob(`${r.title} on ${m.Name} (continued after an interruption)`, 'role', params, { okText: `${r.title} on ${m.Name} finished.` });
+    }
+  }
+
+  window.MVLDomainLab = { continueRoles, openMember, openUsers, openRoles, pwChecks };
 })();

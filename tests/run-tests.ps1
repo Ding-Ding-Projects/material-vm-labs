@@ -451,6 +451,51 @@ Check 'retrying a role that already ran does not need room for the whole install
     ($t -match '\$resuming = .*roleInstall\.role -eq \$Role') -and ($t -match '\$again = \$Role -eq ''catalog'' .*softwareCatalog') -and ($t -match 'if \(\$resuming -or \$again\) \{ 15GB \}') -and ((Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\software-catalog.ps1')) -match '\{ 10GB \} else \{ 30GB \}')
 }
 
+Check 'a suspended machine is recognised, and a role never changes its settings while it is suspended' {
+    # Seen 2026-12-01: Windows restarted this PC and VMware suspended the machine in the middle of a role.
+    $mod = Get-Module MaterialVmLabs
+    $d = Join-Path ([IO.Path]::GetTempPath()) ('mvl-susp-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $d | Out-Null
+    try {
+        $vmx = Join-Path $d 'a.vmx'
+        Set-Content -LiteralPath $vmx -Value 'memsize = "4096"', 'checkpoint.vmState = "a-1.vmss"'
+        $gone = & $mod { param($p) Test-MvlVmwareSuspended $p } $vmx
+        Set-Content -LiteralPath (Join-Path $d 'a-1.vmss') -Value 'x'
+        $yes = & $mod { param($p) Test-MvlVmwareSuspended $p } $vmx
+        Set-Content -LiteralPath $vmx -Value 'checkpoint.vmState = ""'
+        $empty = & $mod { param($p) Test-MvlVmwareSuspended $p } $vmx
+        # The real stop: a suspended machine is started first, then asked to shut down.
+        $order = & $mod {
+            $script:calls = @(); $script:pw = 'suspended'
+            function Get-MvlState { [pscustomobject]@{ name = 'x'; hypervisor = 'vmware' } }
+            function Invoke-MvlBackend { param($s, $op, $p) switch ($op) { 'Power' { $script:pw } 'Start' { $script:calls += 'Start'; $script:pw = 'running' } 'ToolsReady' { $true } 'Stop' { $script:calls += 'Stop'; $script:pw = 'off' } } }
+            function Wait-MvlCondition { }; function Write-MvlPhase { }
+            Stop-MvlMachine x
+            $script:calls -join ','
+        }
+        $roles = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\Roles.ps1')
+        (-not $gone) -and $yes -and (-not $empty) -and ($order -eq 'Start,Stop') -and ($roles -match 'Power\) -ne ''off''\) \{ Stop-MvlMachine \$Name -ShutdownMinutes 60')
+    } finally { Remove-Item -LiteralPath $d -Recurse -Force }
+}
+
+Check 'only an interrupted role install counts as interrupted: not a running, failed or cancelled one' {
+    $mod = Get-Module MaterialVmLabs
+    $d = Join-Path ([IO.Path]::GetTempPath()) ('mvl-ri-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $d | Out-Null
+    try {
+        $mine = (Get-Process -Id $PID).StartTime.ToUniversalTime().ToString('o')
+        $ask = { param($ri, $dir) & $mod { param($ri, $dir) function Get-MvlVmDir { $dir }; Get-MvlRoleInstallState ([pscustomobject]@{ name = 'x'; roleInstall = $ri }) } $ri $dir }
+        $running = & $ask ([pscustomobject]@{ role = 'exchange'; pid = $PID; pidStartedUtc = $mine }) $d
+        $reused = & $ask ([pscustomobject]@{ role = 'exchange'; pid = $PID; pidStartedUtc = '2020-01-01T00:00:00Z' }) $d
+        $failed = & $ask ([pscustomobject]@{ role = 'exchange'; pid = 999999; pidStartedUtc = $mine; error = 'boom' }) $d
+        $gone = & $ask ([pscustomobject]@{ role = 'exchange'; pid = 999999; pidStartedUtc = $mine; organization = 'Corp Lab' }) $d
+        $old = & $ask ([pscustomobject]@{ role = 'exchange'; step = 'update' }) $d
+        Set-Content -LiteralPath (Join-Path $d 'role-cancelled') -Value 'x'
+        $cancelled = & $ask ([pscustomobject]@{ role = 'exchange'; pid = 999999; pidStartedUtc = $mine }) $d
+        $running.Running -and (-not $running.Interrupted) -and $reused.Interrupted -and (-not $failed.Interrupted) -and $gone.Interrupted -and ($gone.Organization -eq 'Corp Lab') -and (-not $old.Interrupted) -and (-not $cancelled.Interrupted)
+    } finally { Remove-Item -LiteralPath $d -Recurse -Force }
+}
+
 Check 'the failure screen never shows the CLI''s raw JSON result line' {
     # Seen 2026-12-01: the stop screen showed {"error":...,"ok":false} instead of the message.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'companion\src\shared\mvl-cli.js')

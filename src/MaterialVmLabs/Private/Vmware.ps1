@@ -80,7 +80,21 @@ function Get-MvlVmwarePower {
     $hv = Find-MvlVmware
     $r = Invoke-MvlVmrun $hv @('list')
     $running = $r.StdOut -split "`r?`n" | Where-Object { $_ -and ($_.Trim() -ieq $State.vmPath) }
-    if ($running) { return 'running' } else { return 'off' }
+    if ($running) { return 'running' }
+    if (Test-MvlVmwareSuspended $State.vmPath) { return 'suspended' }
+    return 'off'
+}
+
+function Test-MvlVmwareSuspended {
+    # A suspended machine keeps its memory in a .vmss file. Windows shutting down suspends machines by itself
+    # (seen 2026-12-01), and changing the settings of one while it is suspended can stop it from resuming.
+    param([Parameter(Mandatory)][string]$VmxPath)
+    if (-not (Test-Path -LiteralPath $VmxPath)) { return $false }
+    $m = Select-String -LiteralPath $VmxPath -Pattern '^\s*checkpoint\.vmState\s*=\s*"([^"]+)"' | Select-Object -First 1
+    if (-not $m) { return $false }
+    $file = $m.Matches[0].Groups[1].Value
+    if (-not [IO.Path]::IsPathRooted($file)) { $file = Join-Path (Split-Path -Parent $VmxPath) $file }
+    return (Test-Path -LiteralPath $file)
 }
 
 function Start-MvlVmwareVm { param([Parameter(Mandatory)]$State) Invoke-MvlVmrun (Find-MvlVmware) @('start', $State.vmPath, 'nogui') | Out-Null }

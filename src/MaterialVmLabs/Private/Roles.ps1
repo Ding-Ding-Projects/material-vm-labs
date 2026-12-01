@@ -38,6 +38,28 @@ function Set-MvlTemporaryNat {
     }
 }
 
+function Get-MvlRoleInstallState {
+    # Pure reading of the machine record: which role is part-way, and was it interrupted (this PC restarted or
+    # the job was killed) rather than failed, cancelled, or still running?
+    param([Parameter(Mandatory)]$State)
+    if (-not ($State.PSObject.Properties['roleInstall'] -and $State.roleInstall)) { return $null }
+    $ri = $State.roleInstall
+    $read = { param($n) if ($ri.PSObject.Properties[$n]) { $ri.$n } else { $null } }
+    $cancelled = Test-Path -LiteralPath (Join-Path (Get-MvlVmDir $State.name) 'role-cancelled')
+    $alive = $false
+    $ownerId = & $read 'pid'
+    if ($ownerId) {
+        $p = Get-Process -Id $ownerId -ErrorAction SilentlyContinue
+        # Process ids are reused after a restart, so the start time has to match too.
+        if ($p) { try { $alive = $p.StartTime.ToUniversalTime().ToString('o') -eq (& $read 'pidStartedUtc') } catch { $alive = $true } }
+    }
+    $err = & $read 'error'
+    [pscustomobject]@{
+        Role = $ri.role; Step = (& $read 'step'); Organization = (& $read 'organization'); SiteCode = (& $read 'siteCode'); StartedUtc = (& $read 'startedUtc')
+        Error = $err; Running = $alive; Interrupted = [bool]($ownerId -and -not $alive -and -not $err -and -not $cancelled)
+    }
+}
+
 function Install-MvlServerRole {
     param(
         [Parameter(Mandatory)][string]$Name,
@@ -67,11 +89,15 @@ function Install-MvlServerRole {
     $started = Get-Date
 
     Write-MvlPhase "Preparing $Name for $label`: $([int]($MemoryMB / 1024)) GB memory and a temporary internet adapter."
-    if ((Invoke-MvlBackend $dc Power) -eq 'running') { Stop-MvlMachine $Name }
+    # Anything but off: a machine this PC's shutdown suspended has to wake up and close before its settings change.
+    if ((Invoke-MvlBackend $dc Power) -ne 'off') { Stop-MvlMachine $Name -ShutdownMinutes 60 }
     $dc = Get-MvlState $Name
     if ([int]$dc.memoryMB -lt $MemoryMB) { Set-MvlMachineMemory -State $dc -MemoryMB $MemoryMB }
     Set-MvlTemporaryNat -State $dc -Enabled $true
-    $dc | Add-Member -NotePropertyName roleInstall -NotePropertyValue ([pscustomobject]@{ role = $Role; step = ''; startedUtc = (Get-Date).ToUniversalTime().ToString('o') }) -Force
+    $dc | Add-Member -NotePropertyName roleInstall -NotePropertyValue ([pscustomobject]@{
+            role = $Role; step = ''; startedUtc = (Get-Date).ToUniversalTime().ToString('o'); organization = $OrganizationName; siteCode = $SiteCode
+            pid = $PID; pidStartedUtc = (Get-Process -Id $PID).StartTime.ToUniversalTime().ToString('o') }) -Force
+    Remove-Item -LiteralPath (Join-Path (Get-MvlVmDir $Name) 'role-cancelled') -ErrorAction SilentlyContinue
     Save-MvlState $dc
     try {
         Start-MvlMachine $Name
@@ -148,7 +174,13 @@ function Install-MvlServerRole {
         Write-MvlPhase "$label is installed on '$Name' after $([math]::Round(((Get-Date) - $started).TotalMinutes, 1)) minutes." ok
         return (Get-MvlState $Name)
     } catch {
-        Write-MvlPhase "$label did not finish: $($_.Exception.Message) The temporary internet adapter stays until the install is retried or removed." fail
+        # Recorded, so a real failure is never mistaken for an interruption and retried by itself.
+        $problem = $_.Exception.Message
+        try {
+            $f = Get-MvlState $Name
+            if ($f.PSObject.Properties['roleInstall'] -and $f.roleInstall) { $f.roleInstall | Add-Member -NotePropertyName error -NotePropertyValue $problem -Force; Save-MvlState $f }
+        } catch { Write-MvlPhase "Could not record the failure: $($_.Exception.Message)" warn }
+        Write-MvlPhase "$label did not finish: $problem The temporary internet adapter stays until the install is retried or removed." fail
         throw
     }
 }
