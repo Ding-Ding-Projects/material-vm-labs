@@ -267,6 +267,13 @@ $refused = try { Invoke-Checked "$env:SystemRoot\System32\cmd.exe" @('/c', 'exit
     & $sb
 }
 
+Check 'a step that hits a still-unloading sign-in profile is retried, not failed' {
+    # Seen 2026-12-01: the first step after a restart failed with "marked for deletion" from every CIM call.
+    $guest = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    $hostSide = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\Roles.ps1')
+    ($guest -match "(?s)marked for deletion'\)\s*\{.*?exit 75") -and ($hostSide -match '\$code -eq 75 -and \$transient -lt 3')
+}
+
 Check 'the role installer runner keeps a spaced value as one argument' {
     # Seen 2026-12-01: /SQLSVCACCOUNT=NT AUTHORITY\SYSTEM reached SQL Server setup as two arguments.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')

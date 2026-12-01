@@ -74,11 +74,19 @@ function Install-MvlServerRole {
             # Exit 3010 asks for a restart. 'update' then runs again until nothing is left; for every other
             # step the restart is its last action, so the step is done.
             $code = -1
+            $transient = 0
             for ($attempt = 1; $attempt -le 6; $attempt++) {
                 Write-MvlPhase ("Step {0} of {1}: {2} ({3}){4}." -f ($i + 1), $steps.Count, $step, $label, $(if ($attempt -gt 1) { ", round $attempt" } else { '' }))
                 $r = Invoke-MvlBackend $dc Run @{ Program = $ps; ProgramArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script, '-Role', $Role, '-Step', $step, '-OrganizationName', $OrganizationName, '-SiteCode', $SiteCode) }
                 $code = Get-MvlGuestExitCode $r
                 if ($code -eq 0) { break }
+                # Exit 75: the guest was still finishing a sign-in after a restart. Wait, then run the same step again.
+                if ($code -eq 75 -and $transient -lt 3) {
+                    $transient++; $attempt--
+                    Write-MvlPhase 'The domain controller is still settling after a restart; trying this step again in 30 seconds.'
+                    Start-Sleep -Seconds 30
+                    continue
+                }
                 if ($code -ne 3010) { throw "$label step '$step' failed (exit $code). The guest log is C:\MaterialVmLabs\roles\$Role.log." }
                 Write-MvlPhase 'Restarting the domain controller, as the step asked.'
                 Restart-MvlGuest $Name

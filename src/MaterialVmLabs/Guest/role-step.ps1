@@ -286,6 +286,12 @@ CurrentBranch=1
     }
     exit 0
 } catch {
+    # Right after a restart Windows can still be unloading the previous sign-in profile, and every CIM call
+    # then fails with "marked for deletion" (seen 2026-12-01). Exit 75 asks the host to run the step again.
+    if ($_.Exception.Message -match 'marked for deletion') {
+        Write-Log "the sign-in profile was still unloading; asking to run this step again: $($_.Exception.Message)"
+        exit 75
+    }
     Write-Log "FAILED: $($_.Exception.Message)"
     exit 1
 }
