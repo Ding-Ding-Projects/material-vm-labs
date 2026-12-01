@@ -530,6 +530,26 @@ Check 'the Configuration Manager client only counts as installed when the site m
     return -not (Test-Managed ([pscustomobject]$bad))
 }
 
+Check 'golden image preparation runs once at a time and a restart in progress is not a failure' {
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-prep.ps1')
+    $lock = $t.IndexOf("if (-not $" + 'mine) { exit 0 }'); $run = $t.IndexOf('MvlGoldenPrep'' -Value')
+    if ($lock -lt 0 -or $run -lt $lock) { return $false }
+    if ($t -notmatch '(?ms)^function Restart-ForNextStage.*?^\}') { return $false }
+    $fn = $Matches[0] -replace 'Start-Sleep -Seconds 600', '' -replace 'exit 0', ''
+    $sb = [scriptblock]::Create("function Write-Log([string]`$m) { }; function Set-Stage([int]`$n) { }; function Restart-Computer { throw 'A system shutdown is in progress.' }`n$fn`nRestart-ForNextStage 1; 'ok'")
+    if ((& $sb) -ne 'ok') { return $false }
+    # Two copies of the lock at once: the second must step aside.
+    $name = 'Local\MvlGoldenTest' + [guid]::NewGuid().ToString('N')
+    $a = New-Object System.Threading.Mutex($false, $name)
+    $null = $a.WaitOne(0)
+    try { $other = Start-Job -ArgumentList $name { param($n) (New-Object System.Threading.Mutex($false, $n)).WaitOne(0) }; -not (Receive-Job -Job $other -Wait -AutoRemoveJob) } finally { $a.ReleaseMutex() }
+}
+
+Check 'the golden image runner stops on a failure or a stall instead of waiting out the limit' {
+    $t = Get-Content -Raw -LiteralPath (Get-ChildItem (Join-Path $root 'src\MaterialVmLabs\Golden\template') -Recurse -Filter 'golden-image.yml').FullName
+    $t -match "(?s)grep -q 'GOLDEN-FAILED' serial\.log; then why='failed'.*?stalled.*?kill ..qpid.*?break"
+}
+
 Check 'every PowerShell script carries a UTF-8 BOM so Windows PowerShell 5.1 reads it correctly' {
     $missing = Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|out)\\' } | Where-Object {
         $b = [IO.File]::ReadAllBytes($_.FullName)

@@ -137,16 +137,28 @@ jobs:
           qpid=$!
           # The Windows disc asks for a key press before it boots; answer it for the first minute.
           for i in $(seq 1 60); do sleep 1; echo 'sendkey ret' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true; done
-          shown=0; start=$(date +%s)
+          shown=0; start=$(date +%s); moved=$start; size=0; why=''
           while kill -0 "$qpid" 2>/dev/null; do
             sleep 30
             n=$(wc -l < serial.log)
-            if [ "$n" -gt "$shown" ]; then tail -n +"$((shown + 1))" serial.log | tr -d '\r' | grep GOLDEN || true; shown=$n; fi
+            if [ "$n" -gt "$shown" ]; then tail -n +"$((shown + 1))" serial.log | tr -d '\r' | grep GOLDEN || true; shown=$n; moved=$(date +%s); fi
+            # The disk growing by 64 MiB is progress too: long downloads and installs print nothing.
+            now=$(du -m disk.vmdk | cut -f1)
+            if [ "$now" -ge $((size + 64)) ]; then size=$now; moved=$(date +%s); fi
+            if grep -q 'GOLDEN-FAILED' serial.log; then why='failed'; fi
+            if [ $(( $(date +%s) - moved )) -gt 3600 ]; then why='stalled'; fi
+            if [ -n "$why" ]; then
+              # Wake the display before the picture, then stop at once instead of waiting for the time limit.
+              for k in shift shift; do echo "sendkey $k" | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true; sleep 3; done
+              echo 'screendump screen.ppm' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true
+              sleep 2; kill "$qpid" || true; wait "$qpid" 2>/dev/null || true; break
+            fi
             mins=$(( ($(date +%s) - start) / 60 ))
             if [ $((mins % 10)) -eq 0 ] && [ "$mins" != "${last:-x}" ]; then last=$mins; echo "(${mins} min, image file $(du -h disk.vmdk | cut -f1))"; echo 'screendump screen.ppm' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true; fi
           done
           tail -n +"$((shown + 1))" serial.log | tr -d '\r' | grep GOLDEN || true
           if grep -q 'GOLDEN-FAILED' serial.log; then echo "::error::The image preparation failed inside Windows; see the GOLDEN lines above."; exit 1; fi
+          if [ "$why" = 'stalled' ]; then echo "::error::Nothing happened inside the virtual machine for an hour; the last GOLDEN line above is where it stopped."; exit 1; fi
           if ! grep -q 'GOLDEN-READY' serial.log; then echo "::error::The virtual machine stopped before the image was ready."; exit 1; fi
           echo "The image was generalized and shut down."
       - name: Last screen (on failure)

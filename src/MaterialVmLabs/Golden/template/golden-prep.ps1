@@ -49,10 +49,18 @@ function Invoke-Checked([string]$File, [string[]]$Arguments, [int[]]$Ok = @(0, 3
 function Restart-ForNextStage([int]$Next) {
     Set-Stage $Next
     Write-Log "restarting before stage $Next"
-    Restart-Computer -Force
+    # A restart that is already under way (Windows' own, after the features) is as good as this one.
+    try { Restart-Computer -Force -ErrorAction Stop } catch { Write-Log "restart: $($_.Exception.Message)" }
     Start-Sleep -Seconds 600
     exit 0
 }
+
+# The first sign-in starts this script and the Run key it writes starts it again in the same session
+# (seen 2026-12-01: two copies, one restarted Windows and the other called that a failure). Only one runs.
+$mutex = New-Object System.Threading.Mutex($false, 'Global\MvlGoldenPrep')
+$mine = $false
+try { $mine = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $mine = $true }
+if (-not $mine) { exit 0 }
 
 try {
     $self = 'C:\MaterialVmLabs\golden-build\golden-prep.ps1'
