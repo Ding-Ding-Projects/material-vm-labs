@@ -60,7 +60,9 @@ function Install-MvlServerRole {
     # disk already, so it needs room to grow, not the whole install again (seen 2026-12-01: a retry of the
     # last step was refused for 51 GB free against 60 GB).
     $resuming = $dc.PSObject.Properties['roleInstall'] -and $dc.roleInstall -and $dc.roleInstall.role -eq $Role
-    $need = if ($resuming) { 15GB } elseif ($Role -eq 'catalog') { 30GB } else { 60GB }
+    # So does running the catalog again: only new releases are downloaded.
+    $again = $Role -eq 'catalog' -and $dc.PSObject.Properties['softwareCatalog'] -and $dc.softwareCatalog
+    $need = if ($resuming -or $again) { 15GB } elseif ($Role -eq 'catalog') { 30GB } else { 60GB }
     if ($free -lt $need) { throw "$label needs about $([int]($need / 1GB)) GB free on this PC's disk for downloads and the install; $([math]::Round($free / 1GB)) GB is free." }
     $started = Get-Date
 
