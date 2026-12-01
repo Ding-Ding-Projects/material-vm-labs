@@ -75,5 +75,5 @@ Configuration Manager 之後先整嘅子機會自己裝埋用戶端。之前已�
 | 用戶同密碼 | 命令列證實（列出、建立、重設、停用、啟用），app 證實列出 |
 | Exchange Server 角色 | 未試 |
 | Configuration Manager 角色 | 進行緊，2026-12-01：經 app 嘅一鍵角色，所有先決條件（C++ 執行環境、ODBC、ADK、WinPE、由 ISO 裝嘅 SQL Server 2022 Developer、WSUS）、schema 擴展同主站台安裝本身都真係裝好咗；最後一步（探索同實驗室邊界）都完成咗，部機記錄咗呢個角色同新嘅乾淨基準。中間重試同修正咗好多次；所有修正齊晒之後由頭行一次，仲未證實 |
-| Software Center 軟件目錄 | 做好咗，未試 |
+| Software Center 軟件目錄 | 2026-12-01 經 app 證實：39 個 app 上架、10 個略過（有寫原因）、0 個失敗，用咗 16 分鐘；由 Software Center 裝一個就未證實 |
 | 子機嘅 Configuration Manager 用戶端同 Software Center | 未證實 |
