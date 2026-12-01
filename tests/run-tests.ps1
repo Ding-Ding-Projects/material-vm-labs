@@ -306,7 +306,7 @@ Check 'the role reads the domain without the AD drive and waits for AD Web Servi
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\network.ps1')
     if ($t -notmatch '(?ms)^function Get-Domain \{.*?^\}') { return $false }
     $fn = $Matches[0]
-    ($fn.IndexOf('$env:ADPS_LoadDefaultDrive = 0') -ge 0) -and ($fn.IndexOf('$env:ADPS_LoadDefaultDrive') -lt $fn.IndexOf('Import-Module ActiveDirectory')) -and ($fn -match 'Get-ADDomain') -and ($fn -match '-ge 36') -and ((Get-Content -Raw -LiteralPath (Join-Path $root 'srcMaterialVmLabsGuestsoftware-catalog.ps1')) -notmatch 'Get-ADDomain')
+    ($fn.IndexOf('$env:ADPS_LoadDefaultDrive = 0') -ge 0) -and ($fn.IndexOf('$env:ADPS_LoadDefaultDrive') -lt $fn.IndexOf('Import-Module ActiveDirectory')) -and ($fn -match 'Get-ADDomain') -and ($fn -match '-ge 36') -and ((Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\software-catalog.ps1')) -notmatch 'Get-ADDomain')
 }
 
 Check 'Configuration Manager prerequisite files are verified as a set and a stalled download is retried' {
