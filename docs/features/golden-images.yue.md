@@ -48,7 +48,6 @@
 | Configuration Manager 映像 | 2026-12-01 喺 GitHub runner 用 1 小時 40 分鐘建好（第一次失敗，已修正）；喺呢部電腦下載同解密，每份都核對過，18.3 GB 嘅碟同建置時記低嘅 SHA-256 一樣 |
 | 由映像開網域控制器 | 2026-12-01 喺 VMware Workstation 26 證實：建立、升級同自我檢查共 11.6 分鐘，用安裝碟就要 20.5 分鐘 |
 | 喺嗰部機上面嘅 Configuration Manager 角色 | 寫好咗，未行過 |
-| Configuration Manager 黃金映像 | 未砌 |
 
 ## 建議文章
 

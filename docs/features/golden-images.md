@@ -83,7 +83,6 @@ minutes. Only a real answer, such as an unknown image or a refused request, stop
 | Configuration Manager image | Built on GitHub's runner, 2026-12-01, in 1 hour 40 minutes (the first try failed and is fixed); downloaded and decrypted on this PC with every part checked, and the 18.3 GB disk matched the SHA-256 its build recorded |
 | Domain controller from the image | Proven on VMware Workstation 26, 2026-12-01: created, promoted and self-verified in 11.6 minutes, against 20.5 from the installation disc |
 | Configuration Manager role on that machine | Written, not yet run |
-| Configuration Manager golden image | Not built yet |
 
 ## Suggested articles
 
