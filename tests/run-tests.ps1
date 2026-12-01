@@ -393,6 +393,30 @@ Check 'the Software Center catalog is a re-runnable step after Configuration Man
     ($roles -match "catalog\s+= @\('network', 'catalog', 'cleanup'\)") -and ($roles -match "notcontains 'configmgr'") -and ($step -match "'catalog' \{") -and ($step -match "ValidateSet\('exchange', 'configmgr', 'catalog'\)")
 }
 
+Check 'a golden image encrypted to this PC''s public key opens only through its sealed private key' {
+    if (-not (Get-Command node.exe -ErrorAction SilentlyContinue)) { return 'skip' }   # needs Node.js on PATH
+    $home0 = $env:MVL_HOME
+    $dir = Join-Path ([IO.Path]::GetTempPath()) ('mvl-goldkey-' + [guid]::NewGuid().ToString('N'))
+    try {
+        $env:MVL_HOME = $dir
+        $key = & $mod { Get-MvlGoldenKey }
+        $again = & $mod { Get-MvlGoldenKey }
+        $image = Join-Path $dir 'image.bin'; $enc = Join-Path $dir 'enc'; $out = Join-Path $dir 'restored.bin'
+        $bytes = New-Object byte[] 70000; (New-Object Random 7).NextBytes($bytes); [IO.File]::WriteAllBytes($image, $bytes)
+        # The runner side: only the public half is available to it.
+        & node.exe (Join-Path $root 'src\MaterialVmLabs\Golden\golden-crypto.mjs') encrypt $image $enc $key.publicKeyPath 20000 | Out-Null
+        if ($LASTEXITCODE -ne 0) { return $false }
+        & $mod { param($m, $o) Unprotect-MvlGoldenImage -Manifest $m -Output $o } (Join-Path $enc 'golden.manifest.json') $out 6>$null
+        $same = [Linq.Enumerable]::SequenceEqual([byte[]][IO.File]::ReadAllBytes($out), [byte[]]$bytes)
+        # Nothing under the key folder may hold the private key in readable form.
+        $leak = Get-ChildItem -LiteralPath (Join-Path $dir 'golden-key') -File | Where-Object { [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($_.FullName)) -match 'PRIVATE KEY' }
+        $same -and ($key.keyId -eq $again.keyId) -and ($key.keyId -match '\A[0-9a-f]{16}\z') -and -not $leak
+    } finally {
+        $env:MVL_HOME = $home0
+        Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 Check 'the role installer runner keeps a spaced value as one argument' {
     # Seen 2026-12-01: /SQLSVCACCOUNT=NT AUTHORITY\SYSTEM reached SQL Server setup as two arguments.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
