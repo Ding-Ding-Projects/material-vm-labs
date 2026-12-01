@@ -548,6 +548,20 @@ Check 'making mailboxes waits for the directory service first' {
     ($wait -gt 0) -and ($use -gt $wait)
 }
 
+Check 'a role counts as installed only after its baseline is saved, and nobody else starts the machine before that' {
+    # Seen 2026-12-01: the record said installed while the old baseline was still being merged.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\Roles.ps1')
+    $base = $t.IndexOf('Update-MvlBaseline $Name'); $gone = $t.IndexOf("Properties.Remove('roleInstall')")
+    $mod = Get-Module MaterialVmLabs
+    $refused = & $mod {
+        function Get-MvlState { [pscustomobject]@{ name = 'x'; status = 'ready'; hypervisor = 'vmware' } }
+        function Get-MvlRoleInstallState { [pscustomobject]@{ Running = $true; OwnerId = $PID + 1; Role = 'exchange'; Step = 'baseline' } }
+        function Invoke-MvlBackend { throw 'touched the machine' }
+        try { Start-MvlMachine x; $false } catch { $_.Exception.Message -match 'is being given a role \(exchange, step baseline\)' }
+    }
+    ($base -gt 0) -and ($gone -gt $base) -and $refused
+}
+
 Check 'only an interrupted role install counts as interrupted: not a running, failed or cancelled one' {
     $mod = Get-Module MaterialVmLabs
     $d = Join-Path ([IO.Path]::GetTempPath()) ('mvl-ri-' + [guid]::NewGuid().ToString('N'))

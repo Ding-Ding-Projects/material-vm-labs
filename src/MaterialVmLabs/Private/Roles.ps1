@@ -56,7 +56,7 @@ function Get-MvlRoleInstallState {
     $err = & $read 'error'
     [pscustomobject]@{
         Role = $ri.role; Step = (& $read 'step'); Organization = (& $read 'organization'); SiteCode = (& $read 'siteCode'); StartedUtc = (& $read 'startedUtc')
-        Error = $err; Running = $alive; Interrupted = [bool]($ownerId -and -not $alive -and -not $err -and -not $cancelled)
+        Error = $err; Running = $alive; OwnerId = $ownerId; Interrupted = [bool]($ownerId -and -not $alive -and -not $err -and -not $cancelled)
     }
 }
 
@@ -168,6 +168,11 @@ function Install-MvlServerRole {
         Stop-MvlMachine $Name
         $dc = Get-MvlState $Name
         Set-MvlTemporaryNat -State $dc -Enabled $false
+        $dc.roleInstall.step = 'baseline'; Save-MvlState $dc
+        # Merging the old baseline takes minutes. The role counts as installed only once that is done: a record
+        # that said so earlier let the machine be started under the merge (seen 2026-12-01).
+        Update-MvlBaseline $Name
+        $dc = Get-MvlState $Name
         $dc.PSObject.Properties.Remove('roleInstall')
         if ($Role -eq 'catalog') {
             $dc | Add-Member -NotePropertyName softwareCatalog -NotePropertyValue ([pscustomobject]@{
@@ -179,7 +184,6 @@ function Install-MvlServerRole {
         if ($Role -eq 'configmgr') { $dc | Add-Member -NotePropertyName configMgr -NotePropertyValue ([pscustomobject]@{ siteCode = $SiteCode }) -Force }
         if ($Role -eq 'exchange') { $dc | Add-Member -NotePropertyName exchange -NotePropertyValue ([pscustomobject]@{ organization = $OrganizationName; database = 'DB01' }) -Force }
         Save-MvlState $dc
-        Update-MvlBaseline $Name
         Write-MvlPhase "$label is installed on '$Name' after $([math]::Round(((Get-Date) - $started).TotalMinutes, 1)) minutes." ok
         return (Get-MvlState $Name)
     } catch {

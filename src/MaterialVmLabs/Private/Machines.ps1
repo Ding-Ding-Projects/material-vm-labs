@@ -250,6 +250,8 @@ function Start-MvlMachine {
     param([Parameter(Mandatory)][string]$Name, [int]$WaitMinutes = 10)
     $s = Get-MvlState $Name
     if ($s.status -ne 'ready') { throw "'$Name' is not ready (status $($s.status))." }
+    $ri = Get-MvlRoleInstallState $s
+    if ($ri -and $ri.Running -and $ri.OwnerId -ne $PID) { throw "'$Name' is being given a role ($($ri.Role), step $($ri.Step)); it starts and stops by itself until that is done." }
     if ((Invoke-MvlBackend $s Power) -ne 'running') {
         Sync-MvlNetworkBeforeStart $s
         Invoke-MvlBackend $s Start
