@@ -541,6 +541,13 @@ Check 'a half-finished Exchange install is never taken for a finished one, and S
     ($none -eq 'none') -and ($half.State -eq 'partial') -and ($half.Watermark -like '*UnlockModules*') -and ($marked -eq 'partial') -and ($full -eq 'installed') -and $further -and $stopped -and ($script:runs -eq 3)
 }
 
+Check 'making mailboxes waits for the directory service first' {
+    # Seen 2026-12-01: Exchange was installed and the next step failed 90 seconds after the restart.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    $wait = $t.IndexOf('Get-Domain | Out-Null'); $use = $t.IndexOf('foreach ($u in Get-ADUser')
+    ($wait -gt 0) -and ($use -gt $wait)
+}
+
 Check 'only an interrupted role install counts as interrupted: not a running, failed or cancelled one' {
     $mod = Get-Module MaterialVmLabs
     $d = Join-Path ([IO.Path]::GetTempPath()) ('mvl-ri-' + [guid]::NewGuid().ToString('N'))

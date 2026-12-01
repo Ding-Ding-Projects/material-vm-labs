@@ -374,6 +374,9 @@ CurrentBranch=1
                     if ($db) { try { Mount-Database -Identity DB01 -ErrorAction Stop } catch { } }
                     Start-Sleep -Seconds 15
                 }
+                # Exchange can be up before AD Web Services answers (seen 2026-12-01: "Server instance not found on
+                # the given port"); Get-Domain waits for it.
+                Get-Domain | Out-Null
                 $skip =@('Administrator', 'Guest', 'krbtgt', 'DefaultAccount')
                 foreach ($u in Get-ADUser -Filter 'Enabled -eq $true' | Where-Object { $_.SamAccountName -notin $skip -and $_.SamAccountName -notlike 'HealthMailbox*' -and $_.SamAccountName -notlike 'SM_*' }) {
                     if (-not (Get-Recipient -Identity $u.SamAccountName -ErrorAction SilentlyContinue)) {
