@@ -14,6 +14,16 @@ $log = 'C:\MaterialVmLabs\configmgr-client.log'
 New-Item -ItemType Directory -Path (Split-Path $log) -Force | Out-Null
 function Write-Log([string]$m) { Add-Content -LiteralPath $log -Value ("{0:HH:mm:ss} {1}" -f (Get-Date), $m) }
 
+function Set-LabGateway([string]$Address) {
+    # A host-only lab has no gateway, so Windows reports no network traffic and BITS refuses to start; the
+    # Configuration Manager client and every Software Center download then wait forever (seen 2026-12-01).
+    # The domain controller becomes the gateway of last resort; a real gateway always wins by its metric.
+    if (Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue) { return 'a gateway is already set' }
+    $adapter = Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1
+    New-NetRoute -InterfaceIndex $adapter.ifIndex -DestinationPrefix '0.0.0.0/0' -NextHop $Address -RouteMetric 9000 -ErrorAction Stop | Out-Null
+    return "gateway of last resort set to $Address"
+}
+
 function Get-ClientState {
     $s = [ordered]@{ service = $false; site = ''; managementPoint = ''; registered = $false; policy = $false; softwareCenter = $false }
     $svc = Get-Service CcmExec -ErrorAction SilentlyContinue
@@ -31,6 +41,10 @@ function Get-ClientState {
 function Test-Managed($s) { $s.service -and $s.site -eq $SiteCode -and $s.managementPoint -and $s.registered -and $s.policy -and $s.softwareCenter }
 
 trap { Write-Log "error: $($_.Exception.Message)"; exit 1 }
+
+$dcAddress = [Net.Dns]::GetHostAddresses($SiteServer) | Where-Object { $_.AddressFamily -eq 'InterNetwork' } | Select-Object -First 1
+if (-not $dcAddress) { throw "$SiteServer has no IPv4 address in DNS." }
+Write-Log (Set-LabGateway $dcAddress.IPAddressToString)
 
 if (-not (Test-Managed (Get-ClientState))) {
     $source = 'C:\MaterialVmLabs\ccm'
@@ -60,10 +74,13 @@ if (-not (Test-Managed (Get-ClientState))) {
     if ($p.ExitCode -notin 0, 7) { Write-Log "ccmsetup exited with $($p.ExitCode)"; exit 3 }
     # The first process hands over to a service; wait for that one to finish too.
     $setupLog = "$env:WINDIR\ccmsetup\Logs\ccmsetup.log"
-    for ($i = 0; $i -lt 180; $i++) {
+    $done = $false
+    for ($i = 0; $i -lt 360 -and -not $done; $i++) {
         Start-Sleep -Seconds 10
-        if (-not (Get-Process ccmsetup -ErrorAction SilentlyContinue)) { break }
+        $done = -not (Get-Process ccmsetup -ErrorAction SilentlyContinue)
     }
+    # The first process always logs its own success; only a finished service run counts.
+    if (-not $done) { Write-Log "the client installer was still running after an hour (see $setupLog)"; exit 3 }
     $last = if (Test-Path $setupLog) { Select-String -LiteralPath $setupLog -Pattern 'exiting with return code (\d+)' | Select-Object -Last 1 } else { $null }
     $rc = if ($last) { [int]$last.Matches[0].Groups[1].Value } else { -1 }
     if ($rc -notin 0, 7) { Write-Log "the client installer ended with code $rc (see $setupLog)"; exit 3 }

@@ -530,6 +530,18 @@ Check 'the Configuration Manager client only counts as installed when the site m
     return -not (Test-Managed ([pscustomobject]$bad))
 }
 
+Check 'a joined machine gets a gateway of last resort so BITS works, and never loses a real one' {
+    foreach ($f in 'join-domain.ps1', 'configmgr-client.ps1') {
+        $t = Get-Content -Raw -LiteralPath (Join-Path $root "src\MaterialVmLabs\Guest\$f")
+        if ($t -notmatch '(?ms)^function Set-LabGateway.*?^\}') { return $false }
+        $fn = $Matches[0]
+        $sb = [scriptblock]::Create('param($has) $script:added = 0; function Get-NetRoute { if ($has) { 1 } }; function Get-NetAdapter { [pscustomobject]@{ Status = "Up"; ifIndex = 7 } }; function New-NetRoute { $script:added++ }' + [Environment]::NewLine + $fn + [Environment]::NewLine + '$null = Set-LabGateway "198.51.100.10"; $script:added')
+        if ((& $sb $false) -ne 1 -or (& $sb $true) -ne 0) { return $false }
+        if ([regex]::Matches($t, 'Set-LabGateway').Count -lt 2) { return $false }
+    }
+    $true
+}
+
 Check 'golden image preparation runs once at a time and a restart in progress is not a failure' {
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-prep.ps1')
     $lock = $t.IndexOf("if (-not $" + 'mine) { exit 0 }'); $run = $t.IndexOf('MvlGoldenPrep'' -Value')
