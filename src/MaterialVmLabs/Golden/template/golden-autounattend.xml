@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Answer file for building a golden image on the build runner. It carries no secrets: the two
-  @@...@@ values are a random build-only Administrator password the runner makes for each build and
-  writes only into its own copy. Sysprep generalizes the image afterwards, and the machine made from
-  it gets its real password from its own answer file.
+  @@...@@ values are filled on the runner from the owner's Administrator password (a repository
+  secret) and only in the runner's own copy. Sysprep generalizes the image afterwards.
 -->
 <unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
   <settings pass="windowsPE">

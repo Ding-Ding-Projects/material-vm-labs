@@ -99,11 +99,15 @@ jobs:
           ls -l win.iso sql.iso cfg/mvl
       - name: Build media
         if: inputs.kind == 'configmgr'
+        env:
+          MVL_GOLDEN_ADMIN_PASSWORD: ${{ secrets.MVL_GOLDEN_ADMIN_PASSWORD }}
         run: |
           cd "$WORK"
-          # A random build-only Administrator password. Sysprep generalizes the image afterwards and the
-          # machine made from it gets its real password from its own answer file.
-          pw="$(openssl rand -base64 18)aA1!"
+          # The owner's own Administrator password, set from Material VM Labs as a repository secret. It
+          # goes only into this runner's copy of the answer file, which is packed into the build disc and
+          # deleted; GitHub masks it in the log.
+          pw="$MVL_GOLDEN_ADMIN_PASSWORD"
+          if [ -z "$pw" ]; then echo "::error::The MVL_GOLDEN_ADMIN_PASSWORD secret is missing. Set up golden images again from Material VM Labs with an Administrator password."; exit 1; fi
           echo "::add-mask::$pw"
           enc() { printf '%s' "$1" | iconv -f UTF-8 -t UTF-16LE | base64 -w0; }
           a=$(enc "${pw}AdministratorPassword"); l=$(enc "${pw}Password")
@@ -180,6 +184,10 @@ jobs:
           node golden/golden-crypto.mjs encrypt "$IMAGE" "$WORK/out" "$WORK/owner.pem" "${CHUNK:-1073741824}"
           rm -f "$IMAGE"
           ls -l "$WORK/out"
+          # Every part must stay under 2 GiB, the smallest GitHub limit a part may meet (a release asset);
+          # a registry layer allows about 10 GB. Anything larger is refused here instead of failing later.
+          big=$(find "$WORK/out" -type f -size +2097151k)
+          if [ -n "$big" ]; then echo "::error::These parts are 2 GiB or more: $big"; exit 1; fi
       - name: Publish the ciphertext
         env:
           GH_TOKEN: ${{ github.token }}

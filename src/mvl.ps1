@@ -17,7 +17,7 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
         --hv auto|vmware|virtualbox   (downloads the free Server 2025 evaluation from Microsoft when no --iso is given)
   mvl member <dc> <name> [--user alice]   Windows 11 joined to that domain controller's domain (Configuration Manager client too, when it runs a site)
   mvl role <dc> exchange|configmgr|catalog [--org "Corp Lab"] [--site LAB]   one-click Exchange Server SE or Configuration Manager; catalog fills Software Center with every public Ding Ding Projects app
-  mvl golden setup [--repo name]  make or reuse a public repository for encrypted golden image builds (GitHub CLI)
+  mvl golden setup [--repo name] [--password-stdin]   make or reuse a public repository for encrypted golden image builds (GitHub CLI); the images' Administrator password on standard input
   mvl golden build [test|configmgr]   build on GitHub's runner; only ciphertext only this PC can open is published
   mvl golden download [test|configmgr] [--skip-hashes]   download, decrypt with this PC's key, and check it
   mvl users <dc>                  list the domain's users
@@ -131,7 +131,12 @@ try {
             # $name holds the subcommand here: setup, build, download or status.
             $kind = if ($Argv.Count -gt 2 -and -not $Argv[2].StartsWith('--')) { $Argv[2] } else { 'test' }
             switch ($name) {
-                'setup' { Out-Result (Initialize-MvlGoldenRepo -Name (Get-Opt 'repo' 'material-vm-labs-golden')) }
+                'setup' {
+                    # The Administrator password for images built here comes only on standard input.
+                    $pw = $null
+                    if (Has-Flag 'password-stdin') { $pw = [Console]::In.ReadLine(); if (-not $pw) { throw 'No password on standard input.' } }
+                    Out-Result (Initialize-MvlGoldenRepo -Name (Get-Opt 'repo' 'material-vm-labs-golden') -AdministratorPassword $pw)
+                }
                 'build' { Out-Result (Start-MvlGoldenBuild -Kind $kind) }
                 'download' { Out-Result (Save-MvlGoldenImage -Kind $kind -SkipHashes:($Argv -contains '--skip-hashes')) }
                 'status' { $k = Get-MvlGoldenKey; Out-Result ([pscustomobject]@{ keyId = $k.keyId; setup = (Get-MvlGoldenState) }) }

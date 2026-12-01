@@ -459,6 +459,22 @@ Check 'Exchange waits for its services and database, and small installers have s
     ($t -notmatch '@\(0, 1638, 3010\) \| Out-Null') -and ($t -match '(?m)^\$env:ADPS_LoadDefaultDrive = 0')
 }
 
+Check 'the golden image Administrator password is checked and only ever reaches GitHub on standard input' {
+    $b = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\GoldenBuild.ps1')
+    $w = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-image.yml')
+    $cli = Get-Content -Raw -LiteralPath (Join-Path $root 'companion\src\shared\mvl-cli.js')
+    $weak = try { & $mod { Assert-MvlServerPassword 'short' }; $false } catch { $true }
+    $weak -and ($b -match 'Assert-MvlServerPassword \$AdministratorPassword') -and
+    ($b -match "'secret', 'set', 'MVL_GOLDEN_ADMIN_PASSWORD', '--repo', \`$repo\) -StandardInput \`$AdministratorPassword") -and
+    ($w -match 'secrets\.MVL_GOLDEN_ADMIN_PASSWORD') -and ($w -match 'add-mask::\$pw') -and ($w -notmatch 'openssl rand') -and
+    ($cli -match "op === 'golden-setup' \|\|") -and ($cli -match "if \(p\.secret\) a\.push\('--password-stdin'\)")
+}
+
+Check 'golden image parts stay under the smallest GitHub size limit' {
+    $w = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-image.yml')
+    ($w -match 'find "\$WORK/out" -type f -size \+2097151k') -and ($w -match '1073741824')
+}
+
 Check 'the role installer runner keeps a spaced value as one argument' {
     # Seen 2026-12-01: /SQLSVCACCOUNT=NT AUTHORITY\SYSTEM reached SQL Server setup as two arguments.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')

@@ -59,7 +59,10 @@ function Set-MvlGoldenFile {
 function Initialize-MvlGoldenRepo {
     # Creates (or reuses) the public build repository, writes the workflow and the encryption script, and
     # sets this PC's public key as the MVL_GOLDEN_PUBLIC_KEY secret.
-    param([ValidatePattern('\A[A-Za-z0-9._-]{1,100}\z')][string]$Name = $script:MvlGoldenRepoDefault)
+    param([ValidatePattern('\A[A-Za-z0-9._-]{1,100}\z')][string]$Name = $script:MvlGoldenRepoDefault, [string]$AdministratorPassword)
+    # The person's own Administrator password for the images. Checked here against the Windows Server
+    # rules before anything is created, and only ever handed to the GitHub CLI on standard input.
+    if ($AdministratorPassword) { Assert-MvlServerPassword $AdministratorPassword }
     $who = Invoke-MvlGh -Arguments @('api', 'user', '--jq', '.login') -AllowFailure
     if ($who.ExitCode -ne 0) { throw 'The GitHub CLI is not signed in. Run "gh auth login" (or use Sign in to GitHub in the app) and try again.' }
     $owner = $who.StdOut.Trim()
@@ -88,7 +91,16 @@ function Initialize-MvlGoldenRepo {
     }
     Invoke-MvlGh -Arguments @('secret', 'set', 'MVL_GOLDEN_PUBLIC_KEY', '--repo', $repo) -StandardInput $key.publicKey | Out-Null
     Write-MvlPhase "Set this PC's public key (id $($key.keyId)) as the MVL_GOLDEN_PUBLIC_KEY secret. The private key stays on this PC." ok
-    $state = [pscustomobject]@{ repo = $repo; owner = $owner; keyId = $key.keyId; created = $created; setupUtc = (Get-Date).ToUniversalTime().ToString('o') }
+    if ($AdministratorPassword) {
+        Invoke-MvlGh -Arguments @('secret', 'set', 'MVL_GOLDEN_ADMIN_PASSWORD', '--repo', $repo) -StandardInput $AdministratorPassword | Out-Null
+        Write-MvlPhase 'Set your Administrator password as the MVL_GOLDEN_ADMIN_PASSWORD secret. GitHub stores it encrypted and never shows it again; it is not written anywhere else.' ok
+    }
+    $hasPw = [bool]$AdministratorPassword
+    if (-not $hasPw) {
+        $old = Get-MvlGoldenState
+        $hasPw = [bool]($old -and $old.repo -eq $repo -and $old.PSObject.Properties['adminPassword'] -and $old.adminPassword)
+    }
+    $state = [pscustomobject]@{ repo = $repo; owner = $owner; keyId = $key.keyId; created = $created; adminPassword = $hasPw; setupUtc = (Get-Date).ToUniversalTime().ToString('o') }
     $state | ConvertTo-Json | Set-Content -LiteralPath (Join-Path (Get-MvlHome) 'golden.json') -Encoding UTF8
     return $state
 }
@@ -98,6 +110,7 @@ function Start-MvlGoldenBuild {
     param([ValidateSet('test', 'configmgr')][string]$Kind = 'test')
     $s = Get-MvlGoldenState
     if (-not $s) { throw 'Set up golden image builds first (mvl golden setup).' }
+    if ($Kind -ne 'test' -and -not ($s.PSObject.Properties['adminPassword'] -and $s.adminPassword)) { throw 'Set up golden image builds again with your Administrator password first; a Windows image needs it.' }
     $since = (Get-Date).ToUniversalTime().AddSeconds(-5)
     Invoke-MvlGh -Arguments @('workflow', 'run', 'golden-image.yml', '--repo', $s.repo, '-f', "kind=$Kind") | Out-Null
     Write-MvlPhase "Started the $Kind golden image build on $($s.repo)."

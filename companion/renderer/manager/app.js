@@ -762,33 +762,72 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     <h3 style="margin:0">Encrypted golden images</h3>
     <p class="small" style="margin:0">Built on GitHub's free public runners in a repository of your GitHub account. Each image is encrypted to a key that never leaves this PC, so only ciphertext is published and only this PC can open it.</p>
     <p class="small" role="status" id="goldenStatus">Reading the golden image setup…</p>
+    <label class="field">Repository name<input id="goldenRepo" value="material-vm-labs-golden" autocomplete="off" spellcheck="false"></label>
+    <label class="field">Administrator password for the images<input id="goldenPw" type="password" autocomplete="new-password" spellcheck="false"></label>
+    <label class="field">Confirm password<input id="goldenPw2" type="password" autocomplete="new-password" spellcheck="false"></label>
+    <p class="small" style="margin:0" id="goldenPwNote" aria-live="polite"></p>
     <label class="row" style="gap:8px"><input type="checkbox" id="goldenCheckHashes" checked> Check download hashes</label>
     <p class="small" style="margin:0" id="goldenHashNote"></p>
-    <div class="row"><button type="button" class="btn primary" id="goldenSetup">Set up golden image builds</button><button type="button" class="btn cyan" id="goldenBuild">Build a test image</button><button type="button" class="btn cyan" id="goldenDownload">Download and check the test image</button></div>`;
+    <div class="row"><button type="button" class="btn primary" id="goldenSetup">Set up golden image builds</button><button type="button" class="btn cyan" id="goldenBuild">Build a test image</button><button type="button" class="btn cyan" id="goldenDownload">Download and check the test image</button></div>
+    <p class="small" style="margin:0">The Configuration Manager image is Windows Server 2025 (evaluation) with SQL Server, the Windows ADK and the Configuration Manager files already in place. Building it takes two to four hours on GitHub's runner; the download is about 15 GB.</p>
+    <div class="row"><button type="button" class="btn cyan" id="goldenBuildCm">Build the Configuration Manager image</button><button type="button" class="btn cyan" id="goldenDownloadCm">Download the Configuration Manager image</button></div>`;
   P.media.append(golden);
   const goldenHash = $('#goldenCheckHashes', golden);
   goldenHash.checked = localStorage.getItem('mvl.golden.checkHashes') !== 'off';
   const hashNote = () => { $('#goldenHashNote', golden).textContent = goldenHash.checked ? 'Every downloaded part is checked against its published SHA-256.' : 'Download hashes are not checked. Each part is still authenticated when it is decrypted, so a changed part is still refused.'; };
   goldenHash.addEventListener('change', () => { localStorage.setItem('mvl.golden.checkHashes', goldenHash.checked ? 'on' : 'off'); hashNote(); });
   hashNote();
+  // The password is checked here against the Windows Server rules (the same ones as the domain
+  // controller wizard) and must be typed twice. It is never stored by the app: it goes once, on
+  // standard input, to the GitHub CLI, which keeps it as an encrypted repository secret.
+  const goldenPw = $('#goldenPw', golden), goldenPw2 = $('#goldenPw2', golden);
+  const pwState = () => {
+    const pw = goldenPw.value, c = window.MVLDomainLab.pwChecks(pw);
+    if (!pw && !goldenPw2.value) return { ok: true, empty: true, note: 'Leave both empty to keep the password set before. A Windows image needs one.' };
+    if (!c.len) return { ok: false, note: 'The password needs 8 to 127 characters.' };
+    if (!c.mix) return { ok: false, note: 'Use at least three of: capital letters, small letters, digits, symbols.' };
+    if (pw !== goldenPw2.value) return { ok: false, note: 'The two passwords do not match yet.' };
+    return { ok: true, note: 'The passwords match and meet the Windows Server rules.' };
+  };
+  const showPw = () => { $('#goldenPwNote', golden).textContent = pwState().note; };
+  goldenPw.addEventListener('input', showPw); goldenPw2.addEventListener('input', showPw);
+  showPw();
   async function refreshGolden() {
     const r = await cli('golden-status', {});
     const st = $('#goldenStatus', golden);
     if (!r.ok) { st.textContent = r.error || 'Could not read the golden image setup.'; return; }
     const d = r.data || {};
-    st.textContent = d.setup ? `This PC's key ${d.keyId}. Builds run in ${d.setup.repo}.` : `This PC's key ${d.keyId}. Not set up yet: set up golden image builds to make the repository.`;
-    $('#goldenBuild', golden).disabled = !d.setup;
-    $('#goldenDownload', golden).disabled = !d.setup;
+    const hasPw = !!(d.setup && d.setup.adminPassword);
+    st.textContent = d.setup
+      ? `This PC's key ${d.keyId}. Builds run in ${d.setup.repo}${hasPw ? ', with your Administrator password set' : ', without an Administrator password yet'}.`
+      : `This PC's key ${d.keyId}. Not set up yet: set up golden image builds to make the repository.`;
+    for (const id of ['#goldenBuild', '#goldenDownload', '#goldenDownloadCm']) $(id, golden).disabled = !d.setup;
+    $('#goldenBuildCm', golden).disabled = !hasPw;
+    if (d.setup && d.setup.repo) $('#goldenRepo', golden).value = d.setup.repo.split('/').pop();
   }
   $('#goldenSetup', golden).addEventListener('click', async () => {
-    if (!(await confirmSheet({ title: 'Set up golden image builds?', body: 'This uses the GitHub CLI to create (or reuse) a public repository named material-vm-labs-golden in your GitHub account, writes the build workflow and the encryption script, and sets this PC\'s public key as a repository secret. The private key stays on this PC.', label: 'Set up' }))) return;
-    startJob('Set up golden image builds', 'golden-setup', {}, { okText: 'Golden image builds are set up.', after: refreshGolden });
+    const repo = $('#goldenRepo', golden).value.trim();
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(repo)) { toast('The repository name may hold letters, digits, dots, hyphens and underscores.', 'error'); return; }
+    const pw = pwState();
+    if (!pw.ok) { toast(pw.note, 'error'); goldenPw.focus(); return; }
+    if (!(await confirmSheet({ title: 'Set up golden image builds?', body: `This uses the GitHub CLI to create (or reuse) a public repository named ${repo} in your GitHub account, writes the build workflow and scripts, and sets this PC's public key${pw.empty ? '' : ' and your Administrator password'} as repository secrets. The private key stays on this PC.`, label: 'Set up' }))) return;
+    const params = { repo };
+    if (!pw.empty) params.secret = goldenPw.value;
+    goldenPw.value = ''; goldenPw2.value = ''; showPw();
+    startJob('Set up golden image builds', 'golden-setup', params, { okText: 'Golden image builds are set up.', after: refreshGolden });
   });
   $('#goldenBuild', golden).addEventListener('click', () => {
     startJob('Build a test golden image on GitHub', 'golden-build', { kind: 'test' }, { okText: 'The test golden image was built and published as ciphertext.' });
   });
   $('#goldenDownload', golden).addEventListener('click', () => {
     startJob('Download and check the test golden image', 'golden-download', { kind: 'test', skipHashes: !goldenHash.checked }, { okText: 'The test golden image decrypted on this PC and matched byte for byte.' });
+  });
+  $('#goldenBuildCm', golden).addEventListener('click', async () => {
+    if (!(await confirmSheet({ title: 'Build the Configuration Manager image?', body: 'GitHub\'s runner downloads Windows Server 2025 (evaluation), SQL Server 2022 Developer, the Windows ADK and Configuration Manager from Microsoft, installs them unattended in a virtual machine with your Administrator password, generalizes the result and publishes it encrypted to this PC\'s key. It takes two to four hours and can be left running.', label: 'Build' }))) return;
+    startJob('Build the Configuration Manager golden image on GitHub (2 to 4 hours)', 'golden-build', { kind: 'configmgr' }, { okText: 'The Configuration Manager golden image was built and published as ciphertext.' });
+  });
+  $('#goldenDownloadCm', golden).addEventListener('click', () => {
+    startJob('Download the Configuration Manager golden image', 'golden-download', { kind: 'configmgr', skipHashes: !goldenHash.checked }, { okText: 'The Configuration Manager golden image is on this PC and matches its build.' });
   });
   refreshGolden();
   const serverMediaButton = $('#serverMediaChoose', serverMedia);
