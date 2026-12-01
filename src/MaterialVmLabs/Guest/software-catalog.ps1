@@ -82,7 +82,9 @@ WScript.Quit(0);
 $results = New-Object System.Collections.Generic.List[object]
 try {
     $free = (Get-PSDrive -Name C).Free
-    if ($free -lt 30GB) { throw "The domain controller has $([math]::Round($free / 1GB)) GB free; the catalog needs about 30 GB for installers and the content library." }
+    # Running again only downloads new releases, so the installers already here do not need room twice.
+    $need = if (Get-ChildItem -LiteralPath $store -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1) { 10GB } else { 30GB }
+    if ($free -lt $need) { throw "The domain controller has $([math]::Round($free / 1GB)) GB free; the catalog needs about $($need / 1GB) GB for installers and the content library." }
 
     Write-Log "reading the app list and install rules from $sourceRepo"
     $catalog = Get-Json "https://raw.githubusercontent.com/$sourceRepo/main/data/catalog.v1.json"
