@@ -18,6 +18,18 @@ const { root } = require('../shared/repo');
   if (action.kind === 'shortcut') {
     // The mvl command goes on (or off) the user's PATH. A problem here never blocks the install,
     // update or uninstall; it is written to a log beside the app's data.
+    const dataRoot = path.join(process.env.LOCALAPPDATA || path.join(require('node:os').homedir(), 'AppData', 'Local'), 'MaterialVmLabs');
+    if (action.args[0] === '--removeShortcut') {
+      const installedData = require('../shared/installed-data');
+      if (installedData.sharesFolder(process.execPath, dataRoot)) {
+        try { installedData.protect(dataRoot); } catch (e) {
+          // A machine is running or a kept folder is in the way: stop the uninstall rather than lose data.
+          const stopped = installedData.stopUninstall(dataRoot);
+          try { fs.appendFileSync(path.join(dataRoot, 'install.log'), `${new Date().toISOString()} uninstall ${stopped ? 'stopped' : 'could not be stopped'}: ${e.message}\n`); } catch { /* nothing more can be done here */ }
+          if (stopped) { app.quit(); process.exit(1); }
+        }
+      }
+    }
     try {
       const cliPath = require('../shared/cli-path');
       if (action.args[0] === '--removeShortcut') cliPath.uninstall();
@@ -41,6 +53,11 @@ const { root } = require('../shared/repo');
   process.squirrelEvent = true;
   return true;
 })();
+
+// Data an uninstall of an older build moved out of the way comes back before anything reads it.
+if (!process.squirrelEvent && process.platform === 'win32' && process.env.LOCALAPPDATA) {
+  try { require('../shared/installed-data').restore(path.join(process.env.LOCALAPPDATA, 'MaterialVmLabs')); } catch { /* the kept folder stays where it is */ }
+}
 
 const { registerDocs } = require('../shared/docs-ipc');
 const dimsum = require('../shared/dimsum-ipc');

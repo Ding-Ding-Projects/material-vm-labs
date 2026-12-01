@@ -52,7 +52,8 @@ const configs = {
     productName: 'MaterialVmLabs',
     extraMetadata: { version, main: 'src/manager/main.js' },
     win: { icon: 'icon.ico', signAndEditExecutable: true, target: [{ target: 'squirrel', arch: ['x64'] }] },
-    squirrelWindows: { name: 'MaterialVmLabs', artifactName: 'MaterialVmLabsSetup.exe', iconUrl: 'https://raw.githubusercontent.com/Ding-Ding-Projects/material-vm-labs/main/companion/icon.ico' }
+    // Not 'MaterialVmLabs': Setup and uninstall delete the whole folder of this name, and that one holds the lab machines.
+    squirrelWindows: { name: 'MaterialVmLabsApp', artifactName: 'MaterialVmLabsSetup.exe', iconUrl: 'https://raw.githubusercontent.com/Ding-Ding-Projects/material-vm-labs/main/companion/icon.ico' }
   }
 };
 
