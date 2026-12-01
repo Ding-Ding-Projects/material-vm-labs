@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+// Downloads a golden image (its manifest and ciphertext parts) from a public OCI registry such as
+// ghcr.io. The image was pushed with oras; each file is one layer named by its title annotation.
+//
+//   pull <registry/name:tag> <outdir> [--skip-hashes]
+//
+// The connection may drop at any time (this PC's Wi-Fi): a dropped or stalled download waits for the
+// registry to answer again, with no time limit, and resumes from the bytes already on disk. Only a real
+// answer (an unknown image, a refused request) stops it. Every part is checked against its registry
+// SHA-256 unless --skip-hashes is given; the decryptor still authenticates every part either way.
+import { createHash } from 'node:crypto';
+import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, statSync, rmSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const OCI_MANIFEST = 'application/vnd.oci.image.manifest.v1+json';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (m) => console.log(m);
+
+export function parseRef(ref) {
+  const m = /^([a-z0-9.-]+(?::\d+)?)\/([a-z0-9._/-]+):([A-Za-z0-9._-]{1,128})$/.exec(ref);
+  if (!m) throw new Error(`Not an image reference: ${ref}`);
+  return { registry: m[1], name: m[2], tag: m[3] };
+}
+
+class Answer extends Error {}   // a real answer from the registry; never retried
+
+async function withNetwork(what, fn) {
+  // Retries network failures forever, waiting a little longer each time up to 30 seconds between tries.
+  for (let i = 1; ; i++) {
+    try { return await fn(); }
+    catch (e) {
+      if (e instanceof Answer) throw e;
+      if (i === 1 || i % 20 === 0) log(`no connection while ${what} (${e.cause?.code || e.message}); waiting for it to come back`);
+      await sleep(Math.min(30000, 2000 * i));
+    }
+  }
+}
+
+async function token(r) {
+  return withNetwork('signing in to the registry', async () => {
+    const res = await fetch(`https://${r.registry}/token?scope=repository:${r.name}:pull&service=${r.registry}`);
+    if (res.status >= 400 && res.status < 500) throw new Answer(`The registry refused anonymous access to ${r.name} (${res.status}). Is the package public?`);
+    if (!res.ok) throw new Error(`token ${res.status}`);
+    return (await res.json()).token;
+  });
+}
+
+async function sha256File(file) {
+  const h = createHash('sha256');
+  for await (const b of createReadStream(file)) h.update(b);
+  return h.digest('hex');
+}
+
+async function fetchBlob(r, tok, layer, target, checkHash) {
+  const want = layer.digest.replace(/^sha256:/, '');
+  if (existsSync(target) && statSync(target).size === layer.size && (!checkHash || (await sha256File(target)) === want)) { log(`${path.basename(target)} already downloaded`); return; }
+  const partial = target + '.download';
+  await withNetwork(`downloading ${path.basename(target)}`, async () => {
+    const have = existsSync(partial) ? statSync(partial).size : 0;
+    if (have >= layer.size) return;
+    const res = await fetch(`https://${r.registry}/v2/${r.name}/blobs/${layer.digest}`, {
+      headers: { Authorization: `Bearer ${tok}`, ...(have ? { Range: `bytes=${have}-` } : {}) },
+    });
+    if (res.status === 404 || res.status === 401 || res.status === 403) throw new Answer(`The registry answered ${res.status} for ${path.basename(target)}.`);
+    if (!res.ok) throw new Error(`blob ${res.status}`);
+    const resumed = res.status === 206;
+    if (!resumed && have) rmSync(partial, { force: true });
+    const out = createWriteStream(partial, { flags: resumed ? 'a' : 'w' });
+    // A stall counts as a drop: no bytes for two minutes aborts this try, and the next try resumes.
+    let last = Date.now();
+    const watchdog = setInterval(() => { if (Date.now() - last > 120000) out.destroy(new Error('stalled')); }, 10000);
+    try {
+      for await (const b of res.body) { last = Date.now(); if (!out.write(b)) await new Promise((ok, no) => { out.once('drain', ok); out.once('error', no); }); }
+      out.end();
+      await new Promise((ok, no) => { out.on('finish', ok); out.on('error', no); });
+    } finally { clearInterval(watchdog); }
+    if (statSync(partial).size < layer.size) throw new Error('incomplete');
+  });
+  if (statSync(partial).size !== layer.size) { rmSync(partial, { force: true }); throw new Answer(`${path.basename(target)} is the wrong size; it was deleted.`); }
+  if (checkHash && (await sha256File(partial)) !== want) { rmSync(partial, { force: true }); throw new Answer(`${path.basename(target)} does not match its registry SHA-256; it was deleted.`); }
+  renameSync(partial, target);
+  log(`downloaded ${path.basename(target)} (${layer.size} bytes${checkHash ? ', SHA-256 checked' : ', SHA-256 not checked'})`);
+}
+
+export async function pull(ref, outdir, { checkHashes = true } = {}) {
+  const r = parseRef(ref);
+  mkdirSync(outdir, { recursive: true });
+  const tok = await token(r);
+  const manifest = await withNetwork('reading the image list', async () => {
+    const res = await fetch(`https://${r.registry}/v2/${r.name}/manifests/${r.tag}`, { headers: { Authorization: `Bearer ${tok}`, Accept: OCI_MANIFEST } });
+    if (res.status >= 400 && res.status < 500) throw new Answer(`No image ${ref} (${res.status}). Has a build finished yet?`);
+    if (!res.ok) throw new Error(`manifest ${res.status}`);
+    return res.json();
+  });
+  const files = [];
+  for (const layer of manifest.layers || []) {
+    const title = layer.annotations?.['org.opencontainers.image.title'];
+    if (!title || title !== path.basename(title) || title.startsWith('.')) throw new Answer(`The image has a layer without a safe file name: ${title}`);
+    await fetchBlob(r, tok, layer, path.join(outdir, title), checkHashes);
+    files.push(title);
+  }
+  return { files, config: manifest.config?.digest };
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const [cmd, ref, outdir, ...rest] = process.argv.slice(2);
+  try {
+    if (cmd !== 'pull' || !ref || !outdir) { console.error('usage: golden-oci.mjs pull <registry/name:tag> <outdir> [--skip-hashes]'); process.exit(2); }
+    const res = await pull(ref, outdir, { checkHashes: !rest.includes('--skip-hashes') });
+    log(`pulled ${res.files.length} files from ${ref}`);
+  } catch (e) { console.error(e.message); process.exit(1); }
+}

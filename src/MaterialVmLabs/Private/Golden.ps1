@@ -21,11 +21,11 @@ function Get-MvlGoldenKeyDir { return (Join-Path (Get-MvlHome) 'golden-key') }
 function Invoke-MvlNodeScript {
     # Runs the golden image crypto script with an argument array and optional standard input; the input
     # (a private key) never appears in an argument, a file or a log.
-    param([Parameter(Mandatory)][string[]]$Arguments, [string]$StandardInput)
+    param([Parameter(Mandatory)][string[]]$Arguments, [string]$StandardInput, [string]$Script = 'golden-crypto.mjs')
     Add-Type -AssemblyName System.Security
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = Get-MvlNode
-    $script = Join-Path $script:MvlModuleRoot 'Golden\golden-crypto.mjs'
+    $script = Join-Path $script:MvlModuleRoot "Golden\$Script"
     $psi.Arguments = (@($script) + $Arguments | ForEach-Object { ConvertTo-MvlArgument $_ }) -join ' '
     $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
     $psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true

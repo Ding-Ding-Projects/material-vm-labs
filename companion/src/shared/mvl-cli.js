@@ -59,6 +59,14 @@ function buildArgs(op, p) {
       return a;
     }
     case 'users': return ['users', need(NAME, p.name, 'domain controller name')];
+    case 'golden-status': return ['golden', 'status'];
+    case 'golden-setup': return ['golden', 'setup'];
+    case 'golden-build': return ['golden', 'build', need(/^(test)$/, p.kind || 'test', 'image kind')];
+    case 'golden-download': {
+      const a = ['golden', 'download', need(/^(test)$/, p.kind || 'test', 'image kind')];
+      if (p.skipHashes === true) a.push('--skip-hashes');
+      return a;
+    }
     case 'role': {
       const a = ['role', need(NAME, p.name, 'domain controller name'), need(/^(exchange|configmgr|catalog)$/, p.role, 'role')];
       if (p.org) a.push('--org', need(/^[A-Za-z0-9][A-Za-z0-9 -]{0,63}$/, p.org, 'organization name'));
@@ -136,7 +144,7 @@ function lastJson(lines) {
 
 // ---- job markers: <stateRoot>/jobs/<pid>.json lets a restarted manager see what was running when it closed ----
 const markerDir = (root) => path.join(root, 'jobs');
-const LONG_OPS = new Set(['new', 'dc', 'member', 'role', 'user-add', 'user-reset', 'user-disable', 'user-enable', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
+const LONG_OPS = new Set(['golden-setup', 'golden-build', 'golden-download', 'new', 'dc', 'member', 'role', 'user-add', 'user-reset', 'user-disable', 'user-enable', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
 function writeMarker(root, m) {
   if (!root || !Number.isInteger(m.pid)) return;
   try {
@@ -224,6 +232,8 @@ function createRunner({ getRepoDir, getStateRoot, getResolvedRoot }) {
       delete env.PSModulePath; // the child must use its own module path, never the Electron parent's
       const stateRoot = getStateRoot();
       if (stateRoot) env.MVL_HOME = stateRoot;
+      // Golden image encryption runs on this app's own Node.js runtime, so nothing extra has to be installed.
+      if (process.versions.electron) env.MVL_NODE = process.execPath;
       const sysRoot = process.env.SystemRoot || 'C:\\Windows';
       const ps = path.join(sysRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
       const child = spawn(ps, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, ...args, '--json'], { cwd: repo, env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });

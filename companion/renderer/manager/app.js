@@ -753,6 +753,44 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     <div class="runlist" id="serverMediaEditions"></div>`;
   P.media.append(serverMedia);
   $('#serverMakeDc', serverMedia).addEventListener('click', openDc);
+
+  // Golden images: built on GitHub's free public runners, published only as ciphertext that this PC's
+  // own key opens. Everything goes through the GitHub CLI; the private key never leaves this PC.
+  const golden = document.createElement('section');
+  golden.className = 'card';
+  golden.innerHTML = `<span class="eyebrow">Golden images</span>
+    <h3 style="margin:0">Encrypted golden images</h3>
+    <p class="small" style="margin:0">Built on GitHub's free public runners in a repository of your GitHub account. Each image is encrypted to a key that never leaves this PC, so only ciphertext is published and only this PC can open it.</p>
+    <p class="small" role="status" id="goldenStatus">Reading the golden image setup…</p>
+    <label class="row" style="gap:8px"><input type="checkbox" id="goldenCheckHashes" checked> Check download hashes</label>
+    <p class="small" style="margin:0" id="goldenHashNote"></p>
+    <div class="row"><button type="button" class="btn primary" id="goldenSetup">Set up golden image builds</button><button type="button" class="btn cyan" id="goldenBuild">Build a test image</button><button type="button" class="btn cyan" id="goldenDownload">Download and check the test image</button></div>`;
+  P.media.append(golden);
+  const goldenHash = $('#goldenCheckHashes', golden);
+  goldenHash.checked = localStorage.getItem('mvl.golden.checkHashes') !== 'off';
+  const hashNote = () => { $('#goldenHashNote', golden).textContent = goldenHash.checked ? 'Every downloaded part is checked against its published SHA-256.' : 'Download hashes are not checked. Each part is still authenticated when it is decrypted, so a changed part is still refused.'; };
+  goldenHash.addEventListener('change', () => { localStorage.setItem('mvl.golden.checkHashes', goldenHash.checked ? 'on' : 'off'); hashNote(); });
+  hashNote();
+  async function refreshGolden() {
+    const r = await cli('golden-status', {});
+    const st = $('#goldenStatus', golden);
+    if (!r.ok) { st.textContent = r.error || 'Could not read the golden image setup.'; return; }
+    const d = r.data || {};
+    st.textContent = d.setup ? `This PC's key ${d.keyId}. Builds run in ${d.setup.repo}.` : `This PC's key ${d.keyId}. Not set up yet: set up golden image builds to make the repository.`;
+    $('#goldenBuild', golden).disabled = !d.setup;
+    $('#goldenDownload', golden).disabled = !d.setup;
+  }
+  $('#goldenSetup', golden).addEventListener('click', async () => {
+    if (!(await confirmSheet({ title: 'Set up golden image builds?', body: 'This uses the GitHub CLI to create (or reuse) a public repository named material-vm-labs-golden in your GitHub account, writes the build workflow and the encryption script, and sets this PC\'s public key as a repository secret. The private key stays on this PC.', label: 'Set up' }))) return;
+    startJob('Set up golden image builds', 'golden-setup', {}, { okText: 'Golden image builds are set up.', after: refreshGolden });
+  });
+  $('#goldenBuild', golden).addEventListener('click', () => {
+    startJob('Build a test golden image on GitHub', 'golden-build', { kind: 'test' }, { okText: 'The test golden image was built and published as ciphertext.' });
+  });
+  $('#goldenDownload', golden).addEventListener('click', () => {
+    startJob('Download and check the test golden image', 'golden-download', { kind: 'test', skipHashes: !goldenHash.checked }, { okText: 'The test golden image decrypted on this PC and matched byte for byte.' });
+  });
+  refreshGolden();
   const serverMediaButton = $('#serverMediaChoose', serverMedia);
   serverMediaButton.addEventListener('click', async () => {
     const status = $('#serverMediaStatus', serverMedia);

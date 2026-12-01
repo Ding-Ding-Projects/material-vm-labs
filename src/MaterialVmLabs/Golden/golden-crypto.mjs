@@ -129,6 +129,37 @@ export async function decrypt(manifestPath, output, privateKeyPem, { skipPartHas
   } finally { dataKey.fill(0); }
 }
 
+// A test image is AES-256-CTR output under a key derived from a seed, so a build can publish a large,
+// incompressible stand-in and the owner can regenerate the exact expected bytes to compare against.
+function testStream(seedHex) {
+  const key = createHash('sha256').update('mvl-golden-test:' + seedHex).digest();
+  return createCipheriv('aes-256-ctr', key, Buffer.alloc(16));
+}
+
+export async function makeTestImage(file, bytes, seedHex = randomBytes(16).toString('hex')) {
+  const c = testStream(seedHex);
+  const out = createWriteStream(file);
+  const zero = Buffer.alloc(BUFFER);
+  for (let done = 0; done < bytes;) {
+    const n = Math.min(BUFFER, bytes - done);
+    if (!out.write(c.update(zero.subarray(0, n)))) await new Promise((r) => out.once('drain', r));
+    done += n;
+  }
+  out.end();
+  await new Promise((r, j) => { out.on('finish', r); out.on('error', j); });
+  return seedHex;
+}
+
+export async function checkTestImage(file, bytes, seedHex) {
+  // True when the file holds exactly the bytes makeTestImage writes for this seed and size.
+  if (statSync(file).size !== bytes) return false;
+  const c = testStream(seedHex);
+  for await (const b of createReadStream(file, { highWaterMark: BUFFER })) {
+    if (!c.update(Buffer.alloc(b.length)).equals(b)) return false;
+  }
+  return true;
+}
+
 async function readStdin() {
   const parts = [];
   for await (const b of process.stdin) parts.push(b);
@@ -146,6 +177,12 @@ if (isMain) {
     } else if (cmd === 'decrypt') {
       const r = await decrypt(a[0], a[1], await readStdin(), { skipPartHashes: a.includes('--skip-part-hashes') });
       console.log(`decrypted ${r.totalBytes} bytes from ${r.chunks} parts`);
+    } else if (cmd === 'testimage') {
+      process.stdout.write(await makeTestImage(a[0], Number(a[1]), a[2]));
+    } else if (cmd === 'checktest') {
+      const ok = await checkTestImage(a[0], Number(a[1]), a[2]);
+      console.log(ok ? 'the decrypted test image matches its seed byte for byte' : 'the decrypted test image does NOT match its seed');
+      if (!ok) process.exit(1);
     } else { console.error('usage: golden-crypto.mjs keygen | encrypt <image> <outdir> <public.pem> [chunkBytes] | decrypt <manifest> <output> [--skip-part-hashes]'); process.exit(2); }
   } catch (e) { console.error(e.message); process.exit(1); }
 }

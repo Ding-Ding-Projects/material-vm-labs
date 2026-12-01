@@ -1,0 +1,72 @@
+name: Golden image
+
+# Builds a lab golden image on this public runner and publishes it only as ciphertext. The image is
+# encrypted to the owner's public key (the MVL_GOLDEN_PUBLIC_KEY secret, set by Material VM Labs); the
+# matching private key never leaves the owner's PC, so nobody else, including this runner, can open it.
+# Written by Material VM Labs; changes made here are replaced the next time the app sets this up.
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: Which image to build
+        required: true
+        default: test
+        type: choice
+        options: [test]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: golden-${{ inputs.kind }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      ORAS_VERSION: 1.4.0
+      ORAS_SHA256: d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Owner key
+        env:
+          MVL_GOLDEN_PUBLIC_KEY: ${{ secrets.MVL_GOLDEN_PUBLIC_KEY }}
+        run: |
+          if [ -z "$MVL_GOLDEN_PUBLIC_KEY" ]; then echo "::error::The MVL_GOLDEN_PUBLIC_KEY secret is missing. Set up golden images again from Material VM Labs."; exit 1; fi
+          printf '%s\n' "$MVL_GOLDEN_PUBLIC_KEY" > "$RUNNER_TEMP/owner.pem"
+          openssl pkey -pubin -in "$RUNNER_TEMP/owner.pem" -noout
+      - name: Install oras ${{ env.ORAS_VERSION }}
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/oras.tgz" "https://github.com/oras-project/oras/releases/download/v${ORAS_VERSION}/oras_${ORAS_VERSION}_linux_amd64.tar.gz"
+          echo "${ORAS_SHA256}  $RUNNER_TEMP/oras.tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/oras" && tar -xzf "$RUNNER_TEMP/oras.tgz" -C "$RUNNER_TEMP/oras" oras
+          echo "$RUNNER_TEMP/oras" >> "$GITHUB_PATH"
+      - name: Test image
+        if: inputs.kind == 'test'
+        run: |
+          # 300 MiB of seeded, incompressible bytes in 128 MiB parts: proves the whole path cheaply.
+          seed=$(node golden/golden-crypto.mjs testimage "$RUNNER_TEMP/image.bin" 314572800)
+          printf '{"version":1,"kind":"test","bytes":314572800,"seed":"%s"}\n' "$seed" > "$RUNNER_TEMP/golden.test.json"
+          echo "CHUNK=134217728" >> "$GITHUB_ENV"
+      - name: Encrypt to the owner key
+        run: |
+          mkdir -p out
+          node golden/golden-crypto.mjs encrypt "$RUNNER_TEMP/image.bin" out "$RUNNER_TEMP/owner.pem" "${CHUNK:-1073741824}"
+          rm -f "$RUNNER_TEMP/image.bin"
+          if [ -f "$RUNNER_TEMP/golden.test.json" ]; then cp "$RUNNER_TEMP/golden.test.json" out/; fi
+          ls -l out
+      - name: Publish the ciphertext
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          ref="ghcr.io/${repo}/golden-${{ inputs.kind }}"
+          echo "$GH_TOKEN" | oras login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          cd out
+          files=$(ls | sort | sed 's/$/:application\/octet-stream/' | tr '\n' ' ')
+          oras push "${ref}:run-${GITHUB_RUN_ID}" --artifact-type application/vnd.materialvmlabs.golden.v1 $files
+          oras tag "${ref}:run-${GITHUB_RUN_ID}" latest
+          echo "Published ${ref}:run-${GITHUB_RUN_ID} and :latest" >> "$GITHUB_STEP_SUMMARY"
