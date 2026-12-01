@@ -118,6 +118,6 @@ hour after the install, the run stops with that reason instead of waiting longer
 | Sub machines | Proven: Windows 11 installed, joined and secure channel checked in 13 minutes |
 | Users and passwords | Proven from the command line (list, create, reset, disable, enable) and in the app (list) |
 | Exchange Server role | Not yet run |
-| Configuration Manager role | In progress, 2026-12-01: network and every prerequisite (C++ runtimes, ODBC, ADK, WinPE, SQL Server 2022 Developer from its ISO, WSUS) installed for real from the app; the site install itself has not finished yet |
+| Configuration Manager role | In progress, 2026-12-01: through the app's one-click role, every prerequisite (C++ runtimes, ODBC, ADK, WinPE, SQL Server 2022 Developer from its ISO, WSUS), the schema extension and the primary site install itself finished for real; the final step (discovery and the lab boundary) is being finished |
 | Software Center catalog | Built, not yet run |
 | Sub machine Configuration Manager client and Software Center | Not yet proven |

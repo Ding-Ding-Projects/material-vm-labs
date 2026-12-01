@@ -39,6 +39,14 @@ Configuration Manager install with one click (`mvl role`).
 
 Status: **In progress**. [Full article](domain-lab.md).
 
+### Encrypted golden images
+
+Lab images built on GitHub's free public runners in a repository of your GitHub account, encrypted
+to a key that never leaves your PC, published only as ciphertext and opened by the app
+(`mvl golden`). A Check download hashes switch is on by default.
+
+Status: **In progress**. [Full article](golden-images.md).
+
 ### Hypervisor choice: VMware Workstation first, VirtualBox fallback
 
 Every run picks VMware Workstation when it is usable and falls back to VirtualBox, and `mvl hv`

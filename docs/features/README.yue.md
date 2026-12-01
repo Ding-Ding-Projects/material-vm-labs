@@ -32,6 +32,12 @@ Material VM Labs 已經有或者計劃做嘅每個功能，按範疇分好組，
 
 狀態：**進行緊**。[完整文章](domain-lab.md)。
 
+### 加密黃金映像
+
+喺你 GitHub 帳戶嘅 repository 用 GitHub 免費公開 runner 砌實驗室映像，用一條永遠唔離開你部電腦嘅密鑰加密，公開出去嘅淨係密文，由 app 打開（`mvl golden`）。「檢查下載雜湊」預設開。
+
+狀態：**進行緊**。[完整文章](golden-images.md)。
+
 ### 揀 Hypervisor：VMware Workstation 優先，VirtualBox 後備
 
 每次執行，用得到 VMware Workstation 就揀佢，唔得就退返去 VirtualBox，而 `mvl hv` 會話你知會用邊個同點解。
