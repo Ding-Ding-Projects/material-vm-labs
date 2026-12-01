@@ -28,7 +28,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] One-click Configuration Manager primary site (finished through the app on 2026-12-01 after repeated retries and fixes; a clean first run with every fix in place is not yet proven)
 - [ ] Encrypted golden images built on GitHub's public runners (proven end to end with a test image from the app on 2026-12-01; the Configuration Manager image itself is not built yet)
 - [ ] Downloads that wait out dropped Wi-Fi with no time limit (built and tested locally; not yet tested by pulling the Wi-Fi during a real install)
-- [ ] Software Center catalog of every installable public Ding Ding Projects app, from the App Store's published install rules (39 apps offered through the app on 2026-12-01; installing one is not yet proven)
+- [ ] Software Center catalog of every installable public Ding Ding Projects app, from the App Store's published install rules (39 apps offered on 2026-12-01; a domain user sees all 39 and one was installed by the site)
 - [x] Personal wording keeps host names, paths and identifiers literal
 
 ### Apps and windows

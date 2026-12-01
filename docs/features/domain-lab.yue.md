@@ -57,9 +57,17 @@ mvl role dc-1 exchange --org "Corp Lab"
 
 可攜式 ZIP 程式同 App Store 標明唔可以裝嘅程式會略過，並寫低原因。再撳一次就會攞新版本，冇變嘅唔會郁。呢部電腦要有大約 30 GB 空位，同角色一樣用臨時上網網卡，結果（提供咗幾多、略過、失敗，同用咗 App Store 邊個 commit）記喺部機嘅記錄度。暫時 Software Center 可以裝但未可以解除安裝；而且淨係搵唔到顯示名稱先當未裝，所以 Squirrel 程式靠佢哋自己嘅更新程式攞新版。
 
+![Windows 11 子機嘅 Software Center，用網域用戶登入，顯示 39 個應用程式](../images/software-center.png)
+
 ## 幫已有嘅機加用戶端
 
 Configuration Manager 之後先整嘅子機會自己裝埋用戶端。之前已經加入咗網域嘅機，喺張卡撳**安裝用戶端**，或者行 `mvl client <sub-machine>`。佢由網域控制器抄用戶端過去，唔使上網；要部機派咗去個 site、註冊咗、由 management point 收到 policy，兼且有 Software Center，先算成功。Guest log 喺 `C:\MaterialVmLabs\configmgr-client.log`。
+
+## 實驗室入面嘅網絡
+
+Host-only 網絡冇 router，冇 gateway 嘅話 Windows 會話完全冇網絡，BITS（Configuration Manager 用戶端同 Software Center 用嚟下載）就唔會開工。所以加入咗網域嘅機會用網域控制器做最後嘅 gateway；有真嘅 gateway（例如臨時上網介面）就一定用嗰個先。
+
+Host-only 嘅機亦都去唔到 Microsoft 啟動 Windows 評估版，所以可能會顯示過期，大約每個鐘重開一次。轉去 NAT 幾分鐘就啟動到。
 
 ## 出事點算
 
@@ -75,5 +83,5 @@ Configuration Manager 之後先整嘅子機會自己裝埋用戶端。之前已�
 | 用戶同密碼 | 命令列證實（列出、建立、重設、停用、啟用），app 證實列出 |
 | Exchange Server 角色 | 未試 |
 | Configuration Manager 角色 | 進行緊，2026-12-01：經 app 嘅一鍵角色，所有先決條件（C++ 執行環境、ODBC、ADK、WinPE、由 ISO 裝嘅 SQL Server 2022 Developer、WSUS）、schema 擴展同主站台安裝本身都真係裝好咗；最後一步（探索同實驗室邊界）都完成咗，部機記錄咗呢個角色同新嘅乾淨基準。中間重試同修正咗好多次；所有修正齊晒之後由頭行一次，仲未證實 |
-| Software Center 軟件目錄 | 2026-12-01 經 app 證實：39 個 app 上架、10 個略過（有寫原因）、0 個失敗，用咗 16 分鐘；由 Software Center 裝一個就未證實 |
-| 子機嘅 Configuration Manager 用戶端同 Software Center | 未證實 |
+| Software Center 軟件目錄 | 2026-12-01 經 app 證實：39 個 app 上架、10 個略過（有寫原因）、0 個失敗，用咗 16 分鐘；登入咗嘅網域用戶喺 Software Center 見到晒 39 個，site 仲喺子機度真係裝咗一個（Material Sandbox）並顯示 Installed |
+| 子機嘅 Configuration Manager 用戶端同 Software Center | 2026-12-01 證實：喺早前已加入網域嘅機用**安裝用戶端**，有派 site、註冊、批准、收到 policy，並由 site 控制。全新子機自己裝用戶端就未證實。第一次用咗 40 分鐘，因為 host-only 冇 gateway；已經修正，修正咗嘅步驟暫時只喺客體機入面行過 |

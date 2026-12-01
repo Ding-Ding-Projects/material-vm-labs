@@ -44,6 +44,8 @@ manager (`dist\MaterialVmLabs-<version>.exe`, unsigned). The installer is built 
   add Windows 11 machines already joined to it, manage its users and passwords in the app, and add
   Exchange Server or Configuration Manager with one click ([details](docs/features/domain-lab.md)).
 
+![Software Center on a joined Windows 11 machine, signed in as a domain user, showing 39 applications](docs/images/software-center.png)
+
 | ![Step 1 of the domain controller wizard, explaining what a domain controller is](docs/images/domain-controller-intro.png) | ![Step 2 of the wizard with corp.lab.test passing every check and the short name CORP derived](docs/images/domain-controller-wizard.png) |
 | --- | --- |
 
