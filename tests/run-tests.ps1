@@ -274,6 +274,14 @@ Check 'a step that hits a still-unloading sign-in profile is retried, not failed
     ($guest -match "(?s)marked for deletion'\)\s*\{.*?exit 75") -and ($hostSide -match '\$code -eq 75 -and \$transient -lt 3')
 }
 
+Check 'roles give the sign-in account a real profile before the first step' {
+    # Seen 2026-12-01: every guest sign-in on the domain controller got a temporary profile and SQL Server setup failed inside it.
+    $hostSide = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\Roles.ps1')
+    $order = ($hostSide.IndexOf('ensure-profile.ps1') -gt 0) -and ($hostSide.IndexOf('ensure-profile.ps1') -lt $hostSide.IndexOf('$steps = $script:MvlRoleSteps'))
+    $out = & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'src\MaterialVmLabs\Guest\ensure-profile.ps1')
+    $order -and ($LASTEXITCODE -eq 0) -and ("$out" -match 'profile already registered')
+}
+
 Check 'the role installer runner keeps a spaced value as one argument' {
     # Seen 2026-12-01: /SQLSVCACCOUNT=NT AUTHORITY\SYSTEM reached SQL Server setup as two arguments.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')

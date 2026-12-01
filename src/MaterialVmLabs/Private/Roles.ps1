@@ -67,6 +67,12 @@ function Install-MvlServerRole {
         Invoke-MvlBackend $dc MkDir @{ GuestPath = 'C:\MaterialVmLabs\roles' }
         Invoke-MvlBackend $dc ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\role-step.ps1'); GuestPath = $script }
         $ps = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        # Installers fail inside a temporary profile, which every sign-in got until the account had a
+        # real one (seen 2026-12-01). Create it first; it is a no-op once it exists.
+        $profileScript = 'C:\MaterialVmLabs\roles\ensure-profile.ps1'
+        Invoke-MvlBackend $dc ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\ensure-profile.ps1'); GuestPath = $profileScript }
+        $pr = Invoke-MvlBackend $dc Run @{ Program = $ps; ProgramArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $profileScript) }
+        if ((Get-MvlGuestExitCode $pr) -ne 0) { throw "Could not give $($dc.netbiosName)\$($dc.userName) a real Windows profile on '$Name', so installers would fail. Try again after restarting the machine." }
         $steps = $script:MvlRoleSteps[$Role]
         for ($i = 0; $i -lt $steps.Count; $i++) {
             $step = $steps[$i]
