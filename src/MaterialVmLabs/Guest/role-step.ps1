@@ -104,6 +104,21 @@ function Send-ProofMail([string]$Address) {
     }
     throw "A test message to $Address was not delivered within 10 minutes."
 }
+function Wait-ManagementPoint([int]$Minutes = 60) {
+    # The site installs its management point by itself after Setup has ended, and clients need it. The role is
+    # ready when it answers (seen 2026-12-01: the role ended first, and the install only went on at the next start).
+    $until = (Get-Date).AddMinutes($Minutes)
+    $said = $false
+    while ($true) {
+        try {
+            if ((Invoke-WebRequest -UseBasicParsing 'http://localhost/sms_mp/.sms_aut?mplist' -TimeoutSec 60 -ErrorAction Stop).StatusCode -eq 200) { Write-Log 'the management point answers'; return }
+            $why = 'an unexpected answer'
+        } catch { $why = $_.Exception.Message }
+        if (-not $said) { Write-Log 'waiting for the management point to be installed'; $said = $true }
+        if ((Get-Date) -ge $until) { throw "The management point did not answer within $Minutes minutes ($why). See MPSetup.log and mpMSI.log in C:\Program Files\Microsoft Configuration Manager\Logs." }
+        Start-Sleep -Seconds 20
+    }
+}
 function Get-Download([string]$Name) {
     # curl reports progress on stderr; under Stop, Windows PowerShell 5.1 would turn that into a terminating error.
     $ErrorActionPreference = 'Continue'
@@ -438,6 +453,7 @@ CurrentBranch=1
                 if (-not (Get-CMBoundaryGroup -Name 'Lab')) { New-CMBoundaryGroup -Name 'Lab' -DefaultSiteCode $SiteCode | Out-Null }
                 Invoke-OnceOk { Add-CMBoundaryToGroup -BoundaryName 'Lab network' -BoundaryGroupName 'Lab' }
                 Invoke-OnceOk { Set-CMBoundaryGroup -Name 'Lab' -AddSiteSystemServerName "$env:COMPUTERNAME.$($d.DNSRoot)" }
+                Wait-ManagementPoint
             }
             Write-Log 'role ready'
         }

@@ -595,6 +595,20 @@ Check 'a domain controller that is still starting is asked again instead of fail
     }
 }
 
+Check 'Configuration Manager is ready only when its management point answers' {
+    # Seen 2026-12-01: the role ended while the site was still installing it.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    if ($t -notmatch '(?ms)^function Wait-ManagementPoint\(.*?^\}') { return $false }
+    . ([scriptblock]::Create($Matches[0]))
+    function Write-Log([string]$m) { }; function Start-Sleep { }
+    $script:n = 0
+    function Invoke-WebRequest { $script:n++; if ($script:n -lt 4) { throw '404 - Not Found' }; [pscustomobject]@{ StatusCode = 200 } }
+    $ok = try { Wait-ManagementPoint; $script:n -eq 4 } catch { $false }
+    function Invoke-WebRequest { throw '404 - Not Found' }
+    $never = try { Wait-ManagementPoint -Minutes 0; $false } catch { $_.Exception.Message -match 'did not answer within 0 minutes \(404' }
+    $ok -and $never -and ($t -match "(?m)^\s+Wait-ManagementPoint\s*$")
+}
+
 Check 'only an interrupted role install counts as interrupted: not a running, failed or cancelled one' {
     $mod = Get-Module MaterialVmLabs
     $d = Join-Path ([IO.Path]::GetTempPath()) ('mvl-ri-' + [guid]::NewGuid().ToString('N'))
