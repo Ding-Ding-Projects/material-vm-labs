@@ -101,6 +101,14 @@ failed, and the App Store commit it used) on the machine record. Software Center
 apps but not uninstall them yet, and an app only counts as needing an install when its display name
 is missing, so Squirrel apps rely on their own updater for new versions.
 
+## Add the client to a machine you already had
+
+A sub machine made after Configuration Manager gets its client by itself. For one that joined before,
+press **Install client** on its card, or run `mvl client <sub-machine>`. It copies the client from the
+domain controller, so it needs no internet, and it only succeeds when the machine is assigned to the site,
+registered, holds policy from the management point and has Software Center. The guest log is
+`C:\MaterialVmLabs\configmgr-client.log`.
+
 ## When something goes wrong
 
 The machine's status becomes `failed` with the error in `vm.json`, and a `failure.png` is saved.

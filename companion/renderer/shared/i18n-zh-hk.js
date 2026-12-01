@@ -87,6 +87,7 @@
     'Started. Follow it in Running operations.': '開始咗。喺「進行緊嘅操作」度跟住佢。',
     // ---------- domain tree, sub machines, users ----------
     'Add sub machine': '加子機',
+    'Install client': '安裝用戶端',
     'Add a sub machine': '加一部子機',
     'Users': '用戶',
     'Users and passwords': '用戶同密碼',

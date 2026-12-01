@@ -509,6 +509,23 @@ Check 'the role installer runner keeps a spaced value as one argument' {
     try { & $sb $probe; ((Get-Content -LiteralPath $out -Raw).Trim() -eq '2') } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+Check 'the Configuration Manager client only counts as installed when the site manages it' {
+    # A running service alone used to pass; every one of these parts has to be true.
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src/MaterialVmLabs/Guest/configmgr-client.ps1')
+    if ($t -notmatch '(?m)^function Test-Managed\(.*$') { return $false }
+    $fn = $Matches[0]
+    $SiteCode = 'LAB'
+    . ([scriptblock]::Create($fn))
+    $good = @{ service = $true; site = 'LAB'; managementPoint = 'dc01'; registered = $true; policy = $true; softwareCenter = $true }
+    if (-not (Test-Managed ([pscustomobject]$good))) { return $false }
+    foreach ($k in @($good.Keys)) {
+        $bad = $good.Clone(); $bad[$k] = if ($good[$k] -is [bool]) { $false } else { '' }
+        if (Test-Managed ([pscustomobject]$bad)) { return $false }
+    }
+    $bad = $good.Clone(); $bad.site = 'XYZ'
+    return -not (Test-Managed ([pscustomobject]$bad))
+}
+
 Check 'every PowerShell script carries a UTF-8 BOM so Windows PowerShell 5.1 reads it correctly' {
     $missing = Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|out)\\' } | Where-Object {
         $b = [IO.File]::ReadAllBytes($_.FullName)

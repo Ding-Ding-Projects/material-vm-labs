@@ -216,7 +216,7 @@ button,input,select{font:inherit;color:inherit}
     <div><dt>Configuration Manager client</dt><dd>{{selClient}}</dd></div>
     <div><dt>First sign-in</dt><dd>{{selUser}}</dd></div>
   </dl>
-  <div class="row"><button type="button" class="btn primary">Remote Desktop</button><button type="button" class="btn">Stop</button></div>
+  <div class="row"><button type="button" class="btn primary">Remote Desktop</button><button type="button" class="btn">Stop</button><sc-if value="{{ noClient }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn">Install client</button></sc-if></div>
 </aside>
 </div>
 </div>
@@ -244,7 +244,7 @@ class Component extends DCLogic {
         { name: 'kali-scratch', os: 'Kali Linux, standalone', power: 'Stopped', pcls: 'pill', oscls: 'osb linux', icon: lin },
         { name: 'win11-test', os: 'Windows 11, standalone', power: 'Running', pcls: 'pill cyan', oscls: 'osb', icon: win }
       ],
-      selName: cur.name, selIp: cur.ip + ' /24', selClient: cur.cdot ? 'Client installed' : 'Client not installed', selUser: cur.user
+      selName: cur.name, selIp: cur.ip + ' /24', selClient: cur.cdot ? 'Client installed' : 'Client not installed', selUser: cur.user, noClient: !cur.cdot
     };
   }
 }

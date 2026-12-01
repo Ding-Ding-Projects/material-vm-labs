@@ -141,7 +141,7 @@
       if (r.ok && opts.autoDismiss) setTimeout(() => card.remove(), 6000);
       // Installs (create, reset+create, installer tests, hypervisor install) get the full-screen takeover;
       // everything else lands in the notification centre. Real values only.
-      const installLike = ['new', 'dc', 'member', 'role', 'up', 'install', 'hv-install', 'golden-build', 'golden-follow', 'golden-download'].includes(op) || (op === 'hv' && params && params.install);
+      const installLike = ['new', 'dc', 'member', 'client', 'role', 'up', 'install', 'hv-install', 'golden-build', 'golden-follow', 'golden-download'].includes(op) || (op === 'hv' && params && params.install);
       const facts = { title, what: title, where: params && params.name ? 'Lab machine ' + params.name : 'This PC', command: r.command, code: r.code, ms: Date.now() - t0, lines: r.tail || [...log.querySelectorAll('div')].slice(-12).map((d) => d.textContent) };
       if (window.MVLNotify && !r.cancelled) {
         if (installLike && r.ok) window.MVLNotify.success(facts);
@@ -426,7 +426,8 @@
       // One action bar: every secondary action is the same text button; the single filled action
       // (Remote Desktop or SSH when running, Start when off) sits at the end.
       const power = `<button type="button" class="${on ? 'btn t' : 'btn primary sm mc-main'}" data-act="power" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>${on ? 'Stop' : 'Start'}</button>`;
-      const treeActs = role === 'parent' ? `<button type="button" class="btn t" data-act="member" data-n="${nm}" ${!ready ? 'disabled' : ''}>Add sub machine</button><button type="button" class="btn t" data-act="users" data-n="${nm}" ${!ready ? 'disabled' : ''}>Users</button><button type="button" class="btn t" data-act="roles" data-n="${nm}" ${!ready ? 'disabled' : ''}>Roles</button>` : '';
+      const site = role === 'child' && m.Joined && !m.ConfigMgrClient && (state.machines || []).some((d) => key(d.Name) === key(m.Parent) && (d.Roles || []).includes('configmgr'));
+      const treeActs = site ? `<button type="button" class="btn t" data-act="client" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>Install client</button>` : role === 'parent' ? `<button type="button" class="btn t" data-act="member" data-n="${nm}" ${!ready ? 'disabled' : ''}>Add sub machine</button><button type="button" class="btn t" data-act="users" data-n="${nm}" ${!ready ? 'disabled' : ''}>Users</button><button type="button" class="btn t" data-act="roles" data-n="${nm}" ${!ready ? 'disabled' : ''}>Roles</button>` : '';
       const roleChips = role === 'parent' ? (m.Roles || []).map((r) => `<span class="chip"><i class="on"></i>${r === 'configmgr' ? 'Configuration Manager' : r === 'exchange' ? 'Exchange Server' : esc(r)}</span>`).join('') : '';
       const kidChips = role === 'child' ? `<span class="chip"><i class="${m.Joined ? 'on' : ''}"></i>${m.Joined ? 'Joined ' + esc(m.Domain || '') : 'Not joined yet'}</span><span class="chip"><i class="${m.ConfigMgrClient ? 'on' : ''}"></i>${m.ConfigMgrClient ? 'Configuration Manager client' : 'No Configuration Manager client'}</span>` : '';
       return `<article class="mcard${role ? ' mt-' + role : ''}" aria-label="${nm}"${seen.has(key(m.Name)) ? ' data-seen' : ''}><div class="mc-top">${p1 ? p1.cardCheck(m.Name) : ''}<span class="osb ${os}" aria-hidden="true">${icon(OS_ICON[os])}</span><div class="mc-id"><button type="button" class="mname" data-act="open" data-n="${nm}" title="Open ${nm}">${nm}</button><span class="mc-sub"><span class="pill ${p.pill[1]}">${on || busy ? '<i class="dot" aria-hidden="true"></i>' : ''}${esc(p.pill[0])}</span><span class="small" title="${esc(m.Project || '')}">${esc(m.Project || '')}</span></span></div><button type="button" class="iconbtn" data-act="more" data-n="${nm}" aria-haspopup="menu" aria-label="More options for ${nm}" title="More options">${icon(MORE_ICON)}</button></div>
@@ -465,6 +466,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
       if (b.dataset.act === 'roles') return window.MVLDomainLab.openRoles(ctx, n);
       return b.dataset.act === 'member' ? window.MVLDomainLab.openMember(ctx, n) : window.MVLDomainLab.openUsers(ctx, n);
     }
+    if (b.dataset.act === 'client') { startJob(`Install the Configuration Manager client on ${n} (about 20 minutes)`, 'client', { name: n }, { okText: `${n} is managed by Configuration Manager, with Software Center.` }); return; }
     if (b.dataset.act === 'fresh') { openMachine(n); const el = machineUI[key(n)]; if (el) el.repo.focus(); return; }
     return machineAction(b.dataset.act, n);
   });

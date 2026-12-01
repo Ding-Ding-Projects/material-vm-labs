@@ -58,6 +58,7 @@ function buildArgs(op, p) {
       if (p.user) a.push('--user', need(SAM, p.user, 'domain user'));
       return a;
     }
+    case 'client': return ['client', need(NAME, p.name, 'machine name')];
     case 'users': return ['users', need(NAME, p.name, 'domain controller name')];
     case 'golden-status': return ['golden', 'status'];
     case 'golden-setup': {
@@ -150,7 +151,7 @@ function lastJson(lines) {
 
 // ---- job markers: <stateRoot>/jobs/<pid>.json lets a restarted manager see what was running when it closed ----
 const markerDir = (root) => path.join(root, 'jobs');
-const LONG_OPS = new Set(['golden-setup', 'golden-build', 'golden-follow', 'golden-download', 'new', 'dc', 'member', 'role', 'user-add', 'user-reset', 'user-disable', 'user-enable', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
+const LONG_OPS = new Set(['golden-setup', 'golden-build', 'golden-follow', 'golden-download', 'new', 'dc', 'member', 'client', 'role', 'user-add', 'user-reset', 'user-disable', 'user-enable', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
 function writeMarker(root, m) {
   if (!root || !Number.isInteger(m.pid)) return;
   try {

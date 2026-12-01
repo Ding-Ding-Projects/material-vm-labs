@@ -57,6 +57,10 @@ mvl role dc-1 exchange --org "Corp Lab"
 
 可攜式 ZIP 程式同 App Store 標明唔可以裝嘅程式會略過，並寫低原因。再撳一次就會攞新版本，冇變嘅唔會郁。呢部電腦要有大約 30 GB 空位，同角色一樣用臨時上網網卡，結果（提供咗幾多、略過、失敗，同用咗 App Store 邊個 commit）記喺部機嘅記錄度。暫時 Software Center 可以裝但未可以解除安裝；而且淨係搵唔到顯示名稱先當未裝，所以 Squirrel 程式靠佢哋自己嘅更新程式攞新版。
 
+## 幫已有嘅機加用戶端
+
+Configuration Manager 之後先整嘅子機會自己裝埋用戶端。之前已經加入咗網域嘅機，喺張卡撳**安裝用戶端**，或者行 `mvl client <sub-machine>`。佢由網域控制器抄用戶端過去，唔使上網；要部機派咗去個 site、註冊咗、由 management point 收到 policy，兼且有 Software Center，先算成功。Guest log 喺 `C:\MaterialVmLabs\configmgr-client.log`。
+
 ## 出事點算
 
 部機嘅狀態會變成 `failed`，錯誤寫喺 `vm.json`，仲會存一張 `failure.png`。安裝期間每五分鐘存一張畫面。如果裝完一個鐘 guest 工具都未開，就會講明原因停低，唔會再等落去。guest 記錄：子機嘅 `C:\MaterialVmLabs\join-domain.log`，網域控制站嘅 `C:\MaterialVmLabs\roles\<role>.log`、`C:\ProgramData\MaterialVmLabs\Server\server-exchange.log` 同 `C:\Windows\debug\dcpromo.log`。

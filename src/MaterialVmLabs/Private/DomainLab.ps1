@@ -181,19 +181,40 @@ function Install-MvlConfigMgrClient {
     if (-not ($dc.PSObject.Properties['configMgr'] -and $dc.configMgr -and $dc.configMgr.siteCode)) {
         throw "The domain controller '$Parent' has no recorded Configuration Manager site."
     }
-    $share = "\\$($dc.computerName).$($dc.domainName)\SMS_$($dc.configMgr.siteCode)\Client\ccmsetup.exe"
-    $ps = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
-    $cmd = "`$c=[pscredential]::new('$($dc.netbiosName)\Administrator',(ConvertTo-SecureString -AsPlainText -Force -String (& 'C:\Program Files\VMware\VMware Tools\rpctool.exe' 'info-get guestinfo.mvl.joinpassword')));" +
-        "New-PSDrive -Name S -PSProvider FileSystem -Root '\\$($dc.computerName).$($dc.domainName)\SMS_$($dc.configMgr.siteCode)' -Credential `$c | Out-Null;" +
-        "Copy-Item 'S:\Client' 'C:\MaterialVmLabs\ccm' -Recurse -Force; Start-Process 'C:\MaterialVmLabs\ccm\ccmsetup.exe' -ArgumentList '/mp:$($dc.computerName).$($dc.domainName)','SMSSITECODE=$($dc.configMgr.siteCode)' -Wait"
     if ($s.hypervisor -ne 'vmware') { throw 'Installing the Configuration Manager client is supported on VMware machines first; VirtualBox is not wired yet.' }
-    $r = Invoke-MvlGuestWithSecret -State $s -Var 'JoinPassword' -Secret (Unprotect-MvlSecret $Parent) -Program $ps -ProgramArgs @('-NoProfile', '-Command', $cmd)
-    if ($r.ExitCode -ne 0) { throw "ccmsetup did not start from $share (exit $($r.ExitCode))." }
-    Wait-MvlCondition -TimeoutMinutes 30 -IntervalSeconds 30 -Waiting 'the Configuration Manager client service' -Condition {
-        (Invoke-MvlBackend $s Run @{ Program = 'C:\Windows\System32\sc.exe'; ProgramArgs = @('query', 'CcmExec') }).ExitCode -eq 0
-    } | Out-Null
+    $script = 'C:\MaterialVmLabs\configmgr-client.ps1'
+    Invoke-MvlBackend $s ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\configmgr-client.ps1'); GuestPath = $script }
+    $ps = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+    $r = Invoke-MvlGuestWithSecret -State $s -Var 'JoinPassword' -Secret (Unprotect-MvlSecret $Parent) -Program $ps -ProgramArgs @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script,
+        '-SiteServer', "$($dc.computerName).$($dc.domainName)", '-SiteCode', $dc.configMgr.siteCode, '-NetbiosName', $dc.netbiosName)
+    $code = Get-MvlGuestExitCode $r
+    $guestLog = 'C:\MaterialVmLabs\configmgr-client.log'
+    switch ($code) {
+        0 { }
+        2 { throw "'$Member' could not read the client files on '$Parent'. Is the domain controller running? The guest log is $guestLog." }
+        3 { throw "The Configuration Manager client installer failed on '$Member'. The guest log is $guestLog." }
+        4 { throw "The Configuration Manager client is installed on '$Member' but the site did not start managing it within an hour. The guest log is $guestLog." }
+        default { throw "Installing the Configuration Manager client on '$Member' failed (exit $code). The guest log is $guestLog." }
+    }
     $s = Get-MvlState $Member
     $s.configMgrClient = $true
     Save-MvlState $s
-    Write-MvlPhase "Configuration Manager client installed on '$Member'." ok
+    Write-MvlPhase "'$Member' is managed by Configuration Manager site $($dc.configMgr.siteCode), with Software Center." ok
+}
+
+function Add-MvlConfigMgrClient {
+    # Installs the Configuration Manager client on a sub machine that joined before the site existed.
+    param([Parameter(Mandatory)][string]$Name)
+    $s = Get-MvlState $Name
+    if (-not ($s.PSObject.Properties['parent'] -and $s.parent -and $s.PSObject.Properties['joined'] -and $s.joined)) { throw "'$Name' is not a joined sub machine." }
+    if ($s.status -ne 'ready') { throw "'$Name' is not ready (status $($s.status))." }
+    $dc = Get-MvlDomainController $s.parent
+    $roles = if ($dc.PSObject.Properties['roles'] -and $dc.roles) { @($dc.roles) } else { @() }
+    if ($roles -notcontains 'configmgr') { throw "Install Configuration Manager on '$($s.parent)' first." }
+    if ((Invoke-MvlBackend $dc Power) -ne 'running') { Start-MvlMachine $s.parent }
+    if ((Invoke-MvlBackend $s Power) -ne 'running') { Start-MvlMachine $Name }
+    Install-MvlConfigMgrClient -Member $Name -Parent $s.parent
+    Write-MvlPhase 'Saving the managed machine as its clean baseline.'
+    Update-MvlBaseline $Name
+    return (Get-MvlState $Name)
 }

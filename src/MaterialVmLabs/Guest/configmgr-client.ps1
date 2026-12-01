@@ -1,0 +1,87 @@
+﻿# Runs inside a joined Windows 11 lab machine as its local administrator. Copies the Configuration Manager
+# client from the site server, installs it, and only succeeds when the client is really managed: assigned to
+# the site, registered, holding policy from the management point, with Software Center on the machine.
+# The domain password arrives only through the hypervisor's in-memory guest variable.
+# Exit codes: 2 no client files from the site server, 3 the installer failed, 4 not managed in time.
+param(
+    [Parameter(Mandatory)][string]$SiteServer,
+    [Parameter(Mandatory)][ValidatePattern('\A[A-Z0-9]{3}\z')][string]$SiteCode,
+    [Parameter(Mandatory)][string]$NetbiosName,
+    [int]$WaitMinutes = 60
+)
+$ErrorActionPreference = 'Stop'
+$log = 'C:\MaterialVmLabs\configmgr-client.log'
+New-Item -ItemType Directory -Path (Split-Path $log) -Force | Out-Null
+function Write-Log([string]$m) { Add-Content -LiteralPath $log -Value ("{0:HH:mm:ss} {1}" -f (Get-Date), $m) }
+
+function Get-ClientState {
+    $s = [ordered]@{ service = $false; site = ''; managementPoint = ''; registered = $false; policy = $false; softwareCenter = $false }
+    $svc = Get-Service CcmExec -ErrorAction SilentlyContinue
+    $s.service = [bool]($svc -and $svc.Status -eq 'Running')
+    if ($s.service) {
+        try { $s.site = [string]([wmiclass]'root\ccm:SMS_Client').GetAssignedSite().sSiteCode } catch { $s.site = '' }
+        try { $s.managementPoint = [string](Get-CimInstance -Namespace root\ccm -ClassName SMS_Authority -ErrorAction Stop | Select-Object -First 1).CurrentManagementPoint } catch { $s.managementPoint = '' }
+        $idLog = "$env:WINDIR\CCM\Logs\ClientIDManagerStartup.log"
+        $s.registered = [bool]((Test-Path $idLog) -and (Select-String -LiteralPath $idLog -Pattern 'Client is registered|Client registration is complete' -Quiet))
+        try { $s.policy = @(Get-CimInstance -Namespace root\ccm\policy\machine\actualconfig -ClassName CCM_ClientAgentConfig -ErrorAction Stop).Count -gt 0 } catch { $s.policy = $false }
+    }
+    $s.softwareCenter = Test-Path "$env:WINDIR\CCM\ClientUX\SCClient.exe"
+    [pscustomobject]$s
+}
+function Test-Managed($s) { $s.service -and $s.site -eq $SiteCode -and $s.managementPoint -and $s.registered -and $s.policy -and $s.softwareCenter }
+
+trap { Write-Log "error: $($_.Exception.Message)"; exit 1 }
+
+if (-not (Test-Managed (Get-ClientState))) {
+    $source = 'C:\MaterialVmLabs\ccm'
+    $pw = "$(& 'C:\Program Files\VMware\VMware Tools\rpctool.exe' 'info-get guestinfo.mvl.joinpassword')".Trim()
+    if (-not $pw) { throw 'No domain password arrived through the guest channel.' }
+    $cred = [pscredential]::new("$NetbiosName\Administrator", (ConvertTo-SecureString -String $pw -AsPlainText -Force))
+    $pw = $null
+    $share = "\\$SiteServer\SMS_$SiteCode"
+    $ok = $false
+    for ($i = 1; $i -le 60 -and -not $ok; $i++) {
+        # The site server may still be starting; its share appears a few minutes after Windows does.
+        try {
+            New-PSDrive -Name S -PSProvider FileSystem -Root $share -Credential $cred -ErrorAction Stop | Out-Null
+            if (-not (Test-Path 'S:\Client\ccmsetup.exe')) { throw 'ccmsetup.exe is not in the Client folder.' }
+            Copy-Item 'S:\Client' $source -Recurse -Force -ErrorAction Stop
+            if (Test-Path "$source\Client\ccmsetup.exe") { $source = "$source\Client" }
+            $ok = $true
+        } catch {
+            if ($i -in 1, 20, 40) { Write-Log "waiting for $share`: $($_.Exception.Message)" }
+            Start-Sleep -Seconds 10
+        } finally { Remove-PSDrive -Name S -ErrorAction SilentlyContinue }
+    }
+    if (-not $ok) { Write-Log "no client files from $share"; exit 2 }
+    Write-Log "installing the client from $source"
+    # /source takes every file from the copied folder, so nothing depends on the internet.
+    $p = Start-Process "$source\ccmsetup.exe" -ArgumentList "/source:`"$source`" /mp:$SiteServer SMSSITECODE=$SiteCode SMSMP=$SiteServer" -PassThru -Wait
+    if ($p.ExitCode -notin 0, 7) { Write-Log "ccmsetup exited with $($p.ExitCode)"; exit 3 }
+    # The first process hands over to a service; wait for that one to finish too.
+    $setupLog = "$env:WINDIR\ccmsetup\Logs\ccmsetup.log"
+    for ($i = 0; $i -lt 180; $i++) {
+        Start-Sleep -Seconds 10
+        if (-not (Get-Process ccmsetup -ErrorAction SilentlyContinue)) { break }
+    }
+    $last = if (Test-Path $setupLog) { Select-String -LiteralPath $setupLog -Pattern 'exiting with return code (\d+)' | Select-Object -Last 1 } else { $null }
+    $rc = if ($last) { [int]$last.Matches[0].Groups[1].Value } else { -1 }
+    if ($rc -notin 0, 7) { Write-Log "the client installer ended with code $rc (see $setupLog)"; exit 3 }
+    Write-Log 'the client installer finished'
+}
+
+$deadline = (Get-Date).AddMinutes($WaitMinutes)
+$before = ''
+do {
+    $s = Get-ClientState
+    $now = $s | ConvertTo-Json -Compress
+    if ($now -ne $before) { Write-Log $now; $before = $now }
+    if (Test-Managed $s) { Write-Log 'managed'; exit 0 }
+    if ($s.service) {
+        # Ask for machine policy instead of waiting for the hourly cycle.
+        foreach ($id in '{00000000-0000-0000-0000-000000000021}', '{00000000-0000-0000-0000-000000000022}') { try { [void]([wmiclass]'root\ccm:SMS_Client').TriggerSchedule($id) } catch { } }
+    }
+    Start-Sleep -Seconds 30
+} while ((Get-Date) -lt $deadline)
+Write-Log 'not managed in time'
+exit 4
