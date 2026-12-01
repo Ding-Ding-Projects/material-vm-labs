@@ -55,3 +55,16 @@ function Invoke-WithInternet([scriptblock]$Action, [string]$HostName = 'download
         }
     }
 }
+
+function Get-Domain {
+    # The role never uses the AD: drive, and creating it failed right after extadsch.exe changed the schema
+    # (seen 2026-12-01: "InitializeDefaultDrives ... failed"). Skip the drive and give AD Web Services a
+    # bounded few minutes to answer: just after a restart it replies
+    # "Server instance not found on the given port" until the directory is up (seen 2026-12-01 in the catalog).
+    $env:ADPS_LoadDefaultDrive = 0
+    Import-Module ActiveDirectory
+    for ($i = 1; ; $i++) {
+        try { return Get-ADDomain }
+        catch { if ($i -ge 36) { throw }; Start-Sleep -Seconds 5 }
+    }
+}
