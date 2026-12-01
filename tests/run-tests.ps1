@@ -312,7 +312,27 @@ Check 'the role reads the domain without the AD drive and waits for AD Web Servi
 Check 'Configuration Manager prerequisite files are verified as a set and a stalled download is retried' {
     # Seen 2026-12-01: setupdl timed out on one file; the old check only asked whether the folder was empty.
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
-    ($t -match "@\('/VERIFY', \`$pre\)") -and ($t -match '\$stuck -ge 3') -and ($t -match 'Wait-Internet') -and ($t -notmatch "-not \(Get-ChildItem \`$pre")
+    # Seen 2026-12-01 too: setupdl /VERIFY opened a dialog and waited 24 minutes, so it must never be used.
+    ($t -notmatch "'/VERIFY'") -and ($t -match "@\('/NOUI', \`$pre\)") -and ($t -match '\$stuck -ge 3') -and ($t -match 'Wait-Internet') -and ($t -notmatch "-not \(Get-ChildItem \`$pre")
+}
+
+Check 'only the prerequisite files setupdl reports as not valid are removed' {
+    $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\role-step.ps1')
+    if ($t -notmatch '(?ms)^function Get-InvalidPrerequisiteFiles\(.*?^\}') { return $false }
+    . ([scriptblock]::Create($Matches[0]))
+    $log = Join-Path ([IO.Path]::GetTempPath()) ('mvl-setupdl-' + [guid]::NewGuid().ToString('N') + '.log')
+    try {
+        $old = "INFO: Downloaded file 'C:\MaterialVmLabs\roles\configmgr\prereqs\old.exe' is not valid  `$`$<Configuration Manager Setup><12-01-2026>`r`n"
+        Set-Content -LiteralPath $log -Value $old -NoNewline
+        $start = (Get-Item $log).Length
+        Add-Content -LiteralPath $log -Value @(
+            "INFO: Verifying hash for file 'C:\MaterialVmLabs\roles\configmgr\prereqs\NDP462-KB3151800-x86-x64-AllOS-ENU.exe'  `$`$<Configuration Manager Setup>",
+            "INFO: Downloaded file 'C:\MaterialVmLabs\roles\configmgr\prereqs\NDP462-KB3151800-x86-x64-AllOS-ENU.exe' is not valid  `$`$<Configuration Manager Setup>",
+            "INFO: Downloaded file 'C:\Windows\System32\kernel32.dll' is not valid  `$`$<x>",
+            "INFO: Downloaded file 'C:\MaterialVmLabs\roles\configmgr\prereqs\..\..\x.exe' is not valid  `$`$<x>")
+        $r = @(Get-InvalidPrerequisiteFiles $log $start)
+        ($r.Count -eq 1) -and ($r[0] -eq 'C:\MaterialVmLabs\roles\configmgr\prereqs\NDP462-KB3151800-x86-x64-AllOS-ENU.exe')
+    } finally { Remove-Item -LiteralPath $log -ErrorAction SilentlyContinue }
 }
 
 Check 'a guest download waits out a dropped connection and finishes, but a 404 fails at once' {

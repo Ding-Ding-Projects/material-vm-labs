@@ -76,6 +76,17 @@ function Invoke-Checked([string]$File, [string[]]$Arguments, [int[]]$Ok = @(0, 3
     if ($p.ExitCode -notin $Ok) { throw "$(Split-Path $File -Leaf) exited with $($p.ExitCode)." }
     return $p.ExitCode
 }
+function Get-InvalidPrerequisiteFiles([string]$LogPath, [long]$FromByte) {
+    # The files setupdl reported as "not valid" since $FromByte in its log, limited to the prerequisite folder.
+    if (-not (Test-Path -LiteralPath $LogPath)) { return }
+    $fs = [IO.File]::Open($LogPath, 'Open', 'Read', 'ReadWrite')
+    try { $null = $fs.Seek([Math]::Min($FromByte, $fs.Length), 'Begin'); $text = (New-Object IO.StreamReader $fs).ReadToEnd() } finally { $fs.Close() }
+    foreach ($m in [regex]::Matches($text, "Downloaded file '([^']+)' is not valid")) {
+        $p = $m.Groups[1].Value
+        if ($p -like 'C:\MaterialVmLabs\roles\configmgr\prereqs\*' -and $p -notmatch '\.\.') { $p }
+    }
+}
+
 function Get-Domain {
     # The role never uses the AD: drive, and creating it failed right after extadsch.exe changed the schema
     # (seen 2026-12-01: "InitializeDefaultDrives ... failed"). Skip the drive and give AD Web Services a
@@ -212,20 +223,25 @@ try {
                 $ErrorActionPreference = 'Stop'
                 $pre = Join-Path $media 'prereqs'
                 # A non-empty folder is not a complete one: a download that timed out part-way (0x80072EE2, seen
-                # 2026-12-01) left 2,100 good files and one missing. setupdl /VERIFY checks the whole set, and a
-                # stalled download gets two more tries.
+                # 2026-12-01) left 2,100 good files and one broken. setupdl /NOUI checks every file's hash and
+                # exits 0 only for a complete set. (Its /VERIFY switch has no quiet mode: it opened a dialog and
+                # waited 24 minutes.) It will not replace a file it finds invalid, so the files it names as not
+                # valid in its log are removed before the next try.
                 $setupdl = Join-Path $cm 'SMSSETUP\BIN\X64\setupdl.exe'
-                # It keeps going for as long as the network is down or each attempt adds files; it only gives up
-                # after three attempts in a row that got nowhere while the internet was up.
+                $dlLog = 'C:\ConfigMgrSetup.log'
+                # It keeps going for as long as the network is down or each attempt makes progress; it only gives
+                # up after three attempts in a row that got nowhere while the internet was up.
                 $stuck = 0
                 for ($try = 1; ; $try++) {
-                    if ((Test-Path $pre) -and (Invoke-Checked $setupdl @('/VERIFY', $pre) @(0, 1) 30) -eq 0) { Write-Log 'prerequisite files verified'; break }
                     Wait-Internet
                     $before = @(Get-ChildItem $pre -File -ErrorAction SilentlyContinue).Count
+                    $logStart = if (Test-Path $dlLog) { (Get-Item $dlLog).Length } else { 0 }
                     $code = Invoke-Checked $setupdl @('/NOUI', $pre) @(0, 1) 240
+                    if ($code -eq 0) { Write-Log 'prerequisite files downloaded and verified'; break }
+                    $bad = @(Get-InvalidPrerequisiteFiles $dlLog $logStart)
+                    foreach ($f in $bad) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue; Write-Log "removed invalid prerequisite file $f" }
                     $after = @(Get-ChildItem $pre -File -ErrorAction SilentlyContinue).Count
-                    if ($code -eq 0) { continue }
-                    if ($after -gt $before -or -not (Test-Internet)) { $stuck = 0 } else { $stuck++ }
+                    if ($after -gt $before -or $bad.Count -gt 0 -or -not (Test-Internet)) { $stuck = 0 } else { $stuck++ }
                     Write-Log "prerequisite download attempt $try stopped (exit $code, $after files); trying again"
                     if ($stuck -ge 3) { throw 'The Configuration Manager prerequisite download made no progress three times in a row while the internet was up; see C:\ConfigMgrSetup.log.' }
                 }
