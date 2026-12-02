@@ -196,7 +196,14 @@ function register(ipcMain, app) {
     const modulePath = path.join(__dirname, 'minecraft-appliance.js');
     if (!fs.existsSync(modulePath)) throw new Error('The appliance component is unavailable in this build.');
     const service = require(modulePath);
-    if (action === 'inspect') return service.inspectAppliance(options);
+    async function inspect() {
+      const inspected = await service.inspectAppliance(options);
+      const interfaces = (Array.isArray(inspected.interfaces) ? inspected.interfaces : [])
+        .filter(item => item && typeof item.name === 'string' && item.name.length <= 200 && core.privateLanAddress(item.address))
+        .map(({ name, address }) => ({ name, address }));
+      return { ...inspected, interfaces };
+    }
+    if (action === 'inspect') return inspect();
     if (applianceJobs.has(server.id)) throw new Error('An appliance operation is already in progress for this server.');
     applianceJobs.add(server.id);
     try {
@@ -209,6 +216,13 @@ function register(ipcMain, app) {
         if (choice.canceled || !choice.filePath) return { ok: false, cancelled: true, error: 'Export cancelled.' };
         options.outputPath = choice.filePath;
         return await service.exportAppliance(options);
+      }
+      options.bindAddress = request.bindAddress || '127.0.0.1';
+      if (options.bindAddress !== '127.0.0.1') {
+        const checked = await inspect();
+        if (!checked.ok || !checked.interfaces.some(item => item.address === options.bindAddress)) {
+          throw new Error('The selected LAN interface is no longer available. Check status and select it again.');
+        }
       }
       return await service.hostAppliance(options);
     } finally {

@@ -218,6 +218,7 @@
       panel.innerHTML = `<h4>Bootable server appliance</h4>
         <p>Choose the architecture for a new server appliance. Export saves a raw disk image. Host builds and starts a managed appliance on this computer.</p>
         ${S.sel('arch', 'Architecture', 'amd64', [['amd64', 'x86-64 PC'], ['arm64', 'ARM64']])}
+        ${S.sel('bind', 'Server access', '127.0.0.1', [['127.0.0.1', 'This computer only']], 'Choose a private network interface only when other devices should be able to join.')}
         <div class="sys-row"><button type="button" class="btn primary" data-appliance="host">Host appliance</button>
         <button type="button" class="btn" data-appliance="export">Export disk image</button>
         <button type="button" class="btn" data-appliance="inspect">Check status</button></div>
@@ -229,9 +230,17 @@
         result.textContent = { inspect: 'Checking appliance status…', host: 'Starting the appliance…', export: 'Preparing export…' }[action];
         try {
           const args = { id: server.id, arch: S.value(panel, 'arch') };
+          if (action === 'host') args.bindAddress = S.value(panel, 'bind');
           const reply = action === 'inspect' ? await api.applianceInspect({ id: server.id })
             : action === 'export' ? await api.applianceExport(args) : await api.applianceHost(args);
           if (!reply.ok) { result.textContent = reply.error || 'The operation could not finish.'; return; }
+          if (action === 'inspect') {
+            const selector = panel.querySelector('[data-k="bind"]');
+            const previous = selector.value;
+            selector.replaceChildren(new Option('This computer only', '127.0.0.1'));
+            for (const item of reply.interfaces || []) selector.add(new Option(item.name + ' (' + item.address + ')', item.address));
+            if ([...selector.options].some(option => option.value === previous)) selector.value = previous;
+          }
           const lines = [reply.state || 'Request finished.'];
           if (typeof reply.health === 'string') lines.push(reply.health);
           if (typeof reply.address === 'string') lines.push(reply.address);

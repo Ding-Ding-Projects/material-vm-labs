@@ -66,3 +66,13 @@ test('player editor keeps unknown fields and rejects stale revisions', async t =
   const removed = await players.change(root, { ...request, operation: 'remove', revision: saved.revision });
   assert.deepEqual(removed.rows, []);
 });
+
+test('only hosting accepts loopback or an explicit private IPv4 selection', () => {
+  for (const bindAddress of ['127.0.0.1','10.0.0.1','172.31.255.254','192.168.1.2']) {
+    core.validateRequest('applianceHost', { id: 'demo', arch: 'amd64', bindAddress });
+    assert.throws(() => core.validateRequest('applianceExport', { id: 'demo', arch: 'amd64', bindAddress }));
+  }
+  for (const bindAddress of ['0.0.0.0','::','localhost','127.0.0.2','8.8.8.8','172.32.0.1','192.168.0.256','192.168.01.2']) {
+    assert.throws(() => core.validateRequest('applianceHost', { id: 'demo', arch: 'amd64', bindAddress }));
+  }
+});
