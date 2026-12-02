@@ -13,8 +13,8 @@ qemu-system-x86_64 -machine q35 -m 3072 -smp 2 -nographic -monitor none \
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -rf -- "$workspace"' EXIT
 for attempt in $(seq 1 240); do
-    if grep -Fq 'Material VM Labs first boot finished after' "$workspace/serial.log"; then
-        echo 'The guest reached cloud-init final. Server EULA and Minecraft health were not tested.'
+    if grep -Fq 'Material VM Labs guest runtime ready' "$workspace/serial.log"; then
+        echo 'The guest booted and validated its Docker engine and Compose configuration. Server EULA and Minecraft health were not tested.'
         exit 0
     fi
     if ! kill -0 "$pid" 2>/dev/null; then break; fi

@@ -64,6 +64,7 @@ def build(arch, version, out, cached=None):
             ("compose.yaml", "/opt/material-vm-labs/compose.yaml"),
             ("start-server.sh", "/opt/material-vm-labs/start-server.sh"),
             ("material-minecraft.service", "/etc/systemd/system/material-minecraft.service"),
+            ("material-appliance-ready.service", "/etc/systemd/system/material-appliance-ready.service"),
             ("user-data", "/var/lib/cloud/seed/nocloud/user-data"),
         ]:
             guest("upload", str(ROOT / local), target)
@@ -76,10 +77,16 @@ def build(arch, version, out, cached=None):
             if run(*common, "-m", fat, "is-file", "/user-data", capture_output=True).stdout.strip() == "true":
                 run(*common, "-m", fat, "upload", str(ROOT / "user-data"), "/user-data", ":",
                     "upload", str(meta), "/meta-data")
+        console = []
+        if arch == "amd64":
+            console = ["--run-command",
+                       "mkdir -p /etc/default/grub.d && "
+                       "printf '%s\n' 'GRUB_CMDLINE_LINUX=\"console=tty0 console=ttyS0,115200n8\"' "
+                       "> /etc/default/grub.d/99-appliance-console.cfg && update-grub"]
         run("virt-customize", "--format", "raw", "-a", str(disk), "--network",
-            "--install", "docker.io,docker-compose-v2",
+            "--install", "docker.io,docker-compose-v2", *console,
             "--run-command", "docker --version && docker compose version",
-            "--run-command", "systemctl enable docker.service material-minecraft.service")
+            "--run-command", "systemctl enable docker.service material-minecraft.service material-appliance-ready.service")
         receipt = dict(arch=arch, version=version, format="raw", bytes=disk.stat().st_size,
                        sha256=digest(disk), base=name, baseSha256=checksum)
         (product / "image.json").write_text(json.dumps(receipt, indent=2) + "\n")
