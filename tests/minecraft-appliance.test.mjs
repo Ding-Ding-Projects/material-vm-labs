@@ -93,3 +93,56 @@ test('ambiguous EULA and unselected host addresses cannot launch', async t => {
   assert.match(result.error, /available private IPv4/);
   await assert.rejects(fs.stat(path.join(input.userData, 'minecraft-appliance-instances')), { code: 'ENOENT' });
 });
+
+test('a retry verifies the owned VM and reads version-specific Minecraft status over TCP', async t => {
+  const { input, directory } = await fixture(t);
+  await fs.rm(directory, { recursive: true }); // An already provisioned VM has its own system disk.
+  const net = require('node:net');
+  const { promisify } = require('node:util');
+  const { randomUUID } = require('node:crypto');
+  const uuid = randomUUID();
+  let reportedVersion = input.version;
+  const listener = net.createServer(socket => socket.once('data', request => {
+    assert.deepEqual([...request.subarray(-2)], [1, 0]);
+    const json = Buffer.from(JSON.stringify({ version: { name: reportedVersion }, players: { max: 20 } }));
+    socket.end(Buffer.concat([Buffer.from([json.length + 2, 0, json.length]), json]));
+  }));
+  await new Promise(resolve => listener.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => listener.close(resolve)));
+  const port = listener.address().port;
+  const bindAddress = '127.0.0.1';
+  const serverDirectory = path.join(input.userData, 'minecraft', 'servers', input.id);
+  const instance = path.join(input.userData, 'minecraft-appliance-instances', input.id);
+  const name = 'mvl-minecraft-' + uuid;
+  const config = path.join(instance, name, name + '.vbox');
+  await fs.mkdir(instance, { recursive: true });
+  await fs.mkdir(serverDirectory, { recursive: true });
+  await fs.writeFile(path.join(instance, 'instance.json'), JSON.stringify({ uuid, id: input.id, version: input.version, port, bindAddress }));
+  await fs.writeFile(path.join(serverDirectory, 'mvl-server.json'), JSON.stringify({
+    id: input.id, version: input.version, flavour: 'vanilla', javaMajor: 21
+  }));
+  await fs.writeFile(path.join(serverDirectory, 'eula.txt'), 'eula=true\n');
+  const fake = () => { throw Error('unexpected direct executable call'); };
+  fake[promisify.custom] = async (_exe, args) => {
+    if (args[0] === '--version') return { stdout: 'test' };
+    assert.deepEqual(args, ['showvminfo', uuid, '--machinereadable']);
+    return { stdout: ['name="' + name + '"', 'UUID="' + uuid + '"', 'CfgFile="' + config + '"',
+      'VMState="running"', 'Forwarding(0)="minecraft,tcp,127.0.0.1,' + port + ',,25565"'].join('\n') };
+  };
+  const child = require('node:child_process');
+  const canonical = require.resolve('../companion/src/shared/minecraft-appliance');
+  const cached = require.cache[canonical];
+  const original = child.execFile;
+  child.execFile = fake;
+  delete require.cache[canonical];
+  let subject;
+  try { subject = require(canonical); } finally { require.cache[canonical] = cached; child.execFile = original; }
+  const healthy = await subject.hostAppliance({ ...input, serverDirectory, bindAddress });
+  assert.equal(healthy.health, 'minecraft-status-verified', healthy.error);
+  assert.equal(healthy.address, bindAddress + ':' + port);
+  assert.equal(healthy.lanPeerVerified, false);
+  reportedVersion = 'wrong';
+  const wrong = await subject.hostAppliance({ ...input, serverDirectory, bindAddress });
+  assert.equal(wrong.ok, false);
+  assert.equal(wrong.health, 'unverified');
+});

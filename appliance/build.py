@@ -72,8 +72,18 @@ def offline_packages(arch, stage, guest):
         "--assume-yes", "install", "docker.io", "docker-compose-v2")
     bundle = stage / "appliance-debs"
     bundle.mkdir()
+    hashes, versions = [], []
     for package in sorted(packages.glob("*.deb")):
+        name = run("dpkg-deb", "-f", package, "Package", capture_output=True).stdout.strip()
+        version = run("dpkg-deb", "-f", package, "Version", capture_output=True).stdout.strip()
+        package_arch = run("dpkg-deb", "-f", package, "Architecture", capture_output=True).stdout.strip()
+        if package_arch not in (arch, "all"):
+            raise ValueError(f"Unexpected architecture {package_arch} for {name}")
+        hashes.append(f"{digest(package)}  {package.name}\n")
+        versions.append(f"{name}\t{version}\n")
         os.link(package, bundle / package.name)
+    (bundle / "SHA256SUMS").write_text("".join(hashes))
+    (bundle / "VERSIONS").write_text("".join(versions))
     return bundle
 
 def build(arch, version, out, cached=None):
@@ -107,6 +117,17 @@ def build(arch, version, out, cached=None):
         if len(roots) != 1:
             raise ValueError(f"Expected one Linux root filesystem: {listing}")
         grow_root(disk, roots[0], common)
+
+        def free_space(minimum):
+            report = run(*common, "-m", roots[0], "statvfs", "/", capture_output=True).stdout
+            fields = dict(re.findall(r"^(\w+):\s+(\d+)$", report, re.M))
+            free = int(fields["frsize"]) * int(fields["bavail"])
+            if free < minimum:
+                raise ValueError(f"Guest root has {free} free bytes; it needs {minimum}")
+            return free
+
+        free_space(2 * 1024**3)
+
         def guest(*commands):
             run(*common, "-m", roots[0], *commands)
         guest("mkdir-p", "/opt/material-vm-labs", ":", "mkdir-p", "/var/lib/cloud/seed/nocloud")
@@ -136,13 +157,14 @@ def build(arch, version, out, cached=None):
                        "> /etc/default/grub.d/99-appliance-console.cfg && update-grub"]
         run("virt-customize", "--format", "raw", "-a", str(disk), "--no-network",
             "--copy-in", str(bundle) + ":/var/tmp",
-            "--run-command", "if ls /var/tmp/appliance-debs/*.deb >/dev/null 2>&1; then "
-                             "DEBIAN_FRONTEND=noninteractive apt-get --assume-yes --no-download --no-remove "
-                             "--no-install-recommends install /var/tmp/appliance-debs/*.deb; fi",
+            "--upload", str(ROOT / "install-offline.sh") + ":/var/tmp/install-offline.sh",
+            "--run-command", "/bin/bash /var/tmp/install-offline.sh",
+            "--delete", "/var/tmp/install-offline.sh",
             "--run-command", "rm -r /var/tmp/appliance-debs", *console,
             "--run-command", "docker --version && docker compose version",
             "--run-command", "systemctl enable docker.service material-minecraft.service material-appliance-ready.service")
-        receipt = dict(arch=arch, version=version, format="raw", bytes=disk.stat().st_size,
+        free_after_install = free_space(512 * 1024**2)
+        receipt = dict(rootFreeBytes=free_after_install, arch=arch, version=version, format="raw", bytes=disk.stat().st_size,
                        sha256=digest(disk), base=name, baseSha256=checksum)
         (product / "image.json").write_text(json.dumps(receipt, indent=2) + "\n")
         # An existing destination, including an empty one, belongs to its owner.
