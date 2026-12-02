@@ -36,7 +36,8 @@ async function verifyArea(root, area) {
   const invalid = core.validateArea(area);
   if (invalid) throw new Error(invalid);
   for (const name of core.regionsForArea(area)) {
-    const [, rx, rz] = name.split('.').map(Number);
+    const [, regionX, regionZ] = name.split('.');
+    const rx = Number(regionX), rz = Number(regionZ);
     const file = await fs.open(path.join(root, 'region', name), 'r');
     try {
       const header = Buffer.alloc(4096);
