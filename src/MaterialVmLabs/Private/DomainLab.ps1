@@ -204,18 +204,29 @@ function Invoke-MvlDomainUsers {
 }
 
 function Install-MvlConfigMgrClient {
-    # Installs the Configuration Manager client on a joined member from the site server's client share.
+    # Installs the Configuration Manager client on a joined member from its recorded site server.
     param([Parameter(Mandatory)][string]$Member, [Parameter(Mandatory)][string]$Parent)
-    $dc = Get-MvlState $Parent
+    $dc = Get-MvlDomainController $Parent
     $s = Get-MvlState $Member
-    if (-not ($dc.PSObject.Properties['configMgr'] -and $dc.configMgr -and $dc.configMgr.siteCode)) {
+    if (-not ($s.PSObject.Properties['joined'] -and $s.joined -and $s.PSObject.Properties['parent'] -and
+            $s.PSObject.Properties['domainName'] -and $s.parent -ceq $dc.name -and
+            $s.domainName -ieq $dc.domainName -and $s.hypervisor -ceq $dc.hypervisor)) {
+        throw "'$Member' is not a joined member of the recorded controller '$Parent'."
+    }
+    if (-not ($dc.PSObject.Properties['roles'] -and $dc.roles -contains 'configmgr' -and
+            $dc.PSObject.Properties['configMgr'] -and $dc.configMgr -and $dc.configMgr.siteCode -cmatch '\A[A-Z0-9]{3}\z')) {
         throw "The domain controller '$Parent' has no recorded Configuration Manager site."
     }
-    if ($s.hypervisor -ne 'vmware') { throw 'Installing the Configuration Manager client is supported on VMware machines first; VirtualBox is not wired yet.' }
-    $script = 'C:\MaterialVmLabs\configmgr-client.ps1'
-    Invoke-MvlBackend $s ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\configmgr-client.ps1'); GuestPath = $script }
-    $r = Invoke-MvlGuestWithSecret -State $s -Script 'configmgr-client.ps1' -Secret (Unprotect-MvlSecret $Parent) -ProgramArgs @(
-        '-SiteServer', "$($dc.computerName).$($dc.domainName)", '-SiteCode', $dc.configMgr.siteCode, '-NetbiosName', $dc.netbiosName)
+    $common = @('-SiteServer', "$($dc.computerName).$($dc.domainName)", '-SiteCode', $dc.configMgr.siteCode,
+        '-DomainName', $dc.domainName, '-ControllerAddress', $dc.address)
+    if ($s.hypervisor -eq 'virtualbox') {
+        $r = Invoke-MvlVboxConfigMgrClient -Member $s -Controller $dc -SiteArgs $common
+    } else {
+        $script = 'C:\MaterialVmLabs\configmgr-client.ps1'
+        Invoke-MvlBackend $s ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\configmgr-client.ps1'); GuestPath = $script }
+        $r = Invoke-MvlGuestWithSecret -State $s -Script 'configmgr-client.ps1' -Secret (Unprotect-MvlSecret $Parent) `
+            -ProgramArgs ($common + @('-NetbiosName', $dc.netbiosName))
+    }
     $code = Get-MvlGuestExitCode $r
     $guestLog = 'C:\MaterialVmLabs\configmgr-client.log'
     switch ($code) {
@@ -223,10 +234,11 @@ function Install-MvlConfigMgrClient {
         2 { throw "'$Member' could not read the client files on '$Parent'. Is the domain controller running? The guest log is $guestLog." }
         3 { throw "The Configuration Manager client installer failed on '$Member'. The guest log is $guestLog." }
         4 { throw "The Configuration Manager client is installed on '$Member' but the site did not start managing it within an hour. The guest log is $guestLog." }
+        5 { throw "'$Member' does not have a working secure channel to its recorded controller '$Parent'. The guest log is $guestLog." }
         default { throw "Installing the Configuration Manager client on '$Member' failed (exit $code). The guest log is $guestLog." }
     }
     $s = Get-MvlState $Member
-    $s.configMgrClient = $true
+    $s | Add-Member -NotePropertyName configMgrClient -NotePropertyValue $true -Force
     Save-MvlState $s
     Write-MvlPhase "'$Member' is managed by Configuration Manager site $($dc.configMgr.siteCode), with Software Center." ok
 }

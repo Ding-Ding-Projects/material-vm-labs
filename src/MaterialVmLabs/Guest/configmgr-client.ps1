@@ -1,13 +1,17 @@
 ﻿# Runs inside a joined Windows 11 lab machine as its local administrator. Copies the Configuration Manager
 # client from the site server, installs it, and only succeeds when the client is really managed: assigned to
 # the site, registered, holding policy from the management point, with Software Center on the machine.
-# The domain password arrives as a one-time encrypted packet.
-# Exit codes: 2 no client files from the site server, 3 the installer failed, 4 not managed in time.
+# VirtualBox uses a signed bootstrap from the controller and machine identity. VMware retains its
+# existing client-share route with a one-time encrypted password packet.
+# Exit codes: 2 no client files, 3 installer failed, 4 not managed in time, 5 wrong domain or controller.
 param(
-    [Parameter(Mandatory)][string]$SiteServer,
+    [Parameter(Mandatory)][ValidatePattern('\A[A-Za-z0-9][A-Za-z0-9.-]{1,252}[A-Za-z0-9]\z')][string]$SiteServer,
     [Parameter(Mandatory)][ValidatePattern('\A[A-Z0-9]{3}\z')][string]$SiteCode,
-    [Parameter(Mandatory)][string]$NetbiosName,
+    [Parameter(Mandatory)][string]$DomainName,
+    [Parameter(Mandatory)][ipaddress]$ControllerAddress,
+    [string]$NetbiosName,
     [guid]$CredentialJob,
+    [switch]$SiteBootstrap,
     [int]$WaitMinutes = 60
 )
 $ErrorActionPreference = 'Stop'
@@ -39,40 +43,65 @@ function Get-ClientState {
     $s.softwareCenter = Test-Path "$env:WINDIR\CCM\ClientUX\SCClient.exe"
     [pscustomobject]$s
 }
-function Test-Managed($s) { $s.service -and $s.site -eq $SiteCode -and $s.managementPoint -and $s.registered -and $s.policy -and $s.softwareCenter }
+function Test-Managed($s) { $s.service -and $s.site -eq $SiteCode -and $s.managementPoint -in @($SiteServer, ($SiteServer -split '\.', 2)[0]) -and $s.registered -and $s.policy -and $s.softwareCenter }
+
+function Test-ClientInstaller([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
+    $signature = Get-AuthenticodeSignature -LiteralPath $Path
+    return ($signature.Status -eq 'Valid' -and $signature.SignerCertificate -and
+        $signature.SignerCertificate.Subject -match '(^|,\s*)O=Microsoft Corporation(,|$)')
+}
 
 trap { Write-Log "error: $($_.Exception.Message)"; exit 1 }
 
-$dcAddress = [Net.Dns]::GetHostAddresses($SiteServer) | Where-Object { $_.AddressFamily -eq 'InterNetwork' } | Select-Object -First 1
-if (-not $dcAddress) { throw "$SiteServer has no IPv4 address in DNS." }
-Write-Log (Set-LabGateway $dcAddress.IPAddressToString)
+$computer = Get-CimInstance Win32_ComputerSystem
+$addresses = @([Net.Dns]::GetHostAddresses($SiteServer) | Where-Object { $_.AddressFamily -eq 'InterNetwork' })
+if (-not $computer.PartOfDomain -or $computer.Domain -ine $DomainName -or
+        -not $SiteServer.EndsWith(".$DomainName", [StringComparison]::OrdinalIgnoreCase) -or
+        $addresses.Count -ne 1 -or $addresses[0] -ne $ControllerAddress -or
+        -not (Test-ComputerSecureChannel -Server $SiteServer -ErrorAction SilentlyContinue)) {
+    Write-Log "The member does not have a working secure channel to the recorded controller $SiteServer ($ControllerAddress)."
+    exit 5
+}
+Write-Log (Set-LabGateway $ControllerAddress.IPAddressToString)
 
 if (-not (Test-Managed (Get-ClientState))) {
-    $source = 'C:\MaterialVmLabs\ccm'
-    . (Join-Path $PSScriptRoot 'DomainCredential.ps1')
-    $password = Receive-MvlDomainCredential -JobId $CredentialJob
-    $cred = [pscredential]::new("$NetbiosName\Administrator", $password)
-    $share = "\\$SiteServer\SMS_$SiteCode"
-    $ok = $false
-    try {
-        for ($i = 1; $i -le 60 -and -not $ok; $i++) {
-            # The site server may still be starting; its share appears a few minutes after Windows does.
-            try {
-                New-PSDrive -Name S -PSProvider FileSystem -Root $share -Credential $cred -ErrorAction Stop | Out-Null
-                if (-not (Test-Path 'S:\Client\ccmsetup.exe')) { throw 'ccmsetup.exe is not in the Client folder.' }
-                Copy-Item 'S:\Client' $source -Recurse -Force -ErrorAction Stop
-                if (Test-Path "$source\Client\ccmsetup.exe") { $source = "$source\Client" }
-                $ok = $true
-            } catch {
-                if ($i -in 1, 20, 40) { Write-Log "waiting for $share`: $($_.Exception.Message)" }
-                Start-Sleep -Seconds 10
-            } finally { Remove-PSDrive -Name S -ErrorAction SilentlyContinue }
-        }
-    } finally { $password.Dispose() }
-    if (-not $ok) { Write-Log "no client files from $share"; exit 2 }
-    Write-Log "installing the client from $source"
-    # /source takes every file from the copied folder, so nothing depends on the internet.
-    $p = Start-Process "$source\ccmsetup.exe" -ArgumentList "/source:`"$source`" /mp:$SiteServer SMSSITECODE=$SiteCode SMSMP=$SiteServer" -PassThru -Wait
+    $setupArgs = "/mp:$SiteServer SMSSITECODE=$SiteCode SMSMP=$SiteServer"
+    if ($SiteBootstrap) {
+        $source = $PSScriptRoot
+    } else {
+        $source = 'C:\MaterialVmLabs\ccm'
+        . (Join-Path $PSScriptRoot 'DomainCredential.ps1')
+        $password = Receive-MvlDomainCredential -JobId $CredentialJob
+        $cred = [pscredential]::new("$NetbiosName\Administrator", $password)
+        $share = "\\$SiteServer\SMS_$SiteCode"
+        $ok = $false
+        try {
+            for ($i = 1; $i -le 60 -and -not $ok; $i++) {
+                # The site server may still be starting; its share appears a few minutes after Windows does.
+                try {
+                    New-PSDrive -Name S -PSProvider FileSystem -Root $share -Credential $cred -ErrorAction Stop | Out-Null
+                    if (-not (Test-Path 'S:\Client\ccmsetup.exe')) { throw 'ccmsetup.exe is not in the Client folder.' }
+                    Copy-Item 'S:\Client' $source -Recurse -Force -ErrorAction Stop
+                    if (Test-Path "$source\Client\ccmsetup.exe") { $source = "$source\Client" }
+                    $ok = $true
+                } catch {
+                    if ($i -in 1, 20, 40) { Write-Log "waiting for $share`: $($_.Exception.Message)" }
+                    Start-Sleep -Seconds 10
+                } finally { Remove-PSDrive -Name S -ErrorAction SilentlyContinue }
+            }
+        } finally { $password.Dispose() }
+        if (-not $ok) { Write-Log "no client files from $share"; exit 2 }
+        # VMware takes all installation files from its existing copied folder.
+        $setupArgs = "/source:`"$source`" $setupArgs"
+    }
+    $installer = Join-Path $source 'ccmsetup.exe'
+    if (-not (Test-ClientInstaller $installer)) {
+        Write-Log 'The Configuration Manager client installer is missing a valid Microsoft signature.'
+        exit 3
+    }
+    Write-Log "installing the client for $SiteServer"
+    $p = Start-Process $installer -ArgumentList $setupArgs -PassThru -Wait
     if ($p.ExitCode -notin 0, 7) { Write-Log "ccmsetup exited with $($p.ExitCode)"; exit 3 }
     # The first process hands over to a service; wait for that one to finish too.
     $setupLog = "$env:WINDIR\ccmsetup\Logs\ccmsetup.log"

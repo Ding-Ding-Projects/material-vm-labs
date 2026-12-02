@@ -111,9 +111,12 @@ is missing, so Squirrel apps rely on their own updater for new versions.
 ## Add the client to a machine you already had
 
 A sub machine made after Configuration Manager gets its client by itself. For one that joined before,
-press **Install client** on its card, or run `mvl client <sub-machine>`. It copies the client from the
-domain controller, so it needs no internet, and it only succeeds when the machine is assigned to the site,
-registered, holds policy from the management point and has Software Center. The guest log is
+press **Install client** on its card, or run `mvl client <sub-machine>`. On VirtualBox, the host copies
+the Microsoft-signed `ccmsetup.exe` from the recorded controller through authenticated guest file
+operations. Setup gets the remaining files through the lab's management point without forwarding the
+controller password to the member. VMware uses its existing copied site-share files. The member
+must have a working secure channel to the recorded controller. Success requires assignment to its
+site, registration, policy from the recorded management point and Software Center. The guest log is
 `C:\MaterialVmLabs\configmgr-client.log`.
 
 ## Networking inside the lab

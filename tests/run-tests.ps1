@@ -783,6 +783,7 @@ Check 'the Configuration Manager client only counts as installed when the site m
     if ($t -notmatch '(?m)^function Test-Managed\(.*$') { return $false }
     $fn = $Matches[0]
     $SiteCode = 'LAB'
+    $SiteServer = 'dc01.corp.lab.test'
     . ([scriptblock]::Create($fn))
     $good = @{ service = $true; site = 'LAB'; managementPoint = 'dc01'; registered = $true; policy = $true; softwareCenter = $true }
     if (-not (Test-Managed ([pscustomobject]$good))) { return $false }
@@ -791,7 +792,78 @@ Check 'the Configuration Manager client only counts as installed when the site m
         if (Test-Managed ([pscustomobject]$bad)) { return $false }
     }
     $bad = $good.Clone(); $bad.site = 'XYZ'
+    if (Test-Managed ([pscustomobject]$bad)) { return $false }
+    $bad = $good.Clone(); $bad.managementPoint = 'unrelated.corp.lab.test'
     return -not (Test-Managed ([pscustomobject]$bad))
+}
+
+Check 'a VirtualBox client must belong to the recorded site and never receives the domain password for provisioning' {
+    & $mod {
+        $dcState = [pscustomobject]@{ name = 'lab-dc'; computerName = 'dc01'; domainName = 'corp.lab.test'; address = '198.51.100.10';
+            hypervisor = 'virtualbox'; roles = @('configmgr'); configMgr = [pscustomobject]@{ siteCode = 'LAB' } }
+        $memberState = [pscustomobject]@{ name = 'lab-client'; hypervisor = 'virtualbox'; parent = 'different-dc'; domainName = $dcState.domainName; joined = $true }
+        $trace = @{ called = 0; saved = $false }
+        function Get-MvlDomainController { return $dcState }
+        function Get-MvlState { return $memberState }
+        function Unprotect-MvlSecret { throw 'Domain credential must not be passed to the member.' }
+        function Invoke-MvlVboxConfigMgrClient {
+            param($Member, $Controller, $SiteArgs)
+            $trace.called++
+            if ($Member.name -ne 'lab-client' -or $Controller.name -ne 'lab-dc' -or $SiteArgs -notcontains 'dc01.corp.lab.test') { throw 'Wrong site context.' }
+            [pscustomobject]@{ ExitCode = 0; StdOut = ''; StdErr = '' }
+        }
+        function Save-MvlState { param($State) $trace.saved = $State.configMgrClient }
+        function Write-MvlPhase { }
+        try { Install-MvlConfigMgrClient -Member 'lab-client' -Parent 'lab-dc'; return $false }
+        catch { if ($_.Exception.Message -notlike '*not a joined member*' -or $trace.called) { throw } }
+        $memberState.parent = 'lab-dc'
+        Install-MvlConfigMgrClient -Member 'lab-client' -Parent 'lab-dc'
+        return ($trace.called -eq 1 -and $trace.saved)
+    }
+}
+
+Check 'VirtualBox client staging is removed when an authenticated copy fails' {
+    & $mod {
+        $trace = @{ steps = @(); hostStage = ''; guestStage = '' }
+        function Invoke-MvlBackend {
+            param($State, $Verb, $Params)
+            if ($Verb -eq 'FromGuest' -and $State.name -eq 'lab-dc' -and $Params.GuestPath -like '*\Client\ccmsetup.exe') {
+                $trace.hostStage = Split-Path $Params.HostPath
+                [IO.File]::WriteAllText($Params.HostPath, 'test installer fixture')
+                return
+            }
+            throw 'Simulated copy failure'
+        }
+        function Invoke-MvlVboxGuest {
+            param($State, [string[]]$Arguments, [int]$TimeoutSeconds, [switch]$AllowFailure)
+            if ($State.name -ne 'lab-client' -or $Arguments -contains '--recursive') { throw 'Wrong guest cleanup scope.' }
+            $trace.steps += $Arguments[0]
+            if ($Arguments[0] -eq 'mkdir') { $trace.guestStage = $Arguments[1] }
+            if ($Arguments[0] -eq 'rm' -and (($Arguments[2] -ne "$($trace.guestStage)\ccmsetup.exe") -or
+                    ($Arguments[3] -ne "$($trace.guestStage)\configmgr-client.ps1"))) { throw 'Wrong staging paths.' }
+            if ($Arguments[0] -eq 'rmdir' -and $Arguments[1] -ne $trace.guestStage) { throw 'Wrong staging folder.' }
+            [pscustomobject]@{ ExitCode = 0 }
+        }
+        $member = [pscustomobject]@{ name = 'lab-client' }
+        $controller = [pscustomobject]@{ name = 'lab-dc' }
+        try { Invoke-MvlVboxConfigMgrClient -Member $member -Controller $controller -SiteArgs @('-SiteCode', 'LAB'); return $false }
+        catch { if ($_.Exception.Message -ne 'Simulated copy failure') { throw } }
+        return (($trace.steps -join ',') -eq 'mkdir,rm,rmdir' -and !(Test-Path -LiteralPath $trace.hostStage))
+    }
+}
+
+Check 'Configuration Manager bootstrap requires a valid Microsoft installer signature' {
+    $text = Get-Content -Raw -LiteralPath (Join-Path $root 'src/MaterialVmLabs/Guest/configmgr-client.ps1')
+    if ($text -notmatch '(?ms)^function Test-ClientInstaller.*?^\}') { return $false }
+    . ([scriptblock]::Create($Matches[0]))
+    $fixture = @{ status = 'Valid'; subject = 'CN=Microsoft Corporation, O=Microsoft Corporation, C=US' }
+    function Test-Path { return $true }
+    function Get-AuthenticodeSignature { [pscustomobject]@{ Status = $fixture.status; SignerCertificate = [pscustomobject]@{ Subject = $fixture.subject } } }
+    if (-not (Test-ClientInstaller 'ccmsetup.exe')) { return $false }
+    $fixture.status = 'HashMismatch'
+    if (Test-ClientInstaller 'ccmsetup.exe') { return $false }
+    $fixture.status = 'Valid'; $fixture.subject = 'CN=Example Organization, O=Example Organization'
+    return -not (Test-ClientInstaller 'ccmsetup.exe')
 }
 
 Check 'a joined machine gets a gateway of last resort so BITS works, and never loses a real one' {

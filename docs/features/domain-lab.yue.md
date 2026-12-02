@@ -62,7 +62,7 @@ mvl role dc-1 exchange --org "Corp Lab"
 
 ## 幫已有嘅機加用戶端
 
-Configuration Manager 之後先整嘅子機會自己裝埋用戶端。之前已經加入咗網域嘅機，喺張卡撳**安裝用戶端**，或者行 `mvl client <sub-machine>`。佢由網域控制器抄用戶端過去，唔使上網；要部機派咗去個 site、註冊咗、由 management point 收到 policy，兼且有 Software Center，先算成功。Guest log 喺 `C:\MaterialVmLabs\configmgr-client.log`。
+Configuration Manager 之後先整嘅子機會自己裝埋用戶端。之前已經加入咗網域嘅機，喺張卡撳**安裝用戶端**，或者行 `mvl client <sub-machine>`。用 VirtualBox 嗰陣，主機會透過已驗證嘅客體檔案通道，由記錄咗嘅網域控制器抄 Microsoft 簽署嘅 `ccmsetup.exe`。其餘安裝檔由實驗室嘅 management point 提供，控制器密碼唔會傳去子機。VMware 繼續由原有嘅 site 分享複製安裝檔。子機同記錄咗嘅控制器要有正常嘅安全通道，派咗去指定 site、註冊咗、收到 policy 同有 Software Center 先算成功。客體日誌喺 `C:\MaterialVmLabs\configmgr-client.log`。
 
 ## 實驗室入面嘅網絡
 
