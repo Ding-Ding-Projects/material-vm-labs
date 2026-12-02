@@ -3,7 +3,7 @@
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { constants, createReadStream } = require('node:fs');
-const { createHash, randomUUID } = require('node:crypto');
+const { createHash } = require('node:crypto');
 const core = require('./minecraft-core');
 
 function safeName(name) {
@@ -75,21 +75,12 @@ async function exportWorld({worldRoot, destination, worldName, format, area}) {
       if (await digest(target) !== info.hash) throw new Error('Incomplete export: ' + name);
     }
   } else {
-    if (files.size >= 65535 || [...files.values()].reduce((n, f) => n + f.size, 0) > 128 * 1024 * 1024) throw new Error('This world exceeds the in-memory ZIP limit. Choose Folder output.');
-    const entries = [];
-    for (const name of files.keys()) entries.push({name: worldName + '/' + name, data: await fs.readFile(path.join(root, name))});
-    const temp = path.join(dest, '.world-' + randomUUID() + '.partial');
-    await fs.writeFile(temp, core.createZip(entries), {flag: 'wx'});
+    const scratch = await fs.mkdtemp(path.join(dest, '.world-export-'));
+    const temp = path.join(scratch, 'world.partial');
     try {
-      const archive = await fs.readFile(temp);
-      const directory = core.listZip(archive);
-      if (directory.length !== files.size) throw new Error('Incomplete ZIP directory.');
-      for (const entry of directory) {
-        const name = entry.name.slice(worldName.length + 1);
-        if (!entry.name.startsWith(worldName + '/') || core.digestHex(core.readZipEntry(archive, entry), 'sha256') !== files.get(name)?.hash) throw new Error('ZIP verification failed.');
-      }
+      await require('./minecraft-world-zip').writeVerifiedZip(temp, root, worldName, files);
       await fs.link(temp, output);
-    } finally { await fs.unlink(temp); }
+    } finally { await fs.rm(temp, {force:true}); await fs.rmdir(scratch); }
   }
   return {path: output, files: files.size, storedChunks: area.w * area.d, missingRegions: []};
 }
