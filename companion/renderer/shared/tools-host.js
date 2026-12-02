@@ -106,6 +106,7 @@
     { css: '../shared/tools/system-suites.css' },
     { js: '../shared/tools/system-suites-ui.js' },
     { js: '../shared/tools/system-suites-ollama.js' },
+    { js: '../shared/tools/system-suites-minecraft-studio.js' },
     { js: '../shared/tools/system-suites-minecraft.js' },
     { js: '../shared/tools/system-suites-vdisk.js' },
     { js: '../shared/tools/system-suites-zh-hk.js' },

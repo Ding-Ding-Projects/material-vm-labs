@@ -72,7 +72,7 @@ async function openPage(browser, scenario, { width = 1280, height = 900, dark = 
   await p.addInitScript({ content: BASE + MOCKS(scenario) + (dark ? "try{localStorage.setItem('mvl-theme','\"dark\"')}catch{}" : '') });
   await p.goto(page);
   await p.addStyleTag({ url: tool('system-suites.css') });
-  for (const f of ['system-suites-ui.js', 'system-suites-ollama.js', 'system-suites-minecraft.js', 'system-suites-vdisk.js', 'system-suites-zh-hk.js']) await p.addScriptTag({ url: tool(f) });
+  for (const f of ['system-suites-ui.js', 'system-suites-ollama.js', 'system-suites-minecraft-studio.js', 'system-suites-minecraft.js', 'system-suites-vdisk.js', 'system-suites-zh-hk.js']) await p.addScriptTag({ url: tool(f) });
   if (dark) await p.evaluate(() => window.MVL && window.MVL.setTheme && window.MVL.setTheme('dark'));
   return { p, ctx, errors };
 }

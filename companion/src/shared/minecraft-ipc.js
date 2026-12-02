@@ -348,7 +348,51 @@ function register(ipcMain, app) {
     if (a.javaPath) { const list = await javaList(false); if (!list.some((j) => j.path === a.javaPath)) throw new Error('Pick one of the detected Java runtimes.'); }
     Object.assign(m, { javaPath: a.javaPath || null, memMb: a.memMb }); saveMeta(m); return { ok: true, server: m };
   };
-  const starting = new Set();
+  const starting = new Set(), restarts = new Map();
+  function cancelRestart(id) {
+    const record = restarts.get(id);
+    if (record) clearTimeout(record.timer);
+    restarts.delete(id);
+  }
+  h.processStatus = async id => {
+    meta(id);
+    const st = running.get(id);
+    if (!st) return { ok: true, state: 'stopped' };
+    const result = { ok: true, state: 'process active', pid: st.child.pid, startedAt: st.startedAt,
+      scheduledAt: restarts.get(id)?.at, target: st.container ? 'local-docker' : 'local', measuredAt: Date.now() };
+    if (st.container) result.note = 'The attached Docker client is separate from the server process. Container resource readings are unavailable.';
+    else {
+      try { Object.assign(result, await require('./minecraft-process-sample').sampleProcess(st.child.pid, run)); }
+      catch (error) { result.note = error.message; }
+    }
+    if (running.get(id) !== st) throw new Error('The server changed while reading its process.');
+    return result;
+  };
+  h.restartServer = async (id, event) => {
+    const st = running.get(id);
+    if (!st || st.restarting) throw new Error('The server is stopped or a restart is already underway.');
+    st.restarting = true;
+    try {
+      const stopped = await h.stop(id);
+      if (!stopped.ok || st.child.exitCode !== 0) throw new Error('The server did not stop normally. It has not been relaunched.');
+      return await launchServer(id, event, st.container);
+    } finally { st.restarting = false; }
+  };
+  h.setRestart = async (request, event) => {
+    const st = running.get(request.id);
+    cancelRestart(request.id);
+    if (!request.minutes) return { ok: true, state: 'cancelled' };
+    if (!st) throw new Error('Start the managed server before scheduling a restart.');
+    const at = Date.now() + request.minutes * 60000;
+    const timer = setTimeout(async () => {
+      restarts.delete(request.id);
+      if (running.get(request.id) !== st) return;
+      try { await h.restartServer(request.id, event); }
+      catch (error) { send(event.sender, { kind: 'state', id: request.id, state: 'failed', error: error.message }); }
+    }, request.minutes * 60000);
+    timer.unref(); restarts.set(request.id, { timer, at });
+    return { ok: true, at };
+  };
   h.start = (id, event) => launchServer(id, event, false);
   h.startContainer = (id, event) => launchServer(id, event, true);
   async function launchServer(id, event, container) {
@@ -383,12 +427,12 @@ function register(ipcMain, app) {
     const line = (stream) => (d) => { st.buf += d.toString('utf8'); const parts = st.buf.split(/\r?\n/); st.buf = parts.pop(); for (const l of parts) send(e.sender, { kind: 'console', id, stream, line: l.slice(0, 4000) }); };
     child.stdout.on('data', line('out')); child.stderr.on('data', line('err'));
     child.on('error', err => { running.delete(id); send(e.sender, { kind: 'state', id, state: 'failed', error: err.message }); });
-    child.on('exit', (code, sig) => { running.delete(id); send(e.sender, { kind: 'state', id, state: 'stopped', code, signal: sig }); });
+    child.on('exit', (code, sig) => { cancelRestart(id); running.delete(id); send(e.sender, { kind: 'state', id, state: 'stopped', code, signal: sig }); });
     send(e.sender, { kind: 'state', id, state: 'starting', pid: child.pid, java: j });
     return { ok: true, pid: child.pid, java: j, address, native: m.flavour === 'bedrock' };
   }
   const waitExit = (st, ms) => new Promise((r) => { if (st.child.exitCode != null) return r(true); const t = setTimeout(() => r(false), ms); st.child.once('exit', () => { clearTimeout(t); r(true); }); });
-  h.stop = async (id) => { const st = running.get(id); if (!st) return { ok: true, wasRunning: false }; st.child.stdin.write('stop\n'); const done = await waitExit(st, 60000); return { ok: done, stopped: done, error: done ? '' : 'The server did not stop within 60 seconds. You can force it to stop.' }; };
+  h.stop = async (id) => { cancelRestart(id); const st = running.get(id); if (!st) return { ok: true, wasRunning: false }; st.child.stdin.write('stop\n'); const done = await waitExit(st, 60000); return { ok: done, stopped: done, error: done ? '' : 'The server did not stop within 60 seconds. You can force it to stop.' }; };
   h.kill = async (id) => { const st = running.get(id); if (!st) return { ok: true, wasRunning: false }; if (st.container) throw new Error('Use Stop to shut down the container through its server console.'); st.child.kill(); const done = await waitExit(st, 10000); return { ok: done, stopped: done }; };
   h.command = async (a) => { const st = running.get(a.id); if (!st) throw new Error('The server is not running.'); st.child.stdin.write(a.command.replace(/^\//, '') + '\n'); return { ok: true }; };
   h.backup = async (id) => {
