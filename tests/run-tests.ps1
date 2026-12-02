@@ -15,6 +15,80 @@ function Check([string]$name, [scriptblock]$body) {
     } catch { $script:fail++; Write-Host "FAIL $name : $($_.Exception.Message)" }
 }
 
+Check 'native build consent distinguishes refusal from launch failure and preserves the elevated exit' {
+    $consent = Join-Path $root 'scripts\build-consent.ps1'
+    $fixture = @{ code = 5; result = $null; entry = ''; args = @(); verb = ''; wait = $false }
+    function Start-Process {
+        [CmdletBinding()]
+        param([string]$FilePath, [string]$WorkingDirectory, [string]$Verb, [switch]$Wait, [switch]$PassThru, [string[]]$ArgumentList)
+        $fixture.entry = Split-Path -Leaf $FilePath
+        $fixture.args = @($ArgumentList | Where-Object { $_ })
+        $fixture.verb = $Verb
+        $fixture.wait = $Wait -and $PassThru -and $WorkingDirectory -eq $root
+        if ($fixture.code) { throw [InvalidOperationException]::new('synthetic elevation outcome', [ComponentModel.Win32Exception]::new($fixture.code)) }
+        [pscustomobject]@{ ExitCode = $fixture.result }
+    }
+    & $consent -EntryPoint build-installer
+    if ($LASTEXITCODE -ne 1 -or $fixture.entry -ne 'build-installer.bat') { return $false }
+    $fixture.code = 1223
+    & $consent -EntryPoint build -RunAfter 1
+    if ($LASTEXITCODE -ne 1223 -or $fixture.entry -ne 'build.bat' -or ($fixture.args -join '|') -cne '--run') { return $false }
+    $fixture.code = 0
+    $fixture.result = 37
+    & $consent -EntryPoint build-installer
+    if ($LASTEXITCODE -ne 37 -or $fixture.args.Count -ne 0 -or $fixture.verb -ne 'RunAs' -or !$fixture.wait) { return $false }
+    $fixture.result = 0
+    & $consent -EntryPoint build
+    return ($LASTEXITCODE -eq 0 -and $fixture.args.Count -eq 0)
+}
+
+Check 'exact root batch scripts stop on denied consent and never request consent for unattended flags' {
+    $fixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ('mvl-build-consent-' + [guid]::NewGuid().ToString('N'))
+    $fixtureFiles = @('build.bat', 'build-installer.bat', 'download-dependencies.bat', 'scripts\build-consent.ps1',
+        'scripts\build.ps1', 'scripts\run-after-build.ps1', 'scripts\build-companion.ps1', 'companion\package.json')
+    $oldSilent = $env:SILENT
+    $oldRun = $env:RUN_AFTER_BUILD
+    try {
+        New-Item -ItemType Directory -Path @((Join-Path $fixtureRoot 'scripts'), (Join-Path $fixtureRoot 'companion')) -Force | Out-Null
+        foreach ($entry in 'build.bat', 'build-installer.bat') { Copy-Item -LiteralPath (Join-Path $root $entry) -Destination $fixtureRoot }
+        Set-Content -LiteralPath (Join-Path $fixtureRoot 'download-dependencies.bat') -Value @('@echo off', 'echo fixture-dependency', 'exit /b 0') -Encoding ASCII
+        Set-Content -LiteralPath (Join-Path $fixtureRoot 'scripts\build-consent.ps1') -Value @'
+param([string]$EntryPoint, [switch]$CheckOnly, [int]$RunAfter)
+Write-Output "fixture-consent-$EntryPoint-$RunAfter"
+if ($CheckOnly) { exit 1 }
+exit 1223
+'@ -Encoding ASCII
+        Set-Content -LiteralPath (Join-Path $fixtureRoot 'scripts\build.ps1') -Value @('param([switch]$SkipCompanion)', 'exit 0') -Encoding ASCII
+        Set-Content -LiteralPath (Join-Path $fixtureRoot 'scripts\build-companion.ps1') -Value @('param([string]$Mode)', 'exit 37') -Encoding ASCII
+        Set-Content -LiteralPath (Join-Path $fixtureRoot 'scripts\run-after-build.ps1') -Value 'exit 43' -Encoding ASCII
+        Set-Content -LiteralPath (Join-Path $fixtureRoot 'companion\package.json') -Value '{}' -Encoding ASCII
+        $env:SILENT = '0'; $env:RUN_AFTER_BUILD = '0'
+        Push-Location -LiteralPath $fixtureRoot
+        try {
+            $output = (& $env:ComSpec /d /c 'call build.bat --run') -join ' '
+            if ($LASTEXITCODE -ne 1223 -or $output -notmatch 'fixture-consent-build-1' -or $output -match 'fixture-dependency') { return $false }
+            $output = (& $env:ComSpec /d /c 'call build-installer.bat') -join ' '
+            if ($LASTEXITCODE -ne 1223 -or $output -notmatch 'fixture-consent-build-installer-0' -or $output -match 'fixture-dependency') { return $false }
+            $output = (& $env:ComSpec /d /c 'call build.bat --run --silent') -join ' '
+            if ($LASTEXITCODE -ne 43 -or $output -match 'fixture-consent') { return $false }
+            $output = (& $env:ComSpec /d /c 'call build-installer.bat unused /s') -join ' '
+            if ($LASTEXITCODE -ne 37 -or $output -match 'fixture-consent') { return $false }
+            $env:SILENT = '1'
+            $output = (& $env:ComSpec /d /c 'call build.bat') -join ' '
+            return ($LASTEXITCODE -eq 0 -and $output -notmatch 'fixture-consent' -and $output -match 'fixture-dependency')
+        } finally { Pop-Location }
+    } finally {
+        $env:SILENT = $oldSilent; $env:RUN_AFTER_BUILD = $oldRun
+        foreach ($file in $fixtureFiles) {
+            $path = Join-Path $fixtureRoot $file
+            if ([IO.File]::Exists($path)) { [IO.File]::Delete($path) }
+        }
+        foreach ($folder in @((Join-Path $fixtureRoot 'scripts'), (Join-Path $fixtureRoot 'companion'), $fixtureRoot)) {
+            if ([IO.Directory]::Exists($folder)) { [IO.Directory]::Delete($folder) }
+        }
+    }
+}
+
 Check 'VirtualBox setup diagnosis requires a guest stop followed by reset and boot failure' {
     & $mod {
         $stop = '00:07:52 GIMHv: BugCheck a {diagnostic parameters omitted}'
