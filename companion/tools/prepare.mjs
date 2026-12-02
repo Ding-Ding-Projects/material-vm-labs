@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { publicSnapshot } from '../../scripts/public-status.mjs';
 import { Marked } from 'marked';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -148,5 +149,6 @@ for (const p of paths) {
   docs.push({ id, title: h1 ? h1[1].replace(/[*_`]/g, '') : pretty(posix.basename(id).replace(/\.\w+$/, '')), category, categoryKey, isIndex, summary: summarize(md), html, text });
 }
 docs.sort((a, b) => a.categoryKey.localeCompare(b.categoryKey) || (Number(b.isIndex) - Number(a.isIndex)) || a.title.localeCompare(b.title));
+writeFileSync(join(out, 'public-status.json'), JSON.stringify(publicSnapshot(commit)));
 writeFileSync(join(out, 'docs.json'), JSON.stringify({ version, commit, commitUtc, generatedUtc: manifest.generatedUtc, docs }));
 console.log(`prepare: rendered ${docs.length} Markdown documents`);

@@ -27,6 +27,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Collect public build and release observations
+        if: github.repository == 'Ding-Ding-Projects/material-vm-labs' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/public-status.mjs
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x

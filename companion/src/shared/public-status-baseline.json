@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "kind": "build",
+      "id": "46861108647",
+      "state": "succeeded",
+      "source": "7e0c5f20a9027e2fa9501e1ce551211c46e13846",
+      "updatedAt": "2026-12-02T10:39:21Z",
+      "observedAt": "2026-12-02T10:52:00Z"
+    },
+    {
+      "kind": "release",
+      "id": "v0.1.0-build00043-build.43",
+      "state": "published",
+      "source": "7e0c5f20a9027e2fa9501e1ce551211c46e13846",
+      "updatedAt": "2026-12-02T10:48:25Z",
+      "observedAt": "2026-12-02T10:52:00Z"
+    }
+  ]
+}

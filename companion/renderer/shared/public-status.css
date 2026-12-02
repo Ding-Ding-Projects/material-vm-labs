@@ -1,0 +1,8 @@
+.public-status { min-inline-size: 0; max-width: 62rem; }
+.public-status section { margin-block: 1rem; padding: 1rem; border: 1px solid var(--md-sys-color-outline-variant, currentColor); border-radius: 16px; }
+.public-status dl { display: grid; grid-template-columns: minmax(8rem, .65fr) minmax(0, 1.5fr); gap: .25rem 1rem; }
+.public-status dt { font-weight: 600; }
+.public-status dd { margin: 0; overflow-wrap: anywhere; }
+.public-status a { display: inline-flex; align-items: center; min-height: 48px; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
+.public-status button.btn { min-height: 48px; padding: .5rem 1rem; }
+@media (max-width: 600px) { .public-status dl { display: block; } .public-status dt { margin-top: .75rem; } }

@@ -14,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
+import { publicSnapshot } from './public-status.mjs';
 import { BOARD_PAGES, boardPage, boardCss } from './site-boards.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -58,6 +59,7 @@ const ARTICLE_ORDER = {
 // Hand-written pages. `top` pages open as tabs on a first visit, in this order.
 const HAND_PAGES = [
   { out: 'index.html', file: 'home.html', title: 'Home', description: 'Throwaway Windows 11, Ubuntu and Debian lab machines for fresh-host build and installer testing.' },
+  { out: 'status.html', file: 'status.html', title: 'Status', description: 'Source revisions and observation times for public build and release records.' },
   { out: 'guides.html', file: 'guides.html', title: 'Guided tasks', description: 'Interactive walkthroughs: fresh builds, installer tests, self-hosted runners and Linux lab machines.' },
   ...BOARD_PAGES.map((p) => ({ out: p.out, boards: p, title: p.title, description: p.description })),
   { out: 'changelog.html', file: null, title: 'Changelog', description: 'What changed in each version of Material VM Labs.' },
@@ -248,7 +250,7 @@ function rail(docs, currentOut, root, links) {
     const open = currentOut.startsWith(cat + '/');
     h += `<li class="rail-cat${open ? ' open' : ''}">${a(index.out, index.title, 'rail-cat-link', index)}${kids.length ? `<ul>${kids.map((k) => `<li>${a(k.out, k.title, '', k)}</li>`).join('')}</ul>` : ''}</li>`;
   }
-  h += `<li>${a('settings.html', 'Settings')}</li></ul>`;
+  h += `<li>${a('status.html', 'Status')}</li><li>${a('settings.html', 'Settings')}</li></ul>`;
   return h;
 }
 
@@ -291,6 +293,7 @@ function shell({ out, title, description, body, docs, tops, kind, version, links
 <script>${PREPAINT}</script>
 <link rel="stylesheet" href="${root}shared/m3-tokens.css">
 <link rel="stylesheet" href="${root}assets/site.css">
+${out === 'status.html' ? `<link rel="stylesheet" href="${root}shared/public-status.css">` : ''}
 ${kind !== 'page' ? `<link rel="stylesheet" href="${root}shared/dockview/dockview.css"><link rel="stylesheet" href="${root}shared/workspace.css"><link rel="stylesheet" href="${root}shared/tabs.css">` : ''}
 ${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n<link rel="stylesheet" href="${root}assets/boards.css">\n` : ''}${board ? `<link rel="stylesheet" href="${root}assets/board-pages.css">\n` : ''}${out === 'index.html' ? `<script src="${root}assets/provenance.js" defer></script>\n` : ''}</head>
 <body data-page="${out}" data-root="${root}" data-kind="${kind}" data-layout="${layout}">
@@ -373,6 +376,7 @@ ${landing
 <script src="${root}assets/route-labels.js"></script>
 <script src="${root}assets/app.js"></script>
 <script src="${root}assets/demos.js"></script>
+${out === 'status.html' ? `<script type="application/json" id="public-status-data">${JSON.stringify(links.status).replace(/</g,'\\u003c')}</script><script src="${root}shared/public-status-model.js"></script><script src="${root}shared/public-status-view.js"></script><script src="${root}assets/status.js"></script>` : ''}
 ${kind !== 'page' ? `<script src="${root}shared/dockview/dockview.js"></script><script src="${root}shared/common.js" data-search-only></script><script src="${root}shared/tabs.js"></script><script src="${root}shared/workspace-layout.js"></script><script src="${root}shared/workspace.js"></script><script src="${root}assets/workspace-articles.js"></script><script src="${root}assets/workspace.js"></script>` : ''}
 ${landing ? `<script src="${root}assets/${board ? 'boards' : 'landing'}.js"></script>\n` : ''}</body>
 </html>
@@ -642,7 +646,10 @@ export function build() {
   const previewBytes = fs.readFileSync(path.join(ROOT, 'social-preview.png'));
   const previewHash = createHash('sha256').update(previewBytes).digest('hex');
   const preview = { path: `assets/social-preview-${previewHash.slice(0, 12)}.png`, hash: previewHash, ...pngSize(previewBytes) };
-  const links = { repoName, repo: `https://github.com/${repoName}`, download: `https://github.com/${repoName}/releases/latest`, siteUrl, preview };
+  let sourceRevision = null;
+  try { sourceRevision = execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], {encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim(); } catch { /* no checkout */ }
+  const status = publicSnapshot(sourceRevision);
+  const links = { status, repoName, repo: `https://github.com/${repoName}`, download: `https://github.com/${repoName}/releases/latest`, siteUrl, preview };
   fs.rmSync(DIST, { recursive: true, force: true });
   fs.mkdirSync(DIST, { recursive: true });
 
@@ -650,6 +657,7 @@ export function build() {
   const tops = [
     { out: 'index.html', title: 'Home' },
     { out: 'guides.html', title: 'Guided tasks' },
+    { out: 'status.html', title: 'Status' },
     ...BOARD_PAGES.map((p) => ({ out: p.out, title: p.title })),
     overview && { out: overview.out, title: 'All documentation' },
     ...CATEGORY_ORDER.map((c) => docs.find((d) => d.src === `${c}/README.md`)).filter(Boolean).map((d) => ({ out: d.out, title: d.title })),
@@ -701,13 +709,14 @@ export function build() {
   // Assets: Material 3 tokens, bundled fonts and the vocabulary script come from the companion.
   fs.mkdirSync(path.join(DIST, 'shared'), { recursive: true });
   fs.copyFileSync(path.join(SHARED, 'm3-tokens.css'), path.join(DIST, 'shared', 'm3-tokens.css'));
-  for (const f of ['common.js', 'tabs.js', 'tabs.css', 'workspace-layout.js', 'workspace.js', 'workspace.css', 'vocab.js', 'i18n.js', 'i18n-zh-hk.js']) fs.copyFileSync(path.join(SHARED, f), path.join(DIST, 'shared', f));
+  for (const f of ['public-status.css','public-status-model.js','public-status-view.js','common.js', 'tabs.js', 'tabs.css', 'workspace-layout.js', 'workspace.js', 'workspace.css', 'vocab.js', 'i18n.js', 'i18n-zh-hk.js']) fs.copyFileSync(path.join(SHARED, f), path.join(DIST, 'shared', f));
   const vendor = path.join(SHARED, '..', 'vendor', 'dockview');
   fs.mkdirSync(path.join(DIST, 'shared', 'dockview'), { recursive: true });
   for (const file of ['dockview.js', 'dockview.css', 'LICENCE.md', 'provenance.json']) {
     fs.copyFileSync(path.join(vendor, file), path.join(DIST, 'shared', 'dockview', file));
   }
   const articles = Object.fromEntries(index.pages.filter(p => p.kind !== 'page').map(p => [p.url, hrefs.get(p.url)]));
+  write('assets/public-status.json', JSON.stringify(status));
   write('assets/workspace-articles.js', 'window.MVL_WORKSPACE_ARTICLES=' + JSON.stringify(articles) + ';\n');
   copyDir(path.join(SHARED, 'fonts'), path.join(DIST, 'shared', 'fonts'));
   copyDir(path.join(SITE, 'assets'), path.join(DIST, 'assets'));
