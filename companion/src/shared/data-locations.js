@@ -22,6 +22,22 @@ function workspaceArgument(argv) {
   return selected;
 }
 
+function requireLocalParent(dir) {
+  if (typeof dir !== 'string' || !path.isAbsolute(dir)) throw new Error('Choose an absolute local folder.');
+  if (process.platform !== 'win32') return;
+  // Reject UNC and device namespaces before even probing the candidate. Mapped network
+  // volumes can have a drive letter, so ask the platform about that root as well.
+  if (!/^[A-Za-z]:[\\/]/.test(dir) || dir.slice(2).includes(':')) throw new Error('Choose a local drive folder.');
+  const drive = dir[0].toUpperCase();
+  const command = "[IO.DriveInfo]::new('" + drive + ":').DriveType.ToString()";
+  const powershell = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const result = require('node:child_process').spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', command],
+    { encoding: 'utf8', windowsHide: true, timeout: 5000, maxBuffer: 4096 });
+  if (result.status !== 0 || !['Fixed', 'Removable', 'Ram'].includes(String(result.stdout).trim())) {
+    throw new Error('The folder must be on a verified local drive.');
+  }
+}
+
 function checkedDirectory(dir) {
   const full = path.resolve(dir);
   const real = fs.realpathSync.native(full);
@@ -70,6 +86,7 @@ function writeSelection(session, choice, transfer) {
 function resolveChoice(session, kind, choice) {
   if (!Object.hasOwn(choice, kind)) return session.defaults[kind];
   if (typeof choice[kind] !== 'string' || !path.isAbsolute(choice[kind])) throw new Error('Invalid selected location.');
+  requireLocalParent(choice[kind]);
   const name = childName(session, kind);
   if (!fs.existsSync(path.join(choice[kind], name))) throw new Error('Selected folder is unavailable.');
   return ownedDirectory(choice[kind], name);
@@ -126,6 +143,7 @@ function configure(app, role, argv) {
   let save = app.getPath('downloads');
   if (role !== 'manager') profile = path.join(parent, 'Material VM Labs ' + (role === 'docs' ? 'Docs' : 'Build'));
   if (selected) {
+    requireLocalParent(selected);
     requireSwitchable(profile);
     const ordinary = { role, parent, controlName: 'Material VM Labs Locations-' + role, defaults: { profile, save }, current: { profile, save }, choice: {} };
     readSelection(ordinary, false);
@@ -209,6 +227,7 @@ function select(app, kind, parent, mode = 'fresh') {
   const next = { ...session.choice };
   if (parent === null) delete next[kind];
   else {
+    requireLocalParent(parent);
     const dir = checkedDirectory(parent);
     validateDestination(session, kind, dir);
     ownedDirectory(dir, childName(session, kind));
@@ -307,6 +326,19 @@ function register(ipcMain, app, desktop = require('electron')) {
   const { BrowserWindow, dialog, session } = desktop;
   app.whenReady().then(() => applyDownloads(app, session.defaultSession));
   ipcMain.handle('locations:read', () => state(app));
+  ipcMain.handle('locations:restart-on-close', () => {
+    const info = sessions.get(app);
+    const { current, next } = state(app);
+    if (current.profile === next.profile && current.save === next.save) return false;
+    if (!info.restartScheduled) {
+      info.restartScheduled = true;
+      app.once('will-quit', () => {
+        const latest = state(app);
+        if (latest.current.profile !== latest.next.profile || latest.current.save !== latest.next.save) app.relaunch();
+      });
+    }
+    return true;
+  });
   ipcMain.handle('locations:appearance-read', () => readAppearance(app));
   ipcMain.handle('locations:appearance-save', (_event, value) => saveAppearance(app, 'profile', value));
   ipcMain.handle('locations:appearance-export', (_event, value) => saveAppearance(app, 'save', value));
@@ -321,6 +353,7 @@ function register(ipcMain, app, desktop = require('electron')) {
     if (!useDefault) {
       const result = await dialog.showOpenDialog(win, { defaultPath: info.current[kind], properties: ['openDirectory'] });
       if (result.canceled || result.filePaths.length !== 1) return { canceled: true };
+      requireLocalParent(result.filePaths[0]);
       parent = checkedDirectory(result.filePaths[0]);
     }
     const target = parent === null ? info.defaults[kind] : validateDestination(info, kind, parent);

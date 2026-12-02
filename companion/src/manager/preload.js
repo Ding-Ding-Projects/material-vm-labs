@@ -109,5 +109,6 @@ contextBridge.exposeInMainWorld('mvlLocations', {
   choose: (kind, mode, lang) => ipcRenderer.invoke('locations:choose', kind, mode, lang),
   reset: (kind, mode, lang) => ipcRenderer.invoke('locations:reset', kind, mode, lang),
   cancel: () => ipcRenderer.invoke('locations:cancel'),
+  restartOnClose: () => ipcRenderer.invoke('locations:restart-on-close'),
   removePrevious: () => ipcRenderer.invoke('locations:remove-previous')
 });

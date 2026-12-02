@@ -278,3 +278,9 @@ test('native review and chooser cancellation preserve unchanged folders and reme
   cancelPicker = false; review = 0;
   assert.ok((await select()).selection.next.save.startsWith(pick + path.sep));
 });
+test('network and device namespace workspace arguments are rejected before probing any share', {skip:process.platform !== 'win32'}, () => {
+  const app = mockApp(os.tmpdir());
+  for (const folder of [String.raw`\\fixture.invalid\nothing`, String.raw`\\?\C:\fixture`]) {
+    assert.throws(() => locations.configure(app, 'docs', ['--workspace-folder', folder]), /local drive folder/);
+  }
+});

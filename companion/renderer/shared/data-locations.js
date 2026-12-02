@@ -11,6 +11,8 @@
     cancel: ['Cancel pending transfer', '取消待辦傳送'],
     remove: ['Remove the verified previous appearance record', '刪除已驗證嘅舊外觀紀錄'],
     removed: ['Previous appearance record removed.', '已刪除舊外觀紀錄。'],
+    restart: ['Reopen after normal quit', '正常結束後重新開啟'],
+    restartSet: ['The companion will reopen after you finish your work and quit normally.', '完成工作並正常結束後，工具會重新開啟。'],
     title: ['Data locations', '資料位置'],
     profile: ['Profile folder', '個人設定資料夾'],
     save: ['Save folder', '儲存資料夾'],
@@ -91,6 +93,15 @@
             } catch (error) { status.textContent = error.message; }
           });
           box.append(button);
+        }
+        if (state.next.profile !== state.current.profile || state.next.save !== state.current.save) {
+          const restart = element('button', label('restart'));
+          restart.className = 'btn'; restart.type = 'button';
+          restart.addEventListener('click', async () => {
+            try { if (await window.mvlLocations.restartOnClose()) status.textContent = label('restartSet'); }
+            catch (error) { status.textContent = error.message; }
+          });
+          box.append(restart);
         }
         if (state.notice) status.textContent = state.notice;
         const download = element('button', label('export'));
