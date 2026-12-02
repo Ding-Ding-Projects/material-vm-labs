@@ -61,7 +61,35 @@
     }
     return { version: 1, layout, pinned: selected(input.pinned), locked: selected(input.locked), missing };
   }
-  const codec = { decode };
+  // Compact mode changes the view, not the identity or order of existing wide groups.
+  function reconcileCompact(wide, current, selected) {
+    const panels = current.panels;
+    const kept = new Set();
+    const leaves = [];
+    function prune(node) {
+      if (node.type === 'branch') {
+        const children = node.data.map(prune).filter(Boolean);
+        return children.length ? {...node, data:children} : null;
+      }
+      const views = node.data.views.filter(id => Object.hasOwn(panels,id));
+      if (!views.length) return null;
+      for (const id of views) kept.add(id);
+      const data = {...node.data, views, activeView:views.includes(node.data.activeView) ? node.data.activeView : views[0]};
+      if (data.tabGroups) data.tabGroups = data.tabGroups.map(chip => ({
+        ...chip, panelIds:chip.panelIds.filter(id => views.includes(id))
+      })).filter(chip => chip.panelIds.length);
+      leaves.push(data);
+      return {...node, data};
+    }
+    const root = prune(wide.grid.root);
+    if (!root) return current;
+    const destination = leaves.find(group => group.views.includes(selected)) ||
+      leaves.find(group => group.id === wide.activeGroup) || leaves[0];
+    for (const id of Object.keys(panels)) if (!kept.has(id)) destination.views.push(id);
+    if (destination.views.includes(selected)) destination.activeView = selected;
+    return {...wide, grid:{...wide.grid,root}, panels, activeGroup:destination.id};
+  }
+  const codec = { decode, reconcileCompact };
   if (typeof module !== 'undefined' && module.exports) module.exports = codec;
   else window.MVLWorkspaceLayout = codec;
 })();

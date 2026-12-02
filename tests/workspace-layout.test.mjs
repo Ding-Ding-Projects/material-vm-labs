@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-const {decode} = createRequire(import.meta.url)('../companion/renderer/shared/workspace-layout.js');
+const {decode, reconcileCompact} = createRequire(import.meta.url)('../companion/renderer/shared/workspace-layout.js');
 const destinations = new Map([['article', {title: 'Local article'}], ['build', {title: 'Build'}]]);
 function saved(views = ['article', 'build']) {
   return {version: 1, layout: {grid: {width: 1280, height: 720, orientation: 'HORIZONTAL',
@@ -53,4 +53,18 @@ test('a legacy project migrates once and newly offered tabs open without revivin
   assert.deepEqual([...added.openPages()], ['inventory','updates']);
   const independent = store('manager:second', ['inventory','settings','updates'], 'manager');
   assert.equal(independent.isOpen('settings'), true);
+});
+
+test('closing a compact tab retains both surviving wide groups; reopening restores its group and empty groups disappear', () => {
+  const leaf=(id,views)=>({type:'leaf',size:400,data:{id,views,activeView:views[0]}});
+  const wide={grid:{width:1200,height:720,orientation:'HORIZONTAL',root:{type:'branch',data:[leaf('left',['a','b']),leaf('right',['c','d'])]}},
+    panels:Object.fromEntries(['a','b','c','d'].map(id=>[id,{id}])),activeGroup:'right'};
+  const compact=ids=>({grid:{...wide.grid,root:{type:'branch',data:[leaf('folded',ids)]}},panels:Object.fromEntries(ids.map(id=>[id,{id}]))});
+  const groups=layout=>layout.grid.root.data.map(node=>[node.data.id,node.data.views]);
+  assert.deepEqual(groups(reconcileCompact(wide,compact(['a','c','d']),'d')),[['left',['a']],['right',['c','d']]]);
+  assert.deepEqual(groups(reconcileCompact(wide,compact(['a','c','d','b']),'b')),[['left',['a','b']],['right',['c','d']]]);
+  assert.deepEqual(groups(reconcileCompact(wide,compact(['c','d']),'c')),[['right',['c','d']]]);
+  assert.deepEqual(groups(reconcileCompact(wide,compact(['a','c','x']),'c')),[['left',['a']],['right',['c','x']]]);
+  assert.deepEqual(reconcileCompact(wide,compact([]),null).panels,{});
+  assert.equal(wide.grid.root.data[0].data.views.length,2);
 });

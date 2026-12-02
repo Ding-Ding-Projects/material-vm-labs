@@ -109,6 +109,9 @@
     };
     const materialTheme = () => document.documentElement.dataset.theme === 'dark' ?
       window.MaterialDockview.themeMaterialDark : window.MaterialDockview.themeMaterial;
+    let compactBaseline, liveApi;
+    const logicalLayout = current => compactBaseline && liveApi ?
+      window.MVLWorkspaceLayout.reconcileCompact(compactBaseline, current, liveApi.activePanel?.id) : current;
     const dock = window.MaterialDockview.createMaterialDockview(dockEl, {
       personId: identity, storage: {
         getItem(key) {
@@ -117,7 +120,14 @@
             return JSON.stringify(window.MVLWorkspaceLayout.decode(JSON.parse(raw), models));
           } catch { invalidSaved = true; return null; }
         },
-        setItem: (key, value) => localStorage.setItem(key, value),
+        setItem(key, value) {
+          if (compactBaseline && liveApi) {
+            const payload = JSON.parse(value);
+            payload.layout = logicalLayout(liveApi.toJSON());
+            value = JSON.stringify(payload);
+          }
+          localStorage.setItem(key, value);
+        },
         removeItem: key => localStorage.removeItem(key)
       }, locale: materialLocale(),
       commands: defaults => defaults.map(command => command.id !== 'closeOthers' ? command : {
@@ -163,10 +173,12 @@
       }
     });
     const api = dock.api;
+    liveApi = api;
+    compactBaseline = dock.compact?.wideLayout;
     new MutationObserver(() => api.updateOptions({ theme: materialTheme() }))
       .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     const portable = () => window.MVLWorkspaceLayout.decode({
-      version: 1, layout: dock.compact?.wideLayout || api.toJSON(), pinned: dock.pins.toJSON(), locked: dock.locks.toJSON()
+      version: 1, layout: logicalLayout(api.toJSON()), pinned: dock.pins.toJSON(), locked: dock.locks.toJSON()
     }, models);
     function exportLayout() {
       const value = portable(); delete value.missing; delete value.layout.panels;
@@ -257,7 +269,7 @@
         }
       }
       groupPicker.replaceChildren();
-      const wide = dock.compact?.isCompact && dock.compact.wideLayout;
+      const wide = dock.compact?.isCompact && logicalLayout(api.toJSON());
       const groups = [];
       if (wide) {
         const visit = node => {
@@ -314,7 +326,23 @@
     dockEl.addEventListener('keydown', e => {
       if (e.altKey && e.shiftKey) { rememberPositions(); queueMicrotask(restorePositions); }
     }, true);
-    dock.compact?.onDidChange(menu);
+    dock.compact?.onDidChange(({compact, restored}) => {
+      if (compact) compactBaseline = dock.compact.wideLayout;
+      else {
+        const before = compactBaseline;
+        compactBaseline = undefined;
+        if (before && !restored) {
+          const active = api.activePanel?.id;
+          const layout = window.MVLWorkspaceLayout.reconcileCompact(before, api.toJSON(), active);
+          rememberPositions();
+          try {
+            api.fromJSON(layout);
+            if (active) api.getPanel(active)?.api.setActive();
+          } finally { restorePositions(); }
+        }
+      }
+      menu();
+    });
     api.onDidLayoutChange(menu);
     window.MVLI18n?.onChange(() => {
       for (const [el, label] of refs) el.textContent = title(label);
