@@ -1,0 +1,9 @@
+#cloud-config
+users: []
+disable_root: true
+ssh_pwauth: false
+runcmd:
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, --now, docker.service]
+  - [systemctl, enable, --now, material-minecraft.service]
+final_message: "Material VM Labs first boot finished after $UPTIME seconds"

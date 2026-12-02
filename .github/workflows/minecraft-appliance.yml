@@ -1,0 +1,53 @@
+name: Build Minecraft appliance disks
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Java 21 compatible Minecraft version for the image catalogue
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  appliance:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      LIBGUESTFS_BACKEND: direct
+      IMAGE_ARCH: ${{ matrix.arch }}
+      IMAGE_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install distribution tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y libguestfs-tools qemu-system-x86 ovmf xz-utils
+
+      - name: Build from pinned Raspberry Pi or PC release
+        run: |
+          sudo env LIBGUESTFS_BACKEND=direct python3 appliance/build.py "$IMAGE_ARCH" "$IMAGE_VERSION" output
+          sudo chown -R "$(id -u):$(id -g)" output
+      - name: Boot a private copy of the PC disk without accepting server terms
+        if: matrix.arch == 'amd64'
+        run: bash appliance/boot-smoke.sh output/server.img
+      - name: Compress and verify transport
+        run: |
+          xz --threads=2 -3 output/server.img
+          xz --test output/server.img.xz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minecraft-appliance-${{ matrix.arch }}
+          path: output/
+          compression-level: 0
+          if-no-files-found: error
