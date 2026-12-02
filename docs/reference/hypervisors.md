@@ -32,9 +32,11 @@ runs Windows Setup to about 77%, then stalls after the reboot: `VBox.log` logs
 warns about this. Use VMware on such a PC, or turn Hyper-V off (a host change that needs a
 restart, which `mvl` never does for you).
 
-VirtualBox also reaches the "press any key to boot from CD" prompt much later than VMware, so on
-VirtualBox `mvl` boots DVD first and presses the key only while the guest screen looks like that
-prompt.
+For a new optical installation on VirtualBox, `mvl` starts checking the guest screen while
+`VBoxManage startvm` is still running. It sends one key on a fresh Windows DVD prompt and stops
+sending input before Setup. If EFI reports no bootable device, the job stops early and keeps the
+guest and last boot frame for inspection. Verify the attached Microsoft installation DVD before
+retrying with a fresh lab machine name. This leaves Secure Boot and the virtual TPM in place.
 
 ## Other VMware notes
 

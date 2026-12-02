@@ -257,14 +257,17 @@ function Invoke-MvlServerProvisioning {
     try {
         $state.status = 'installing'
         Save-MvlState $state
-        Invoke-MvlBackend $state Start
         $golden = [bool]($state.PSObject.Properties['golden'] -and $state.golden)
-        Write-MvlPhase $(if ($golden) { 'Powered on from the golden image.' } else { 'Powered on; answering the boot-from-CD prompt.' })
-        if ($golden) { }
-        elseif ($state.hypervisor -eq 'vmware') {
+        if ($golden) {
+            Invoke-MvlBackend $state Start
+            Write-MvlPhase 'Powered on from the golden image.'
+        } elseif ($state.hypervisor -eq 'vmware') {
+            Invoke-MvlBackend $state Start
+            Write-MvlPhase 'Powered on; answering the boot-from-CD prompt.'
             for ($i = 0; $i -lt 6; $i++) { Start-Sleep -Milliseconds 1000; Invoke-MvlBackend $state BootKey | Out-Null }
         } else {
-            Send-MvlBootKeyWhilePrompt -State $state -Dir $dir
+            Write-MvlPhase 'Powering on and watching for the Windows installation DVD prompt.'
+            Start-MvlVboxOpticalSetup -State $state -Dir $dir
         }
 
         Write-MvlPhase $(if ($golden) { 'Step 1 of 4: Windows is setting itself up from the golden image.' } else { "Step 1 of 4: Windows Server is installing unattended (up to $InstallTimeoutMinutes minutes)." })

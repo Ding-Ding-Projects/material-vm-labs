@@ -23,43 +23,6 @@ function Invoke-MvlBackend {
     return (& $fn @Params)
 }
 
-function Get-MvlScreenKind {
-    # Classifies a guest screenshot without OCR: 'prompt' = text only in the top-left band on an
-    # otherwise black screen (the UEFI "press any key" line); 'busy' = colour in the centre
-    # (hypervisor logo, Windows logo, Setup); 'black' = nothing drawn yet.
-    param([Parameter(Mandatory)][string]$Path)
-    Add-Type -AssemblyName System.Drawing
-    $bmp = [System.Drawing.Bitmap]::FromFile($Path)
-    try {
-        $w = $bmp.Width; $h = $bmp.Height
-        $lit = { param($x, $y) $c = $bmp.GetPixel($x, $y); ($c.R + $c.G + $c.B) -gt 120 }
-        $top = 0; $centre = 0
-        for ($x = 0; $x -lt [int]($w * 0.6); $x += 4) { for ($y = 0; $y -lt [int]($h * 0.08); $y += 2) { if (& $lit $x $y) { $top++ } } }
-        for ($x = [int]($w * 0.25); $x -lt [int]($w * 0.75); $x += 8) { for ($y = [int]($h * 0.3); $y -lt [int]($h * 0.75); $y += 8) { if (& $lit $x $y) { $centre++ } } }
-        if ($centre -gt 20) { return 'busy' }
-        if ($top -gt 10) { return 'prompt' }
-        return 'black'
-    } finally { $bmp.Dispose() }
-}
-
-function Send-MvlBootKeyWhilePrompt {
-    # Presses a key only while the guest shows the CD prompt, then stops as soon as Windows
-    # takes over, so no key ever reaches Setup's Cancel button. Up to three minutes.
-    param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][string]$Dir)
-    $shot = Join-Path $Dir 'boot-watch.png'
-    $pressed = $false
-    $deadline = (Get-Date).AddMinutes(3)
-    while ((Get-Date) -lt $deadline) {
-        Start-Sleep -Milliseconds 700
-        if (-not (Invoke-MvlBackend $State Screenshot @{ Path = $shot })) { continue }
-        $kind = Get-MvlScreenKind $shot
-        if ($kind -eq 'prompt') { Invoke-MvlBackend $State BootKey | Out-Null; $pressed = $true }
-        elseif ($kind -eq 'busy' -and $pressed) { break }
-    }
-    Remove-Item -LiteralPath $shot -Force -ErrorAction SilentlyContinue
-    if (-not $pressed) { Write-MvlPhase 'Never saw the boot-from-CD prompt; installation may not start.' warn }
-}
-
 function New-MvlMachine {
     param(
         [Parameter(Mandatory)][string]$Name,
@@ -158,16 +121,13 @@ function New-MvlMachine {
         $state.status = 'installing'
         Save-MvlState $state
 
-        Invoke-MvlBackend $state Start
-        Write-MvlPhase 'Powered on; answering the boot-from-CD prompt.'
-        # VMware: six presses in the first six seconds cover the UEFI "press any key" prompt; a
-        # longer burst reaches Setup's focused Cancel button (seen 2026-11-17).
-        # VirtualBox: its UEFI reaches the prompt later, so six seconds missed it and the machine
-        # fell through to "No bootable option" (seen 2026-11-17); press from second 2 to 20.
         if ($state.hypervisor -eq 'vmware') {
+            Invoke-MvlBackend $state Start
+            Write-MvlPhase 'Powered on; answering the boot-from-CD prompt.'
             for ($i = 0; $i -lt 6; $i++) { Start-Sleep -Milliseconds 1000; Invoke-MvlBackend $state BootKey | Out-Null }
         } else {
-            Send-MvlBootKeyWhilePrompt -State $state -Dir $dir
+            Write-MvlPhase 'Powering on and watching for the Windows installation DVD prompt.'
+            Start-MvlVboxOpticalSetup -State $state -Dir $dir
         }
 
         $shots = Join-Path $dir 'provisioning'

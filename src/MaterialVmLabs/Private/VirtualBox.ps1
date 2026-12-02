@@ -4,9 +4,9 @@
 # Secure Boot with Microsoft keys, so no setup requirement waiver is ever needed here.
 
 function Invoke-MvlVbox {
-    param([string[]]$Arguments, [switch]$AllowFailure, [byte[]]$StandardInputBytes, [scriptblock]$Watch, [int]$TimeoutSeconds = 0)
+    param([string[]]$Arguments, [switch]$AllowFailure, [byte[]]$StandardInputBytes, [scriptblock]$Watch, [int]$TimeoutSeconds = 0, [int]$WatchSeconds = 2)
     $hv = Find-MvlVirtualBox
-    return Invoke-MvlNative -FilePath $hv.VBoxManage -ArgumentList $Arguments -AllowFailure:$AllowFailure -Display 'VBoxManage' -StandardInputBytes $StandardInputBytes -Watch $Watch -WatchSeconds 2 -TimeoutSeconds $TimeoutSeconds
+    return Invoke-MvlNative -FilePath $hv.VBoxManage -ArgumentList $Arguments -AllowFailure:$AllowFailure -Display 'VBoxManage' -StandardInputBytes $StandardInputBytes -Watch $Watch -WatchSeconds $WatchSeconds -TimeoutSeconds $TimeoutSeconds
 }
 function Get-MvlVboxName { param($State) return "mvl-$($State.name)" }
 
@@ -58,7 +58,7 @@ function Get-MvlVboxPower {
     if ($r.StdOut -match 'VMState="(saved|paused)"') { return 'suspended' }
     return 'off'
 }
-function Start-MvlVboxVm { param($State) Invoke-MvlVbox @('startvm', (Get-MvlVboxName $State), '--type', 'headless') | Out-Null }
+function Start-MvlVboxVm { param($State, [scriptblock]$BootWatch) Invoke-MvlVbox @('startvm', (Get-MvlVboxName $State), '--type', 'headless') -Watch $BootWatch -WatchSeconds 1 | Out-Null }
 function Stop-MvlVboxVm {
     param($State, [switch]$Hard)
     $action = if ($Hard) { 'poweroff' } else { 'acpipowerbutton' }
@@ -82,10 +82,10 @@ function Write-MvlVboxGuestVar {
     if ($Value) { Invoke-MvlVbox @('guestproperty', 'set', (Get-MvlVboxName $State), "/MVL/$Var", $Value, '--flags', 'TRANSIENT') | Out-Null }
     else { Invoke-MvlVbox @('guestproperty', 'delete', (Get-MvlVboxName $State), "/MVL/$Var") -AllowFailure | Out-Null }
 }
-function Send-MvlVboxBootKey { param($State) Invoke-MvlVbox @('controlvm', (Get-MvlVboxName $State), 'keyboardputscancode', '39', 'b9') -AllowFailure | Out-Null }
+function Send-MvlVboxBootKey { param($State) Invoke-MvlVbox @('controlvm', (Get-MvlVboxName $State), 'keyboardputscancode', '39', 'b9') -TimeoutSeconds 2 | Out-Null }
 function Save-MvlVboxScreenshot {
-    param($State, [string]$Path)
-    $r = Invoke-MvlVbox @('controlvm', (Get-MvlVboxName $State), 'screenshotpng', $Path) -AllowFailure
+    param($State, [string]$Path, [int]$TimeoutSeconds = 0)
+    $r = Invoke-MvlVbox @('controlvm', (Get-MvlVboxName $State), 'screenshotpng', $Path) -AllowFailure -TimeoutSeconds $TimeoutSeconds
     return ($r.ExitCode -eq 0)
 }
 function Invoke-MvlVboxGuest {

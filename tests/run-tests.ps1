@@ -87,6 +87,63 @@ Check 'native stdin sends exact bytes and closes the pipe before waiting for exi
         return ($result.ExitCode -eq 0 -and !$result.StdOut -and !$result.StdErr)
     }
 }
+
+Check 'VirtualBox screen recognition separates the live DVD prompt from expired EFI and Setup' {
+    Add-Type -AssemblyName System.Drawing
+    $path = Join-Path ([IO.Path]::GetTempPath()) ('mvl-optical-' + [guid]::NewGuid().ToString('N') + '.png')
+    $bitmap = [Drawing.Bitmap]::new(1024, 768)
+    $graphics = [Drawing.Graphics]::FromImage($bitmap)
+    try {
+        $graphics.Clear([Drawing.Color]::Black)
+        $bitmap.Save($path)
+        if ((& $mod { Get-MvlScreenKind $args[0] } $path) -ne 'unknown') { return $false }
+        $phrase = 'Press any key to boot from CD or DVD'
+        for ($cell = 0; $cell -lt $phrase.Length; $cell++) {
+            if ($phrase[$cell] -ne ' ') { $graphics.FillRectangle([Drawing.Brushes]::White, (34 + 12 * $cell), 20, 7, 12) }
+        }
+        $bitmap.Save($path)
+        if ((& $mod { Get-MvlScreenKind $args[0] } $path) -ne 'prompt') { return $false }
+        $graphics.FillRectangle([Drawing.Brushes]::Gray, 0, 102, 370, 12)
+        $graphics.FillRectangle([Drawing.Brushes]::Gray, 0, 121, 420, 14)
+        $bitmap.Save($path)
+        if ((& $mod { Get-MvlScreenKind $args[0] } $path) -ne 'expired') { return $false }
+        $graphics.Clear([Drawing.Color]::DarkBlue)
+        $bitmap.Save($path)
+        return ((& $mod { Get-MvlScreenKind $args[0] } $path) -eq 'setup')
+    } finally {
+        $graphics.Dispose()
+        $bitmap.Dispose()
+        Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+    }
+}
+
+Check 'VirtualBox watcher polls during startup, sends at most one key and exits immediately on expired EFI' {
+    & $mod {
+        $fixture = [pscustomobject]@{ name = 'test-vm' }
+        $trace = @{ frames = @('busy', 'prompt', 'prompt', 'busy'); index = 0; keys = 0; watchedDuringStart = $false }
+        function Invoke-MvlBackend {
+            param($State, $Verb, $Params)
+            switch ($Verb) {
+                'Start' {
+                    $WatchSeconds = 1 # Native subprocess cadence must not shadow the overall boot deadline.
+                    & $Params.BootWatch | Out-Null
+                    & $Params.BootWatch | Out-Null
+                    $trace.watchedDuringStart = $true
+                }
+                'Screenshot' { return $true }
+                'BootKey' { $trace.keys++ }
+                default { throw 'Unexpected test backend call.' }
+            }
+        }
+        function Get-MvlScreenKind { param($Path) return $trace.frames[$trace.index++] }
+        $dir = Join-Path ([IO.Path]::GetTempPath()) ('mvl-optical-' + [guid]::NewGuid().ToString('N'))
+        Start-MvlVboxOpticalSetup $fixture $dir -WatchSeconds 3
+        if ($trace.keys -ne 1 -or !$trace.watchedDuringStart -or $trace.index -ne 4) { return $false }
+        $trace.frames = @('expired', 'prompt'); $trace.index = 0; $trace.keys = 0
+        try { Start-MvlVboxOpticalSetup $fixture $dir -WatchSeconds 3; return $false }
+        catch { return ($_.Exception.Message -like '*DVD prompt expired*' -and $trace.keys -eq 0 -and $trace.index -eq 1) }
+    }
+}
 Check 'argument quoting survives spaces and quotes' {
     $q = & $mod { ConvertTo-MvlArgument 'C:\Program Files\a "b"' }
     $q -eq '"C:\Program Files\a \"b\""'
