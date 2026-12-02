@@ -15,15 +15,31 @@ concurrency:
   group: release
   cancel-in-progress: false
 jobs:
+  select-runner:
+    if: github.repository == 'Ding-Ding-Projects/material-vm-labs' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    uses: ./.github/workflows/select-runner.yml
+    with:
+      platform: windows
   release:
-    runs-on: windows-latest
+    needs: select-runner
+    if: "!cancelled() && github.ref == 'refs/heads/main' && !(needs.select-runner.result == 'success' && needs.select-runner.outputs.group == 'mvl-public-build')"
+    runs-on: windows-2025
     timeout-minutes: 75
     env:
       MVL_RELEASE_BUILD: '1'
-    steps:
+    steps: &release-steps
+      - name: Require the selected runner environment
+        if: (runner.environment == 'self-hosted') != (needs.select-runner.result == 'success' && needs.select-runner.outputs.group == 'mvl-public-build')
+        shell: pwsh
+        run: exit 1
+      - name: Record default runner
+        if: needs.select-runner.result != 'success'
+        shell: pwsh
+        run: "'Runner selection: windows-2025. Trusted selection was skipped or unavailable.' >> $env:GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -87,7 +103,7 @@ jobs:
           } else { $codeLines = "No code name for this build: $($cn.reason). Released with the version alone." }
           # Timing runs from the first job's startedAt to this final publication step.
           $jobs = gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs" | ConvertFrom-Json
-          $start = ($jobs.jobs | ForEach-Object { ([datetime]$_.started_at).ToUniversalTime() } | Sort-Object | Select-Object -First 1)
+          $start = ($jobs.jobs | Where-Object started_at | ForEach-Object { ([datetime]$_.started_at).ToUniversalTime() } | Sort-Object | Select-Object -First 1)
           $end = (Get-Date).ToUniversalTime()
           $dur = $end - $start
           $lines = Get-Content lines.md -Raw
@@ -115,3 +131,13 @@ jobs:
           Set-Content -Path notes.md -Value $notes -Encoding utf8
           gh release create $tag --target "${{ github.sha }}" --title "Material VM Labs $version build ${{ github.run_number }}" --notes-file notes.md $files.FullName
           gh release view $tag --json tagName,isDraft,assets --jq '{tag: .tagName, draft: .isDraft, assets: [.assets[].name]}'
+  release-self-hosted:
+    needs: select-runner
+    if: "!cancelled() && github.ref == 'refs/heads/main' && needs.select-runner.result == 'success' && needs.select-runner.outputs.group == 'mvl-public-build'"
+    runs-on:
+      group: mvl-public-build
+      labels: ${{ fromJSON(needs.select-runner.outputs.labels) }}
+    timeout-minutes: 75
+    env:
+      MVL_RELEASE_BUILD: '1'
+    steps: *release-steps

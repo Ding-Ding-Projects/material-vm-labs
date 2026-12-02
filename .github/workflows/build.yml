@@ -12,13 +12,29 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  select-runner:
+    if: github.repository == 'Ding-Ding-Projects/material-vm-labs' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    uses: ./.github/workflows/select-runner.yml
+    with:
+      platform: windows
   windows:
-    runs-on: windows-latest
+    needs: select-runner
+    if: "!cancelled() && !(needs.select-runner.result == 'success' && needs.select-runner.outputs.group == 'mvl-public-build')"
+    runs-on: windows-2025
     timeout-minutes: 60
-    steps:
+    steps: &windows-steps
+      - name: Require the selected runner environment
+        if: (runner.environment == 'self-hosted') != (needs.select-runner.result == 'success' && needs.select-runner.outputs.group == 'mvl-public-build')
+        shell: pwsh
+        run: exit 1
+      - name: Record default runner
+        if: needs.select-runner.result != 'success'
+        shell: pwsh
+        run: "'Runner selection: windows-2025. Trusted selection was skipped or unavailable.' >> $env:GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -53,3 +69,11 @@ jobs:
             dist/installer/*.exe
             dist/installer/*.nupkg
             dist/installer/RELEASES
+  windows-self-hosted:
+    needs: select-runner
+    if: "!cancelled() && needs.select-runner.result == 'success' && needs.select-runner.outputs.group == 'mvl-public-build'"
+    runs-on:
+      group: mvl-public-build
+      labels: ${{ fromJSON(needs.select-runner.outputs.labels) }}
+    timeout-minutes: 60
+    steps: *windows-steps

@@ -1,0 +1,61 @@
+name: Select runner
+
+on:
+  workflow_call:
+    inputs:
+      platform:
+        required: true
+        type: string
+    outputs:
+      group:
+        value: ${{ jobs.approved.outputs.group }}
+      labels:
+        value: ${{ jobs.approved.outputs.labels }}
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    if: github.repository == 'Ding-Ding-Projects/material-vm-labs' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (!github.ref_protected || vars.MVL_PUBLIC_RUNNER_GROUP_ID == '' || github.actor != github.triggering_actor)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require a GitHub-hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Inspect runner inventory and select a target
+        id: selection
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MVL_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          MVL_RUNNER_PLATFORM: ${{ inputs.platform }}
+        run: node scripts/select-runner.mjs "$MVL_RUNNER_PLATFORM"
+  approved:
+    if: vars.MVL_PUBLIC_RUNNER_GROUP_ID != '' && github.repository == 'Ding-Ding-Projects/material-vm-labs' && github.ref == 'refs/heads/main' && github.ref_protected && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.actor == github.triggering_actor
+    environment: runner-inventory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      MVL_APPROVED_INVENTORY: 'true'
+      MVL_PUBLIC_RUNNER_GROUP_ID: ${{ vars.MVL_PUBLIC_RUNNER_GROUP_ID }}
+    outputs:
+      group: ${{ steps.selection.outputs.group }}
+      labels: ${{ steps.selection.outputs.labels }}
+    steps:
+      - name: Require a GitHub-hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Inspect approved group eligibility and select a target
+        id: selection
+        env:
+          GH_TOKEN: ${{ secrets.MVL_PROTECTED_RUNNER_INVENTORY_READ_TOKEN || github.token }}
+          MVL_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          MVL_RUNNER_PLATFORM: ${{ inputs.platform }}
+        run: node scripts/select-runner.mjs "$MVL_RUNNER_PLATFORM"

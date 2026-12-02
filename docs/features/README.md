@@ -84,6 +84,10 @@ Status: **Shipped**. [Full article](installer-tests.md).
 
 ### Self-hosted runners for private repositories
 
+The public project's packaging and documentation checks choose a runner from live eligibility
+and capacity data when the owner has approved a dedicated group. Untrusted workflows have a
+version-pinned GitHub-hosted route.
+
 A lab machine can host a self-hosted GitHub Actions runner for a private repository. The
 registration token is passed on standard input and never stored, and a runner is refused when the
 repository's visibility cannot be read.
