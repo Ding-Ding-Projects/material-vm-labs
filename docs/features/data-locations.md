@@ -23,3 +23,9 @@ The chooser does not copy browser storage, passwords, virtual disks or arbitrary
 | Base64 **beside source** output, build output, external model storage and tools launched with an explicitly chosen working directory | The source directory, build checkout, runtime/provider directory or user-selected path specified by that workflow | These paths already have explicit meaning. The save-folder preference never redirects them. |
 
 The local history holds one fixed record per role and kind. It does not snapshot an entire user profile or synchronize to another machine.
+
+## Verification
+
+Source-entrypoint checks opened the real Manager, Docs and Build Settings screens on separate off-screen desktops with disposable application data. Each companion completed an existing motion-editor export via its native Save As dialog. The selected folder and the downloaded JSON format were read back independently. The Docs checks also selected a profile in the native directory picker, accepted the location review, closed the process and verified its copied preference in a separate process. A second run changed the original preference after staging; restart returned to the original directory and retained its newest value.
+
+Manager host integrations were replaced with test fixtures for these checks. No live VM, user account, machine state, or installed release was tested. The local history and linked-folder tests use only generated display preferences. Copy/Move coverage is limited to the published appearance-record inventory above.
