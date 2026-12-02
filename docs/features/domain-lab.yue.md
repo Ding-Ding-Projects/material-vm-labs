@@ -64,6 +64,14 @@ mvl role dc-1 exchange --org "Corp Lab"
 
 Configuration Manager 之後先整嘅子機會自己裝埋用戶端。之前已經加入咗網域嘅機，喺張卡撳**安裝用戶端**，或者行 `mvl client <sub-machine>`。用 VirtualBox 嗰陣，主機會透過已驗證嘅客體檔案通道，由記錄咗嘅網域控制器抄 Microsoft 簽署嘅 `ccmsetup.exe`。其餘安裝檔由實驗室嘅 management point 提供，控制器密碼唔會傳去子機。VMware 繼續由原有嘅 site 分享複製安裝檔。子機同記錄咗嘅控制器要有正常嘅安全通道，派咗去指定 site、註冊咗、收到 policy 同有 Software Center 先算成功。客體日誌喺 `C:\MaterialVmLabs\configmgr-client.log`。
 
+## 驗證運行中嘅網域實驗室
+
+用 `mvl verify-domain <controller> <member> --json` 檢查同一個 host-only 網絡入面已登記嘅 VirtualBox 網域控制站同成員機。每項結果會列明 `passed`、`failed` 或 `unavailable`。檢查包括兩部機嘅身分、控制站嘅私人地址、成員機嘅 DNS 同 AD 安全通道、Configuration Manager 站台同用戶端狀態，以及 Exchange 服務同 OWA 嘅 HTTPS 憑證。指令會讀取現時已套用嘅機器原則，唔會觸發重新整理。
+
+全部檢查通過會傳回結束代碼 0。有檢查失敗或者攞唔到證據就傳回 1。指令格式有誤就傳回 2。如果 Guest Additions 通道未就緒、客機已關機，或者 VMware 未有支援嘅安全驗證通道，相關結果會列為 `unavailable`。指令會保留客機嘅電源狀態、設定同用戶信箱，並喺檢查結束後嘗試移除臨時腳本。
+
+需要測試本機郵件傳遞時，加上 `--mailflow`，Exchange 就會用 `Test-Mailflow` 測試控制站自己嘅系統信箱。預設指令唔會寄測試郵件。OWA 憑證不受信任或者名稱唔啱，HTTPS 檢查就會列為 `failed`。
+
 ## 實驗室入面嘅網絡
 
 Host-only 網絡冇 router，冇 gateway 嘅話 Windows 會話完全冇網絡，BITS（Configuration Manager 用戶端同 Software Center 用嚟下載）就唔會開工。所以加入咗網域嘅機會用網域控制器做最後嘅 gateway；有真嘅 gateway（例如臨時上網介面）就一定用嗰個先。
