@@ -38,6 +38,11 @@ function requireLocalParent(dir) {
   }
 }
 
+function exists(file) {
+  try { fs.lstatSync(file); return true; }
+  catch (error) { if (error.code === 'ENOENT') return false; throw error; }
+}
+
 function checkedDirectory(dir) {
   const full = path.resolve(dir);
   const real = fs.realpathSync.native(full);
@@ -48,11 +53,13 @@ function checkedDirectory(dir) {
 }
 
 // Claim only a newly created child. Never adopt pre-existing, unmarked content.
-function ownedDirectory(parent, name) {
+function ownedDirectory(parent, name, create = true) {
   const dir = path.join(checkedDirectory(parent), name);
   let created = false;
-  try { fs.mkdirSync(dir, { mode: 0o700 }); created = true; }
-  catch (error) { if (error.code !== 'EEXIST') throw error; }
+  if (create) {
+    try { fs.mkdirSync(dir, { mode: 0o700 }); created = true; }
+    catch (error) { if (error.code !== 'EEXIST') throw error; }
+  }
   const real = checkedDirectory(dir);
   const stat = fs.statSync(real, { bigint: true });
   const identity = JSON.stringify({ version: 1, product: 'material-vm-labs', path: real, device: String(stat.dev), inode: String(stat.ino) });
@@ -88,16 +95,16 @@ function resolveChoice(session, kind, choice) {
   if (typeof choice[kind] !== 'string' || !path.isAbsolute(choice[kind])) throw new Error('Invalid selected location.');
   requireLocalParent(choice[kind]);
   const name = childName(session, kind);
-  if (!fs.existsSync(path.join(choice[kind], name))) throw new Error('Selected folder is unavailable.');
-  return ownedDirectory(choice[kind], name);
+  if (!exists(path.join(choice[kind], name))) throw new Error('Selected folder is unavailable.');
+  return ownedDirectory(choice[kind], name, false);
 }
 
 function readSelection(session, verify = true) {
   const controlPath = path.join(session.parent, session.controlName);
-  if (fs.existsSync(controlPath)) {
+  if (exists(controlPath)) {
     const control = ownedDirectory(session.parent, session.controlName);
     const file = path.join(control, 'selection.json');
-    if (fs.existsSync(file)) {
+    if (exists(file)) {
       const stat = fs.lstatSync(file);
       if (!stat.isFile() || stat.nlink !== 1 || stat.size > 16384) throw new Error('Invalid location selection.');
       const choice = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -144,6 +151,11 @@ function configure(app, role, argv) {
   if (role !== 'manager') profile = path.join(parent, 'Material VM Labs ' + (role === 'docs' ? 'Docs' : 'Build'));
   if (selected) {
     requireLocalParent(selected);
+    const workspace = checkedDirectory(selected);
+    const protectedRoots = [...systemFolders(), profile, path.join(parent, sharedName)];
+    if (workspace === path.parse(workspace).root || protectedRoots.some(folder => contains(folder, workspace))) {
+      throw new Error('Choose a workspace outside system, installation and profile folders.');
+    }
     requireSwitchable(profile);
     const ordinary = { role, parent, controlName: 'Material VM Labs Locations-' + role, defaults: { profile, save }, current: { profile, save }, choice: {} };
     readSelection(ordinary, false);
@@ -164,6 +176,7 @@ function configure(app, role, argv) {
     if (!session.primary) return false;
   }
   readSelection(session);
+  session.activeChoice = { ...session.choice };
   if (session.choice.profile && session.current.profile !== profile) requireSwitchable(profile);
   if (selected || role !== 'manager' || session.choice.profile) app.setPath('userData', session.current.profile);
   if (selected || session.choice.profile) app.setPath('sessionData', session.current.profile);
@@ -202,14 +215,19 @@ function digest(bytes) {
 
 function portableData(session, root, kind) {
   const name = 'Material VM Labs Records-' + session.role;
-  if (!fs.existsSync(path.join(root, name))) return null;
-  return records.read(ownedDirectory(root, name), kind);
+  if (!exists(path.join(root, name))) return null;
+  return records.read(ownedDirectory(root, name, false), kind);
+}
+
+function systemFolders() {
+  return [path.dirname(process.execPath), process.env.SystemRoot, process.env.ProgramFiles,
+    process.env['ProgramFiles(x86)'], process.env.ProgramData].filter(Boolean);
 }
 
 function validateDestination(session, kind, dir) {
   if (dir === path.parse(dir).root) throw new Error('Choose a user-owned folder.');
   const reserved = [session.parent, session.current.profile, session.current.save,
-    path.dirname(process.execPath), process.env.SystemRoot, process.env.ProgramFiles];
+    ...systemFolders()];
   const target = path.join(dir, childName(session, kind));
   for (const other of reserved.filter(Boolean)) {
     if (contains(other, target) || contains(target, other)) throw new Error('Choose a separate folder outside application and system locations.');
@@ -250,7 +268,7 @@ function select(app, kind, parent, mode = 'fresh') {
       const history = ownedDirectory(control, 'history-' + kind);
       const database = checkedDirectory(path.join(history, 'objects.git'));
       const historyHead = path.join(database, 'refs', 'heads', 'main');
-      if (!fs.existsSync(historyHead)) throw new Error('Wait for the saved appearance history before moving its record.');
+      if (!exists(historyHead)) throw new Error('Wait for the saved appearance history before moving its record.');
       records.write(directory, kind, JSON.parse(source), false);
       require('./location-history').attach(directory, database);
     }
@@ -289,7 +307,11 @@ function cancelPending(app) {
 function recordDirectory(app, kind, target) {
   const session = sessions.get(app);
   const root = target || session.current[kind];
-  fs.mkdirSync(root, { recursive: true });
+  if (!target && (session.isolated || session.activeChoice?.[kind])) {
+    ownedDirectory(path.dirname(root), path.basename(root), false);
+  } else {
+    fs.mkdirSync(root, { recursive: true });
+  }
   return ownedDirectory(root, 'Material VM Labs Records-' + session.role);
 }
 
@@ -297,10 +319,11 @@ function saveAppearance(app, kind, value) {
   const session = sessions.get(app);
   const directory = recordDirectory(app, kind);
   const file = records.write(directory, kind, value, true);
+  const bytes = records.canonicalAppearance(value);
   const control = ownedDirectory(session.parent, session.controlName);
   const history = ownedDirectory(control, 'history-' + kind);
   session.histories ||= {};
-  session.histories[kind] = require('./location-history').enqueue(history, directory, records.filenames[kind])
+  session.histories[kind] = require('./location-history').enqueue(history, directory, kind, bytes)
     .then(() => { delete session.historyError; }, () => { session.historyError = 'The file was saved but local history could not be recorded.'; });
   return file;
 }

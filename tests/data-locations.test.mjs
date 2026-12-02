@@ -284,3 +284,47 @@ test('network and device namespace workspace arguments are rejected before probi
     assert.throws(() => locations.configure(app, 'docs', ['--workspace-folder', folder]), /local drive folder/);
   }
 });
+test('each settled appearance is preserved even if the next edit arrives while its history is writing', async t => {
+  const { execFileSync } = await import('node:child_process');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-versions-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const app = mockApp(root);
+  locations.configure(app, 'docs', ['--workspace-folder', root]);
+  const filename = locations.saveAppearance(app, 'profile', {version:1,theme:'dark',reduceMotion:false});
+  locations.saveAppearance(app, 'profile', {version:1,theme:'light',reduceMotion:true});
+  await locations.settled(app, 'profile');
+  const options = {cwd:path.dirname(filename), encoding:'utf8'};
+  assert.equal(execFileSync('git', ['rev-list','--count','HEAD'], options).trim(), '2');
+  assert.equal(JSON.parse(execFileSync('git', ['show','HEAD~1:appearance.json'], options)).theme,'dark');
+  assert.equal(JSON.parse(execFileSync('git', ['show','HEAD:appearance.json'], options)).theme,'light');
+});
+
+test('a linked target and a selected parent inside the active profile are rejected without adopting content', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-linked-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const app = mockApp(root);
+  locations.configure(app,'docs',['--workspace-folder',root]);
+  const original = locations.state(app);
+  const candidate = path.join(root,'candidate');
+  const alias = path.join(root,'alias');
+  fs.mkdirSync(candidate);
+  fs.symlinkSync(candidate,alias,process.platform==='win32'?'junction':'dir');
+  assert.throws(()=>locations.select(app,'save',alias),/without links/);
+  assert.throws(()=>locations.select(app,'save',original.current.profile),/separate folder/);
+  assert.deepEqual(fs.readdirSync(candidate),[]);
+  assert.deepEqual(locations.state(app),original);
+});
+test('a replaced active output folder is never adopted or recreated by a later save', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-remount-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const app = mockApp(root);
+  locations.configure(app,'build',['--workspace-folder',root]);
+  const folder = locations.state(app).current.save;
+  fs.renameSync(folder,folder+'.original');
+  const value = {version:1,theme:'dark',reduceMotion:false};
+  assert.throws(()=>locations.saveAppearance(app,'save',value));
+  assert.equal(fs.existsSync(folder),false);
+  fs.mkdirSync(folder);
+  assert.throws(()=>locations.saveAppearance(app,'save',value));
+  assert.deepEqual(fs.readdirSync(folder),[]);
+});

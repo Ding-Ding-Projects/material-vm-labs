@@ -15,13 +15,15 @@ function attach(directory, database) {
   catch (error) {
     if (error.code !== 'EEXIST') throw error;
     const stat = fs.lstatSync(marker);
-    if (!stat.isFile() || stat.nlink !== 1 || stat.size !== Buffer.byteLength(pointer) || fs.readFileSync(marker, 'utf8') !== pointer) {
+    const legacy = 'gitdir: ' + database + '\n';
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size > Math.max(Buffer.byteLength(pointer), Buffer.byteLength(legacy))
+      || ![pointer, legacy].includes(fs.readFileSync(marker, 'utf8'))) {
       throw new Error('An unrelated history already owns this record folder.');
     }
   }
 }
 
-async function record(historyRoot, directory, filename) {
+async function record(historyRoot, directory, kind, bytes) {
   const empty = path.join(historyRoot, 'empty');
   const database = path.join(historyRoot, 'objects.git');
   fs.mkdirSync(empty, { recursive: true, mode: 0o700 });
@@ -43,10 +45,8 @@ async function record(historyRoot, directory, filename) {
   attach(directory, database);
   // Use only the validated bytes as input. Worktree attributes, filters, staged content and
   // arbitrary neighboring files are never consulted. Compare-and-swap the one owned ref.
-  const kind = Object.keys(records.filenames).find(key => records.filenames[key] === filename);
-  if (!kind) throw new Error('Unknown appearance history.');
-  const bytes = records.read(directory, kind);
-  if (bytes === null) throw new Error('The appearance record disappeared.');
+  const filename = records.filenames[kind];
+  if (!filename || bytes !== records.canonicalAppearance(JSON.parse(bytes))) throw new Error('Invalid appearance history record.');
   const work = (args, input) => git(['--git-dir=objects.git', ...args], input);
   let parent = '';
   try { parent = await work(['rev-parse', '--verify', '--quiet', 'refs/heads/main']); }
@@ -58,9 +58,9 @@ async function record(historyRoot, directory, filename) {
   await work(['update-ref', 'refs/heads/main', commit, parent || '0'.repeat(commit.length)]);
 }
 
-function enqueue(root, directory, filename) {
+function enqueue(root, directory, kind, bytes) {
   const previous = queues.get(root) || Promise.resolve();
-  const pending = previous.catch(() => {}).then(() => record(root, directory, filename));
+  const pending = previous.catch(() => {}).then(() => record(root, directory, kind, bytes));
   queues.set(root, pending);
   pending.finally(() => { if (queues.get(root) === pending) queues.delete(root); }).catch(() => {});
   return pending;
