@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "tasks": [
+    {
+      "id": "learn",
+      "label": "Read the product guides"
+    },
+    {
+      "id": "onboard",
+      "label": "Complete first-run setup"
+    },
+    {
+      "id": "navigate",
+      "label": "Open and revisit workspace destinations"
+    },
+    {
+      "id": "status",
+      "label": "Check build and release status"
+    },
+    {
+      "id": "personalize",
+      "label": "Change language, appearance, and wording"
+    },
+    {
+      "id": "search",
+      "label": "Find records or settings with text and patterns"
+    },
+    {
+      "id": "notifications",
+      "label": "Review notices and control reminders"
+    },
+    {
+      "id": "provenance",
+      "label": "Identify the running version"
+    },
+    {
+      "id": "build",
+      "label": "Build a project or installer with progress"
+    },
+    {
+      "id": "create",
+      "label": "Create and inspect lab machines"
+    },
+    {
+      "id": "domain",
+      "label": "Configure a domain and manage its members"
+    },
+    {
+      "id": "images",
+      "label": "Build, verify, and open encrypted lab images"
+    },
+    {
+      "id": "runners",
+      "label": "Register and manage an eligible runner"
+    },
+    {
+      "id": "records",
+      "label": "Review receipts and export records"
+    },
+    {
+      "id": "media",
+      "label": "Locate and verify installation media"
+    },
+    {
+      "id": "download",
+      "label": "Choose a verified release or installer"
+    },
+    {
+      "id": "catalog",
+      "label": "Understand Software Center app selection"
+    },
+    {
+      "id": "changes",
+      "label": "Read changes for a release"
+    },
+    {
+      "id": "tools",
+      "label": "Convert files or encode data"
+    },
+    {
+      "id": "disk",
+      "label": "Create or inspect a virtual disk"
+    },
+    {
+      "id": "updates",
+      "label": "Check an installed companion for updates"
+    },
+    {
+      "id": "data",
+      "label": "Choose or migrate the local data folder"
+    },
+    {
+      "id": "install",
+      "label": "Install the manager and expose the CLI"
+    }
+  ],
+  "surfaces": [
+    {"id":"manager","label":"Manager workspace","entrypoint":"companion/renderer/manager/index.html","route":"launch the desktop manager","requirements":[{"task":"navigate","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"status","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"personalize","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"search","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"notifications","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"build","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"create","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"domain","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"images","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"runners","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"records","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"media","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"tools","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"disk","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"updates","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"data","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"onboard","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"learn","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]}]},
+    {"id":"documentation-reader","label":"Offline documentation reader","entrypoint":"companion/renderer/docs/index.html","route":"launch the documentation companion","requirements":[{"task":"navigate","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"status","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"personalize","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"search","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"notifications","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"learn","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"onboard","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"tools","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"disk","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]}]},
+    {"id":"build-companion","label":"Build companion","entrypoint":"companion/renderer/build/index.html","route":"launch the build companion","requirements":[{"task":"navigate","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"status","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"personalize","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"search","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"notifications","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"build","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"onboard","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"tools","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"disk","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]}]},
+    {"id":"guest-setup","label":"Guest setup wizard","entrypoint":"guest-setup/MainWindow.xaml","route":"launch setup within the guest","requirements":[{"task":"onboard","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]}]},
+    {"id":"command-line","label":"Command-line workspace","entrypoint":"src/mvl.ps1","route":"invoke mvl with a documented command","requirements":[{"task":"create","proofs":["implementation","registration","article","focused-test","built-interaction"]},{"task":"domain","proofs":["implementation","registration","article","focused-test","built-interaction"]},{"task":"images","proofs":["implementation","registration","article","focused-test","built-interaction"]},{"task":"runners","proofs":["implementation","registration","article","focused-test","built-interaction"]},{"task":"records","proofs":["implementation","registration","article","focused-test","built-interaction"]},{"task":"media","proofs":["implementation","registration","article","focused-test","built-interaction"]},{"task":"build","proofs":["implementation","registration","article","focused-test","built-interaction"]},{"task":"install","proofs":["implementation","registration","article","focused-test","built-interaction"]},{"task":"data","proofs":["implementation","registration","article","persistence","focused-test","built-interaction"]}]},
+    {"id":"keyboard-console","label":"Keyboard console","entrypoint":"src/tui.ps1","route":"open mvl tui","requirements":[{"task":"create","proofs":["implementation","registration","article","focused-test","built-interaction"]},{"task":"runners","proofs":["implementation","registration","article","focused-test","built-interaction"]},{"task":"media","proofs":["implementation","registration","article","focused-test","built-interaction"]}]},
+    {"id":"encrypted-report","label":"Encrypted report viewer","entrypoint":"src/MaterialVmLabs/Golden/golden-report.mjs","route":"open a locally decrypted report","requirements":[{"task":"images","proofs":["implementation","registration","article","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","focused-test","built-interaction","capture"]}]},
+    {"id":"installer","label":"Installation package","entrypoint":"build-installer.bat","route":"run the built Setup executable","requirements":[{"task":"install","proofs":["implementation","registration","article","focused-test","built-interaction","capture"]},{"task":"data","proofs":["implementation","registration","article","persistence","focused-test","built-interaction","capture"]}]},
+    {"id":"website-home","label":"Documentation home","entrypoint":"site/pages/home.html","route":"open index.html","requirements":[{"task":"navigate","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"search","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"personalize","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"learn","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"download","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]}]},
+    {"id":"website-guides","label":"Guided tasks","entrypoint":"site/pages/guides.html","route":"open guides.html","requirements":[{"task":"navigate","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"search","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"learn","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]}]},
+    {"id":"website-status","label":"Build and release status","entrypoint":"site/pages/status.html","route":"open status.html","requirements":[{"task":"navigate","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"search","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"status","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]}]},
+    {"id":"website-settings","label":"Documentation settings","entrypoint":"site/pages/settings.html","route":"open settings.html","requirements":[{"task":"navigate","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"search","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"personalize","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]}]},
+    {"id":"website-domain","label":"Domain Lab guide","entrypoint":"scripts/site-boards.mjs","route":"open domain-lab.html","requirements":[{"task":"navigate","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"search","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"domain","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]}]},
+    {"id":"website-software","label":"Software Center guide","entrypoint":"scripts/site-boards.mjs","route":"open software-center.html","requirements":[{"task":"navigate","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"search","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"catalog","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]}]},
+    {"id":"website-golden","label":"Golden Images guide","entrypoint":"scripts/site-boards.mjs","route":"open golden-images.html","requirements":[{"task":"navigate","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"search","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"images","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]}]},
+    {"id":"website-downloads","label":"Download reliability guide","entrypoint":"scripts/site-boards.mjs","route":"open downloads.html","requirements":[{"task":"navigate","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"search","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"download","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]}]},
+    {"id":"website-changelog","label":"Release changelog","entrypoint":"scripts/build-site.mjs","route":"open changelog.html","requirements":[{"task":"navigate","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"search","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"changes","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]}]},
+    {"id":"website-articles","label":"Documentation article reader","entrypoint":"scripts/build-site.mjs","route":"open a generated article such as features/domain-lab.html","requirements":[{"task":"navigate","proofs":["implementation","registration","article","localization","persistence","focused-test","built-interaction","capture"]},{"task":"search","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]},{"task":"learn","proofs":["implementation","registration","article","localization","focused-test","built-interaction","capture"]}]},
+    {"id":"documentation-pdf","label":"Phone-size documentation PDF","entrypoint":"scripts/build-docs-pdf.mjs","route":"open the released PDF and follow its contents","requirements":[{"task":"learn","proofs":["implementation","registration","article","focused-test","built-interaction","capture"]},{"task":"provenance","proofs":["implementation","registration","article","focused-test","built-interaction","capture"]}]}
+  ]
+}

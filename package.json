@@ -5,6 +5,7 @@
   "description": "Builds the Material VM Labs documentation site and its PDF edition.",
   "type": "module",
   "scripts": {
+    "check:coverage": "node scripts/check-feature-evidence.mjs",
     "build:site": "node scripts/build-site.mjs",
     "build:pdf": "node scripts/build-docs-pdf.mjs",
     "build": "node scripts/build-site.mjs && node scripts/build-docs-pdf.mjs"
