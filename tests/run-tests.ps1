@@ -45,6 +45,48 @@ Check 'generated guest passwords are long and unique' {
     $a = & $mod { New-MvlPassword }; $b = & $mod { New-MvlPassword }
     ($a.Length -ge 24) -and ($a -ne $b) -and ($a -cmatch '[A-Z]') -and ($a -cmatch '[a-z]') -and ($a -match '\d')
 }
+
+Check 'VirtualBox guest authentication sends only a UTF-8 password line through stdin' {
+    & $mod {
+        $fixture = ' sp ace " $ & \ ' + [char]0x751F + ' '
+        function Unprotect-MvlSecret { param($Name) return $fixture }
+        function Invoke-MvlVbox {
+            param([string[]]$Arguments, [switch]$AllowFailure, [byte[]]$StandardInputBytes)
+            $expected = @('guestcontrol', 'mvl-test-vm', 'stat', '--username', 'Administrator',
+                '--passwordfile', 'stdin', '--domain', 'TEST', 'C:\path with spaces')
+            return ($AllowFailure -and (($Arguments -join '|') -ceq ($expected -join '|')) -and
+                ([Text.Encoding]::UTF8.GetString($StandardInputBytes) -ceq "$fixture`n"))
+        }
+        $state = [pscustomobject]@{ name = 'test-vm'; userName = 'Administrator'; profile = 'server-forest'; forest = $true; netbiosName = 'TEST' }
+        Invoke-MvlVboxGuest $state @('stat', 'C:\path with spaces') -AllowFailure
+    }
+}
+
+Check 'VirtualBox refuses an unrepresentable password before starting VBoxManage' {
+    & $mod {
+        $state = [pscustomobject]@{ name = 'test-vm'; userName = 'Administrator' }
+        function Unprotect-MvlSecret { param($Name) return $fixture }
+        function Invoke-MvlVbox { throw 'VBoxManage must not run for an unsupported password' }
+        foreach ($fixture in @("a`nb", "a`0b", ('x' * 511))) {
+            try { Invoke-MvlVboxGuest $state @('stat', 'C:\') | Out-Null; return $false }
+            catch {
+                if ($_.Exception.Message -notlike 'VirtualBox guest authentication requires a password *') { throw }
+            }
+        }
+        return $true
+    }
+}
+
+Check 'native stdin sends exact bytes and closes the pipe before waiting for exit' {
+    & $mod {
+        $child = '$ProgressPreference = "SilentlyContinue"; $data = New-Object IO.MemoryStream; [Console]::OpenStandardInput().CopyTo($data); if ([Convert]::ToBase64String($data.ToArray()) -cne "5q2jCg==") { exit 17 }'
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($child))
+        $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        $result = Invoke-MvlNative -FilePath $ps -ArgumentList @('-NoProfile', '-EncodedCommand', $encoded) `
+            -StandardInputBytes ([byte[]]@(0xE6, 0xAD, 0xA3, 0x0A)) -TimeoutSeconds 10
+        return ($result.ExitCode -eq 0 -and !$result.StdOut -and !$result.StdErr)
+    }
+}
 Check 'argument quoting survives spaces and quotes' {
     $q = & $mod { ConvertTo-MvlArgument 'C:\Program Files\a "b"' }
     $q -eq '"C:\Program Files\a \"b\""'

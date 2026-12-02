@@ -19,6 +19,10 @@ Windows Setup (`HKLM\SYSTEM\Setup\LabConfig` `BypassTPMCheck` and `BypassSecureB
 touches only the throwaway guest, and every receipt records `tpmMode`. When a build genuinely needs
 a TPM, use `--require-tpm` or `--hv virtualbox`.
 
+## VirtualBox guest authentication
+
+Guest operations pass the guest sign-in password to VBoxManage over a private standard-input pipe (`--passwordfile stdin`). The pipe carries a UTF-8 line, so spaces and ordinary punctuation remain literal. Passwords containing ASCII control characters or more than 510 UTF-8 bytes are rejected before VBoxManage starts. The guest sign-in password stays out of command-line arguments, environment variables and temporary files.
+
 ## VirtualBox under Hyper-V (2026-11-17)
 
 On a PC where Hyper-V is active (WSL, Windows Sandbox or the Default Switch turn it on),

@@ -4,9 +4,9 @@
 # Secure Boot with Microsoft keys, so no setup requirement waiver is ever needed here.
 
 function Invoke-MvlVbox {
-    param([string[]]$Arguments, [switch]$AllowFailure)
+    param([string[]]$Arguments, [switch]$AllowFailure, [byte[]]$StandardInputBytes)
     $hv = Find-MvlVirtualBox
-    return Invoke-MvlNative -FilePath $hv.VBoxManage -ArgumentList $Arguments -AllowFailure:$AllowFailure -Display 'VBoxManage'
+    return Invoke-MvlNative -FilePath $hv.VBoxManage -ArgumentList $Arguments -AllowFailure:$AllowFailure -Display 'VBoxManage' -StandardInputBytes $StandardInputBytes
 }
 function Get-MvlVboxName { param($State) return "mvl-$($State.name)" }
 
@@ -91,13 +91,20 @@ function Save-MvlVboxScreenshot {
 function Invoke-MvlVboxGuest {
     param($State, [string[]]$Arguments, [switch]$AllowFailure)
     $pw = Unprotect-MvlSecret $State.name
+    # VBoxManage reads at most 511 bytes and stops at the first ASCII control character.
+    $utf8 = [Text.UTF8Encoding]::new($false, $true)
+    if ($pw -match '[\x00-\x1f\x7f]' -or $utf8.GetByteCount($pw) -gt 510) {
+        throw 'VirtualBox guest authentication requires a password of at most 510 UTF-8 bytes without ASCII control characters.'
+    }
     $user = Get-MvlGuestSignIn $State
-    $cred = @('--username', $user.name, '--password', $pw)
+    $cred = @('--username', $user.name, '--passwordfile', 'stdin')
     if ($user.domain) { $cred += @('--domain', $user.domain) }
     $rest = @()
     if ($Arguments.Length -gt 1) { $rest = @($Arguments[1..($Arguments.Length - 1)]) }
     $all = @('guestcontrol', (Get-MvlVboxName $State), $Arguments[0]) + $cred + $rest
-    return Invoke-MvlVbox $all -AllowFailure:$AllowFailure
+    $passwordInput = $utf8.GetBytes("$pw`n")
+    try { return Invoke-MvlVbox $all -AllowFailure:$AllowFailure -StandardInputBytes $passwordInput }
+    finally { [Array]::Clear($passwordInput, 0, $passwordInput.Length) }
 }
 function Copy-MvlVboxToGuest { param($State, [string]$HostPath, [string]$GuestPath) Invoke-MvlVboxGuest $State @('copyto', $HostPath, $GuestPath) | Out-Null }
 function Copy-MvlVboxFromGuest { param($State, [string]$GuestPath, [string]$HostPath) Invoke-MvlVboxGuest $State @('copyfrom', $GuestPath, $HostPath) | Out-Null }

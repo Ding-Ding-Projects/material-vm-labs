@@ -76,7 +76,8 @@ function Invoke-MvlNative {
         # Asked once a minute while the program runs: 'alive', 'gone' or 'unknown'. Two 'gone' answers in a row
         # stop it and return exit code 74.
         [scriptblock]$Watch,
-        [int]$WatchSeconds = 60
+        [int]$WatchSeconds = 60,
+        [byte[]]$StandardInputBytes
     )
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = $FilePath
@@ -84,10 +85,21 @@ function Invoke-MvlNative {
     $psi.UseShellExecute = $false
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
+    $psi.RedirectStandardInput = $null -ne $StandardInputBytes
     $psi.CreateNoWindow = $true
     $proc = [System.Diagnostics.Process]::Start($psi)
     $outTask = $proc.StandardOutput.ReadToEndAsync()
     $errTask = $proc.StandardError.ReadToEndAsync()
+    if ($psi.RedirectStandardInput) {
+        # Write exact bytes without the console encoding or a byte-order mark.
+        $inputStream = $proc.StandardInput.BaseStream
+        try { $inputStream.Write($StandardInputBytes, 0, $StandardInputBytes.Length) }
+        catch [IO.IOException] {
+            # A child that rejects its options can close the pipe before reading it.
+            # Preserve the child's exit code and diagnostics in that case.
+        }
+        finally { $inputStream.Dispose() }
+    }
     $stopCode = 0
     if ($TimeoutSeconds -gt 0) {
         if (-not $proc.WaitForExit($TimeoutSeconds * 1000)) { $stopCode = 124 }
