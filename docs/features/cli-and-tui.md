@@ -14,8 +14,13 @@ failed build) and `2` bad usage. `mvl tui` drives the same commands from single 
 
 Installing Material VM Labs with Setup puts `mvl` on your PATH by itself, with no administrator prompt.
 Open a new terminal and type `mvl`. Updates keep the command on the newest version, and uninstalling
-removes it again. Only your own user PATH is edited: one entry is added once, and every other entry
-keeps its order and its variables. The portable build does not change PATH.
+removes the registration created by Setup. Only your own user PATH is edited. Setup preserves
+existing entries, their order and their variables, including an entry it can already use. The
+portable build leaves PATH as it was.
+
+If another program already provides an `mvl` command, Setup preserves it. Installation can continue
+even if command registration fails. Look for the reason in
+`%LOCALAPPDATA%\MaterialVmLabs\install.log`. The installed manager retries on its next launch or update.
 
 Running from a source checkout instead:
 

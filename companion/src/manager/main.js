@@ -20,10 +20,14 @@ const { root } = require('../shared/repo');
     // The mvl command goes on (or off) the user's PATH. A problem here never blocks the install,
     // update or uninstall; it is written to a log beside the app's data.
     const dataRoot = path.join(process.env.LOCALAPPDATA || path.join(require('node:os').homedir(), 'AppData', 'Local'), 'MaterialVmLabs');
+    let launcherBin;
     if (action.args[0] === '--removeShortcut') {
       const installedData = require('../shared/installed-data');
       if (installedData.sharesFolder(process.execPath, dataRoot)) {
-        try { installedData.protect(dataRoot); } catch (e) {
+        try {
+          const moved = installedData.protect(dataRoot);
+          if (moved.includes('bin')) launcherBin = path.join(installedData.keptDir(dataRoot), 'bin');
+        } catch (e) {
           // A machine is running or a kept folder is in the way: stop the uninstall rather than lose data.
           const stopped = installedData.stopUninstall(dataRoot);
           try { fs.appendFileSync(path.join(dataRoot, 'install.log'), `${new Date().toISOString()} uninstall ${stopped ? 'stopped' : 'could not be stopped'}: ${e.message}\n`); } catch { /* nothing more can be done here */ }
@@ -31,18 +35,11 @@ const { root } = require('../shared/repo');
         }
       }
     }
-    try {
-      const cliPath = require('../shared/cli-path');
-      if (action.args[0] === '--removeShortcut') cliPath.uninstall();
-      else cliPath.install(require('../shared/repo').unpackEmbedded().dir);
-    } catch (e) {
-      try {
-        const dir = path.join(process.env.LOCALAPPDATA || '', 'MaterialVmLabs');
-        fs.mkdirSync(dir, { recursive: true });
-        fs.appendFileSync(path.join(dir, 'install.log'), `${new Date().toISOString()} mvl on PATH: ${e.message}
-`);
-      } catch { /* nothing more can be done during an installer event */ }
-    }
+    require('../shared/cli-path').manageRegistration(
+      action.args[0] === '--removeShortcut' ? 'uninstall' : 'install',
+      require('../shared/repo').unpackEmbedded,
+      launcherBin
+    );
     try {
       const child = spawn(updateExe, [...action.args, exe], { detached: true, windowsHide: true, stdio: 'ignore' });
       child.on('close', () => app.quit());
@@ -61,6 +58,13 @@ if (primaryInstance) locations.register(ipcMain, app);
 // Data an uninstall of an older build moved out of the way comes back before anything reads it.
 if (!process.squirrelEvent && process.platform === 'win32' && process.env.LOCALAPPDATA) {
   try { require('../shared/installed-data').restore(path.join(process.env.LOCALAPPDATA, 'MaterialVmLabs')); } catch { /* the kept folder stays where it is */ }
+}
+
+if (primaryInstance && process.platform === 'win32') {
+  const cliPath = require('../shared/cli-path');
+  if (cliPath.isInstalledManager(process.execPath, app.isPackaged)) {
+    setImmediate(() => cliPath.manageRegistration('retry', require('../shared/repo').unpackEmbedded));
+  }
 }
 
 const { registerDocs } = require('../shared/docs-ipc');

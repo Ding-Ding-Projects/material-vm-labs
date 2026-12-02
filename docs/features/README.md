@@ -110,7 +110,7 @@ Status: **Shipped**. [Full article](remote-access-and-networking.md).
 `mvl` prints short lines (or `--json`) for scripts and agents, and `mvl tui` is a keyboard manager
 for people.
 
-Status: **Shipped**. [Full article](cli-and-tui.md).
+Status: **Shipped**. Setup’s automatic PATH registration has isolated registry coverage. A built Setup install, update and uninstall run remains pending. [Full article](cli-and-tui.md).
 
 ### Guest Setup app
 

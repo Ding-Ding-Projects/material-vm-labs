@@ -9,7 +9,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 ### Lab machines
 - [x] Command line, TUI, PowerShell module and guest scripts
 - [ ] Setup and uninstall never touch lab machine data (written and tested; built Setup not yet run)
-- [ ] Setup puts `mvl` on the user PATH and uninstall removes it (written and tested; built Setup not yet run)
+- [ ] Verify `mvl` from new terminals after installing and updating with built Setup, then verify removal on uninstall. Isolated checks cover PATH ownership, competing commands, exact restoration, and retry.
 - [x] One-command lab machine creation (`mvl up`) with unattended install and a clean baseline
 - [x] VMware Workstation first, VirtualBox fallback, reported every run
 - [x] Official media download and hash verification

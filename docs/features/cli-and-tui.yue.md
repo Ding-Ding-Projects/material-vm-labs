@@ -12,6 +12,8 @@
 
 用 Setup 安裝 Material VM Labs 就會自動將 `mvl` 放入你個 PATH，唔使管理員批准。開個新終端機打 `mvl` 就得。更新之後個指令會跟住用最新版本，解除安裝就會自動拎走。淨係改你自己嘅用戶 PATH：只會加一次一個項目，其他項目嘅次序同變數全部照舊。Portable 版唔會改 PATH。
 
+如果其他程式已經有 `mvl` 指令，Setup 會保留原有指令。指令登記失敗都唔會阻礙安裝，原因可以喺 `%LOCALAPPDATA%\MaterialVmLabs\install.log` 睇到。下次開啟或者更新已安裝嘅管理程式時，程式會再試登記。解除安裝只會移除 Setup 自己新增嘅 PATH 項目。
+
 如果係由 source checkout 行：
 
 ```bat
