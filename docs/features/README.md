@@ -1,5 +1,7 @@
 # Features and status
 
+[Set a housekeeping reminder](housekeeping-reminders.md)
+
 Every feature Material VM Labs has or plans, grouped by area, with an honest status.
 
 | Status | Meaning |

@@ -35,8 +35,12 @@
   // ---------- centre ----------
   function push(n) {
     const item = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: n.kind || 'info', title: String(n.title || ''), body: String(n.body || ''), at: new Date().toISOString(), read: false };
+    if (n.housekeeping) {
+      item.housekeeping = true;
+      items = items.filter(i => !i.housekeeping);
+    }
     items.unshift(item); emit();
-    if (window.MVL && window.MVL.toast) window.MVL.toast(item.title + (item.body ? ': ' + item.body.split('\n')[0] : ''), item.kind);
+    if (!n.centreOnly && window.MVL && window.MVL.toast) window.MVL.toast(item.title + (item.body ? ': ' + item.body.split('\n')[0] : ''), item.kind);
     if (!n.silent) tone(item.kind);
     return item.id;
   }
@@ -68,7 +72,11 @@
     function render() {
       dlg.innerHTML = `<div class="row"><h2 id="notifyTitle" class="grow">Notifications</h2><button type="button" class="iconbtn" data-n-act="close" aria-label="Close notifications">&times;</button></div>
 <div class="row"><button type="button" class="btn sm" data-n-act="read" ${unread() ? '' : 'disabled'}>Mark all read</button><button type="button" class="btn sm danger" data-n-act="clear" ${items.length ? '' : 'disabled'}>Clear all</button></div>
-${items.length ? `<ul class="notify-list">${items.map((i) => `<li class="notify-item ${i.read ? '' : 'unread'} k-${esc(i.kind)}"><span class="dot ${i.kind === 'success' ? 'lime' : i.kind === 'error' ? 'red' : 'cyan'}" aria-hidden="true"></span><div class="grow"><strong>${esc(i.title)}</strong>${i.body ? `<p>${esc(i.body)}</p>` : ''}<time datetime="${esc(i.at)}">${esc(new Date(i.at).toLocaleString())}</time></div><button type="button" class="iconbtn" data-n-act="drop" data-id="${esc(i.id)}" aria-label="Remove ${esc(i.title)}">&times;</button></li>`).join('')}</ul>` : '<p class="empty-note">No notifications yet. Finished and failed operations show up here.</p>'}`;
+${items.length ? `<ul class="notify-list">${items.map((i) => `<li class="notify-item ${i.read ? '' : 'unread'} k-${esc(i.kind)}"><span class="dot ${i.kind === 'success' ? 'lime' : i.kind === 'error' ? 'red' : 'cyan'}" aria-hidden="true"></span><div class="grow"><strong>${esc(i.title)}</strong>${i.body ? `<p>${esc(i.body)}</p>` : ''}${i.housekeeping ? '<div data-reminder-actions></div>' : ''}<time datetime="${esc(i.at)}">${esc(new Date(i.at).toLocaleString())}</time></div><button type="button" class="iconbtn" data-n-act="drop" data-id="${esc(i.id)}" aria-label="Remove ${esc(i.title)}">&times;</button></li>`).join('')}</ul>` : '<p class="empty-note">No notifications yet. Finished and failed operations show up here.</p>'}`;
+      const slot = dlg.querySelector('[data-reminder-actions]');
+      if (slot) window.MVLReminder?.centreActions(slot, () => {
+        items = items.filter(i => !i.housekeeping); emit(); render();
+      });
     }
     render();
     if (!dlg.open) dlg.showModal();
@@ -136,9 +144,10 @@ ${items.length ? `<ul class="notify-list">${items.map((i) => `<li class="notify-
       const sample = { title: 'Preview: nothing was installed', what: 'Example only', where: 'Example only', command: 'mvl install example --file Setup.exe', code: b.dataset.demo === 'success' ? 0 : 1603, ms: 42000, lines: ['Example output line 1', 'Example output line 2'] };
       takeover(b.dataset.demo, sample);
     });
+    if (window.MVLReminder) box.append(window.MVLReminder.control());
     sync();
     return box;
   }
 
-  window.MVLNotify = { push, success: (d) => takeover('success', d), failure: (d) => takeover('failure', d), bell, openCentre, control, tone, onChange: (f) => listeners.add(f), list: () => items.slice() };
+  window.MVLNotify = { push, dismissHousekeeping() { items = items.filter(i => !i.housekeeping); emit(); }, success: (d) => takeover('success', d), failure: (d) => takeover('failure', d), bell, openCentre, control, tone, onChange: (f) => listeners.add(f), list: () => items.slice() };
 })();

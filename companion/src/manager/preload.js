@@ -60,6 +60,7 @@ contextBridge.exposeInMainWorld('mvlUpdates', {
   openNotes: () => ipcRenderer.invoke('updates:open-notes'), openBuild: () => ipcRenderer.invoke('updates:open-build'),
   onState: (cb) => ipcRenderer.on('updates:state', (_e, s) => cb(s))
 });
+contextBridge.exposeInMainWorld('mvlReminder', { update: (action, value) => ipcRenderer.invoke('housekeeping:update', action, value) });
 contextBridge.exposeInMainWorld('mvlPersonal', {
   schoolRead: () => ipcRenderer.invoke('personal:school-read'),
   schoolWrite: (rec) => ipcRenderer.invoke('personal:school-write', rec),
