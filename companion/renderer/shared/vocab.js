@@ -5,13 +5,13 @@
 // this device's local storage, never sent anywhere, and Clear restores the original wording.
 (function () {
   const KEY = 'mvl-personal-vocabulary';
-  const SKIP = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'KBD', 'SAMP', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION']);
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'KBD', 'SAMP', 'TEXTAREA', 'INPUT']);
   let map = null;       // { re, lookup } when active
   let raw = null;       // validated entries object
   let observer = null;
   const originals = new WeakMap(); // text node -> original text
   const attrOriginals = new WeakMap(); // element -> { attr: original }
-  const ATTRS = ['aria-label', 'title', 'placeholder'];
+  const ATTRS = ['aria-label', 'aria-description', 'aria-valuetext', 'alt', 'title', 'placeholder'];
   const listeners = new Set();
 
   // JSON.parse keeps the last of two equal keys without a word; a vocabulary with a repeated
@@ -29,7 +29,7 @@
         if (text[i] === '}') { i++; return null; }
         for (;;) {
           ws(); const k = str(); ws(); i++; // colon
-          if (collect && seen.has(k)) return k;
+          if (depth > 7 || seen.has(k) || ['__proto__', 'prototype', 'constructor'].includes(k)) return 'invalid key';
           seen.add(k);
           const inner = value(depth + 1, depth === 0 && k === 'entries'); if (inner) return inner;
           ws(); if (text[i] === ',') { i++; continue; } i++; return null;
@@ -46,21 +46,24 @@
   // Validate a file's text. Returns { ok: true, entries, count } or { ok: false, error }.
   function validate(text) {
     if (typeof text !== 'string') return { ok: false, error: 'The file could not be read as text.' };
+    if (text.length > 262144 || new TextEncoder().encode(text).length > 262144) return { ok: false, error: 'The file exceeds 256 KiB.' };
     let data;
     try { data = JSON.parse(text); } catch { return { ok: false, error: 'The file is not valid JSON.' }; }
     if (!data || typeof data !== 'object' || Array.isArray(data)) return { ok: false, error: 'The file must be a JSON object.' };
     const dup = duplicateKey(text);
-    if (dup) return { ok: false, error: `The phrase "${dup}" appears twice in entries.` };
+    if (dup) return { ok: false, error: 'A key is repeated or unsupported.' };
     if (data.schemaVersion !== 1) return { ok: false, error: 'Unsupported schemaVersion; expected 1.' };
+    if (Object.keys(data).some(k => k !== 'entries' && k !== 'schemaVersion')) return { ok: false, error: 'Unexpected field in the file.' };
     const e = data.entries;
     if (!e || typeof e !== 'object' || Array.isArray(e)) return { ok: false, error: 'The file needs an "entries" object.' };
     const keys = Object.keys(e);
-    if (!keys.length) return { ok: false, error: 'The "entries" object is empty.' };
-    const clean = {};
+
+    const clean = Object.create(null);
     for (const k of keys) {
       const v = e[k];
       if (typeof v !== 'string') return { ok: false, error: 'Every entry value must be text.' };
-      if (!k.trim()) return { ok: false, error: 'An entry has an empty phrase.' };
+      if (Array.from(k).length > 160 || Array.from(v).length > 1000) return { ok: false, error: 'A phrase or replacement is too long.' };
+      if (!v.trim() || !k.trim()) return { ok: false, error: 'An entry has an empty phrase.' };
       if (/[\u0000-\u001f]/.test(k + v)) return { ok: false, error: 'An entry contains a control character.' };
       clean[k] = v;
     }
@@ -71,8 +74,13 @@
 
   // Longest phrase first, whole words only, case-insensitive with the first letter's case kept.
   function build(entries) {
-    const keys = Object.keys(entries).sort((a, b) => b.length - a.length);
-    const lookup = new Map(keys.map((k) => [k.toLowerCase(), entries[k]]));
+    const forms = Object.assign(Object.create(null), entries);
+    const existing = new Set(Object.keys(forms).map(k => k.toLowerCase()));
+    for (const [key, value] of Object.entries(entries)) {
+      if (/[a-rt-z]$/i.test(key) && !existing.has(key.toLowerCase() + 's')) forms[key + 's'] = value + 's';
+    }
+    const keys = Object.keys(forms).sort((a, b) => b.length - a.length);
+    const lookup = new Map(keys.map((k) => [k.toLowerCase(), forms[k]]));
     const re = new RegExp('(?<![\\p{L}\\p{N}])(' + keys.map(escapeRx).join('|') + ')(?![\\p{L}\\p{N}])', 'giu');
     return { re, lookup };
   }
@@ -88,7 +96,7 @@
     return TECHNICAL.test(token);
   }
   function translate(text) {
-    if (!map || !text) return text;
+    if (!map || !map.lookup.size || !text) return text;
     if (window.MVLSchool && window.MVLSchool.active()) return text; // School mode suspends personal wording
     map.re.lastIndex = 0;
     return text.replace(map.re, (m, _g, offset) => {
@@ -152,11 +160,11 @@
     });
     connect();
   }
-  function connect() { observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS }); }
+  function connect() { observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS }); }
 
   function activate(entries) {
     raw = entries; map = build(entries);
-    if (document.body) { walk(document.body); observe(); document.title = translate(document.title); }
+    if (document.body) { walk(document.documentElement); observe(); }
   }
 
   function headline(entries) {
@@ -183,14 +191,16 @@
   // Load a File object (from the picker or a drop). Validates fully before changing anything.
   async function loadFile(file) {
     if (!file) return { ok: false, error: 'No file was chosen.' };
-    if (file.name && !/\.json$/i.test(file.name) && file.type && !/json/.test(file.type)) return { ok: false, error: 'Choose a .json file.' };
+    if (file.size > 262144) return { ok: false, error: 'The file exceeds 256 KiB.' };
+    if (file.name && !/\.json$/i.test(file.name)) return { ok: false, error: 'Choose a .json file.' };
     let text;
-    try { text = await file.text(); } catch { return { ok: false, error: 'The file could not be read.' }; }
+    try { text = typeof file.arrayBuffer === 'function' ? new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()) : await file.text(); } catch { return { ok: false, error: 'The file could not be read.' }; }
     const v = validate(text);
     if (!v.ok) return v;
-    try { localStorage.setItem(KEY, JSON.stringify({ schemaVersion: 1, entries: v.entries, name: file.name || 'vocabulary.json', at: new Date().toISOString() })); }
+    try { localStorage.setItem(KEY, text); }
     catch { return { ok: false, error: 'Local storage is unavailable, so the wording could not be kept.' }; }
-    if (map && document.body) restore(document.body);
+    if (observer) { observer.disconnect(); observer = null; }
+    if (map && document.body) restore(document.documentElement);
     activate(v.entries);
     celebrate(headline(v.entries));
     emit();
@@ -199,23 +209,50 @@
 
   function clear() {
     try { localStorage.removeItem(KEY); } catch { /* ignore */ }
-    if (document.body) restore(document.body);
+    if (document.body) restore(document.documentElement);
     map = null; raw = null;
     if (observer) { observer.disconnect(); observer = null; }
     emit();
   }
 
+  function migratePreviousCache(text) {
+    // The previous writer wrapped the mapping with a filename and timestamp.
+    // Accept only that specific envelope, and persist only the validated mapping.
+    if (text.length > 266240) return null;
+    let old;
+    try { old = JSON.parse(text); } catch { return null; }
+    if (!old || typeof old !== 'object' || old.schemaVersion !== 1 ||
+        typeof old.name !== 'string' || typeof old.at !== 'string' ||
+        Object.keys(old).length !== 4 || !Object.hasOwn(old, 'entries') ||
+        duplicateKey(text)) return null;
+    const normalized = JSON.stringify({ schemaVersion: 1, entries: old.entries });
+    const checked = validate(normalized);
+    if (!checked.ok) return null;
+    // A quota change must not delete or partially rewrite the existing cache.
+    localStorage.setItem(KEY, normalized);
+    return checked;
+  }
+
   function stored() {
-    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && s.entries ? s : null; } catch { return null; }
+    try {
+      const text = localStorage.getItem(KEY);
+      if (!text) return null;
+      const checked = validate(text);
+      if (checked.ok) return checked;
+      const migrated = migratePreviousCache(text);
+      if (migrated) return migrated;
+      localStorage.removeItem(KEY);
+    } catch { /* Unreadable storage uses original wording. */ }
+    return null;
   }
   function status() {
     const s = stored();
-    return s ? { loaded: true, name: s.name, count: Object.keys(s.entries).length, at: s.at } : { loaded: false };
+    return s ? { loaded: true, count: s.count } : { loaded: false };
   }
 
   function init() {
     const s = stored();
-    if (s) { const v = validate(JSON.stringify({ schemaVersion: 1, entries: s.entries })); if (v.ok) activate(v.entries); else clear(); }
+    if (s) activate(s.entries);
     // Drop a vocabulary file anywhere on the window.
     window.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); document.documentElement.classList.add('vocab-drop'); } });
     window.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.documentElement.classList.remove('vocab-drop'); });
@@ -246,7 +283,7 @@
     function show(msg, bad) {
       const s = status();
       st.classList.toggle('bad', !!bad);
-      st.textContent = msg || (s.loaded ? `Loaded: ${s.name}, ${s.count} entries.` : 'No file loaded. The original wording is in use.');
+      st.textContent = msg || (s.loaded ? `Loaded: ${s.count} entries.` : 'No file loaded. The original wording is in use.');
       clr.disabled = !s.loaded;
       pick.textContent = s.loaded ? 'Replace the file' : 'Choose a JSON file';
     }

@@ -273,8 +273,14 @@ html[data-lang="bi"] .seg{border-radius:20px}
       // After a vocabulary file is loaded or cleared, refresh the reverse map and re-check the page.
       window.MVLVocab.onChange(() => { rebuildReverse(); if (current !== 'en' && document.body) { observer && observer.disconnect(); walk(document.body); observer ? connect() : observe(); } });
     }
-    const saved = store.get();
-    const go = () => setMode(MODES.includes(saved) ? saved : 'en', true);
+    const go = () => {
+      const saved = store.get();
+      setMode(MODES.includes(saved) ? saved : 'en', true);
+    };
+    window.addEventListener('storage', event => {
+      if (event.storageArea !== localStorage || (event.key !== KEY && event.key !== null)) return;
+      go();
+    });
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go, { once: true });
     return current;
   }

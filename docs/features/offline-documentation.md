@@ -12,7 +12,7 @@ with search; links between articles open inside the app and images are embedded.
 
 ## When something goes wrong
 
-A link to a file that is not bundled shows as a dead link with the missing path. A build check that fails when an article is missing from the bundle is still to come.
+A link to a file that is not bundled shows as a dead link with the missing path. The build checks the saved bundle against every Markdown article under `docs/`, including Cantonese editions. Missing, duplicate, unexpected or incorrectly titled articles stop the build.
 
 ## How it was checked
 

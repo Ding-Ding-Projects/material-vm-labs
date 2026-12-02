@@ -11,13 +11,13 @@
   function store(surface, pages) {
     const key = 'mvl.tabs.' + surface;
     const saved = get(key);
-    const order = pages.slice();
+    const order = [...new Set(pages)];
     let s;
     if (!saved || !Array.isArray(saved.known)) s = { known: order.slice(), open: order.slice(), extra: [], active: order[0] };
     else {
       const fresh = order.filter((p) => !saved.known.includes(p)); // offered for the first time by this version
       const open = order.filter((p) => (Array.isArray(saved.open) && saved.open.includes(p)) || fresh.includes(p));
-      s = { known: [...new Set(saved.known.concat(fresh))], open, extra: Array.isArray(saved.extra) ? saved.extra.filter((x) => typeof x === 'string') : [], active: saved.active };
+      s = { known: [...new Set(saved.known.concat(fresh))], open, extra: Array.isArray(saved.extra) ? saved.extra.filter((x) => typeof x === 'string') : [], active: typeof saved.active === 'string' ? saved.active : order[0] };
     }
     const save = () => put(key, s);
     save();
@@ -26,7 +26,7 @@
       isOpen: (p) => s.open.includes(p),
       openPages: () => order.filter((p) => s.open.includes(p)),
       closedPages: () => order.filter((p) => !s.open.includes(p)),
-      open(p) { if (!s.open.includes(p)) { s.open.push(p); s.open = order.filter((x) => s.open.includes(x)); save(); } },
+      open(p) { if (order.includes(p) && !s.open.includes(p)) { s.open.push(p); s.open = order.filter((x) => s.open.includes(x)); save(); } },
       close(p) { s.open = s.open.filter((x) => x !== p); save(); },
       openAll() { s.open = order.slice(); save(); },
       extra: () => s.extra.slice(),
@@ -71,7 +71,7 @@
     list.addEventListener('keydown', (e) => {
       const btns = [...list.querySelectorAll('[data-id]')]; const i = btns.indexOf(document.activeElement);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = btns[(i + (e.key === 'ArrowDown' ? 1 : -1) + btns.length) % btns.length]; if (n) { btns.forEach((b) => { b.tabIndex = -1; b.setAttribute('aria-selected', 'false'); }); n.tabIndex = 0; n.setAttribute('aria-selected', 'true'); n.focus(); } }
-      if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); const n = e.key === 'Home' ? btns[0] : btns[btns.length - 1]; if (n) n.focus(); }
+      if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); const n = e.key === 'Home' ? btns[0] : btns[btns.length - 1]; if (n) { btns.forEach((b) => { b.tabIndex = b === n ? 0 : -1; b.setAttribute('aria-selected', String(b === n)); }); n.focus(); } }
     });
     search.input.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown') { const f = list.querySelector('[data-id]'); if (f) { e.preventDefault(); f.focus(); } }
@@ -82,7 +82,7 @@
     scrim.addEventListener('mousedown', (e) => { if (e.target === scrim) close(); });
     scrim.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); close(); }
-      if (e.key === 'Tab') { const f = [...scrim.querySelectorAll('button,input,[tabindex="0"]')].filter((x) => !x.disabled && x.offsetParent !== null); if (!f.length) return; const first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
+      if (e.key === 'Tab') { const f = [...scrim.querySelectorAll('button,input,[tabindex="0"]')].filter((x) => !x.disabled && x.tabIndex >= 0 && x.offsetParent !== null); if (!f.length) return; const first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
     });
     document.body.append(scrim);
     render();

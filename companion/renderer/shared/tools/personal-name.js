@@ -18,7 +18,7 @@
   const get = () => (override || saved() || IDENTITY.shippedName);
   const valid = (v) => typeof v === 'string' && v.trim().length >= 1 && v.trim().length <= 40 && !/[\u0000-\u001f<>]/.test(v);
   const rx = /Material VM Labs/g;
-  function label(text) { const n = get(); return n === IDENTITY.shippedName ? String(text) : String(text).replace(rx, n); }
+  function label(text) { const n = get(); return n === IDENTITY.shippedName ? String(text) : String(text).replace(rx, () => n); }
 
   function skipped(node) {
     for (let el = node.nodeType === 1 ? node : node.parentElement; el; el = el.parentElement) {
@@ -50,12 +50,13 @@
     const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: (n) => (n.nodeType === 1 && (SKIP.has(n.tagName) || n.hasAttribute('data-name-skip') || n.hasAttribute('data-identity')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
     for (let n = tw.nextNode(); n; n = tw.nextNode()) { if (n.nodeType === 3) applyText(n); else applyAttrs(n); }
   }
+  let titleSource, lastTitle;
   function applyTitle() {
-    const t = document.title;
-    const base = document.documentElement.dataset.shippedTitle || t;
-    if (!document.documentElement.dataset.shippedTitle && t.indexOf('Material VM Labs') >= 0) document.documentElement.dataset.shippedTitle = t;
-    const next = label(document.documentElement.dataset.shippedTitle || base);
-    if (document.documentElement.dataset.shippedTitle && document.title !== next) document.title = next;
+    const current = document.title;
+    if (current !== lastTitle) titleSource = current;
+    const next = label(titleSource);
+    lastTitle = next;
+    if (current !== next) document.title = next;
   }
   function applyAll() {
     if (!document.body || applying) return;
@@ -78,18 +79,24 @@
       } finally { applying = false; }
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
-    const t = document.querySelector('title'); if (t) new MutationObserver(() => { if (!applying) { const cur = document.title; if (cur.indexOf(get()) < 0 && cur.indexOf('Material VM Labs') >= 0) document.documentElement.dataset.shippedTitle = cur; applying = true; try { applyTitle(); } finally { applying = false; } } }).observe(t, { childList: true, characterData: true, subtree: true });
+    const t = document.querySelector('title');
+    if (t) new MutationObserver(applyTitle).observe(t, { childList: true, characterData: true, subtree: true });
   }
 
   function set(v) {
     if (!valid(v)) throw new Error('A display name is 1 to 40 characters, without angle brackets.');
     const before = get();
-    store.set(KEY, v.trim());
+    if (!store.set(KEY, v.trim())) throw new Error('The new name could not be saved.');
     history.add('display-name', 'rename', 'Display name changed');
     applyAll();
     return before;
   }
-  function reset() { store.del(KEY); history.add('display-name', 'reset', 'Display name reset to the shipped name'); applyAll(); }
+  function reset() {
+    store.del(KEY);
+    if (saved()) throw new Error('The saved name could not be reset.');
+    history.add('display-name', 'reset', 'Display name reset to the shipped name');
+    applyAll();
+  }
   function setOverride(v) { override = v && valid(v) ? v.trim() : null; applyAll(); }
 
   function control() {
@@ -114,7 +121,10 @@
       try { set(input.value); sync(); status.textContent = 'Renamed. Now showing: ' + get() + '.'; } catch (e) { status.textContent = e.message; input.focus(); }
     });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') box.querySelector('[data-pn-save]').click(); });
-    box.querySelector('[data-pn-reset]').addEventListener('click', () => { reset(); input.value = ''; sync(); status.textContent = 'Reset. Now showing the shipped name.'; });
+    box.querySelector('[data-pn-reset]').addEventListener('click', () => {
+      try { reset(); input.value = ''; sync(); }
+      catch (e) { status.textContent = e.message; }
+    });
     listeners.add(sync);
     sync();
     return box;

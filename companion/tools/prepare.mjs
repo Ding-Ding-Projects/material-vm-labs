@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { articleTitle, verifyArticles } from './article-inventory.mjs';
 import { Marked } from 'marked';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -83,8 +84,7 @@ function collect(dir, acc = []) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
     if (e.isDirectory()) collect(p, acc);
-    // A <name>.yue.md Cantonese twin is shown only on the documentation site, not as an article here.
-    else if (/\.(md|markdown)$/i.test(e.name) && !/\.yue\.md$/i.test(e.name)) acc.push(p);
+    else if (/\.(md|markdown)$/i.test(e.name)) acc.push(p);
   }
   return acc;
 }
@@ -111,9 +111,11 @@ function render(id, md) {
         const a = anchor ? `?a=${encodeURIComponent(anchor)}` : '';
         if (!pathPart) return `<a href="#/doc/${encodeURIComponent(id)}${a}"${t}>${text}</a>`;
         const target = posix.normalize(posix.join(base, decodeURI(pathPart)));
+        const translated = target.replace(/(?<!\.yue)\.md$/i, '.yue.md');
+        if (!anchor && id.endsWith('.yue.md') && ids.has(translated)) return `<a href="#/doc/${encodeURIComponent(translated)}${a}"${t}>${text}</a>`;
         if (ids.has(target)) return `<a href="#/doc/${encodeURIComponent(target)}${a}"${t}>${text}</a>`;
         const readme = posix.join(target, 'README.md');
-        if (ids.has(readme)) return `<a href="#/doc/${encodeURIComponent(readme)}"${t}>${text}</a>`;
+        if (ids.has(readme)) return `<a href="#/doc/${encodeURIComponent(readme)}${a}"${t}>${text}</a>`;
         return `<a class="dead-link" title="Not bundled: ${esc(target)}">${text}</a>`;
       },
       image({ href, title, text }) {
@@ -135,7 +137,6 @@ for (const p of paths) {
   const id = rel(p);
   const md = readFileSync(p, 'utf8').replace(/^\uFEFF/, '');
   const html = render(id, md);
-  const h1 = /^#\s+(.+)$/m.exec(md);
   const parts = id.split('/');
   let category = 'Project';
   let categoryKey = '_root';
@@ -145,8 +146,9 @@ for (const p of paths) {
   }
   const text = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
   const isIndex = /(^|\/)readme\.md$/i.test(id) && parts[0] === 'docs';
-  docs.push({ id, title: h1 ? h1[1].replace(/[*_`]/g, '') : pretty(posix.basename(id).replace(/\.\w+$/, '')), category, categoryKey, isIndex, summary: summarize(md), html, text });
+  docs.push({ id, title: articleTitle(id, md), category, categoryKey, isIndex, summary: summarize(md), html, text });
 }
 docs.sort((a, b) => a.categoryKey.localeCompare(b.categoryKey) || (Number(b.isIndex) - Number(a.isIndex)) || a.title.localeCompare(b.title));
 writeFileSync(join(out, 'docs.json'), JSON.stringify({ version, commit, commitUtc, generatedUtc: manifest.generatedUtc, docs }));
+verifyArticles(repo, JSON.parse(readFileSync(join(out, 'docs.json'), 'utf8')).docs);
 console.log(`prepare: rendered ${docs.length} Markdown documents`);
