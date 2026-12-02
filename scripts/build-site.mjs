@@ -341,6 +341,7 @@ ${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n<link rel
         <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search the docs" aria-label="Search the documentation" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
         <button type="button" class="regex-toggle" aria-pressed="false" aria-controls="regex-builder" title="Regular expression search">.*<span class="sr"> Regex mode</span></button>
       </div>
+      <div class="doc-search-popover">
       <div id="regex-builder" class="regex-builder" hidden>
         <div class="regex-head"><span class="label">Regex builder</span><button type="button" id="doc-workbench-open" aria-expanded="false" aria-controls="doc-workbench">Open regex workbench</button><span class="regex-status" role="status" aria-live="polite"></span></div>
         <div class="regex-flags" role="group" aria-label="Flags">
@@ -366,6 +367,7 @@ ${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n<link rel
       </div>
       <div id="doc-workbench" class="site-field-editor" hidden></div>
       <div id="search-results" class="search-results" role="listbox" aria-label="Search results" hidden></div>
+      </div>
     </div>
     <button type="button" class="icon-btn search-btn" aria-expanded="false" aria-label="Search the docs">${icon('search')}</button>
     <button type="button" class="palette-btn" aria-label="Commands and settings (Ctrl+Shift+F)" title="Commands and settings (Ctrl+Shift+F)">${icon('keyboard')}<span class="palette-label">Commands</span><kbd>Ctrl+Shift+F</kbd></button>
