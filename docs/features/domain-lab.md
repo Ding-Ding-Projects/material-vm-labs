@@ -143,6 +143,8 @@ start itself when Windows starts.
 
 ## When something goes wrong
 
+During a VirtualBox installation the host checks the current VM log for a guest stop, a restart and a firmware boot failure in that order. If all three occur, the installation reports the Windows stop code. A later DVD prompt can appear after Windows Setup has already started. Check the earlier progress images before selecting the disc again.
+
 The machine's status becomes `failed` with the error in `vm.json`, and a `failure.png` is saved.
 Install progress screenshots are saved every five minutes. If the guest tools have not started an
 hour after the install, the run stops with that reason instead of waiting longer. Guest logs:

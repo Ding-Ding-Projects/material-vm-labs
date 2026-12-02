@@ -15,6 +15,19 @@ function Check([string]$name, [scriptblock]$body) {
     } catch { $script:fail++; Write-Host "FAIL $name : $($_.Exception.Message)" }
 }
 
+Check 'VirtualBox setup diagnosis requires a guest stop followed by reset and boot failure' {
+    & $mod {
+        $stop = '00:07:52 GIMHv: BugCheck a {diagnostic parameters omitted}'
+        $reset = "00:08:03 Changing the VM state from 'RUNNING' to 'RESETTING'"
+        $boot = "00:08:48 VM: Raising runtime error 'VMBootFail' (fFlags=0x0)"
+        (Get-MvlVboxSetupStopCode @($stop, $reset, $boot)) -ceq '0xA' -and
+            -not (Get-MvlVboxSetupStopCode @($reset, $boot)) -and
+            -not (Get-MvlVboxSetupStopCode @($stop, $boot)) -and
+            -not (Get-MvlVboxSetupStopCode @($boot, $stop, $reset)) -and
+            -not (Get-MvlVboxSetupStopCode @($stop, $reset, $reset, $boot))
+    }
+}
+
 Check 'answer file fills every placeholder and parses as XML' {
     $x = New-MvlAutounattend -ComputerName 'MVL-T' -UserName 'mvlbuilder' -Password 'Dc9!sample'
     ($x -notmatch '\{\{[A-Z_]+\}\}') -and (([xml]$x).unattend.settings.Count -eq 3)

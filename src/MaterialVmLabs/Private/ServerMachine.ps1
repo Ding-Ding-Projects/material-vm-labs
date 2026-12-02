@@ -209,6 +209,23 @@ function Get-MvlNetbiosSuggestion {
     return 'LABDOMAIN'
 }
 
+function Get-MvlVboxSetupStopCode {
+    param([string[]]$Lines)
+    $code = $null
+    $restarted = $false
+    foreach ($line in $Lines) {
+        if ($line -match '\bGIMHv: BugCheck (?:0x)?([a-fA-F0-9]{1,8})\s+\{') {
+            $code = '0x' + $Matches[1].ToUpperInvariant()
+            $restarted = $false
+        } elseif ($line -match "Changing the VM state from 'RUNNING' to 'RESETTING'") {
+            if ($restarted) { $code = $null }
+            $restarted = $true
+        } elseif ($code -and $restarted -and $line -match "Raising runtime error 'VMBootFail'") {
+            return $code
+        }
+    }
+}
+
 function Test-MvlGuestToolsRunning {
     # A quick, credential-free check: never a guest operation, which hangs when the tools are missing.
     param([Parameter(Mandatory)]$State)
@@ -283,9 +300,20 @@ function Invoke-MvlServerProvisioning {
             [bool]($box.advert -and $box.advert -match '\A[A-Za-z0-9+/=]+\z')
         } -OnTick {
             param($tick)
+            if ($state.hypervisor -eq 'virtualbox' -and $tick % 3 -eq 0) {
+                $logPath = Join-Path (Split-Path -Parent $state.vmPath) 'Logs\VBox.log'
+                $log = Get-Item -LiteralPath $logPath -ErrorAction SilentlyContinue
+                if ($log -and $log.LastWriteTimeUtc -ge $started.ToUniversalTime()) {
+                    $tail = Get-Content -LiteralPath $log.FullName -Tail 8192 -ErrorAction SilentlyContinue
+                    $stopCode = Get-MvlVboxSetupStopCode $tail
+                    if ($stopCode) {
+                        throw "Windows Server Setup stopped with guest stop code $stopCode. VirtualBox recorded a restart and could not boot the guest disk. Inspect the guest console and VBox.log before retrying."
+                    }
+                }
+            }
             # Fail fast when the guest tools never start: without them the guest can never ask for its password.
             if ($tick -ge 180 -and $tick % 15 -eq 0 -and -not (Test-MvlGuestToolsRunning $state)) {
-                throw 'Windows Server installed but its guest tools have not started after an hour, so the guest cannot ask for its recovery password. Check the tools step on the guest console.'
+                throw 'The guest tools have not started after an hour. Check installation progress and the tools step on the guest console.'
             }
             if ($tick % 15 -eq 0) {
                 $p = Join-Path $shots ('install-{0:D3}.png' -f ($tick / 15))
