@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../src/MaterialVmLabs/Private/ServerMachine.ps1')
 $job = [guid]::NewGuid()
 $dir = Join-Path ([IO.Path]::GetTempPath()) ('mvl-recovery-' + $job)

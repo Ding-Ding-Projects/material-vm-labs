@@ -1220,10 +1220,12 @@ Check 'VirtualBox converts a golden disk before creating a disk-first VM and pre
                 [IO.File]::Delete($disk)
 
                 $script:wrongCapacity = $false
+                $state | Add-Member -NotePropertyName profile -NotePropertyValue 'server-forest'
                 $null = New-MvlVboxVm -State $state -GoldenSource $source -GoldenFileName golden-configmgr.vmdk -SeedIso seed.iso
                 $attach = @($script:calls | Where-Object { $_[0] -eq 'storageattach' })
                 $flat = @($script:calls | ForEach-Object { $_ -join ' ' })
                 if ($script:calls[0][0] -ne 'clonemedium' -or
+                    ($flat -notcontains "createvm --name mvl-lab --ostype Windows2025_64 --basefolder $dir --register") -or
                     ($attach.ForEach({ $_[-1] }) -join '|') -cne "$disk|seed.iso|tools.iso" -or
                     ($flat -notcontains 'modifyvm mvl-lab --boot1 disk --boot2 none --boot3 none --boot4 none') -or
                     ($flat -notcontains 'modifynvram mvl-lab secureboot --enable') -or
@@ -1232,10 +1234,12 @@ Check 'VirtualBox converts a golden disk before creating a disk-first VM and pre
                     ($source.ToArray() -join ',') -cne '1,2,3') { return $false }
 
                 $script:calls = @()
+                $state.PSObject.Properties.Remove('profile')
                 $null = New-MvlVboxVm -State $state -InstallIso install.iso -SeedIso seed.iso
                 $attach = @($script:calls | Where-Object { $_[0] -eq 'storageattach' })
                 $flat = @($script:calls | ForEach-Object { $_ -join ' ' })
                 (($attach.ForEach({ $_[-1] }) -join '|') -ceq "$disk|install.iso|seed.iso|tools.iso") -and
+                    ($flat -contains "createvm --name mvl-lab --ostype Windows11_64 --basefolder $dir --register") -and
                     ($flat -contains 'modifyvm mvl-lab --boot1 dvd --boot2 disk --boot3 none --boot4 none')
             } finally { $source.Dispose() }
         } $dir

@@ -88,7 +88,8 @@ function New-MvlVboxVm {
         if ($InstallIso) { throw 'A generalized golden disk cannot be used with an installation disc.' }
         New-MvlVboxGoldenDisk -State $State -Hv $hv -Source $GoldenSource -FileName $GoldenFileName
     } elseif (-not $InstallIso) { throw 'An installation disc or a golden image is needed.' }
-    Invoke-MvlVbox @('createvm', '--name', $vm, '--ostype', 'Windows11_64', '--basefolder', $dir, '--register') | Out-Null
+    $osType = if ($State.PSObject.Properties['profile'] -and $State.profile -eq 'server-forest') { 'Windows2025_64' } else { 'Windows11_64' }
+    Invoke-MvlVbox @('createvm', '--name', $vm, '--ostype', $osType, '--basefolder', $dir, '--register') | Out-Null
     $nic = Get-MvlVboxNicArgs $State.network
     if ($State.PSObject.Properties['macAddress']) { $nic += @('--macaddress1', $State.macAddress) }
     Invoke-MvlVbox (@('modifyvm', $vm, '--firmware', 'efi', '--tpm-type', '2.0', '--memory', "$($State.memoryMB)", '--cpus', "$($State.cpus)",
