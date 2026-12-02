@@ -180,6 +180,8 @@ export function loadDocs({ mode = 'site' } = {}) {
     if (!fs.existsSync(file)) continue;
     current = d; d.yueHeads = [];
     const tokens = md.lexer(fs.readFileSync(file, 'utf8'));
+    const heading = tokens.find(token => token.type === 'heading' && token.depth === 1);
+    if (heading) d.yueTitle = stripTags(md.parseInline(heading.text));
     md.walkTokens(tokens, (t) => { if (t.type === 'link') t.href = resolve(t.href); });
     d.yueHtml = wrapTables(md.parser(tokens));
     if (d.yueHeads.length !== d.idList.length) throw new Error(`${d.src.replace(/\.md$/, YUE)}: has ${d.yueHeads.length} headings, ${d.src} has ${d.idList.length}`);
@@ -236,7 +238,7 @@ export const icon = (name, cls = '') => `<svg class="ic${cls ? ' ' + cls : ''}" 
 
 function rail(docs, currentOut, root, links) {
   const cur = (o) => (o === currentOut ? ' aria-current="page"' : '');
-  const a = (o, label, cls = '') => `<a href="${root}${o}"${cur(o)}${cls ? ` class="${cls}"` : ''}>${esc(label)}</a>`;
+  const a = (o, label, cls = '', doc) => `<a href="${root}${o}"${cur(o)}${cls ? ` class="${cls}"` : ''}>${doc ? routeLabel(label, doc.yueTitle) : esc(label)}</a>`;
   let h = `<div class="rail-site"><p class="rail-label">Material VM Labs</p><ul class="rail-list"><li>${a('index.html', 'Home')}</li><li><a href="${root}index.html#features">Features</a></li><li><a href="${root}index.html#how">How it works</a></li><li>${a('changelog.html', 'Changelog')}</li><li><a href="${esc(links.repo)}">GitHub</a></li></ul><a class="m3-btn filled large rail-dl" href="${esc(links.download)}">${icon('download')}Download for Windows</a></div>`;
   h += `<p class="rail-label">Documentation</p><ul class="rail-list"><li>${a('guides.html', 'Guided tasks')}</li><li>${a('overview.html', 'All documentation')}</li>`;
   for (const cat of CATEGORY_ORDER) {
@@ -244,7 +246,7 @@ function rail(docs, currentOut, root, links) {
     if (!index) continue;
     const kids = docs.filter((d) => d.category === cat && !d.isCategory);
     const open = currentOut.startsWith(cat + '/');
-    h += `<li class="rail-cat${open ? ' open' : ''}">${a(index.out, index.title, 'rail-cat-link')}${kids.length ? `<ul>${kids.map((k) => `<li>${a(k.out, k.title)}</li>`).join('')}</ul>` : ''}</li>`;
+    h += `<li class="rail-cat${open ? ' open' : ''}">${a(index.out, index.title, 'rail-cat-link', index)}${kids.length ? `<ul>${kids.map((k) => `<li>${a(k.out, k.title, '', k)}</li>`).join('')}</ul>` : ''}</li>`;
   }
   h += `<li>${a('settings.html', 'Settings')}</li></ul>`;
   return h;
@@ -368,6 +370,7 @@ ${landing
 <script src="${root}shared/i18n.js"></script>
 <script src="${root}shared/vocab.js"></script>
 <script src="${root}assets/search-index.js"></script>
+<script src="${root}assets/route-labels.js"></script>
 <script src="${root}assets/app.js"></script>
 <script src="${root}assets/demos.js"></script>
 ${kind !== 'page' ? `<script src="${root}shared/dockview/dockview.js"></script><script src="${root}shared/common.js" data-search-only></script><script src="${root}shared/tabs.js"></script><script src="${root}shared/workspace-layout.js"></script><script src="${root}shared/workspace.js"></script><script src="${root}assets/workspace-articles.js"></script><script src="${root}assets/workspace.js"></script>` : ''}
@@ -479,12 +482,28 @@ const tocList = (html, extra = []) => {
   return items.map(([lv, id, t]) => `<li class="toc-h${lv}"><a href="#${id}">${esc(t)}</a></li>`);
 };
 
+function routeLabel(en, yue) {
+  const translated = yue ? `<span class="route-separator" aria-hidden="true"> · </span><span class="route-yue" lang="yue-Hant-HK">${esc(yue)}</span>` :
+    '<span class="route-fallback" lang="yue-Hant-HK">（英文）</span>';
+  return `<span class="route-label${yue ? '' : ' source-only'}" data-i18n-skip><span class="route-en" lang="en">${esc(en)}</span> ${translated}</span>`;
+}
+
+function breadcrumbs(d, docs, root) {
+  const items = [{en: 'Home', yue: '首頁', href: root + 'index.html'}];
+  if (d.src !== 'README.md') items.push({en: 'All documentation', yue: '全部文件', href: root + 'overview.html'});
+  const category = docs.find(x => x.src === d.category + '/README.md');
+  if (category && category !== d) items.push({en: category.title, yue: category.yueTitle, href: relHref(d.out, category.out)});
+  items.push(d.src === 'README.md' ? {en: 'All documentation', yue: '全部文件'} : {en: d.title, yue: d.yueTitle});
+  const name = 'breadcrumbs-' + d.pid;
+  return `<nav class="crumbs" aria-labelledby="${esc(name)}"><span class="sr" id="${esc(name)}">${routeLabel('Breadcrumbs', '導覽路徑')}</span><ol>${items.map(item => {
+    const text = routeLabel(item.en, item.yue);
+    return item.href ? `<li><a href="${esc(item.href)}">${text}</a></li>` : `<li><span aria-current="page">${text}</span></li>`;
+  }).join('')}</ol></nav>`;
+}
+
 function articleBody(d, docs, root) {
   const cat = docs.find((x) => x.src === `${d.category}/README.md`);
   const meta = ARTICLE_META[d.src];
-  const crumbs = [`<li><a href="${root}overview.html">Docs</a></li>`];
-  if (cat && cat !== d) crumbs.push(`<li><a href="${relHref(d.out, cat.out)}">${esc(cat.title)}</a></li>`);
-  crumbs.push(`<li><span aria-current="page">${esc(d.title)}</span></li>`);
   let html = d.html;
   const h1m = html.match(/^<h1 id="([^"]+)">([\s\S]*?)<\/h1>\n?/);
   const h1id = h1m ? h1m[1] : slugify(d.title);
@@ -541,7 +560,7 @@ ${meta && html.trim() ? '<div class="article-rest">' : ''}${html}${meta && html.
   }
   return `<div class="article-layout${meta ? ' is-task' : ''}">
 <article class="article">
-<nav class="crumbs" aria-label="Breadcrumbs"><ol>${crumbs.join('')}</ol></nav>
+${breadcrumbs(d, docs, root)}
 ${main}
 ${nav}
 </article>
@@ -563,8 +582,8 @@ function changelogBody() {
 function landingDocCards(docs) {
   return '<ul class="land-docs">' + CATEGORY_ORDER.map((c) => docs.find((d) => d.src === `${c}/README.md`)).filter(Boolean).map((c, i) => {
     const kids = docs.filter((x) => x.category === c.category && !x.isCategory);
-    const sub = kids.length ? kids.slice(0, 4).map((k) => esc(k.title)).join(', ') : esc(c.summary);
-    return `<li class="reveal" style="--i:${i}"><a href="${c.out}"><span class="land-docs-num">${String(i + 1).padStart(2, '0')}</span><span class="land-docs-title">${esc(c.title)}</span><span class="land-docs-sub">${sub}</span>${icon('arrow')}</a></li>`;
+    const sub = kids.length ? kids.slice(0, 4).map((k) => routeLabel(k.title, k.yueTitle)).join(', ') : esc(c.summary);
+    return `<li class="reveal" style="--i:${i}"><a href="${c.out}"><span class="land-docs-num">${String(i + 1).padStart(2, '0')}</span><span class="land-docs-title">${routeLabel(c.title, c.yueTitle)}</span><span class="land-docs-sub">${sub}</span>${icon('arrow')}</a></li>`;
   }).join('') + '</ul>';
 }
 
@@ -573,18 +592,18 @@ function categoryBody(d, docs, root) {
     const target = docs.find((x) => x.src === posix.normalize(posix.join(posix.dirname(d.src), c.rawHref)));
     const heads = [...target.html.matchAll(/<h2 id="([^"]+)">([\s\S]*?)<a class="anchor"/g)].slice(0, 4)
       .map((m) => `<li><a href="${relHref(d.out, target.out)}#${m[1]}">${esc(stripTags(m[2]))}</a></li>`).join('');
-    return `<li class="doc-card" style="--i:${i}"><a class="doc-card-main" href="${relHref(d.out, target.out)}"><span class="doc-card-num">${String(i + 1).padStart(2, '0')}</span><h2>${esc(target.title)}</h2><p>${c.desc}</p></a>${heads ? `<ul class="doc-card-heads" aria-label="Sections in ${esc(target.title)}">${heads}</ul>` : ''}</li>`;
+    return `<li class="doc-card" style="--i:${i}"><a class="doc-card-main" href="${relHref(d.out, target.out)}"><span class="doc-card-num">${String(i + 1).padStart(2, '0')}</span><h2>${d.yueHtml ? esc(target.title) : routeLabel(target.title, target.yueTitle)}</h2><p>${c.desc}</p></a>${heads ? `<ul class="doc-card-heads" aria-label="Sections in ${esc(target.title)}">${heads}</ul>` : ''}</li>`;
   }).join('');
   const html = d.html.replace('<!--cards-->', `<ul class="doc-cards">${cards}</ul>`);
-  return `<article class="article category"><p class="crumbs"><a href="${root}overview.html">Documentation</a></p>${d.yueHtml ? langPair(html, d.yueHtml, YUE_SEP) : html}</article>`;
+  return `<article class="article category">${breadcrumbs(d, docs, root)}${d.yueHtml ? langPair(html, d.yueHtml, YUE_SEP) : html}</article>`;
 }
 
 function overviewBody(d, docs) {
   const groups = CATEGORY_ORDER.map((cat) => docs.find((x) => x.src === `${cat}/README.md`)).filter(Boolean).map((c, i) => {
     const kids = docs.filter((x) => x.category === c.category && !x.isCategory);
-    return `<li class="doc-card" style="--i:${i}"><a class="doc-card-main" href="${relHref(d.out, c.out)}"><span class="doc-card-num">${String(i + 1).padStart(2, '0')}</span><h2>${esc(c.title)}</h2><p>${kids.length} article${kids.length === 1 ? '' : 's'}</p></a><ul class="doc-card-heads">${kids.map((k) => `<li><a href="${relHref(d.out, k.out)}">${esc(k.title)}</a></li>`).join('')}</ul></li>`;
+    return `<li class="doc-card" style="--i:${i}"><a class="doc-card-main" href="${relHref(d.out, c.out)}"><span class="doc-card-num">${String(i + 1).padStart(2, '0')}</span><h2>${routeLabel(c.title, c.yueTitle)}</h2><p>${kids.length} article${kids.length === 1 ? '' : 's'}</p></a><ul class="doc-card-heads">${kids.map((k) => `<li><a href="${relHref(d.out, k.out)}">${routeLabel(k.title, k.yueTitle)}</a></li>`).join('')}</ul></li>`;
   }).join('');
-  return `<article class="article category">${d.html}<h2 id="every-section">Every section<a class="anchor" href="#every-section" aria-label="Link to this section: Every section">#</a></h2><ul class="doc-cards">${groups}</ul><p class="pdf-note">Prefer to read offline? The <a href="${PDF_FILE}">PDF edition</a> holds every article, sized for a phone screen, with a tappable table of contents.</p></article>`;
+  return `<article class="article category">${breadcrumbs(d, docs, '')}${d.html}<h2 id="every-section">Every section<a class="anchor" href="#every-section" aria-label="Link to this section: Every section">#</a></h2><ul class="doc-cards">${groups}</ul><p class="pdf-note">Prefer to read offline? The <a href="${PDF_FILE}">PDF edition</a> holds every article, sized for a phone screen, with a tappable table of contents.</p></article>`;
 }
 
 // Splits rendered HTML into searchable sections at each h2/h3.
@@ -648,7 +667,7 @@ export function build() {
       .replaceAll('{{download}}', esc(links.download)).replaceAll('{{repo}}', esc(links.repo))
       .replace('{{doc-cards}}', () => landingDocCards(docs)).replace('{{provenance}}', () => provenance(version));
     write(p.out, shell({ out: p.out, title: p.title, description: p.description, body, docs, tops, kind: 'page', version, links, layout: p.out === 'index.html' ? 'landing' : p.boards ? 'board' : 'docs' }));
-    index.pages.push({ url: p.out, title: p.title, kind: 'page', summary: p.description });
+    index.pages.push({ url: p.out, title: p.title, yueTitle: p.out === 'index.html' ? '首頁' : null, kind: 'page', summary: p.description });
     index.sections.push(...sections(body, p.out, p.title));
     hrefs.set(p.out, body);
   }
@@ -658,7 +677,7 @@ export function build() {
     const title = d === overview ? 'All documentation' : d.title;
     write(d.out, shell({ out: d.out, title, description: d.summary || title, body, docs, tops, kind: d.cards || d === overview ? 'category' : 'article', version, links }));
     const cat = docs.find((x) => x.src === `${d.category}/README.md`);
-    index.pages.push({ url: d.out, title, kind: d.cards ? 'category' : d === overview ? 'category' : 'article', crumb: cat && cat !== d ? cat.title : 'Documentation', summary: d.summary });
+    index.pages.push({ url: d.out, title, yueTitle: d.yueTitle || (d === overview ? '全部文件' : null), yueCrumb: cat && cat !== d ? cat.yueTitle || null : '文件', kind: d.cards ? 'category' : d === overview ? 'category' : 'article', crumb: cat && cat !== d ? cat.title : 'Documentation', summary: d.summary });
     index.sections.push(...sections(d.html, d.out, title));
     hrefs.set(d.out, body);
   }

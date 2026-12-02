@@ -17,7 +17,10 @@
     }
   }
   function destination(page) {
-    return { id: page.url, title: page.title, category: page.crumb || 'Documentation', create() {
+    return { id: page.url,
+      get title() { return window.MVLRouteLabels.label(page.title, page.yueTitle); },
+      get category() { return window.MVLRouteLabels.label(page.crumb || 'Documentation', page.yueCrumb); },
+      create() {
       if (page.url === initial) return original;
       const section = document.createElement('section'); section.className = 'workspace-article';
       section.innerHTML = data[page.url];
@@ -32,7 +35,7 @@
   function address(id, hash = '', mode = 'push') {
     const url = new URL(id, base); url.hash = hash;
     if (location.href !== url.href) history[mode + 'State'](null, '', url);
-    const page = routes.get(url.pathname); if (page) document.title = page.title + ' | Material VM Labs';
+    const page = routes.get(url.pathname); if (page) window.MVLRouteLabels.select(page);
   }
   function visit(url, historyMode = 'push') {
     const page = routes.get(url.pathname); if (!page || url.origin !== location.origin) return false;
@@ -53,6 +56,14 @@
     destinations: pages.map(destination),
     onActivate(id) { if (workspace && id && !visiting) address(id); }
   });
+  function updateTabTitles() {
+    for (const panel of workspace.api.panels) {
+      const page = routes.get(new URL(panel.id, base).pathname);
+      if (page) panel.api.setTitle(window.MVLRouteLabels.label(page.title, page.yueTitle));
+    }
+  }
+  window.MVLI18n?.onChange(updateTabTitles);
+  updateTabTitles();
   document.body.classList.add('has-reading-workspace');
   visit(new URL(location.href), 'replace');
   document.addEventListener('click', event => {

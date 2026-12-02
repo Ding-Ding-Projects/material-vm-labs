@@ -199,6 +199,7 @@
   // ---------- title, lang attribute, styles ----------
   let titleRec = null;
   function applyTitle() {
+    if (window.MVLRouteLabels) return;
     const cur = document.title;
     const src = titleRec && (cur === titleRec.out || cur === vocab(titleRec.out)) ? titleRec.src : cur;
     const tr = current === 'en' ? null : translateText(src);

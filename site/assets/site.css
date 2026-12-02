@@ -533,3 +533,9 @@ html[data-lang="bi"] .toc > [data-lang-body="yue"] { margin-top: 1rem; }
 .has-reading-workspace .tabcat { padding: 1rem; background: var(--c-surface); border-radius: 1rem; max-height: 90dvh; overflow: auto; }
 .has-reading-workspace .tabcat .row { display: flex; align-items: center; gap: .5rem; }
 .has-reading-workspace .tabcat .grow { flex: 1; }
+
+.route-label .route-yue, .route-label .route-fallback, .route-label .route-separator { display: none; }
+html[data-lang="yue"] .route-label:not(.source-only) > .route-en { display: none; }
+html:is([data-lang="yue"], [data-lang="bi"]) .route-label :is(.route-yue,.route-fallback) { display: inline; }
+html[data-lang="bi"] .route-label .route-separator { display: inline; }
+.crumbs li, .crumbs a, .crumbs .route-label { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }

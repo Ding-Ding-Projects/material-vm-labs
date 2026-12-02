@@ -85,8 +85,9 @@
     strip.innerHTML = tabs.open.map((u) => {
       const p = pageByUrl.get(u);
       const active = u === PAGE;
+      const tabTitle = window.MVLRouteLabels.pageLabel(p);
       const kind = p.kind === 'article' ? ' article' : '';
-      return `<li class="tab${active ? ' active' : ''}${kind}${fresh && fresh.includes(u) ? ' opening' : ''}" data-key="${esc(u)}"><a href="${esc(hrefOf(u))}"${active ? ' aria-current="page"' : ''} title="${esc(p.title)}"><span class="tab-kind" aria-hidden="true"></span>${esc(p.title)}</a><button type="button" class="tab-close" aria-label="Close tab: ${esc(p.title)}" title="Close tab">&times;</button></li>`;
+      return `<li class="tab${active ? ' active' : ''}${kind}${fresh && fresh.includes(u) ? ' opening' : ''}" data-key="${esc(u)}"><a data-i18n-skip href="${esc(hrefOf(u))}"${active ? ' aria-current="page"' : ''} title="${esc(tabTitle)}"><span class="tab-kind" aria-hidden="true"></span>${esc(tabTitle)}</a><button type="button" class="tab-close" aria-label="Close tab: ${esc(tabTitle)}" title="Close tab">&times;</button></li>`;
     }).join('');
     const act = $('.tab.active', strip);
     if (act) strip.scrollLeft = Math.max(0, act.offsetLeft - strip.clientWidth / 2 + act.offsetWidth / 2);
@@ -545,6 +546,11 @@
   // ---------- language mode ----------
   if (window.MVLI18n) {
     window.MVLI18n.init();
+    const route = pageByUrl.get(PAGE);
+    if (route) {
+      window.MVLRouteLabels.select(route);
+      window.MVLI18n.onChange(() => { window.MVLRouteLabels.update(); renderTabs(); });
+    }
     const langMount = $('#lang-mount');
     if (langMount) langMount.append(window.MVLI18n.control());
   }
