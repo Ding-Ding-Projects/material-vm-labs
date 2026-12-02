@@ -10,9 +10,10 @@ The two fresh VirtualBox server trials stopped at first-boot readiness. Neither 
 Complete the Minecraft server studio, single-click appliance hosting and raw disk image export.
 The product acquired the official Java 1.21.1 server distribution. Consent was granted for one
 disposable instance. Keep that choice scoped to its original instance. The first two appliance
-builds stopped before upload. Check both architecture jobs and read back each artifact from
-run 46900398264 before claiming success. Verify local export, actual appliance boot, the server
-status protocol, and independently measured LAN reachability. Preserve unrelated installations
+builds stopped before upload. In run 46900398264 the AMD64 job produced a verified 6,979,321,856-byte
+disk. The importer and production export service matched its SHA-256. Local VirtualBox startup
+attached both owned disks and started one guest. Verify its actual Minecraft status protocol,
+the separate arm64 job and independently measured LAN reachability. Preserve unrelated installations
 and host networking. Public distribution must exclude server binaries and user data.
 
 Use the checked-in project design system and the governing design boards. Review the running
@@ -21,7 +22,8 @@ The corrected Docs docking interaction is verified on the normal build 56 packag
 release, focus, readability and visual comparison outcomes need their own evidence.
 
 The December 1 candidate has two recovery commits, 22a2bae and 797761e. Reconcile both layers
-against current main, retain earlier content and decisions, and review mismatched source and
-tests before removing any checkout. Keep the roadmap factual and report physical and emulated
+against current main, retain earlier content and decisions, and review the overlapping source and
+tests. Also account for the November 20 recovery commit f04cd19. Seven integrated linked checkouts
+have been retired after a verified archive. Keep the roadmap factual and report physical and emulated
 results separately. See the project handoff issue 3 for external updates.
 ```

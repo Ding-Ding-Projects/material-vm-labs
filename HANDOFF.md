@@ -1,5 +1,11 @@
 # Handoff
 
+## December 2 image and workspace handoff
+
+The [amd64 appliance job](https://github.com/Ding-Ding-Projects/material-vm-labs/actions/runs/46900398264/job/143528091364) built the raw disk, booted its smoke-test copy and uploaded the compressed artifact. The production importer and export service independently verified the 6,979,321,856-byte disk as `8d23f62b3727f86cf2ed508bd632e74eee161d908be8c6816d0b00c6c087fe54`. Local cold startup attached both owned disks and started one VirtualBox instance after the path and interrupted-setup fix in `539fe02`. The Java 1.21.1 status protocol had not replied at the latest recorded check. The local trial used loopback. Physical Raspberry Pi boot, an independent LAN connection and the combined Windows domain acceptance remain open.
+
+The active source includes the December 2 Studio, world export, design system, reader contrast, PDF, search, installer and guest recovery contributions. Its [roadmap](ROADMAP.md) distinguishes focused checks, released package behavior and live infrastructure. The older December 1 staged index is preserved at `22a2bae` and the remaining work at `797761e`. A trial merge found conflicts in 46 paths, including privileged workflow selection, installer command ownership, application entrypoints and the documentation build. The separate November 20 reference `f04cd19` also contains earlier unfinished work. Preserve the original versions while resolving product behavior and verifying source or deliberately storing it as inactive recovery material.
+
 ## 2026-12-02 lab and release verification
 
 This entry covers the source through `e5260c0`. The earlier entries remain as dated observations.
