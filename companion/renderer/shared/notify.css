@@ -94,6 +94,6 @@
 
 .housekeeping-icon { float: inline-end; margin-inline-start: .5rem; }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-reduce-motion="true"]):not([data-adhd-low-stimulation="on"]) .housekeeping-icon { animation: housekeeping-sweep 320ms ease-out; }
+  :root:not([data-motion="off"]):not([data-reduce-motion="true"]):not([data-adhd-low-stimulation="on"]) .housekeeping-icon { animation: housekeeping-sweep var(--mv-toast-dur, 320ms) var(--mv-toast-ease, ease-out); }
 }
 @keyframes housekeeping-sweep { from { transform: rotate(-18deg); opacity: .5; } to { transform: rotate(0); opacity: 1; } }

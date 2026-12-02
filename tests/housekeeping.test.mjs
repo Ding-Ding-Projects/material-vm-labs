@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -16,6 +16,7 @@ test('one claim across eight companion processes, restart and a long sleep', asy
   const file = join(dir, 'test.sqlite');
   let now = new Date(2026, 0, 1, 9).getTime();
   const initial = openStore(file, () => now);
+  initial.update('hours', 6);
   now += 3 * hour - 1;
   assert.equal(initial.update('claim', 'ready').delivered, false);
   initial.close();
@@ -35,7 +36,6 @@ test('one claim across eight companion processes, restart and a long sleep', asy
   assert.equal(reopened.update('claim', 'ready').delivered, true);
   assert.equal(reopened.update('claim', 'ready').delivered, false);
   reopened.close();
-  // The cleanup hook handles the directory after the explicit close.
 });
 
 test('quiet hours skip an occurrence, snooze and settings survive restart', t => {
@@ -64,3 +64,11 @@ test('quiet hours skip an occurrence, snooze and settings survive restart', t =>
   } finally { s.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('every native entrypoint connects its own renderer and shared schedule', () => {
+  const source = file => readFileSync(new URL('../companion/' + file, import.meta.url), 'utf8');
+  for (const role of ['build', 'docs', 'manager']) {
+    assert.match(source('src/' + role + '/main.js'), /require\('\.\.\/shared\/housekeeping'\)\.register/);
+    assert.match(source('src/' + role + '/preload.js'), /exposeInMainWorld\('mvlReminder'.*housekeeping:update/);
+    assert.match(source('renderer/' + role + '/index.html'), /src="\.\.\/shared\/housekeeping\.js"/);
+  }
+});

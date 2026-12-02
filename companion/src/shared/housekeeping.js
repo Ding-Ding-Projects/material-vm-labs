@@ -5,6 +5,10 @@ const path = require('node:path');
 const HOURS = 3600000;
 const defaults = { enabled: true, hours: 3, quietStart: '', quietEnd: '', doNotDisturb: false };
 
+function nextDue(state) {
+  return Math.max(state.firstUse + 3 * HOURS, state.lastDelivery + state.hours * HOURS, state.snoozeUntil);
+}
+
 function openStore(file, clock = Date.now) {
   const { DatabaseSync } = require('node:sqlite');
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -26,7 +30,7 @@ function openStore(file, clock = Date.now) {
         const time = [date.getHours(), date.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
         const { quietStart: from, quietEnd: to } = state;
         const quiet = from && to && (from < to ? time >= from && time < to : time >= from || time < to);
-        if (state.enabled && now >= Math.max(state.firstUse + interval, state.lastDelivery + interval, state.snoozeUntil)) {
+        if (state.enabled && now >= nextDue(state)) {
           if (quiet || state.doNotDisturb || value === 'quiet') state.snoozeUntil = now + interval;
           else if (value === 'ready') { state.lastDelivery = now; delivered = true; }
         }
@@ -58,8 +62,7 @@ function register(ipcMain, app) {
     if (action === 'claim' && value === 'ready') {
       const win = require('electron').BrowserWindow.fromWebContents(event.sender);
       const state = store.update('read');
-      const interval = state.hours * HOURS;
-      const due = state.enabled && Date.now() >= Math.max(state.firstUse + interval, state.lastDelivery + interval, state.snoozeUntil);
+      const due = state.enabled && Date.now() >= nextDue(state);
       if (due && win?.isFocused() && !win.isFullScreen()) value = await require('./notification-availability').available();
       if (!win || win.isDestroyed() || !win.isFocused() || win.isFullScreen()) value = 'busy';
     }
@@ -68,4 +71,3 @@ function register(ipcMain, app) {
   app.once('will-quit', () => store?.close());
 }
 module.exports = { register, openStore };
-

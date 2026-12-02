@@ -58,7 +58,8 @@
     if (!host || availability() !== 'ready') return;
     remove();
     row = document.createElement('section');
-    row.className = 'housekeeping-row'; row.dataset.i18nSkip = ''; row.dataset.vocabSkip = '';
+    row.className = 'housekeeping-row'; row.dataset.i18nSkip = '';
+    if (document.documentElement.dataset.schoolMode === 'on') row.dataset.vocabSkip = '';
     const message = document.createElement('div'); message.setAttribute('role', 'status'); message.setAttribute('aria-atomic', 'true');
     const icon = document.createElement('span');
     icon.className = 'housekeeping-icon'; icon.setAttribute('aria-hidden', 'true'); icon.textContent = '✦';
@@ -124,7 +125,7 @@
   } };
   document.addEventListener('DOMContentLoaded', () => {
     window.MVLPalette?.register({ id: 'housekeeping-reminders', title: label('enabled'), group: 'Settings', keywords: words.enabled.concat(words.title), run() {
-      const btn = document.querySelector('#settingsBtn');
+      const btn = document.querySelector('#tab-settings, #settingsBtn');
       if (btn) btn.click(); else window.MVL.settingsDialog();
       const el = [...document.querySelectorAll('[data-field="enabled"]')].find(i => i.getClientRects().length);
       el?.focus();
@@ -139,4 +140,3 @@
     window.addEventListener('focus', check); document.addEventListener('visibilitychange', check);
   });
 })();
-

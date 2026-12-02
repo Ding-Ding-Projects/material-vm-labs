@@ -5,4 +5,3 @@ In the manager, documentation reader or build companion, open **Settings → Not
 The first reminder is due after three hours with default settings. All three companions share the schedule for the current operating-system user. The message reads “Did you clean the mess yet?” and “Your brother's expectations are sky high. Even an atom growing wrong will start a war!” Choose **Cleaned** or **Dismiss** to close it, **Remind me** to start a fresh interval, or **Turn off** to disable it. After the row leaves, the notification centre retains the latest occurrence and its actions.
 
 The row is silent, remains in the document flow and never asks for focus. Its timer pauses while an action has keyboard focus. Use **Reset reminder settings** to restore the defaults. Delivery times and settings are stored locally. Choosing **Cleaned** records no household activity.
-
