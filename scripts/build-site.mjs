@@ -110,23 +110,47 @@ export function loadDocs({ mode = 'site' } = {}) {
   // Both source articles are readable on the same page, with the visitor's language preserved.
   for (const doc of docs) {
     const translation = doc.src.replace(/\.md$/, YUE);
-    if (fs.existsSync(path.join(DOCS, translation))) bySrc.set(translation, doc);
+    if (fs.existsSync(path.join(DOCS, translation))) {
+      bySrc.set(translation, doc);
+      doc.yuePid = 'zh-HK:' + doc.pid;
+    }
   }
   const links = [];
   let current = null;
   let used = new Map();
+  const images = new Map();
+  const imageTypes = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+  const pdfTarget = (doc, hash, translated) => hash
+    ? `#${doc.pid}--${translated ? 'yue-' : ''}${hash}`
+    : `#${translated ? doc.yuePid : doc.pid}`;
+
+  const resolveToken = (token) => {
+    if (token.type === 'link') token.href = resolve(token.href);
+    if (mode !== 'pdf' || token.type !== 'image') return;
+    const href = token.href;
+    if (/^[a-z][a-z0-9+.-]*:|^[\\/]/i.test(href)) throw new Error(`${current.src}: PDF illustrations must be local documentation files`);
+    const dir = path.dirname(path.join(DOCS, current.src));
+    const file = fs.realpathSync(path.resolve(dir, decodeURIComponent(href)));
+    const relative = path.relative(fs.realpathSync(DOCS), file);
+    const mime = imageTypes[path.extname(file).toLowerCase()];
+    if (!mime || relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative) || !fs.statSync(file).isFile()) {
+      throw new Error(`${current.src}: unsupported PDF illustration`);
+    }
+    if (!images.has(file)) images.set(file, `data:${mime};base64,${fs.readFileSync(file).toString('base64')}`);
+    token.href = images.get(file);
+  };
 
   const resolve = (href) => {
     if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return href;
     const [p, hash] = href.split('#');
     if (!p) {
       links.push({ from: current, to: current, hash });
-      return mode === 'pdf' ? `#${current.pid}--${hash}` : `#${hash}`;
+      return mode === 'pdf' ? pdfTarget(current, hash, Boolean(current.yueHeads)) : `#${hash}`;
     }
     const target = bySrc.get(posix.normalize(posix.join(posix.dirname(current.src), p)));
     if (!target) { links.push({ from: current, missing: href }); return href; }
     links.push({ from: current, to: target, hash });
-    if (mode === 'pdf') return `#${target.pid}${hash ? '--' + hash : ''}`;
+    if (mode === 'pdf') return pdfTarget(target, hash, Boolean(target.yuePid && (current.yueHeads || p.endsWith(YUE))));
     return relHref(current.out, target.out) + (hash ? '#' + hash : '');
   };
 
@@ -170,19 +194,19 @@ export function loadDocs({ mode = 'site' } = {}) {
     d.isCategory = d.src.endsWith('README.md');
     d.category = d.src.includes('/') ? d.src.split('/')[0] : '';
     d.cards = d.isCategory && d.category ? categoryCards(md, tokens) : null;
-    md.walkTokens(tokens, (t) => { if (t.type === 'link') t.href = resolve(t.href); });
+    md.walkTokens(tokens, resolveToken);
     d.html = wrapTables(md.parser(tokens));
     if (!d.cards && d.isCategory && d.category) throw new Error(`${d.src}: expected a list of articles`);
   }
-  // Cantonese twins (site only): links resolve and are checked like the English body's.
-  for (const d of mode === 'site' ? docs : []) {
+  // Both editions render the reviewed translation and check its headings and links.
+  for (const d of docs) {
     const file = path.join(DOCS, d.src.replace(/\.md$/, YUE));
     if (!fs.existsSync(file)) continue;
     current = d; d.yueHeads = [];
     const tokens = md.lexer(fs.readFileSync(file, 'utf8'));
     const heading = tokens.find(token => token.type === 'heading' && token.depth === 1);
     if (heading) d.yueTitle = stripTags(md.parseInline(heading.text));
-    md.walkTokens(tokens, (t) => { if (t.type === 'link') t.href = resolve(t.href); });
+    md.walkTokens(tokens, resolveToken);
     d.yueHtml = wrapTables(md.parser(tokens));
     if (d.yueHeads.length !== d.idList.length) throw new Error(`${d.src.replace(/\.md$/, YUE)}: has ${d.yueHeads.length} headings, ${d.src} has ${d.idList.length}`);
     delete d.yueHeads;

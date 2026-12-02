@@ -6,7 +6,7 @@
 
 ## 佢做啲咩
 
-`node scripts/build-docs-pdf.mjs` 會將建置好嘅網站轉做 `material-vm-labs-docs.pdf`，而 release workflow 會將佢附喺每個 release 上面。
+`node scripts/build-docs-pdf.mjs` 會將文件文章排版成 `material-vm-labs-docs.pdf`。目錄連到每篇英文文章同每份已審閱嘅粵語譯文，兩個語言版本亦可以互相跳轉。文章插圖會嵌入檔案，離線都睇到。每次正式發佈都會附上呢份 PDF。
 
 ## 點樣用
 
@@ -14,7 +14,7 @@
 
 ## 點樣檢查過
 
-每次 release，release workflow 都會建置佢。
+建置工具會檢查列印版面入面嘅插圖同內部連結，全部通過先取代上一份 PDF。測試亦會核對兩個語言版本嘅提醒文章有冇嵌入原圖。驗證發佈時會打開實際可下載嘅 PDF，核對頁面尺寸同每篇文章嘅目錄目的地。
 
 ## 建議文章
 
