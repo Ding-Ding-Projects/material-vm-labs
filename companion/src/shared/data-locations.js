@@ -349,6 +349,11 @@ function recordDirectory(app, kind, target) {
 function saveAppearance(app, kind, value) {
   const session = sessions.get(app);
   const directory = recordDirectory(app, kind);
+  if (kind === 'profile') {
+    const old = records.read(directory, kind);
+    const previous = old ? JSON.parse(old).preferences : undefined;
+    if (previous) value = { ...value, preferences: { ...previous, ...value.preferences } };
+  }
   const file = records.write(directory, kind, value, true);
   const bytes = records.canonicalAppearance(value);
   const control = ownedDirectory(session.parent, session.controlName);
@@ -363,6 +368,22 @@ function readAppearance(app) {
   const session = sessions.get(app);
   const bytes = portableData(session, session.current.profile, 'profile');
   return bytes === null ? null : JSON.parse(bytes);
+}
+
+function readPreferences(app) {
+  const prefs = { ...readAppearance(app)?.preferences };
+  if (Object.hasOwn(prefs,'language') && exists(path.join(app.getPath('appData'), sharedName, 'school-mode.json'))) delete prefs.language;
+  return prefs;
+}
+
+function savePreferences(app, update) {
+  const prefs = require('./portable-preferences').validate(update);
+  if (prefs.workspace && prefs.workspace.role !== sessions.get(app).role) throw new Error('Different workspace owner.');
+  if (prefs.language && exists(path.join(app.getPath('appData'), sharedName, 'school-mode.json'))) delete prefs.language;
+  if (!Object.keys(prefs).length) return;
+  const previous = readAppearance(app) || {version:1, theme:'system', reduceMotion:false};
+  if (Object.entries(prefs).every(([key, value]) => JSON.stringify(previous.preferences?.[key]) === JSON.stringify(value))) return;
+  saveAppearance(app,'profile',{...previous,preferences:{...previous.preferences,...prefs}});
 }
 
 async function settled(app, kind) {
@@ -389,6 +410,10 @@ function applyDownloads(app, browserSession) {
 function register(ipcMain, app, desktop = require('electron')) {
   const { BrowserWindow, dialog, session } = desktop;
   app.whenReady().then(() => applyDownloads(app, session.defaultSession));
+  ipcMain.on('locations:initial-preferences', event => {
+    try { event.returnValue = readPreferences(app); } catch { event.returnValue = {}; }
+  });
+  ipcMain.handle('locations:preferences-save', (_event, update) => savePreferences(app, update));
   ipcMain.handle('locations:read', () => state(app));
   ipcMain.handle('locations:restart-on-close', () => {
     const info = sessions.get(app);
@@ -421,7 +446,7 @@ function register(ipcMain, app, desktop = require('electron')) {
       parent = checkedDirectory(result.filePaths[0]);
     }
     const target = parent === null ? info.defaults[kind] : validateDestination(info, kind, parent);
-    const action = { copy: label('Copy the appearance record.', '複製外觀紀錄。'), move: label('Verify the copied appearance record after restart. The original remains until you remove it.', '重新啟動後驗證複製嘅外觀紀錄，舊紀錄會保留至你親自刪除。'), fresh: label('Use the destination without copying records.', '使用目的地，不複製紀錄。') };
+    const action = { copy: label('Copy supported records.', '複製支援嘅紀錄。'), move: label('Verify the copied record after restart. The original remains until you remove it.', '重新啟動後驗證已複製嘅紀錄，舊紀錄會保留至你親自刪除。'), fresh: label('Use the destination without copying records.', '使用目的地，不複製紀錄。') };
     const confirmation = await dialog.showMessageBox(win, {
       type: 'question', title: label('Review location change', '檢查位置變更'),
       message: kind === 'profile' ? label('Change profile folder?', '更改個人設定資料夾？') : label('Change save folder?', '更改儲存資料夾？'),
@@ -436,4 +461,4 @@ function register(ipcMain, app, desktop = require('electron')) {
   ipcMain.handle('locations:reset', (event, kind, mode, language) => change(event, kind, mode, language, true));
 }
 
-module.exports = { configure, nativeRecovery, register, select, settled, state, applyDownloads, cancelPending, removePrevious, readAppearance, saveAppearance, sharedDirectory, workspaceArgument };
+module.exports = { configure, nativeRecovery, register, select, settled, state, applyDownloads, cancelPending, removePrevious, readAppearance, saveAppearance, readPreferences, savePreferences, sharedDirectory, workspaceArgument };

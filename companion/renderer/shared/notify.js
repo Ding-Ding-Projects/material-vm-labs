@@ -138,7 +138,7 @@ ${items.length ? `<ul class="notify-list">${items.map((i) => `<li class="notify-
 <label class="switch-row"><span>Action sounds</span><input type="checkbox" role="switch" data-p="sounds"></label>
 <div class="row"><button type="button" class="btn sm" data-demo="success">Preview the celebration</button><button type="button" class="btn sm" data-demo="failure">Preview the alarm</button></div>`;
     const sync = () => { for (const i of box.querySelectorAll('[data-p]')) i.checked = !!prefs[i.dataset.p]; };
-    box.addEventListener('change', (e) => { const p = e.target.dataset.p; if (!p) return; prefs[p] = e.target.checked; store.set(PREF, prefs); });
+    box.addEventListener('change', (e) => { const p = e.target.dataset.p; if (!p) return; prefs[p] = e.target.checked; store.set(PREF, prefs); window.MVLDataLocations?.remember({sounds:!!prefs.sounds,takeovers:!!prefs.takeovers}); });
     box.addEventListener('click', (e) => {
       const b = e.target.closest('[data-demo]'); if (!b) return;
       const sample = { title: 'Preview: nothing was installed', what: 'Example only', where: 'Example only', command: 'mvl install example --file Setup.exe', code: b.dataset.demo === 'success' ? 0 : 1603, ms: 42000, lines: ['Example output line 1', 'Example output line 2'] };
@@ -149,5 +149,5 @@ ${items.length ? `<ul class="notify-list">${items.map((i) => `<li class="notify-
     return box;
   }
 
-  window.MVLNotify = { push, dismissHousekeeping() { items = items.filter(i => !i.housekeeping); emit(); }, success: (d) => takeover('success', d), failure: (d) => takeover('failure', d), bell, openCentre, control, tone, onChange: (f) => listeners.add(f), list: () => items.slice() };
+  window.MVLNotify = { preferences: () => ({sounds:!!prefs.sounds,takeovers:!!prefs.takeovers}), push, dismissHousekeeping() { items = items.filter(i => !i.housekeeping); emit(); }, success: (d) => takeover('success', d), failure: (d) => takeover('failure', d), bell, openCentre, control, tone, onChange: (f) => listeners.add(f), list: () => items.slice() };
 })();

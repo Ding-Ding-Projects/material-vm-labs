@@ -8,7 +8,7 @@
   function mount(root, api, opts) {
     opts = opts || {};
     const rail = opts.rail || null; // opt-in standalone layout: a navigation rail owned by the standalone page
-    const seen = new Set();
+    const seen = new Set(window.MVLDataLocations?.portable.topics || []);
     let data = { docs: [] }, cats = [], byId = new Map();
     let route = opts.articleId ? { kind: 'doc', id: opts.articleId } : { kind: 'home' };
     root.classList.add('reader');
@@ -39,11 +39,14 @@
     function renderRail() {
       const cs = cats.filter((x) => x.key !== '_root');
       const catOf = route.kind === 'doc' && byId.get(route.id) ? byId.get(route.id).categoryKey : (route.kind === 'cat' ? route.key : null);
-      if (catOf) seen.add(catOf);
+      if (catOf && !seen.has(catOf) && ['_general','building','extensions','features','getting-started','reference','runners'].includes(catOf)) {
+        seen.add(catOf);
+        window.MVLDataLocations?.remember({topics:[...seen]});
+      }
       const lit = cs.filter((c) => seen.has(c.key)).length;
       const g = rail.querySelector('.gauge');
       if (g) {
-        g.setAttribute('aria-label', 'Reading progress this session: ' + lit + ' of ' + cs.length + ' topics opened');
+        g.setAttribute('aria-label', 'Reading progress: ' + lit + ' of ' + cs.length + ' topics opened');
         g.innerHTML = cs.map((c) => '<i class="' + (seen.has(c.key) ? 'idle' : '') + '"></i>').join('');
       }
       const cells = rail.querySelector('.cells');

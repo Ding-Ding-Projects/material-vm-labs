@@ -265,7 +265,7 @@ test('native review and chooser cancellation preserve unchanged folders and reme
       async showMessageBox(win, options) { assert.equal(win, parent); dialogs.push(options); return {response:review}; }
     }
   };
-  locations.register({handle: (key, fn) => calls.set(key, fn)}, app, desktop);
+  locations.register({on() {},handle: (key, fn) => calls.set(key, fn)}, app, desktop);
   const select = () => calls.get('locations:choose')({sender: {}}, 'save', 'fresh', 'bi');
   assert.deepEqual(await select(), {canceled:true});
   assert.deepEqual(fs.readdirSync(pick), []);
@@ -350,4 +350,36 @@ test('an unavailable save destination returns to the default only after an expli
   const third = mockApp(root);
   locations.configure(third,'build',['--workspace-folder',root]);
   assert.equal(locations.state(third).current.save,selected.defaults.save);
+});
+
+test('typed account-independent preferences survive a move and roll back when edited after staging', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-profile-typed-'));
+  t.after(() => fs.rmSync(root,{recursive:true,force:true}));
+  const a = path.join(root,'a'), b = path.join(root,'b');
+  fs.mkdirSync(a); fs.mkdirSync(b);
+  function launch() {
+    const app=mockApp(root);
+    locations.configure(app,'docs',['--workspace-folder',root]);
+    return app;
+  }
+  const source=launch();
+  const initial={language:'bi',sounds:false,takeovers:false,topics:['features','building']};
+  locations.savePreferences(source,initial);
+  await locations.settled(source,'profile');
+  locations.select(source,'profile',a,'move');
+  const moved=launch();
+  assert.deepEqual(locations.readPreferences(moved),initial);
+  locations.select(moved,'profile',b,'copy');
+  locations.savePreferences(moved,{sounds:true,language:'yue'});
+  await locations.settled(moved,'profile');
+  const recovered=launch();
+  assert.equal(locations.state(recovered).current.profile,locations.state(moved).current.profile);
+  assert.deepEqual(locations.readPreferences(recovered),{...initial,sounds:true,language:'yue'});
+  assert.match(locations.state(recovered).notice,/restored/);
+  fs.mkdirSync(path.join(root,'Material VM Labs Shared'),{recursive:true});
+  fs.writeFileSync(path.join(root,'Material VM Labs Shared','school-mode.json'),'fixture');
+  assert.equal(locations.readPreferences(recovered).language,undefined);
+  assert.throws(()=>locations.savePreferences(recovered,{arbitraryText:'sample'}),/Invalid|Unknown/);
+  assert.throws(()=>locations.savePreferences(recovered,{topics:['relative/private-name']}),/Invalid/);
+  assert.throws(()=>locations.savePreferences(recovered,{workspace:{role:'manager',scope:'a'.repeat(64),open:['settings'],active:'settings'}}),/owner/);
 });

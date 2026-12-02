@@ -5,12 +5,12 @@
     export: ['Export current appearance', '匯出目前外觀設定'],
     exported: ['Appearance saved to', '外觀設定已儲存至'],
     strategy: ['When changing location', '更改位置時'],
-    copy: ['Copy the appearance record and keep its history', '複製外觀紀錄並保留歷史'],
-    move: ['Move the appearance record after restart verification', '重新啟動驗證後移動外觀紀錄'],
+    copy: ['Copy supported records and keep their history', '複製支援嘅紀錄並保留歷史'],
+    move: ['Move supported records after restart verification', '重新啟動驗證後移動支援嘅紀錄'],
     fresh: ['Use this location without copying records', '使用此位置，不複製紀錄'],
     cancel: ['Cancel pending transfer', '取消待辦傳送'],
-    remove: ['Remove the verified previous appearance record', '刪除已驗證嘅舊外觀紀錄'],
-    removed: ['Previous appearance record removed.', '已刪除舊外觀紀錄。'],
+    remove: ['Remove the verified previous record', '刪除已驗證嘅舊外觀紀錄'],
+    removed: ['Previous record removed.', '已刪除舊外觀紀錄。'],
     restart: ['Reopen after normal quit', '正常結束後重新開啟'],
     restartSet: ['The companion will reopen after you finish your work and quit normally.', '完成工作並正常結束後，工具會重新開啟。'],
     title: ['Data locations', '資料位置'],
@@ -72,6 +72,11 @@
             if (restoreFocus === kind + action) b.focus();
             b.addEventListener('click', async () => {
               try {
+                if (kind === 'profile') {
+                  const settings = window.MVLNotify?.preferences?.() || {};
+                  if (window.MVLI18n) settings.language = window.MVLI18n.mode();
+                  await window.mvlLocations.savePreferences(settings);
+                }
                 const result = await window.mvlLocations[action](kind, strategy.value, window.MVLI18n?.mode() || 'en');
                 if (result?.canceled) { status.textContent = label('canceled'); b.focus(); return; }
                 status.textContent = label('saved');
@@ -133,6 +138,41 @@
   function changed() {
     if (window.mvlLocations) window.mvlLocations.saveAppearance(snapshot()).catch(error => window.MVL.toast(error.message));
   }
-  window.MVLDataLocations = { control, changed };
+  const portable = window.mvlLocations?.initialPreferences?.() || {};
+  const remember = update => {
+    Object.assign(portable, update);
+    window.mvlLocations?.savePreferences?.(update).catch(error => window.MVL?.toast(error.message));
+  };
+  // A native record seeds only the two exact preference keys on a new browser profile.
+  try {
+    if (portable.language && localStorage.getItem('mvl-lang') === null) localStorage.setItem('mvl-lang', portable.language);
+    if (localStorage.getItem('mvl-notify-prefs') === null && ('sounds' in portable || 'takeovers' in portable)) {
+      localStorage.setItem('mvl-notify-prefs', JSON.stringify({sounds:portable.sounds ?? true,takeovers:portable.takeovers ?? true}));
+    }
+  } catch { /* an unavailable browser store retains the normal in-memory defaults */ }
+  async function workspace(role, identity, fixedIds) {
+    if (!window.mvlLocations || !window.crypto?.subtle) return null;
+    // Bind to the current workspace without retaining its path, custom panels or names.
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(identity));
+    const scope = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
+    const saved = portable.workspace;
+    const initial = saved?.scope === scope && saved.role === role ? saved : null;
+    return { initial, watch(api) {
+      let queued = false;
+      function record() {
+        if (queued) return;
+        queued = true;
+        queueMicrotask(() => {
+          queued = false;
+          const open = api.panels.map(panel => panel.id).filter(id => fixedIds.includes(id));
+          const active = open.includes(api.activePanel?.id) ? api.activePanel.id : '';
+          const next = { role, scope, open, active };
+          if (JSON.stringify(next) !== JSON.stringify(portable.workspace)) remember({workspace:next});
+        });
+      }
+      api.onDidActivePanelChange(record); api.onDidAddPanel(record); api.onDidRemovePanel(record); record();
+    } };
+  }
+  window.MVLDataLocations = { control, changed, portable, remember, workspace };
   document.addEventListener('DOMContentLoaded', () => { restore().catch(error => window.MVL?.toast(error.message)); });
 })();
