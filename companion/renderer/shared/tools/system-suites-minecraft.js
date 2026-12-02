@@ -500,7 +500,7 @@
         if (d.type === 'step') gen.step = d.step;
         if (d.type === 'progress') { gen.done = d.batch; gen.batches = d.batches; }
         if (d.type === 'console') { gen.tail.push(d.line); if (gen.tail.length > 200) gen.tail.shift(); }
-        if (d.type === 'done') { gen.running = false; gen.result = `<p class="note">World written and verified file by file: ${esc(d.path)} (${d.files} files). ${d.missingRegions.length ? `<strong>${d.missingRegions.length} region files the area touches were not written, so parts of the area may be ungenerated.</strong> ` : 'Every region file the area touches is present. '}${esc(d.note)}</p>`; ctx.notify({ kind: 'success', title: 'World generated', body: d.path }); }
+        if (d.type === 'done') { gen.running = false; gen.result = `<p class="note">World written and verified: ${esc(d.path)} (${esc(d.files)} files). ${esc(d.note || '')}</p>`; ctx.notify({ kind: 'success', title: 'World generated', body: d.path }); }
         if (d.type === 'error' || d.type === 'cancelled') { gen.running = false; gen.result = `<p class="${d.type === 'cancelled' ? 'warn' : 'errbox'}">${esc(d.type === 'cancelled' ? 'Generation was cancelled. Nothing was written to your destination.' : d.error)}</p>`; }
         renderGen(main.querySelector('[data-genst]') ? main : null);
         const cb = main.querySelector('[data-act="cancelgen"]'); if (cb) cb.disabled = !gen.running;

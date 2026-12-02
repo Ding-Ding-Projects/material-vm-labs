@@ -33,7 +33,6 @@ function get(url, { asStream, signal, maxBytes = 16 * 1024 * 1024, redirects = 0
   });
 }
 
-async function sha256File(f) { const h = crypto.createHash('sha256'); for await (const c of fs.createReadStream(f)) h.update(c); return h.digest('hex'); }
 async function walk(dir, base = dir) {
   const out = [];
   for (const d of await fsp.readdir(dir, { withFileTypes: true })) {
@@ -439,9 +438,25 @@ function register(ipcMain, app) {
         say({ type: 'step', step: 'Starting the staging server' });
         child = spawn(j.path, ['-Xms1024M', `-Xmx${m.memMb}M`, '-jar', 'server.jar', 'nogui'], { cwd: stage, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
         const waiters = []; let buf = '', exited = false;
+        child.on('error', error => { exited = true; for (const w of waiters.splice(0)) w.reject(error); });
         child.on('exit', () => { exited = true; for (const w of waiters.splice(0)) w.reject(new Error('The staging server stopped unexpectedly.')); });
         child.stdout.on('data', (d) => { buf += d; const parts = buf.split(/\r?\n/); buf = parts.pop(); for (const l of parts) { say({ type: 'console', line: l.slice(0, 2000) }); for (const w of waiters.slice()) if (w.rx.test(l)) { waiters.splice(waiters.indexOf(w), 1); w.resolve(l); } } });
-        const waitFor = (rx, ms) => new Promise((resolve, reject) => { const w = { rx, resolve, reject }; waiters.push(w); setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) { waiters.splice(i, 1); reject(new Error('The staging server did not answer in time.')); } }, ms); ac.signal.addEventListener('abort', () => reject(Object.assign(new Error('Cancelled.'), { cancelled: true })), { once: true }); });
+        const waitFor = (rx, ms) => new Promise((resolve, reject) => {
+          const abort = () => waiter.reject(Object.assign(new Error('Cancelled.'), { cancelled: true }));
+          const settle = (callback, result) => {
+            clearTimeout(timer);
+            ac.signal.removeEventListener('abort', abort);
+            const index = waiters.indexOf(waiter);
+            if (index >= 0) waiters.splice(index, 1);
+            callback(result);
+          };
+          const waiter = { rx, resolve: result => settle(resolve, result), reject: error => settle(reject, error) };
+          const timer = setTimeout(() => waiter.reject(new Error('The staging server did not answer in time.')), ms);
+          waiters.push(waiter);
+          ac.signal.addEventListener('abort', abort, { once: true });
+          if (ac.signal.aborted) abort();
+          else if (exited) waiter.reject(new Error('The staging server has already stopped.'));
+        });
         const cmd = (c) => { if (!exited) child.stdin.write(c + '\n'); };
         await waitFor(/Done \(/, 10 * 60 * 1000);
         for (const [k, v] of Object.entries(a.gamerules)) cmd(`gamerule ${k} ${v}`);
@@ -459,31 +474,29 @@ function register(ipcMain, app) {
           say({ type: 'progress', batch: i + 1, batches: batches.length, chunks: batches[i].chunks });
         }
         say({ type: 'step', step: 'Saving and stopping the staging server' });
-        cmd('save-all flush'); await waitFor(/Saved the game|saved/i, 5 * 60 * 1000).catch(() => {});
-        cmd('stop'); await new Promise((r) => { if (exited) return r(); const t = setTimeout(() => { child.kill(); r(); }, 120000); child.once('exit', () => { clearTimeout(t); r(); }); });
-
-        const regionDir = path.join(stage, 'world', 'region');
-        const missing = core.regionsForArea(a.area).filter((r) => !fs.existsSync(path.join(regionDir, r)));
-        say({ type: 'step', step: 'Writing and verifying the output' });
-        const wroot = path.join(stage, 'world'); const rels = await walk(wroot);
-        const digests = new Map(); for (const rel of rels) digests.set(rel, await sha256File(path.join(wroot, rel)));
-        let outPath;
-        if (a.output === 'folder') {
-          outPath = path.join(a.dest, freeName(a.dest, a.worldName, ''));
-          await fsp.mkdir(outPath, { recursive: false });
-          for (const rel of rels) { const t = path.join(outPath, rel); await fsp.mkdir(path.dirname(t), { recursive: true }); await fsp.copyFile(path.join(wroot, rel), t, fs.constants.COPYFILE_EXCL); }
-          for (const rel of rels) if (await sha256File(path.join(outPath, rel)) !== digests.get(rel)) throw new Error(`Verification failed for ${rel}; the folder was left for you to inspect.`);
-        } else {
-          const name = freeName(a.dest, a.worldName, '.zip'); outPath = path.join(a.dest, name);
-          const files = []; for (const rel of rels) files.push({ name: `${a.worldName}/${rel.split(path.sep).join('/')}`, data: await fsp.readFile(path.join(wroot, rel)) });
-          const tmp = outPath + '.partial'; await fsp.writeFile(tmp, core.createZip(files), { flag: 'wx' });
-          const back = await fsp.readFile(tmp); const byName = new Map(core.listZip(back).map((x) => [x.name, x]));
-          for (const rel of rels) { const en = byName.get(`${a.worldName}/${rel.split(path.sep).join('/')}`); if (!en || core.digestHex(core.readZipEntry(back, en), 'sha256') !== digests.get(rel)) { await fsp.rm(tmp, { force: true }); throw new Error(`Verification failed for ${rel}; the ZIP was not kept.`); } }
-          if (fs.existsSync(outPath)) throw new Error('A file with that name appeared while writing; nothing was overwritten.');
-          await fsp.rename(tmp, outPath);
-        }
+        const saved = waitFor(/Saved the game|Saved the world/i, 5 * 60 * 1000);
+        cmd('save-all flush');
+        await saved;
+        if (exited) throw new Error('The staging server exited before the stop request.');
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            child.kill();
+            reject(new Error('Staging server shutdown timed out. Its workspace has been kept.'));
+          }, 120000);
+          child.once('exit', (code, signal) => {
+            clearTimeout(timer);
+            if (code === 0 && !signal) resolve();
+            else reject(new Error('Staging server shutdown was unsuccessful. Its workspace has been kept.'));
+          });
+          cmd('stop');
+        });
+        if (ac.signal.aborted) throw Object.assign(new Error('Cancelled.'), { cancelled: true });
+        say({ type: 'step', step: 'Writing and verifying the world' });
+        const { exportWorld } = require('./minecraft-world-export');
+        const receipt = await exportWorld({ worldRoot: path.join(stage, 'world'), destination: a.dest,
+          worldName: a.worldName, format: a.output, area: a.area });
         await fsp.rm(stage, { recursive: true, force: true });
-        say({ type: 'done', path: outPath, files: rels.length, missingRegions: missing, levelType: pack.levelType, note: 'Vanilla servers do not report per-chunk completion; every region file the area touches was checked for presence.' });
+        say({ type: 'done', ...receipt, levelType: pack.levelType });
       } catch (err) {
         if (child && child.exitCode == null) { try { child.stdin.write('stop\n'); } catch { /* closed */ } setTimeout(() => { if (child.exitCode == null) child.kill(); }, 30000); }
         say({ type: err.cancelled ? 'cancelled' : 'error', error: err.message, staging: stage });
