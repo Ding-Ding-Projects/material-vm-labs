@@ -539,3 +539,14 @@ html[data-lang="yue"] .route-label:not(.source-only) > .route-en { display: none
 html:is([data-lang="yue"], [data-lang="bi"]) .route-label :is(.route-yue,.route-fallback) { display: inline; }
 html[data-lang="bi"] .route-label .route-separator { display: inline; }
 .crumbs li, .crumbs a, .crumbs .route-label { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+
+.site-field-editor:not([hidden]) { background: var(--c-mid); padding: 1rem; border-radius: var(--r-l); overflow: auto; max-height: 60vh; min-width: 0; }
+.doc-search-popover { position: absolute; top: calc(100% + .5rem); inset-inline-start: 0; z-index: 34; width: min(30rem, calc(100vw - 2rem)); max-height: min(78vh, 46rem); overflow: auto; border-radius: var(--r-l); background: var(--c-mid); box-shadow: var(--md-sys-elevation-3); }
+.doc-search-popover:not(:has(> :not([hidden]))) { display: none; }
+.doc-search-popover > .regex-builder, .doc-search-popover > .search-results { position: static; min-width: 0; max-height: none; box-shadow: none; animation: none; }
+.doc-search-popover:has(#doc-workbench:not([hidden])) > :is(.search-results, .regex-builder) { display: none; }
+.site-field-editor button { min-height: 48px; padding-inline: .8rem; border-radius: var(--r-m); background: var(--c-high); color: var(--c-on-surface); border: 1px solid var(--c-outline); }
+.site-field-editor button[aria-pressed="true"] { background: var(--c-primary); color: var(--c-on-primary); }
+.palette-field:has(#palette-workbench-open) { flex-wrap: wrap; }
+.palette-field .palette-input { min-width: min(10rem, 100%); }
+.palette:has(#palette-workbench:not([hidden])) .palette-list { display: none; }

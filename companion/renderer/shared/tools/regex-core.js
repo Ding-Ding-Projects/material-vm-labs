@@ -45,7 +45,7 @@
   function engineInfo() {
     let v8 = '';
     try { if (typeof process !== 'undefined' && process.versions && process.versions.v8) v8 = 'V8 ' + process.versions.v8; } catch { /* not in Node */ }
-    if (!v8 && typeof navigator !== 'undefined') { const m = /Chrome\/([\d.]+)/.exec(navigator.userAgent || ''); if (m) v8 = 'V8 from Chromium ' + m[1]; }
+    if (!v8 && typeof navigator !== 'undefined') { const m = /Chrome\/([\d.]+)/.exec(navigator.userAgent || ''); if (m) v8 = 'Chromium ' + m[1] + ' (exact V8 version unavailable)'; }
     const has = (f) => { try { new RegExp('', f); return true; } catch { return false; } };
     const feat = (src, f) => { try { new RegExp(src, f); return true; } catch { return false; } };
     return {
@@ -327,20 +327,31 @@
     return n.type;
   }
   // Explanation tree: { text, raw, start, end, type, children }. Literal runs are merged for reading.
-  function explain(pattern, flags) {
+  function explain(pattern, flags, detail = 'standard') {
     const p = parse(pattern, flags);
     const ctx = { flags: p.flags, src: pattern };
     function node(n) {
       let kids = children(n);
-      if (n.type === 'seq') kids = mergeLits(kids, pattern);
+      if (n.type === 'seq' && detail !== 'detailed') kids = mergeLits(kids, pattern);
       if (n.type === 'seq' && kids.length === 1) return node(kids[0]);
       const out = { type: n.type, text: describe(n, ctx), raw: pattern.slice(n.start, n.end), start: n.start, end: n.end, children: kids.map(node) };
+      if (detail === 'summary' && out.children.length) out.children = [];
+      if (detail === 'detailed') out.text += ' [' + out.type + ', UTF-16 offsets ' + out.start + ' to ' + out.end + ']';
       if (n.type === 'alt') out.children.forEach((c, k) => { c.text = 'Alternative ' + (k + 1) + ': ' + c.text; });
       return out;
     }
     let tree = node(p.ast);
     if (tree.type === 'seq' && tree.children.length === 1) tree = tree.children[0];
     return { tree, groups: p.groups, names: p.names, flags: p.flags };
+  }
+  function editExplanationNode(pattern, flags, node, replacement) {
+    if (!node || !Number.isInteger(node.start) || !Number.isInteger(node.end) || node.start < 0 || node.end < node.start ||
+        node.end > pattern.length || pattern.slice(node.start, node.end) !== node.raw) {
+      throw new Error('The pattern changed. Select the node again.');
+    }
+    const edited = pattern.slice(0, node.start) + replacement + pattern.slice(node.end);
+    compile(edited, flags);
+    return edited;
   }
   function mergeLits(items, src) {
     const out = []; let run = [];
@@ -572,6 +583,7 @@
       else if (e instanceof RangeError) truncated = 'The trace went too deep for this runtime (' + e.message + '). Use a shorter subject.';
       else throw e;
     }
+    if (truncated) return { steps, log, logTruncated: steps > log.length, attempts: attempt, match: result, engine: null, agree: null, truncated, notes: [...notes] };
     const er = rxFor(pattern, base + (flags.includes('y') ? 'y' : 'g')); er.lastIndex = start;
     const em = er.exec(subject);
     const engine = em ? { index: em.index, end: em.index + em[0].length, caps: null } : null;
@@ -589,6 +601,13 @@
   const LANGS = {
     javascript: 'JavaScript', python: 'Python (re)', csharp: 'C# (.NET)', java: 'Java', go: 'Go (regexp)', php: 'PHP (preg)'
   };
+  function applyCodeTemplate(template, slots) {
+    if (typeof template !== 'string' || template.length > 32000) throw new Error('Templates can contain up to 32,000 characters.');
+    return template.replace(/\{\{([a-zA-Z][a-zA-Z0-9_]*)\}\}/g, (placeholder, key) => {
+      if (!Object.hasOwn(slots, key)) throw new Error('Unknown template placeholder: ' + placeholder);
+      return slots[key];
+    });
+  }
   function codeFor(lang, action, pattern, flags, replacement) {
     flags = normFlags(flags);
     const conv = lang === 'javascript' ? { text: pattern, changes: [], blockers: [] } : convert(pattern, flags, { python: 'python', csharp: 'dotnet', java: 'java', go: 'go', php: 'pcre2' }[lang]);
@@ -621,7 +640,12 @@
       code = '<?php\n$re = ' + rx + ';\n' + ({ match: 'if (preg_match($re, $subject, $m, PREG_OFFSET_CAPTURE)) print_r($m);', all: 'preg_match_all($re, $subject, $m, PREG_SET_ORDER);\nprint_r($m);', replace: '$result = preg_replace($re, ' + q(R) + ', $subject);', split: '$parts = preg_split($re, $subject);' })[action];
     }
     const warn = conv.blockers.concat(conv.changes, rconv ? rconv.blockers.concat(rconv.changes) : []);
-    return { code, notes: warn };
+    function stringLiteral(value) {
+      if (lang === 'csharp') return '@"' + value.replace(/"/g, '""') + '"';
+      if (lang === 'php') return "'" + value.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+      return jsString(value);
+    }
+    return { code, notes: warn, slots: { code, pattern: stringLiteral(P), replacement: stringLiteral(R), flags: stringLiteral(flags), language: LANGS[lang], action } };
   }
 
   // ---------- flavours: static notes, never executed here ----------
@@ -783,15 +807,45 @@
     const op = job && job.op;
     const flags = normFlags(job.flags);
     const t0 = now();
+    if (op === 'field-search') {
+      if (!Array.isArray(job.rows) || job.rows.length > 128) throw new Error('Field search batch is too large.');
+      const rx = compile(job.pattern, flags);
+      return job.rows.map(text => {
+        rx.lastIndex = 0;
+        const match = rx.exec(bounded(text));
+        return match ? { index: match.index, 0: match[0] } : null;
+      });
+    }
     if (op === 'match') {
       const subject = bounded(job.subject);
       const rx = compile(job.pattern, normFlags(flags + 'd'));
-      const r = allMatches(rx, subject, Math.min(job.max || LIMITS.matches, LIMITS.matches));
-      const names = rx.source ? Object.keys(r.list[0] && r.list[0].groups || {}) : [];
-      return {
-        matches: r.list.map((m) => ({ index: m.index, end: m.index + m[0].length, text: m[0], groups: m.indices.slice(1).map((x, k) => (x ? { start: x[0], end: x[1], text: m[k + 1] } : null)), named: m.groups ? Object.fromEntries(Object.keys(m.groups).map((n) => [n, m.groups[n] == null ? null : m.groups[n]])) : null })),
-        truncated: r.truncated, names, ms: now() - t0
-      };
+      const max = Math.min(job.max || LIMITS.matches, LIMITS.matches);
+      const matches = [];
+      let names = [], truncated = false;
+      function scan(text, offset) {
+        const result = allMatches(rx, text, max - matches.length);
+        for (const m of result.list) {
+          if (m.groups) names = Object.keys(m.groups);
+          matches.push({
+            index: offset + m.index, end: offset + m.index + m[0].length, text: m[0],
+            groups: m.indices.slice(1).map((range, k) => range ? { start: offset + range[0], end: offset + range[1], text: m[k + 1] } : null),
+            named: m.groups ? Object.fromEntries(names.map(name => [name, m.groups[name] ?? null])) : null
+          });
+        }
+        truncated = result.truncated;
+      }
+      if (job.scope === 'line') {
+        let start = 0;
+        for (const separator of subject.matchAll(/\r\n|[\r\n\u2028\u2029]/g)) {
+          scan(subject.slice(start, separator.index), start);
+          start = separator.index + separator[0].length;
+          if (truncated) break;
+        }
+        if (!truncated) scan(subject.slice(start), start);
+      } else {
+        scan(subject, 0);
+      }
+      return { matches, truncated, names, ms: now() - t0 };
     }
     if (op === 'replace') {
       const subject = bounded(job.subject);
@@ -930,6 +984,36 @@
     }
     return out;
   }
+  function subjectHex(text, encoding) {
+    text = bounded(text);
+    let bytes;
+    if (encoding === 'utf-8') {
+      bytes = new TextEncoder().encode(text);
+      if (new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes) !== text) {
+        throw new Error('UTF-8 cannot represent an unpaired surrogate.');
+      }
+    } else if (encoding === 'utf-16le' || encoding === 'utf-16be') {
+      bytes = new Uint8Array(text.length * 2);
+      const view = new DataView(bytes.buffer);
+      for (let i = 0; i < text.length; i++) view.setUint16(i * 2, text.charCodeAt(i), encoding === 'utf-16le');
+    } else throw new Error('Unknown text encoding.');
+    return Array.from(bytes, byte => byte.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+  }
+  function subjectFromHex(input, encoding) {
+    if (input.length > LIMITS.subject * 12) throw new RangeError('Hex input exceeds the size limit.');
+    const hex = input.replace(/\s/g, '');
+    if (hex.length % 2 || /[^0-9a-f]/i.test(hex)) throw new Error('Enter complete hexadecimal byte pairs.');
+    const bytes = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    if (encoding === 'utf-8') return bounded(new TextDecoder(encoding, { fatal: true, ignoreBOM: true }).decode(bytes));
+    if (encoding !== 'utf-16le' && encoding !== 'utf-16be') throw new Error('Unknown text encoding.');
+    if (bytes.length % 2) throw new Error('UTF-16 requires complete pairs of bytes.');
+    if (bytes.length / 2 > LIMITS.subject) throw new RangeError('Decoded subject exceeds the size limit.');
+    const view = new DataView(bytes.buffer);
+    const units = [];
+    for (let i = 0; i < bytes.length; i += 2) units.push(String.fromCharCode(view.getUint16(i, encoding === 'utf-16le')));
+    return units.join('');
+  }
   function lineEndings(text) {
     const crlf = (text.match(/\r\n/g) || []).length;
     const lf = (text.match(/\n/g) || []).length - crlf;
@@ -939,8 +1023,8 @@
 
   return {
     LIMITS, FLAG_INFO, FLAG_ORDER, LANGS, FLAVORS, MATRIX,
-    normFlags, compile, validate, engineInfo, parse, explain, explainText, nodeAt, diagnose, riskOf,
-    parseTemplate, expandTemplate, trace, escapeRegex, codeFor, compare, convert, convertReplacement,
-    features, paramNames, fillParams, validateImport, runJob, createRunner, codePoints, lineEndings, growthVerdict
+    normFlags, compile, validate, engineInfo, parse, explain, explainText, editExplanationNode, nodeAt, diagnose, riskOf,
+    parseTemplate, expandTemplate, trace, escapeRegex, codeFor, applyCodeTemplate, compare, convert, convertReplacement,
+    features, paramNames, fillParams, validateImport, runJob, createRunner, codePoints, subjectHex, subjectFromHex, lineEndings, growthVerdict
   };
 });

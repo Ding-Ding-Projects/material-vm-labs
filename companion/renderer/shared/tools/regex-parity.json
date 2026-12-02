@@ -54,10 +54,10 @@
    "family": "Construction and syntax",
    "title": "POSIX bracket classes",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
-   "status": "unavailable",
-   "reason": "The JavaScript engine has no [[:alpha:]] classes. Conversion to POSIX ERE writes them for \\d \\w \\s.",
-   "implementation": "companion/renderer/shared/tools/regex-core.js convert",
-   "evidence": "None: engine limitation"
+   "status": "implemented",
+   "reason": "The native PCRE2 draft editor inserts this syntax and executes it with bundled PCRE2 10.49. The JavaScript binding retains its own syntax rules.",
+   "implementation": "regex-workbench.js PCRE_EXAMPLES; regex-pcre2-worker.js",
+   "evidence": "tests/regex-pcre2.test.mjs executes PCRE-specific construction examples"
   },
   {
    "id": "syntax-set-operations",
@@ -94,10 +94,10 @@
    "family": "Construction and syntax",
    "title": "Atomic groups",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
-   "status": "unavailable",
-   "reason": "The JavaScript engine has no atomic groups; the token is shown disabled with the emulation (?=(...))\\1.",
-   "implementation": "companion/renderer/shared/tools/regex-workbench.js TOKENS",
-   "evidence": "None: engine limitation"
+   "status": "implemented",
+   "reason": "The native PCRE2 draft editor inserts this syntax and executes it with bundled PCRE2 10.49. The JavaScript binding retains its own syntax rules.",
+   "implementation": "regex-workbench.js PCRE_EXAMPLES; regex-pcre2-worker.js",
+   "evidence": "tests/regex-pcre2.test.mjs executes PCRE-specific construction examples"
   },
   {
    "id": "syntax-quantifiers",
@@ -114,10 +114,10 @@
    "family": "Construction and syntax",
    "title": "Possessive quantifiers",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
-   "status": "unavailable",
-   "reason": "The JavaScript engine has no possessive quantifiers; shown disabled with the reason.",
-   "implementation": "companion/renderer/shared/tools/regex-workbench.js TOKENS",
-   "evidence": "None: engine limitation"
+   "status": "implemented",
+   "reason": "The native PCRE2 draft editor inserts this syntax and executes it with bundled PCRE2 10.49. The JavaScript binding retains its own syntax rules.",
+   "implementation": "regex-workbench.js PCRE_EXAMPLES; regex-pcre2-worker.js",
+   "evidence": "tests/regex-pcre2.test.mjs executes PCRE-specific construction examples"
   },
   {
    "id": "syntax-lookaround",
@@ -144,40 +144,40 @@
    "family": "Construction and syntax",
    "title": "Recursion, subroutines and balancing groups",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
-   "status": "unavailable",
-   "reason": "The JavaScript engine has none of these; tokens are disabled with the exact reason.",
-   "implementation": "companion/renderer/shared/tools/regex-workbench.js TOKENS",
-   "evidence": "None: engine limitation"
+   "status": "partial",
+   "reason": "Named recursion and subroutine calls execute on PCRE2 10.49. Balancing groups require an executable .NET binding and remain unavailable.",
+   "implementation": "regex-workbench.js PCRE_EXAMPLES; regex-pcre2-worker.js",
+   "evidence": "tests/regex-pcre2.test.mjs executes PCRE-specific construction examples"
   },
   {
    "id": "syntax-conditionals",
    "family": "Construction and syntax",
    "title": "Conditionals",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
-   "status": "unavailable",
-   "reason": "The JavaScript engine has no conditionals; token disabled with the reason.",
-   "implementation": "companion/renderer/shared/tools/regex-workbench.js TOKENS",
-   "evidence": "None: engine limitation"
+   "status": "implemented",
+   "reason": "The native PCRE2 draft editor inserts this syntax and executes it with bundled PCRE2 10.49. The JavaScript binding retains its own syntax rules.",
+   "implementation": "regex-workbench.js PCRE_EXAMPLES; regex-pcre2-worker.js",
+   "evidence": "tests/regex-pcre2.test.mjs executes PCRE-specific construction examples"
   },
   {
    "id": "syntax-modifiers",
    "family": "Construction and syntax",
    "title": "Mode modifiers",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
-   "status": "partial",
-   "reason": "Modifier groups (?i:...) are parsed and explained; the token is enabled only when this engine version supports them, and the tracer treats them as one engine step.",
-   "implementation": "companion/renderer/shared/tools/regex-workbench.js tokenState",
-   "evidence": "Depends on the Electron V8 version"
+   "status": "implemented",
+   "reason": "The native PCRE2 draft editor inserts this syntax and executes it with bundled PCRE2 10.49. The JavaScript binding retains its own syntax rules.",
+   "implementation": "regex-workbench.js PCRE_EXAMPLES; regex-pcre2-worker.js",
+   "evidence": "tests/regex-pcre2.test.mjs executes PCRE-specific construction examples"
   },
   {
    "id": "syntax-comments",
    "family": "Construction and syntax",
    "title": "Comments and free-spacing mode",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
-   "status": "unavailable",
-   "reason": "The JavaScript engine has no (?#...) comments or x flag.",
-   "implementation": "companion/renderer/shared/tools/regex-workbench.js TOKENS",
-   "evidence": "None: engine limitation"
+   "status": "implemented",
+   "reason": "The native PCRE2 draft editor inserts this syntax and executes it with bundled PCRE2 10.49. The JavaScript binding retains its own syntax rules.",
+   "implementation": "regex-workbench.js PCRE_EXAMPLES; regex-pcre2-worker.js",
+   "evidence": "tests/regex-pcre2.test.mjs executes PCRE-specific construction examples"
   },
   {
    "id": "regex-options",
@@ -244,10 +244,10 @@
    "family": "Analysis and exports",
    "title": "Adjustable explanation precision",
    "source": "https://www.regexbuddy.com/manual/create.html",
-   "status": "unavailable",
-   "reason": "One level of detail is offered; a terse/verbose switch is not built yet.",
-   "implementation": "",
-   "evidence": "Next: add a detail level control"
+   "status": "implemented",
+   "reason": "Summary, standard and detailed levels adjust the explanation tree and its exports. Detailed mode exposes each literal and its UTF-16 source range.",
+   "implementation": "companion/renderer/shared/tools/regex-core.js explain; regex-workbench.js panelBuild",
+   "evidence": "tests/regex.test.mjs explanation detail"
   },
   {
    "id": "analysis-export",
@@ -264,10 +264,10 @@
    "family": "Analysis and exports",
    "title": "Editing the pattern through the tree",
    "source": "https://www.regexbuddy.com/manual/create.html",
-   "status": "unavailable",
-   "reason": "The tree selects source spans but cannot edit nodes directly yet.",
-   "implementation": "",
-   "evidence": "Next: per-node edit actions"
+   "status": "implemented",
+   "reason": "Each node offers a source-range edit with native syntax validation and rejects stale source spans.",
+   "implementation": "companion/renderer/shared/tools/regex-core.js editExplanationNode; regex-workbench.js onClick",
+   "evidence": "tests/regex.test.mjs node edits"
   },
   {
    "id": "flavor-selection",
@@ -275,7 +275,7 @@
    "title": "Application and flavour selection",
    "source": "https://www.regexbuddy.com/manual/compare.html",
    "status": "partial",
-   "reason": "The only executed flavour is this JavaScript engine (version shown). Other flavours are selectable as static notes and conversion targets only.",
+   "reason": "The primary editor runs JavaScript. In Compare, the original or converted pattern can also run on actual PCRE2 10.49 with independent flags. Other engine execution and full primary-editor selection remain incomplete.",
    "implementation": "companion/renderer/shared/tools/regex-core.js FLAVORS/engineInfo",
    "evidence": "Other engines are not bundled"
   },
@@ -285,7 +285,7 @@
    "title": "Compare flavours",
    "source": "https://www.regexbuddy.com/manual/compare.html",
    "status": "partial",
-   "reason": "Feature matrix for features the pattern uses across PCRE2, Python re, .NET, Java, Go and POSIX ERE, labelled static notes reviewed 2026-11-20; nothing is executed in those engines.",
+   "reason": "The matrix is static. The native comparison additionally executes both JavaScript and PCRE2 10.49 on one sample and reports first-match offsets or engine rejection. Other engines are not executed.",
    "implementation": "companion/renderer/shared/tools/regex-core.js compare",
    "evidence": "tests/regex.test.mjs compare marks only JavaScript as executed"
   },
@@ -295,7 +295,7 @@
    "title": "Convert to another flavour",
    "source": "https://www.regexbuddy.com/manual/convert.html",
    "status": "partial",
-   "reason": "Previewed conversion with change list and blockers; the original is kept; the result is not verified in the target engine.",
+   "reason": "Conversion preserves the original. Test PCRE2 conversion evaluates the converted pattern on the current sample using PCRE2 10.49. Other target previews are not executed.",
    "implementation": "companion/renderer/shared/tools/regex-core.js convert/convertReplacement",
    "evidence": "tests/regex.test.mjs conversion tests"
   },
@@ -355,7 +355,7 @@
    "title": "Hex view, encodings and line endings",
    "source": "https://www.regexbuddy.com/manual/test.html",
    "status": "partial",
-   "reason": "Code point, UTF-8 and UTF-16 view of the selected match and line ending counts; no full hex editor or encoding conversion of the subject.",
+   "reason": "The editable subject supports UTF-8, UTF-16LE and UTF-16BE byte conversions with validation, alongside the existing match code-point inspection. Other encodings remain unavailable.",
    "implementation": "companion/renderer/shared/tools/regex-core.js codePoints/lineEndings",
    "evidence": "Next: hex subject view and encoding picker"
   },
@@ -374,10 +374,10 @@
    "family": "Testing",
    "title": "Line and page scopes",
    "source": "https://www.regexbuddy.com/manual/test.html",
-   "status": "unavailable",
-   "reason": "Testing always runs on the whole subject; per-line scope is not built.",
-   "implementation": "",
-   "evidence": "Next: line scope option"
+   "status": "implemented",
+   "reason": "Whole-subject and independent per-line test modes share limits and preserve absolute UTF-16 match and group positions across CR, LF, CRLF and Unicode line separators.",
+   "implementation": "companion/renderer/shared/tools/regex-core.js runJob match; regex-workbench.js panelTest",
+   "evidence": "tests/regex.test.mjs per-line scope"
   },
   {
    "id": "debug-trace",
@@ -444,10 +444,10 @@
    "family": "Code",
    "title": "Editable source templates",
    "source": "https://www.regexbuddy.com/manual/useedit.html",
-   "status": "unavailable",
-   "reason": "Templates are built in and not editable yet.",
-   "implementation": "",
-   "evidence": "Next: template editor stored locally"
+   "status": "implemented",
+   "reason": "Edit and preview a template for each language and action using escaped literals and generated-code slots. Save it locally or restore the default.",
+   "implementation": "companion/renderer/shared/tools/regex-workbench.js panelCode; regex-core.js applyCodeTemplate",
+   "evidence": "tests/regex.test.mjs editable source templates and rejected slots"
   },
   {
    "id": "copy-paste-escaping",
@@ -544,10 +544,10 @@
    "family": "Integration",
    "title": "Command line and automation",
    "source": "https://www.regexbuddy.com/manual/integration.html",
-   "status": "unavailable",
-   "reason": "No command line or automation interface for the workbench yet.",
-   "implementation": "",
-   "evidence": "Next: CLI entry using regex-core.js"
+   "status": "implemented",
+   "reason": "A bounded stdin JSON command performs match, replace, split or explain in an isolated worker with structured output and distinct exit statuses.",
+   "implementation": "scripts/regex-cli.cjs",
+   "evidence": "tests/regex-cli.test.mjs exercises the actual command in a subprocess"
   },
   {
    "id": "help-contextual",

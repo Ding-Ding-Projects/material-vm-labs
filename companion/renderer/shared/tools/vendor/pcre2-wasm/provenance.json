@@ -1,0 +1,24 @@
+{
+  "package": "pcre2-wasm",
+  "version": "10.49.3",
+  "engine": "PCRE2 10.49",
+  "publisher": "gudoshnikovn",
+  "repository": "https://github.com/gudoshnikovn/pcre2-wasm",
+  "source": "ae6b11e1e7f4bb91c4fd0555bffa4f16be87570b",
+  "integrity": "sha512-MHm8W8PfH6eaJ4V+MHM8tPatJCLgqM3+pnErvWyOnv3oS2LbJkgeSq2W0tMJvGQBwOrd3p1MJsb95emCz3nCXg==",
+  "licenses": [
+    "MIT",
+    "BSD-3-Clause WITH PCRE2-exception"
+  ],
+  "sha256": {
+    "LICENSE": "ad13de06720c3b9bd510900c5838bea40478fc00f789de96c031b4db35276334",
+    "NOTICE": "313ba003078b7389b75d4345f1ced2ae0e6a5f5c68ae6ae527addc8ee5e3b91c",
+    "js/constants.js": "653ea5c151348c2c4920d03071261864db414fee4a854dd8666f3af380c70c7a",
+    "js/errors.js": "0835af2f041a38bad27641ba9ee3b097f549169b31b929123e6d80b1254aa2a1",
+    "js/pcre2.js": "6a6ded113b7539aecb32af660432e06e66870b8b6ff1299f28496ea9c35997bc",
+    "js/regex.js": "b736b7f5e27fb9280d70bdc9ab16ad7fb422c552d8ea72e21e5972f174f8aabd",
+    "js/utils.js": "5b4546d352842cdcc96bd2a550e406a422e37ba860028bd8baccb4e146107a5e",
+    "dist/pcre2.js": "9f0d058a5937764a354d8309fc2e9352a21932d43dbaa2eb5d6e581876d33220",
+    "package.json": "289402144927940c1303140539816de2f1275235987f11a6f548150a0a9f64a4"
+  }
+}

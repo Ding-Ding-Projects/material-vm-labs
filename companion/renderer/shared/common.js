@@ -125,6 +125,7 @@
     ['Group', ['(', ')']], ['Group without capture', ['(?:', ')']], ['Or', '|'], ['Zero or more', '*'], ['One or more', '+'],
     ['Optional', '?'], ['Lazy', '*?'], ['Followed by', ['(?=', ')']], ['Not followed by', ['(?!', ')']], ['Escape selection', null]
   ];
+  const searchWorkerURL = new URL('tools/regex-worker.js', document.currentScript?.src || new URL('../shared/common.js', document.baseURI)).href;
   function makeSearch(opts) {
     opts = opts || {};
     const id = 's' + Math.random().toString(36).slice(2, 7);
@@ -133,13 +134,13 @@
     wrap.className = 'rtop';
     wrap.style.display = 'flex'; wrap.style.flexDirection = 'column'; wrap.style.gap = '12px';
     wrap.innerHTML = `<div class="search" role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:var(--mute);flex:none"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="${esc(opts.placeholder || 'Search')}" aria-label="${esc(opts.label || 'Search')}" autocomplete="off" spellcheck="false"><span class="kbd" aria-hidden="true">/</span><button type="button" class="rxbtn" aria-pressed="false" aria-expanded="false" aria-controls="${id}" title="Switch between plain text and regex search">.* regex</button></div>
-<section id="${id}" class="rxpanel" aria-label="Regex builder for ${esc(opts.label || 'this search')}" hidden><input class="pat" spellcheck="false" autocomplete="off" aria-label="Regex pattern" aria-describedby="${id}st"><span role="group" aria-label="Flags" class="row" style="gap:6px">${[['i', 'ignore case'], ['m', 'multiline: ^ and $ match at line breaks'], ['s', 'dot matches line breaks'], ['u', 'Unicode code points and properties'], ['v', 'Unicode sets']].map(([f, t]) => `<button type="button" class="chipbtn" data-flag="${f}" aria-pressed="${f === 'i'}" title="${t}" aria-label="${f}: ${t}">${f}</button>`).join('')}</span><span class="rxstatus" id="${id}st" role="status"></span>
+<section id="${id}" class="rxpanel" aria-label="Regex builder for ${esc(opts.label || 'this search')}" hidden><input class="pat" spellcheck="false" autocomplete="off" aria-label="Regex pattern" aria-describedby="${id}st"><span role="group" aria-label="Flags" class="row" style="gap:6px">${[['d', 'match indices'], ['g', 'global'], ['y', 'sticky'], ['i', 'ignore case'], ['m', 'multiline: ^ and $ match at line breaks'], ['s', 'dot matches line breaks'], ['u', 'Unicode code points and properties'], ['v', 'Unicode sets']].map(([f, t]) => `<button type="button" class="chipbtn" data-flag="${f}" aria-pressed="${f === 'i'}" title="${t}" aria-label="${f}: ${t}">${f}</button>`).join('')}</span><span class="rxstatus" id="${id}st" role="status"></span>
 <div class="rxb-more"><span class="rxb-lab">Insert a token</span><span role="group" aria-label="Insert a token" class="rxb-row">${RX_TOKENS.map(([l, t], k) => `<button type="button" class="chipbtn" data-tok="${k}" title="${esc(l)}" aria-label="${esc(l)}">${esc(t == null ? 'Escape selection' : Array.isArray(t) ? t[0] + ' ' + t[1] : t)}</button>`).join('')}</span>
 <p class="rxb-risk" data-risk hidden></p><div class="rxb-row" data-allow-row hidden><button type="button" class="btn sm" data-allow aria-pressed="false">Run this pattern anyway, limited to 2,000 characters per item</button></div>
 <ul class="rxb-expl" data-expl aria-label="Pattern explanation"></ul>
 <div class="rxb-row" data-hist-row hidden><span class="rxb-lab">Recent in this field</span><span class="rxb-row" data-hist></span></div>
 <div class="rxb-row" data-snip-row><span class="rxb-lab">Snippets for this field</span><span class="rxb-row" data-snips></span><button type="button" class="btn sm light" data-snip-save>Save as snippet</button></div>
-<div class="rxb-row"><button type="button" class="btn sm" data-workbench>Open in the Regex workbench</button><span class="small" data-wb-note></span></div></div></section>`;
+<div class="rxb-row"><button type="button" class="btn sm" data-workbench aria-expanded="false" aria-controls="${id}-workbench">Open regex workbench</button><span class="small" data-wb-note></span></div></div><div id="${id}-workbench" data-rx-anchor hidden></div></section>`;
     const input = wrap.querySelector('input[type=search]');
     const btn = wrap.querySelector('.rxbtn');
     const panel = wrap.querySelector('.rxpanel');
@@ -152,13 +153,52 @@
     const flagStr = () => [...st.flags].join('');
     const snips = { get() { try { return JSON.parse(localStorage.getItem(snipKey) || '[]'); } catch { return []; } }, set(v) { try { localStorage.setItem(snipKey, JSON.stringify(v)); return true; } catch { return false; } } };
 
+    let fieldRunner, generation = 0, scheduled = false;
+    const results = new Map(), pendingRows = new Set();
+    function resetMatches() {
+      generation++;
+      results.clear();
+      pendingRows.clear();
+      if (fieldRunner) fieldRunner.dispose();
+      fieldRunner = null;
+      scheduled = false;
+    }
+    async function runRows(version) {
+      if (version !== generation) return;
+      const rows = [];
+      let size = 0;
+      for (const text of pendingRows) {
+        pendingRows.delete(text);
+        rows.push(text);
+        size += text.length;
+        if (rows.length === 128 || size >= 250000) break;
+      }
+      if (!fieldRunner) fieldRunner = core().createRunner(() => new Worker(searchWorkerURL));
+      const reply = await fieldRunner.run({ op: 'field-search', pattern: pat.value, flags: flagStr(), rows }, 1000);
+      if (version !== generation) return;
+      if (!reply.ok) {
+        st.bad = reply.error;
+        status.textContent = reply.error;
+        status.className = 'rxstatus bad';
+        pendingRows.clear();
+      } else {
+        rows.forEach((text, index) => results.set(text, reply.result[index]));
+      }
+      if (pendingRows.size) { setTimeout(() => runRows(version), 0); return; }
+      fieldRunner.dispose();
+      fieldRunner = null;
+      scheduled = false;
+      if (opts.onChange) opts.onChange();
+    }
     function compile() {
       st.rx = null; st.bad = ''; st.risk = '';
       if (!st.regex || !pat.value) return;
       if (pat.value.length > 5000) { st.bad = 'The pattern is longer than 5000 characters.'; return; }
       try { st.rx = new RegExp(pat.value, flagStr()); } catch (e) { st.bad = e.message; return; }
       const c = core();
-      if (c) { const r = c.riskOf(pat.value, flagStr()); if (r.length) st.risk = r[0].text; }
+      if (!c) { st.bad = 'The regex engine is unavailable.'; return; }
+      const risks = c.riskOf(pat.value, flagStr());
+      if (risks.length) st.risk = risks[0].text;
     }
     function renderExtras() {
       const c = core(); const ex = panel.querySelector('[data-expl]');
@@ -171,10 +211,11 @@
       panel.querySelector('[data-hist]').innerHTML = st.history.map((h, k) => `<button type="button" class="chipbtn" data-hist-k="${k}" title="Use this pattern again">${esc(h.p)}</button>`).join('');
       panel.querySelector('[data-snips]').innerHTML = snips.get().map((h, k) => `<span class="rxb-row"><button type="button" class="chipbtn" data-snip-k="${k}" title="Use this snippet">${esc(h.p)}</button><button type="button" class="chipbtn" data-snip-del="${k}" aria-label="Remove snippet ${esc(h.p)}">&times;</button></span>`).join('');
       const wb = panel.querySelector('[data-workbench]'); const note = panel.querySelector('[data-wb-note]');
-      const ok = !!(window.MVLRegexWorkbench && window.MVLTools);
+      const ok = !!window.MVLRegexWorkbench;
       wb.disabled = !ok; note.textContent = ok ? '' : 'The Regex workbench is not loaded on this page.';
     }
     function fire() {
+      resetMatches();
       compile();
       status.className = 'rxstatus' + (st.bad ? ' bad' : st.risk && !st.allowed ? ' risk' : '');
       status.textContent = st.regex ? (st.bad ? 'Invalid pattern: ' + st.bad : st.risk && !st.allowed ? 'Not run: backtracking risk' : (pat.value ? 'valid' : 'type a pattern')) : '';
@@ -184,7 +225,7 @@
       if (st.regex && st.rx) histTimer = setTimeout(() => { const v = pat.value, f = flagStr(); if (!st.history.length || st.history[0].p !== v || st.history[0].f !== f) { st.history = [{ p: v, f }].concat(st.history.filter((h) => h.p !== v || h.f !== f)).slice(0, 10); renderExtras(); } }, 1500);
     }
     const debounced = () => { clearTimeout(timer); timer = setTimeout(fire, 120); };
-    function setFlags(f) { st.flags = new Set(String(f || '').replace(/[^imsuv]/g, '').split('').filter(Boolean)); if (st.flags.has('u') && st.flags.has('v')) st.flags.delete('u'); for (const b of panel.querySelectorAll('[data-flag]')) b.setAttribute('aria-pressed', String(st.flags.has(b.dataset.flag))); }
+    function setFlags(f) { st.flags = new Set(String(f || '').replace(/[^dgimsuvy]/g, '').split('').filter(Boolean)); if (st.flags.has('u') && st.flags.has('v')) st.flags.delete('u'); for (const b of panel.querySelectorAll('[data-flag]')) b.setAttribute('aria-pressed', String(st.flags.has(b.dataset.flag))); }
     function setMode(on) { st.regex = on; btn.setAttribute('aria-pressed', String(on)); btn.setAttribute('aria-expanded', String(on)); panel.hidden = !on; }
     function setPattern(p, f) { if (!st.regex) setMode(true); pat.value = p; input.value = p; if (f != null) setFlags(f); st.allowed = false; fire(); }
     input.addEventListener('input', () => { if (st.regex) pat.value = input.value; debounced(); });
@@ -217,11 +258,7 @@
         const list = snips.get().filter((h) => h.p !== pat.value || h.f !== flagStr()); list.unshift({ p: pat.value, f: flagStr() });
         status.textContent = snips.set(list.slice(0, 20)) ? 'Snippet saved for this field.' : 'Snippets cannot be saved here: storage is unavailable.'; renderExtras();
       } else if (t.dataset.workbench != null && window.MVLRegexWorkbench) {
-        window.MVLRegexWorkbench.openWith({ key: id, label: opts.label || 'Search', pattern: pat.value, flags: flagStr(), onApply: (r) => {
-          setPattern(r.pattern, r.flags);
-          const d = document.querySelector('dialog.tools-host[open]'); if (d) d.close();
-          setTimeout(() => pat.focus(), 0);
-        } });
+        window.MVLRegexWorkbench.openWith({ anchor: panel.querySelector('[data-rx-anchor]'), trigger: t, returnFocus: input, key: id, storageKey: snipKey, label: opts.label || 'Search', pattern: pat.value, flags: flagStr(), onApply: r => setPattern(r.pattern, r.flags) });
       }
     });
     input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { input.value = ''; pat.value = ''; fire(); } });
@@ -235,9 +272,17 @@
       test(text) {
         text = String(text == null ? '' : text);
         if (st.regex) {
-          if (!st.rx || (st.risk && !st.allowed)) return null;
+          if (!st.rx || st.bad || (st.risk && !st.allowed)) return null;
           const cap = st.risk ? 2000 : 200000;
-          st.rx.lastIndex = 0; return st.rx.exec(text.length > cap ? text.slice(0, cap) : text);
+          const row = text.slice(0, cap);
+          if (results.has(row)) return results.get(row);
+          pendingRows.add(row);
+          if (!scheduled) {
+            scheduled = true;
+            const version = generation;
+            queueMicrotask(() => runRows(version));
+          }
+          return null;
         }
         const low = input.value.trim().toLowerCase();
         if (!low) return null;

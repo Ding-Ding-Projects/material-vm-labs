@@ -348,8 +348,9 @@ Status: **In progress**.
 
 ### Search with a regex builder
 
-Every search box has a regex switch with flags, common tokens and a live validity message. A complete
-regex workbench (testing, explanation, replacement, flavour comparison) is planned.
+Documentation search and the command palette each have a field-local regex editor. Open the workbench to edit a pattern, inspect its explanation and test it against sample text, then apply it to the originating field. Matching uses JavaScript in a time-limited worker. In Compare, run the original pattern or its converted form on the same sample using bundled PCRE2 10.49 with independent flags. Each engine reports its first match or its rejection. Other engine descriptions are reference notes. PCRE2 uses the locally bundled `pcre2-wasm` 10.49.3 distribution. Its MIT wrapper and BSD upstream notices ship beside the runtime. In Build, choose the explanation detail, select **Edit** beside a node, and apply a replacement to that span. Invalid edits preserve the pattern. In Test, match each line independently or use the hexadecimal editor to inspect and edit UTF-8, UTF-16LE and UTF-16BE bytes. In Code, edit the source template for a language and action. The preview updates as you type. **Save template** keeps it on this device and **Restore default template** restores the generated example.
+
+From a source checkout, run `node scripts/regex-cli.cjs` with one UTF-8 JSON object on standard input. For example, `{"op":"match","pattern":"^[a-z]+","flags":"i","subject":"Hello"}` returns the first match and its original UTF-16 position. The other operations are `replace` (include `replacement`), `split` and `explain` (omit `subject`). Run `node scripts/regex-cli.cjs --help` for all caps. A successful empty result exits 0. Invalid input exits 2, a resource limit exits 3 and an unavailable worker exits 4. Input is capped at 16 KiB, matches at 128, and worker execution at one second.
 
 Status: **In progress**.
 

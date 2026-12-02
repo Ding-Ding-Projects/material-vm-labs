@@ -78,6 +78,66 @@ for (const [p, f, s] of [['a+b', '', 'xaaab'], ['(a|ab)(c|bcd)(d*)', '', 'abcd']
 }
 await check('trace stops at its step limit on catastrophic backtracking', () => { const t = R.trace('(a+)+$', '', 'a'.repeat(30) + '!', { maxSteps: 5000 }); return t.agree === null && /Stopped after 5000 steps/.test(t.truncated) && t.log.length > 0; });
 
+await check('field search preserves offsets and starts each row independently', async () => {
+  const runner = R.createRunner(() => new Worker(path.join(toolsDir, 'regex-worker.js')));
+  try {
+    const reply = await runner.run({ op: 'field-search', pattern: 'blue', flags: 'gi', rows: ['a BLUE', 'blue', 'green'] });
+    return reply.ok && JSON.stringify(reply.result) === JSON.stringify([{ 0: 'BLUE', index: 2 }, { 0: 'blue', index: 0 }, null]);
+  } finally { runner.dispose(); }
+});
+await check('field search rejects an oversized batch', () => {
+  try { R.runJob({ op: 'field-search', pattern: 'one', rows: Array(129).fill('one') }); return false; }
+  catch (error) { return error instanceof Error && error.message.includes('batch is too large'); }
+});
+
+await check('explanation detail exposes individual literal positions and a compact summary', () => {
+  const source = 'abc+';
+  const summary = R.explain(source, '', 'summary').tree;
+  const detailed = R.explain(source, '', 'detailed').tree;
+  return !summary.children.length && detailed.children[0].raw === 'a' && detailed.children[1].start === 1 && detailed.text.includes('UTF-16 offsets');
+});
+await check('node edits validate source spans and preserve the original on invalid edits', () => {
+  const original = 'abc+';
+  const node = R.explain(original, '', 'detailed').tree.children[1];
+  const edited = R.editExplanationNode(original, '', node, 'Z');
+  let invalid = false, stale = false;
+  try { R.editExplanationNode(original, '', node, '['); } catch { invalid = true; }
+  try { R.editExplanationNode('axc+', '', node, 'Z'); } catch { stale = true; }
+  return edited === 'aZc+' && invalid && stale;
+});
+
+await check('per-line scope preserves absolute match and group offsets across line separators', () => {
+  const job = { op: 'match', pattern: '^(?<first>[A-Z])', flags: '', subject: 'A1\r\nB2\u2028C3' };
+  const whole = R.runJob(job), lines = R.runJob({ ...job, scope: 'line' });
+  return whole.matches.length === 1 && lines.matches.map(m => m.index).join(',') === '0,4,7'
+    && lines.matches[2].groups[0].start === 7 && lines.matches[2].named.first === 'C';
+});
+await check('per-line scope counts trailing empty lines and obeys the shared match cap', () => {
+  const job = { op: 'match', pattern: '^$', flags: '', subject: '\n\n', scope: 'line' };
+  const full = R.runJob(job), limited = R.runJob({ ...job, max: 2 });
+  return full.matches.length === 3 && !full.truncated && limited.matches.length === 2 && limited.truncated;
+});
+
+await check('hex editing round trips UTF encodings including BOM, astral characters and NUL', () => {
+  const text = '\uFEFF字😀\0';
+  return ['utf-8', 'utf-16le', 'utf-16be'].every(encoding => R.subjectFromHex(R.subjectHex(text, encoding), encoding) === text)
+    && R.subjectHex('A', 'utf-16le') === '41 00' && R.subjectHex('A', 'utf-16be') === '00 41';
+});
+await check('invalid hex and malformed UTF input are rejected before replacing a subject', () => {
+  return [['F', 'utf-8'], ['GG','utf-8'], ['FF','utf-8'], ['41','utf-16le']].every(([hex, encoding]) => {
+    try { R.subjectFromHex(hex, encoding); return false; } catch { return true; }
+  });
+});
+
+await check('editable source templates use target literals and do not expand inserted placeholders', () => {
+  const g = R.codeFor('csharp', 'match', '"{{action}}"', '', 'replacement');
+  return R.applyCodeTemplate('{{pattern}} / {{action}}', g.slots) === '@"""{{action}}""" / match'
+    && R.applyCodeTemplate('{{code}}', g.slots) === g.code;
+});
+await check('unknown template slots and oversized templates are rejected', () => {
+  return ['{{constructor}}', 'x'.repeat(32001)].every(t => { try { R.applyCodeTemplate(t, {}); return false; } catch { return true; } });
+});
+
 // ---------- isolated worker with a time budget ----------
 await check('a catastrophic pattern is stopped by the worker time budget and the next job still runs', async () => {
   const run = R.createRunner(() => new Worker(path.join(toolsDir, 'regex-worker.js')), { budgetMs: 400 });

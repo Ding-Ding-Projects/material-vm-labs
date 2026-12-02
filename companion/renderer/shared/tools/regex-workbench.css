@@ -116,3 +116,7 @@
 .rxpanel .rxstatus.risk { color: var(--warn); }
 .rxw-seg button { min-height: 48px; }
 .rxw .seg.rxw-seg { flex-wrap: wrap; height: auto; }
+
+[data-rx-anchor]:not([hidden]) { display: grid; gap: 12px; width: 100%; min-width: 0; }
+[data-rx-anchor] > button { justify-self: start; }
+.rxw-sessions[hidden] { display: none; }
