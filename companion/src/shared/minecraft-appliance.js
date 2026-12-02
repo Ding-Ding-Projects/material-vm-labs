@@ -268,6 +268,30 @@ async function healthResult(instance, version, reportProgress, waitMs) {
     error: 'The VM started. Its selected Minecraft version has not answered a status request. Retry to check this instance.' };
 }
 
+async function attachOwnedDisks(dir, uuid, machineInfo) {
+  const lines = machineInfo.split(/\r?\n/);
+  if (!lines.some(line => /^storagecontrollername\d+="Appliance SATA"$/.test(line))) {
+    throw Error('The appliance storage controller is missing. Inspect the retained instance.');
+  }
+  const missing = [];
+  for (const [slot, name] of ['system.vdi', 'setup.vdi'].entries()) {
+    const file = path.join(dir, name);
+    const stat = await fs.lstat(file);
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size < 512) throw Error('The retained appliance disk is not a private regular file.');
+    // A packaged desktop process and the hypervisor may see different paths for the same file.
+    const physical = await fs.realpath(file);
+    const prefix = '"Appliance SATA-' + slot + '-0"="';
+    const row = lines.find(line => line.startsWith(prefix) && line.endsWith('"'));
+    if (!row) throw Error('The retained appliance disk slot could not be verified.');
+    const medium = row.slice(prefix.length, -1).replaceAll('\\\\', '\\');
+    if (medium === 'none' || medium === 'emptydrive') missing.push({ slot, physical });
+    else if (await fs.realpath(path.normalize(medium)) !== physical) throw Error('The appliance contains a different disk.');
+  }
+  for (const { slot, physical } of missing) {
+    await vbox(['storageattach', uuid, '--storagectl', 'Appliance SATA', '--port', String(slot), '--device', '0', '--type', 'hdd', '--medium', physical]);
+  }
+}
+
 async function launch(input) {
   const { userData, id, version, arch, serverDirectory, reportProgress } = input;
   if (arch !== 'amd64') throw Error('Use the exported Raspberry Pi image on a compatible Raspberry Pi.');
@@ -329,7 +353,12 @@ async function launch(input) {
       throw Error('The retained VM identity or forwarding rule changed. Inspect it in VirtualBox.');
     }
     if ((previous.bindAddress || '127.0.0.1') !== bindAddress) throw Error('The existing instance uses another interface. Select its original address.');
-    if (previous.version !== version || !info.includes('VMState="running"')) {
+    if (previous.version === version && lines.includes('VMState="poweroff"')) {
+      await attachOwnedDisks(dir, previous.uuid, info);
+      await vbox(['startvm', previous.uuid, '--type', 'headless'], 90000);
+      return healthResult(previous, version, reportProgress, 120000);
+    }
+    if (previous.version !== version || !lines.includes('VMState="running"')) {
       throw Error('The retained instance is stopped, changed or incomplete. Inspect it in VirtualBox before retrying.');
     }
     return healthResult(previous, version, reportProgress, 0);
@@ -361,10 +390,7 @@ async function launch(input) {
   await vbox(['modifyvm', uuid, '--memory', '4096', '--cpus', '2', '--firmware', 'efi', '--nic1', 'nat',
     '--natpf1', 'minecraft,tcp,' + bindAddress + ',' + port + ',,25565']);
   await vbox(['storagectl', uuid, '--name', 'Appliance SATA', '--add', 'sata', '--controller', 'IntelAhci']);
-  for (const [slot, medium] of [[0, osDrive], [1, setupDrive]]) {
-    await vbox(['storageattach', uuid, '--storagectl', 'Appliance SATA', '--port', String(slot), '--device', '0',
-      '--type', 'hdd', '--medium', medium]);
-  }
+  await attachOwnedDisks(dir, uuid, await vbox(['showvminfo', uuid, '--machinereadable']));
   await vbox(['startvm', uuid, '--type', 'headless'], 90000);
   return healthResult(instance, version, reportProgress, 120000);
 }
