@@ -46,6 +46,7 @@ public sealed class SharedInfo
 // Setup's own progress file: C:\ProgramData\MaterialVmLabs\setup-ui.json
 public sealed class UiProgress
 {
+    public string Language { get; set; } = "en";
     public int Step { get; set; } = 1;
     public bool Completed { get; set; }
     public bool ClosedWhileRunning { get; set; }

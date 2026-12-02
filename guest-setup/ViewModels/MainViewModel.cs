@@ -1,3 +1,4 @@
+using static MaterialVmLabsSetup.Localization.SetupLanguage;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Net.NetworkInformation;
@@ -54,9 +55,13 @@ public sealed class MainViewModel : ObservableBase
     int _index;
     string _signature = "";
 
-    public MainViewModel()
+    readonly bool _checkAccounts;
+
+    public MainViewModel(bool checkAccounts = true)
     {
+        _checkAccounts = checkAccounts;
         _ui = StateService.LoadUi();
+        Select(_ui.Language);
         _completed = _ui.Completed;
         _index = Math.Clamp(_ui.Step - 1, 0, StepCount - 1);
 
@@ -90,6 +95,19 @@ public sealed class MainViewModel : ObservableBase
         _ = RefreshSignInAsync();
     }
 
+    public void SetLanguage(string mode)
+    {
+        Select(mode);
+        _ui.Language = Mode;
+        SaveUi();
+        Raise(nameof(StepLabel));
+        Raise(nameof(NextLabel));
+        Raise(nameof(OverallLabel));
+        Raise(nameof(Message));
+        if (BannerVisible) MaybeShowBanner(_state.Current, refresh: true);
+        RefreshAll(force: true);
+    }
+
     public event Action? CloseRequested;
 
     public ObservableCollection<StepItem> Steps { get; }
@@ -104,7 +122,7 @@ public sealed class MainViewModel : ObservableBase
 
     int _overall;
     public int Overall { get => _overall; private set { if (Set(ref _overall, value)) Raise(nameof(OverallLabel)); } }
-    public string OverallLabel => $"Overall {_overall} percent complete";
+    public string OverallLabel => Format("Overall {0} percent complete", _overall);
     public int StepNumber => _index + 1;
 
     public Takeover? Takeover
@@ -121,8 +139,8 @@ public sealed class MainViewModel : ObservableBase
     public bool IsTakeoverFailure => _takeover != null && !_takeover.IsSuccess;
 
     public int CurrentIndex => _index;
-    public string StepLabel => $"Step {_index + 1} of {StepCount}";
-    public string NextLabel => _index == StepCount - 1 ? "Finish" : "Next";
+    public string StepLabel => Format("Step {0} of {1}", _index + 1, StepCount);
+    public string NextLabel => Text(_index == StepCount - 1 ? "Finish" : "Next");
     public bool CanSkip => _index < StepCount - 1;
 
     string _machineName = "Lab machine", _created = "", _title = "", _body = "", _note = "", _message = "", _bannerText = "";
@@ -137,7 +155,7 @@ public sealed class MainViewModel : ObservableBase
     public string PageBody { get => _body; private set => Set(ref _body, value); }
     public string Note { get => _note; private set { if (Set(ref _note, value)) Raise(nameof(HasNote)); } }
     public bool HasNote => _note.Length > 0;
-    public string Message { get => _message; private set { if (Set(ref _message, value)) Raise(nameof(HasMessage)); } }
+    public string Message { get => Text(_message); private set { if (Set(ref _message, value)) Raise(nameof(HasMessage)); } }
     public bool HasMessage => _message.Length > 0;
     public bool ShowProgress { get => _showProgress; private set => Set(ref _showProgress, value); }
     bool _sweep;
@@ -194,17 +212,16 @@ public sealed class MainViewModel : ObservableBase
 
     // ---- resume banner ----
 
-    void MaybeShowBanner(SetupState? s)
+    void MaybeShowBanner(SetupState? s, bool refresh = false)
     {
-        if (!_ui.ClosedWhileRunning || s == null) return;
+        if ((!refresh && !_ui.ClosedWhileRunning) || s == null) return;
         var items = s.Items?.Values.ToList() ?? new List<ItemState>();
         int done = items.Count(x => Is(x, "done")), failed = items.Count(x => Is(x, "failed"));
         if (!s.Running && done == 0 && failed == 0) return;
         var at = s.UpdatedLocal?.ToString("HH:mm") ?? DateTime.Now.ToString("HH:mm");
         BannerText = s.Running
-            ? $"Setup was closed while installs were running. They kept going on their own and are still running; picked up here at {at}."
-            : $"Setup was closed while installs were running. They kept going on their own: {done} finished" +
-              (failed > 0 ? $", {failed} need attention" : "") + $"; picked up here at {at}.";
+            ? Format("Setup was closed while installs were running. They are still running. Resumed at {0}.", at)
+            : Format("Finished: {0}. Need attention: {1}. Resumed at {2}.", done, failed, at);
         BannerVisible = true;
     }
 
@@ -245,7 +262,7 @@ public sealed class MainViewModel : ObservableBase
     {
         int installed = ToolDefs.Count(x => DoneIn(snap, x.Key));
         var next = ToolDefs.FirstOrDefault(x => x.Key != d.Key && !DoneIn(snap, x.Key));
-        var summary = $"{installed} of {ToolDefs.Length} installed. Next: {next?.Name ?? "Sign in"}.";
+        var summary = Format("{0} of {1} installed. Next: {2}.", installed, ToolDefs.Length, next?.Name ?? Text("Sign in"));
         return new Takeover(true, d.Key, d.Name)
         {
             Headline = d.Name,
@@ -254,31 +271,31 @@ public sealed class MainViewModel : ObservableBase
             ExitCode = (it?.ExitCode ?? 0).ToString(CultureInfo.InvariantCulture),
             Time = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
             Summary = summary,
-            Announcement = $"Installed. {d.Name}. {summary}",
+            Announcement = Format("Installed. {0}. {1}", d.Name, summary),
         };
     }
 
     Takeover BuildFailure(ToolDef d, ItemState? it)
     {
-        var detail = string.IsNullOrWhiteSpace(it?.Detail) ? "Setup recorded no detail for this step." : it!.Detail!.Trim();
+        var detail = string.IsNullOrWhiteSpace(it?.Detail) ? Text("Setup recorded no detail for this step.") : it!.Detail!.Trim();
         var log = LogTail.Relevant(_state.Current?.Log, d.Tokens, 6);
         // Failures of this tool seen while Setup is open; the state file can also record the real attempt count.
         int seen = _failuresSeen.TryGetValue(d.Key, out var f) ? f + 1 : 1;
         _failuresSeen[d.Key] = seen;
-        var exit = it?.ExitCode is int code ? code.ToString(CultureInfo.InvariantCulture) : "not recorded";
+        var exit = it?.ExitCode is int code ? code.ToString(CultureInfo.InvariantCulture) : Text("not recorded");
         var attempts = it?.Attempts is int a && a > 0
             ? a.ToString(CultureInfo.InvariantCulture)
-            : $"{seen} while Setup was open";
+            : Format("{0} while Setup was open", seen);
         return new Takeover(false, d.Key, d.Name)
         {
-            Headline = d.Name + " did not install",
+            Headline = Format("{0} did not install", d.Name),
             Command = d.Command,
             Detail = detail,
             Log = log,
             ExitCode = exit,
             Attempts = attempts,
             Time = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
-            Announcement = $"Problem. Install stopped. {d.Name} did not install. Exit code {exit}. {detail}",
+            Announcement = Format("Problem. Install stopped. {0} did not install. Exit code {1}. {2}", d.Name, exit, detail),
         };
     }
 
@@ -312,7 +329,7 @@ public sealed class MainViewModel : ObservableBase
 
     async Task RefreshSignInAsync()
     {
-        if (_checkingSign) return;
+        if (!_checkAccounts || _checkingSign) return;
         _checkingSign = true;
         try
         {
@@ -357,7 +374,7 @@ public sealed class MainViewModel : ObservableBase
                 return k switch
                 {
                     Kind.Done => ("Installed", Palette.Success, true, 100),
-                    Kind.Running => ($"Installing · {pct}%", Palette.Primary, false, pct),
+                    Kind.Running => (Format("Installing · {0}%", pct), Palette.Primary, false, pct),
                     Kind.Failed => ("Needs attention", Palette.Error, false, pct),
                     Kind.Pending => (s?.Running == true ? "Queued" : "Waiting to start", Palette.OnSurfaceVariant, false, pct),
                     _ => ("Waiting for the tools task", Palette.OnSurfaceVariant, false, 0),
@@ -381,13 +398,13 @@ public sealed class MainViewModel : ObservableBase
         var s = _state.Current;
         var it = s?.Item(key);
         var st = it?.Status?.ToLowerInvariant() ?? "pending";
-        if (s == null) return new RowItem(label, "waiting", Palette.Outline, Palette.OnSurfaceVariant);
+        if (s == null) return new RowItem(label, Text("waiting"), Palette.Outline, Palette.OnSurfaceVariant);
         return st switch
         {
-            "done" => new RowItem(label, showVersion && !string.IsNullOrWhiteSpace(it?.Version) ? it!.Version! : "installed", Palette.Success, Palette.Success),
-            "running" => new RowItem(label, "running", Palette.Primary, Palette.Primary, Motion.On),
-            "failed" => new RowItem(label, Trim("failed" + (string.IsNullOrWhiteSpace(it?.Detail) ? "" : " · " + it!.Detail), 60), Palette.Error, Palette.Error),
-            _ => new RowItem(label, "waiting", Palette.Outline, Palette.OnSurfaceVariant),
+            "done" => new RowItem(label, showVersion && !string.IsNullOrWhiteSpace(it?.Version) ? it!.Version! : Text("installed"), Palette.Success, Palette.Success),
+            "running" => new RowItem(label, Text("running"), Palette.Primary, Palette.Primary, Motion.On),
+            "failed" => new RowItem(label, Trim(Text("failed") + (string.IsNullOrWhiteSpace(it?.Detail) ? "" : " · " + it!.Detail), 60), Palette.Error, Palette.Error),
+            _ => new RowItem(label, Text("waiting"), Palette.Outline, Palette.OnSurfaceVariant),
         };
     }
 
@@ -395,17 +412,17 @@ public sealed class MainViewModel : ObservableBase
 
     static RowItem SignRow(string label, SignInStatus st) => st switch
     {
-        SignInStatus.SignedIn => new RowItem(label, "Signed in", Palette.Success, Palette.Success),
-        SignInStatus.Checking => new RowItem(label, "Checking", Palette.Primary, Palette.Primary),
-        SignInStatus.NotInstalled => new RowItem(label, "not installed yet", Palette.Outline, Palette.OnSurfaceVariant),
-        _ => new RowItem(label, "Not signed in", Palette.Outline, Palette.OnSurfaceVariant),
+        SignInStatus.SignedIn => new RowItem(label, Text("Signed in"), Palette.Success, Palette.Success),
+        SignInStatus.Checking => new RowItem(label, Text("Checking"), Palette.Primary, Palette.Primary),
+        SignInStatus.NotInstalled => new RowItem(label, Text("not installed yet"), Palette.Outline, Palette.OnSurfaceVariant),
+        _ => new RowItem(label, Text("Not signed in"), Palette.Outline, Palette.OnSurfaceVariant),
     };
 
     ActionItem Act(string label, bool primary, Func<Task> run) => new(label, primary, new RelayCommand(run));
     ActionItem Act(string label, bool primary, Action run) => new(label, primary, new RelayCommand(run));
 
     ActionItem InstallAction(Kind k) => Act(
-        k == Kind.Failed ? "Retry the install" : "Start the install", k != Kind.Done,
+        k == Kind.Failed ? Text("Retry the install") : Text("Start the install"), k != Kind.Done,
         async () =>
         {
             Message = "Starting the tools task...";
@@ -413,9 +430,9 @@ public sealed class MainViewModel : ObservableBase
             Message = ok ? "The tools task is running. Progress shows here." : "Could not start the tools task. See the install log.";
         });
 
-    ActionItem LogAction() => Act("Show the install log", false, OpenLog);
+    ActionItem LogAction() => Act(Text("Show the install log"), false, OpenLog);
 
-    ActionItem OpenDesktopAction(bool primary, string label = "Open Codex") => Act(label, primary, async () =>
+    ActionItem OpenDesktopAction(bool primary, string label = "Open Codex") => Act(Text(label), primary, async () =>
     {
         Message = "Starting Codex...";
         Message = await _sign.LaunchDesktopAppAsync() ? "Codex is starting." : "Could not find the Codex desktop app yet.";
@@ -424,13 +441,13 @@ public sealed class MainViewModel : ObservableBase
     void RefreshAll(bool force = false)
     {
         var s = _state.Current;
-        string name = string.IsNullOrWhiteSpace(s?.Name) ? "Lab machine" : s!.Name!.Trim();
+        string name = string.IsNullOrWhiteSpace(s?.Name) ? Text("Lab machine") : s!.Name!.Trim();
         string hv = (s?.Hypervisor ?? "").ToLowerInvariant() switch
         {
             "vmware" => "VMware", "virtualbox" => "VirtualBox", "" => "", var o => o,
         };
         var ip = LocalIp();
-        var parts = new List<string> { $"Created by {(string.IsNullOrWhiteSpace(s?.Owner) ? "you" : s!.Owner)}" };
+        var parts = new List<string> { Format("Created by {0}", string.IsNullOrWhiteSpace(s?.Owner) ? Text("you") : s!.Owner!) };
         if (hv.Length > 0) parts.Add(hv);
         if (ip != null) parts.Add(ip);
         MachineName = name;
@@ -441,8 +458,8 @@ public sealed class MainViewModel : ObservableBase
             var st = Steps[n];
             var (sub, brush, done, _) = StepSummary(n);
             bool cur = n == _index;
-            st.Title = Titles[n];
-            st.Sub = sub;
+            st.Title = Text(Titles[n]);
+            st.Sub = Text(sub);
             st.Mark = done ? "✓" : (n + 1).ToString();
             // Material 3 stepper: current = primary marker, done = primary-container marker with a check,
             // future = neutral marker; the track is primary up to and including the current step.
@@ -469,11 +486,11 @@ public sealed class MainViewModel : ObservableBase
                   + string.Join(";", actions.Select(a => a.Label + a.IsPrimary)) + "|" + note + "|" + (progress ?? -1);
         if (!force && sig == _signature) return;
         _signature = sig;
-        PageTitle = Titles[_index];
-        PageBody = Bodies[_index];
+        PageTitle = Text(Titles[_index]);
+        PageBody = Text(Bodies[_index]);
         Rows = rows;
         Actions = actions;
-        Note = note;
+        Note = Text(note);
         ShowProgress = progress != null;
         Sweep = progress != null && Motion.On;
         Progress = progress ?? 0;
@@ -502,8 +519,8 @@ public sealed class MainViewModel : ObservableBase
                 }
                 else if (_index == 1)
                 {
-                    rows.Add(ItemRow("Store package 9PLM9XGG6VKS", "desktop", false));
-                    rows.Add(ItemRow("Git for the review panel", "git"));
+                    rows.Add(ItemRow(Text("Store package 9PLM9XGG6VKS"), "desktop", false));
+                    rows.Add(ItemRow(Text("Git for the review panel"), "git"));
                 }
                 else
                 {
@@ -511,8 +528,8 @@ public sealed class MainViewModel : ObservableBase
                     rows.Add(ItemRow("npm install -g @openai/codex", "cli", false));
                     var cli = s?.Item("cli");
                     rows.Add(Is(cli, "done")
-                        ? new RowItem("codex --version", string.IsNullOrWhiteSpace(cli?.Version) ? "checked" : cli!.Version!, Palette.Success, Palette.Success)
-                        : new RowItem("codex --version", "waiting", Palette.Outline, Palette.OnSurfaceVariant));
+                        ? new RowItem("codex --version", string.IsNullOrWhiteSpace(cli?.Version) ? Text("checked") : cli!.Version!, Palette.Success, Palette.Success)
+                        : new RowItem("codex --version", Text("waiting"), Palette.Outline, Palette.OnSurfaceVariant));
                 }
                 if (s == null) note = "Waiting for the tools task. It writes its progress to C:\\ProgramData\\MaterialVmLabs\\setup-state.json.";
                 if (k == Kind.Running) progress = pct;
@@ -520,7 +537,7 @@ public sealed class MainViewModel : ObservableBase
                 if (_index == 1 && Is(s?.Item("desktop"), "done")) actions.Add(OpenDesktopAction(false));
                 // The Store can still be finishing, or refuse an unattended install: one click finishes it.
                 if (_index == 1 && !Is(s?.Item("desktop"), "done") && k != Kind.Running)
-                    actions.Add(Act("Open in the Microsoft Store", true, () =>
+                    actions.Add(Act(Text("Open in the Microsoft Store"), true, () =>
                     {
                         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-windows-store://pdp/?ProductId=9PLM9XGG6VKS") { UseShellExecute = true })?.Dispose();
                         Message = "The Microsoft Store is opening on Codex. Press Get or Install there; Setup notices when it is installed.";
@@ -531,16 +548,16 @@ public sealed class MainViewModel : ObservableBase
             case 3:
                 rows.Add(SignRow("Codex (codex login status)", _codex));
                 rows.Add(SignRow("GitHub (gh auth status)", _gh));
-                actions.Add(Act("Sign in to the desktop app", _codex != SignInStatus.SignedIn, async () =>
+                actions.Add(Act(Text("Sign in to the desktop app"), _codex != SignInStatus.SignedIn, async () =>
                 {
                     Message = "Starting the Codex desktop app. Sign in inside it.";
                     if (!await _sign.LaunchDesktopAppAsync()) Message = "Could not find the Codex desktop app yet.";
                 }));
-                actions.Add(Act("Sign in to the CLI", false, () =>
+                actions.Add(Act(Text("Sign in to the CLI"), false, () =>
                 {
                     Message = _sign.StartCodexLogin() ? "A sign-in console opened. Finish in the browser." : "Could not open the console.";
                 }));
-                actions.Add(Act("Sign in to GitHub", _gh != SignInStatus.SignedIn, () =>
+                actions.Add(Act(Text("Sign in to GitHub"), _gh != SignInStatus.SignedIn, () =>
                 {
                     Message = _sign.StartGhLogin() ? "A console opened with a one-time code. Finish in the browser." : "Could not open the console.";
                 }));
@@ -551,18 +568,18 @@ public sealed class MainViewModel : ObservableBase
                 var sh = s?.Shared;
                 if (sh != null)
                 {
-                    rows.Add(new RowItem("In this machine", sh.GuestPath ?? "unknown", Palette.Success, Palette.OnSurface));
-                    rows.Add(new RowItem("On the host PC", sh.HostPath ?? "unknown", Palette.Success, Palette.OnSurface));
-                    rows.Add(new RowItem("Desktop shortcut", sh.Shortcut ? "Shared with host" : "not created", sh.Shortcut ? Palette.Success : Palette.Outline, Palette.OnSurface));
+                    rows.Add(new RowItem(Text("In this machine"), sh.GuestPath ?? Text("unknown"), Palette.Success, Palette.OnSurface));
+                    rows.Add(new RowItem(Text("On the host PC"), sh.HostPath ?? Text("unknown"), Palette.Success, Palette.OnSurface));
+                    rows.Add(new RowItem(Text("Desktop shortcut"), sh.Shortcut ? Text("Shared with host") : Text("not created"), sh.Shortcut ? Palette.Success : Palette.Outline, Palette.OnSurface));
                     if (!string.IsNullOrWhiteSpace(sh.GuestPath))
-                        actions.Add(Act("Open the shared folder", true, () =>
+                        actions.Add(Act(Text("Open the shared folder"), true, () =>
                         {
                             if (!ProcessRunner.Launch("explorer.exe", "\"" + sh.GuestPath + "\"")) Message = "Could not open the shared folder.";
                         }));
                 }
                 else
                 {
-                    rows.Add(new RowItem("Shared folder", s == null ? "waiting for the tools task" : "No shared folder on this machine", Palette.Outline, Palette.OnSurfaceVariant));
+                    rows.Add(new RowItem(Text("Shared folder"), s == null ? Text("waiting for the tools task") : Text("No shared folder on this machine"), Palette.Outline, Palette.OnSurfaceVariant));
                 }
                 break;
             }
@@ -573,21 +590,21 @@ public sealed class MainViewModel : ObservableBase
                 var cli = Eval("cli").kind;
                 RowItem Sum(string label, Kind k, string runWord) => k switch
                 {
-                    Kind.Done => new RowItem(label, "installed", Palette.Success, Palette.Success),
+                    Kind.Done => new RowItem(label, Text("installed"), Palette.Success, Palette.Success),
                     Kind.Running => new RowItem(label, runWord, Palette.Primary, Palette.Primary, Motion.On),
-                    Kind.Failed => new RowItem(label, "needs attention", Palette.Error, Palette.Error),
-                    _ => new RowItem(label, "waiting", Palette.Outline, Palette.OnSurfaceVariant),
+                    Kind.Failed => new RowItem(label, Text("needs attention"), Palette.Error, Palette.Error),
+                    _ => new RowItem(label, Text("waiting"), Palette.Outline, Palette.OnSurfaceVariant),
                 };
-                rows.Add(Sum("Tools (Git, Chocolatey, Node.js, gh)", tools, "still installing"));
-                rows.Add(Sum("Codex desktop", desk, "still installing"));
-                rows.Add(Sum("Codex CLI", cli, "still installing"));
+                rows.Add(Sum(Text("Tools (Git, Chocolatey, Node.js, gh)"), tools, Text("still installing")));
+                rows.Add(Sum(Text("Codex desktop"), desk, Text("still installing")));
+                rows.Add(Sum("Codex CLI", cli, Text("still installing")));
                 bool both = _codex == SignInStatus.SignedIn && _gh == SignInStatus.SignedIn;
-                rows.Add(both ? new RowItem("Sign in", "Codex and GitHub", Palette.Success, Palette.Success)
-                              : new RowItem("Sign in", _codex == SignInStatus.SignedIn ? "GitHub waiting for you" : _gh == SignInStatus.SignedIn ? "Codex waiting for you" : "waiting for you", Palette.Outline, Palette.OnSurfaceVariant));
-                rows.Add(s?.Shared != null ? new RowItem("Shared folder", "connected", Palette.Success, Palette.Success)
-                                           : new RowItem("Shared folder", s == null ? "waiting" : "none on this machine", Palette.Outline, Palette.OnSurfaceVariant));
+                rows.Add(both ? new RowItem(Text("Sign in"), Text("Codex and GitHub"), Palette.Success, Palette.Success)
+                              : new RowItem(Text("Sign in"), _codex == SignInStatus.SignedIn ? Text("GitHub waiting for you") : _gh == SignInStatus.SignedIn ? Text("Codex waiting for you") : Text("waiting for you"), Palette.Outline, Palette.OnSurfaceVariant));
+                rows.Add(s?.Shared != null ? new RowItem(Text("Shared folder"), Text("connected"), Palette.Success, Palette.Success)
+                                           : new RowItem(Text("Shared folder"), s == null ? Text("waiting") : Text("none on this machine"), Palette.Outline, Palette.OnSurfaceVariant));
                 actions.Add(OpenDesktopAction(true));
-                actions.Add(Act("Close Setup", false, () => CloseRequested?.Invoke()));
+                actions.Add(Act(Text("Close Setup"), false, () => CloseRequested?.Invoke()));
                 break;
             }
         }

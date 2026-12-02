@@ -1,3 +1,4 @@
+using static MaterialVmLabsSetup.Localization.SetupLanguage;
 using System.Text;
 
 namespace MaterialVmLabsSetup.Services;
@@ -12,7 +13,7 @@ public static class LogTail
         try
         {
             var p = string.IsNullOrWhiteSpace(path) ? DefaultPath : path!;
-            if (!File.Exists(p)) return "No install log yet.";
+            if (!File.Exists(p)) return Text("No install log yet.");
             string text;
             using (var fs = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
             {
@@ -24,8 +25,8 @@ public static class LogTail
             var hits = text.Split('\n').Select(l => l.TrimEnd('\r'))
                 .Where(l => l.Length > 0 && tokens.Any(t => l.Contains(t, StringComparison.OrdinalIgnoreCase)))
                 .TakeLast(count).ToList();
-            return hits.Count == 0 ? "No log lines mention this tool yet." : string.Join(Environment.NewLine, hits);
+            return hits.Count == 0 ? Text("No log lines mention this tool yet.") : string.Join(Environment.NewLine, hits);
         }
-        catch { return "The install log could not be read."; }
+        catch { return Text("The install log could not be read."); }
     }
 }
