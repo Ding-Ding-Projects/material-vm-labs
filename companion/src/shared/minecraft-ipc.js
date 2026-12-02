@@ -229,7 +229,7 @@ function register(ipcMain, app) {
     if (server.flavour === 'bedrock') throw new Error('This appliance requires a Java or Paper server.');
     if (server.id !== request.id) throw new Error('The server record does not match the selected instance.');
     const options = {
-      id: server.id, arch: request.arch, version: server.version,
+      id: server.id, arch: request.arch || (process.arch === 'arm64' ? 'arm64' : 'amd64'), version: server.version,
       serverDirectory: sdir(server.id), userData: app.getPath('userData')
     };
     const modulePath = path.join(__dirname, 'minecraft-appliance.js');

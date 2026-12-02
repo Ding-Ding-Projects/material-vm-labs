@@ -14,7 +14,9 @@ test('studio appliance requests accept only owned server IDs and supported image
     }
   }
   core.validateRequest('applianceInspect', { id: 'demo' });
-  assert.throws(() => core.validateRequest('applianceInspect', { id: 'demo', arch: 'amd64' }));
+  for (const arch of ['amd64', 'arm64']) core.validateRequest('applianceInspect', { id: 'demo', arch });
+  assert.throws(() => core.validateRequest('applianceInspect', { id: 'demo', arch: 'x86' }));
+  assert.throws(() => core.validateRequest('applianceInspect', { id: 'demo', bindAddress: '127.0.0.1' }));
 });
 
 test('Paper plugin installation publishes complete JARs and preserves existing files', async t => {

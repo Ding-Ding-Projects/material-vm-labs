@@ -217,11 +217,11 @@ function privateLanAddress(address) {
 
 function validateApplianceRequest(request, needsArchitecture, allowBinding = false) {
   need(isObj(request) && validServerId(request.id), 'Select a managed server.');
-  const fields = needsArchitecture ? ['id', 'arch'] : ['id'];
+  const fields = ['id', 'arch'];
   if (allowBinding) fields.push('bindAddress');
   need(Object.keys(request).every(key => fields.includes(key)), 'Unexpected appliance option.');
   if ('bindAddress' in request) need(request.bindAddress === '127.0.0.1' || privateLanAddress(request.bindAddress), 'Select a local private interface.');
-  if (needsArchitecture) need(['amd64', 'arm64'].includes(request.arch), 'Choose an image architecture.');
+  if (needsArchitecture || 'arch' in request) need(['amd64', 'arm64'].includes(request.arch), 'Choose an image architecture.');
 }
 
 const ALLOWED = {

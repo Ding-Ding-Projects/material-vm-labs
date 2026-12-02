@@ -160,7 +160,7 @@ window.MVLMinecraftStudioViews = function ({ api, ctx, consoles, S }) {
       try {
         const args = { id: server.id, arch: S.value(panel, 'arch') };
         if (action === 'host') args.bindAddress = S.value(panel, 'bind');
-        const reply = action === 'inspect' ? await api.applianceInspect({ id: server.id })
+        const reply = action === 'inspect' ? await api.applianceInspect(args)
           : action === 'export' ? await api.applianceExport(args) : await api.applianceHost(args);
         if (!reply.ok) { result.textContent = reply.error || 'The operation could not finish.'; return; }
         if (action === 'inspect') {
