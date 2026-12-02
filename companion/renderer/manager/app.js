@@ -204,7 +204,7 @@
   // opens once. Machine tabs are one per machine and are remembered too.
   let workspace;
   const tabsEl = $('#tabs');
-  const tabStore = window.MVLTabs.store('manager', SECTIONS.map(([id]) => id));
+  let tabStore = window.MVLTabs.store('manager', SECTIONS.map(([id]) => id));
   state.machineTabs = tabStore.extra();
   const savedActive = tabStore.active();
   state.tab = savedActive && (savedActive.startsWith('m:') ? state.machineTabs.some((n) => 'm:' + n === savedActive) : tabStore.isOpen(savedActive)) ? savedActive : (tabStore.openPages()[0] || '');
@@ -277,13 +277,15 @@
     renderTabs(); toast('Every tab is open again, in page order');
   }
   function openCatalog() {
+    const extra = window.MVLWorkspace.catalogExtras(P.settings, () => selectTab('settings'));
     window.MVLTabs.catalog({
       title: 'New tab',
       items: () => [
         ...SECTIONS.map(([id, l]) => ({ id, label: l, group: 'Pages', icon: icon(ICONS[id]), closed: !tabStore.isOpen(id), state: tabStore.isOpen(id) ? 'Open' : 'Closed' })),
+        ...extra,
         ...(state.machines || []).map((m) => { const open = state.machineTabs.some((n) => key(n) === key(m.Name)); return { id: 'm:' + m.Name, label: m.Name, group: 'Machines', icon: icon(ICONS.machine), state: open ? 'Open' : 'No tab' }; })
       ],
-      onPick: (id) => { if (id.startsWith('m:')) openMachine(id.slice(2)); else selectTab(id); const t = $('#tab-' + CSS.escape(id)); if (t) t.focus(); },
+      onPick: (id) => { const route = extra.find(item => item.id === id); if (route) { route.run(); return; } if (id.startsWith('m:')) openMachine(id.slice(2)); else selectTab(id); const t = $('#tab-' + CSS.escape(id)); if (t) t.focus(); },
       onOpenAll: openEveryTab
     });
   }
@@ -1213,7 +1215,9 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   }
   function dockManager() {
     if (!window.MVLWorkspace || workspace) return;
-    const identity = 'manager:' + (state.settings.repo || 'bundled');
+    const identity = 'manager:' + (state.settings.repo || 'bundled').toLowerCase();
+    tabStore = window.MVLTabs.store(identity, SECTIONS.map(([id]) => id), 'manager');
+    state.machineTabs = tabStore.extra(); state.tab = tabStore.active() || tabStore.openPages()[0] || '';
     const destinations = SECTIONS.map(([id, title]) => ({ id, title, category: 'Pages',
       create() { P[id].hidden = false; return P[id]; } }));
     for (const name of state.machineTabs) destinations.push(machineDestination(name));

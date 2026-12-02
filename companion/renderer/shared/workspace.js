@@ -18,6 +18,24 @@
     const zh = labels[text] || window.MVLI18n?.translate(text) || text;
     return mode === 'yue' ? zh : mode === 'bi' && zh !== text ? text + ' · ' + zh : text;
   }
+  // Existing tools keep their own controller and lifecycle when selected from the catalogue.
+  function catalogExtras(settings, openSettings) {
+    const extras = (window.MVLTools?.list() || []).map(t => ({
+      id: 'tool:' + t.id, label: t.title, group: t.group || title('Tools'), state: title('Tools'), run: () => window.MVLTools.open(t.id)
+    }));
+    if (!settings) return extras;
+    for (const [i, section] of [...settings.querySelectorAll('section.card, section.dlg-sec')].entries()) {
+      const label = section.querySelector('h2,h3,.eyebrow,legend')?.textContent.trim();
+      if (!label) continue;
+      extras.push({id: 'settings-section:' + (section.id || i), label, group: title('Settings'), state: title('Settings'), run() {
+        openSettings();
+        requestAnimationFrame(() => {
+          section.scrollIntoView({ block: 'start' }); section.tabIndex = -1; section.focus({ preventScroll: true });
+        });
+      }});
+    }
+    return extras;
+  }
   function mount(host, { identity, destinations, initial, initialOpen, onActivate, onOpenChange, catalog }) {
     const models = new Map(destinations.map(d => [d.id, d]));
     if (!identity || !models.size || models.size !== destinations.length) throw new Error('A workspace needs a stable identity and unique destinations.');
@@ -194,10 +212,19 @@
     }
     const open = id => { const panel = add(api, id); if (panel) focusTab(); return panel; };
     const restore = () => { for (const id of models.keys()) if (!api.getPanel(id)) add(api, id, true); focusTab(); };
-    button('New tab', () => catalog ? catalog() : window.MVLTabs.catalog({
-      title: title('New tab'), items: () => [...models.values()].map(d => ({ id: d.id, label: d.title, group: d.category || title('Workspace'), closed: !api.getPanel(d.id) })),
-      onPick: open, onOpenAll: restore
-    }));
+    button('New tab', () => {
+      if (catalog) { catalog(); return; }
+      const extra = catalogExtras(window.MVL.getSettingsDialog?.(), () => {
+        const trigger = document.querySelector('#settingsBtn');
+        if (trigger) trigger.click(); else window.MVL.settingsDialog?.();
+      });
+      window.MVLTabs.catalog({
+        title: title('New tab'), items: () => [...models.values()].map(d => ({
+          id: d.id, label: d.title, group: d.category || title('Workspace'), closed: !api.getPanel(d.id)
+        })).concat(extra),
+        onPick(id) { const route = extra.find(item => item.id === id); if (route) route.run(); else open(id); }, onOpenAll: restore
+      });
+    });
     const arrange = document.createElement('select'); arrange.setAttribute('aria-label', title('Arrange tabs')); bar.append(arrange);
     const groupPicker = document.createElement('select'); groupPicker.setAttribute('aria-label', title('Active group')); bar.append(groupPicker);
     function menu() {
@@ -291,5 +318,5 @@
       forget(id) { api.getPanel(id)?.api.close(); models.delete(id); nodes.delete(id); delete scroll[id]; record(); }
     };
   }
-  window.MVLWorkspace = { mount };
+  window.MVLWorkspace = { mount, catalogExtras };
 })();
