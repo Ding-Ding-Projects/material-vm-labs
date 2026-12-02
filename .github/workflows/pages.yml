@@ -14,22 +14,20 @@ concurrency:
 
 jobs:
   select-runner:
-    if: github.repository == 'Ding-Ding-Projects/material-vm-labs' && github.ref == 'refs/heads/main' && github.ref_protected
+    if: github.repository == 'Ding-Ding-Projects/material-vm-labs' && github.ref == 'refs/heads/main' && github.ref_protected && github.actor == github.triggering_actor
     uses: ./.github/workflows/select-runner.yml
     with:
       platform: linux
-    secrets:
-      MVL_RUNNER_INVENTORY_READ_TOKEN: ${{ secrets.MVL_RUNNER_INVENTORY_READ_TOKEN }}
   build:
     needs: select-runner
-    if: "!cancelled() && github.ref == 'refs/heads/main'"
+    if: "!cancelled() && github.ref == 'refs/heads/main' && !(needs.select-runner.result == 'success' && needs.select-runner.outputs.group == 'mvl-public-build')"
     permissions:
       contents: read
       pages: read
-    runs-on: ${{ fromJSON(needs.select-runner.result == 'success' && needs.select-runner.outputs.target || '"ubuntu-24.04"') }}
-    steps:
-      - name: Reject a self-hosted runner without approved selection
-        if: runner.environment != 'github-hosted' && (needs.select-runner.result != 'success' || !startsWith(needs.select-runner.outputs.target, '['))
+    runs-on: ubuntu-24.04
+    steps: &build-steps
+      - name: Require the selected runner environment
+        if: (runner.environment == 'self-hosted') != (needs.select-runner.result == 'success' && needs.select-runner.outputs.group == 'mvl-public-build')
         run: exit 1
       - name: Record default runner
         if: needs.select-runner.result != 'success'
@@ -54,9 +52,20 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
+  build-self-hosted:
+    needs: select-runner
+    if: "!cancelled() && github.ref == 'refs/heads/main' && needs.select-runner.result == 'success' && needs.select-runner.outputs.group == 'mvl-public-build'"
+    permissions:
+      contents: read
+      pages: read
+    runs-on:
+      group: mvl-public-build
+      labels: ${{ fromJSON(needs.select-runner.outputs.labels) }}
+    steps: *build-steps
 
   deploy:
-    needs: build
+    needs: [build, build-self-hosted]
+    if: "!cancelled() && (needs.build.result == 'success' || needs.build-self-hosted.result == 'success')"
     runs-on: ubuntu-24.04
     permissions:
       pages: write

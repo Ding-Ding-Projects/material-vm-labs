@@ -11,7 +11,7 @@ const scope = {
 };
 const labels = ['self-hosted', 'windows', 'x64', 'mvl-public-windows', 'mvl-public-isolated', 'mvl-public-build-capacity'];
 const runner = { id: 27, os: 'windows', status: 'online', busy: false, labels: labels.map((name) => ({ name })) };
-const group = { id: 42, visibility: 'selected', allows_public_repositories: true, restricted_to_workflows: true, selected_workflows: [scope.workflow] };
+const group = { id: 42, name: 'mvl-public-build', inherited: false, visibility: 'selected', allows_public_repositories: true, restricted_to_workflows: true, selected_workflows: [scope.workflow] };
 const repoRunners = 'repos/' + repo + '/actions/runners';
 const orgGroups = 'orgs/Ding-Ding-Projects/actions/runner-groups';
 const groupRunners = orgGroups + '/42/runners';
@@ -36,8 +36,20 @@ function fixture(overrides = {}) {
 test('a trusted protected workflow can select only a dedicated, eligible online and idle runner', () => {
   const selection = selectRunner(scope, fixture());
   assert.deepEqual(selection.target, labels);
+  assert.equal(selection.group, 'mvl-public-build');
   assert.equal(selection.repositoryRunners, 1);
   assert.equal(selection.eligibleGroupRunners, 1);
+
+  const workflow = repo + '/.github/workflows/pages.yml@refs/heads/main';
+  const linuxLabels = labels.map((label) => label.replace('windows', 'linux'));
+  const linuxRunner = { ...runner, os: 'linux', labels: linuxLabels.map((name) => ({ name })) };
+  const inventory = [{ total_count: 1, runners: [linuxRunner] }];
+  const linux = selectRunner({ ...scope, platform: 'linux', workflow }, fixture({
+    [repoRunners]: inventory, [groupRunners]: inventory,
+    [orgGroups]: [{ total_count: 1, runner_groups: [{ ...group, selected_workflows: [workflow] }] }],
+  }));
+  assert.equal(linux.group, 'mvl-public-build');
+  assert.deepEqual(linux.target, linuxLabels);
 });
 
 test('PR, fork, arbitrary workflow, unprotected ref, and different rerun actor never read runner inventory', () => {
@@ -86,14 +98,36 @@ test('approval, group restrictions, repository, platform, label collisions and r
   assert.equal(selectRunner({ ...scope, groupId: 'arbitrary-user-label' }, fixture()).target, 'windows-2025');
 });
 
+test('the scheduler group name must resolve to the one approved non-inherited group', () => {
+  const unsafe = [
+    [{ ...group, name: 'custom-group' }],
+    [{ ...group, name: 'MVL-PUBLIC-BUILD' }],
+    [{ ...group, inherited: true }],
+    [group, { ...group, id: 43 }],
+    [group, { ...group, id: 43, name: 'MVL-PUBLIC-BUILD', inherited: true }],
+    [group, { ...group, name: 'another-group' }],
+  ];
+  for (const groups of unsafe) {
+    const selection = selectRunner(scope, fixture({ [orgGroups]: [{ total_count: groups.length, runner_groups: groups }] }));
+    assert.equal(selection.group, '');
+    assert.equal(selection.target, 'windows-2025');
+  }
+});
+
 test('packaging jobs consume the trusted selector and golden cleanup is explicitly hosted-only', () => {
   const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
   for (const file of ['build.yml', 'release.yml', 'pages.yml']) {
     const workflow = read('.github/workflows/' + file);
     assert.match(workflow, /uses: \.\/\.github\/workflows\/select-runner\.yml/);
     assert.match(workflow, /github\.ref_protected/);
-    assert.match(workflow, /runs-on: .*needs\.select-runner\.outputs\.target/);
+    assert.match(workflow, /runs-on:\s+group: mvl-public-build\s+labels: .*needs\.select-runner\.outputs\.labels/);
+    assert.match(workflow, /runs-on: (windows-2025|ubuntu-24\.04)/);
+    assert.doesNotMatch(workflow, /secrets\.MVL_.*INVENTORY/);
   }
+  const selector = read('.github/workflows/select-runner.yml');
+  assert.match(selector, /approved:[\s\S]*github\.ref == 'refs\/heads\/main' && github\.ref_protected[^\r\n]*workflow_dispatch[^\r\n]*github\.actor == github\.triggering_actor\s+environment: runner-inventory/);
+  assert.match(selector, /env\.MVL_APPROVED_INVENTORY == 'true' && secrets\.MVL_PROTECTED_RUNNER_INVENTORY_READ_TOKEN \|\| github\.token/);
+  assert.doesNotMatch(selector.split('outputs:')[0], /secrets:/);
   const build = read('.github/workflows/build.yml');
   assert.match(build, /if: github\.event_name != 'pull_request'/);
   const golden = read('src/MaterialVmLabs/Golden/template/golden-image.yml');

@@ -13,20 +13,18 @@ concurrency:
   cancel-in-progress: true
 jobs:
   select-runner:
-    if: github.event_name != 'pull_request' && github.repository == 'Ding-Ding-Projects/material-vm-labs' && github.ref == 'refs/heads/main' && github.ref_protected
+    if: github.event_name != 'pull_request' && github.repository == 'Ding-Ding-Projects/material-vm-labs' && github.ref == 'refs/heads/main' && github.ref_protected && github.actor == github.triggering_actor
     uses: ./.github/workflows/select-runner.yml
     with:
       platform: windows
-    secrets:
-      MVL_RUNNER_INVENTORY_READ_TOKEN: ${{ secrets.MVL_RUNNER_INVENTORY_READ_TOKEN }}
   windows:
     needs: select-runner
-    if: "!cancelled()"
-    runs-on: ${{ fromJSON(needs.select-runner.result == 'success' && needs.select-runner.outputs.target || '"windows-2025"') }}
+    if: "!cancelled() && !(needs.select-runner.result == 'success' && needs.select-runner.outputs.group == 'mvl-public-build')"
+    runs-on: windows-2025
     timeout-minutes: 60
-    steps:
-      - name: Reject a self-hosted runner without approved selection
-        if: runner.environment != 'github-hosted' && (needs.select-runner.result != 'success' || !startsWith(needs.select-runner.outputs.target, '['))
+    steps: &windows-steps
+      - name: Require the selected runner environment
+        if: (runner.environment == 'self-hosted') != (needs.select-runner.result == 'success' && needs.select-runner.outputs.group == 'mvl-public-build')
         shell: pwsh
         run: exit 1
       - name: Record default runner
@@ -71,3 +69,11 @@ jobs:
             dist/installer/*.exe
             dist/installer/*.nupkg
             dist/installer/RELEASES
+  windows-self-hosted:
+    needs: select-runner
+    if: "!cancelled() && needs.select-runner.result == 'success' && needs.select-runner.outputs.group == 'mvl-public-build'"
+    runs-on:
+      group: mvl-public-build
+      labels: ${{ fromJSON(needs.select-runner.outputs.labels) }}
+    timeout-minutes: 60
+    steps: *windows-steps

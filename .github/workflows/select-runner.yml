@@ -6,23 +6,21 @@ on:
       platform:
         required: true
         type: string
-    secrets:
-      MVL_RUNNER_INVENTORY_READ_TOKEN:
-        required: false
     outputs:
-      target:
-        value: ${{ jobs.select.outputs.target }}
+      group:
+        value: ${{ jobs.approved.outputs.group }}
+      labels:
+        value: ${{ jobs.approved.outputs.labels }}
 
 permissions:
   contents: read
 
 jobs:
-  select:
+  inventory:
+    if: vars.MVL_PUBLIC_RUNNER_GROUP_ID == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    outputs:
-      target: ${{ steps.selection.outputs.target }}
-    steps:
+    steps: &inventory-steps
       - name: Require a GitHub-hosted runner
         if: runner.environment != 'github-hosted'
         run: exit 1
@@ -32,8 +30,19 @@ jobs:
       - name: Inspect runner inventory and select a target
         id: selection
         env:
-          GH_TOKEN: ${{ secrets.MVL_RUNNER_INVENTORY_READ_TOKEN || github.token }}
-          MVL_PUBLIC_RUNNER_GROUP_ID: ${{ vars.MVL_PUBLIC_RUNNER_GROUP_ID }}
+          GH_TOKEN: ${{ env.MVL_APPROVED_INVENTORY == 'true' && secrets.MVL_PROTECTED_RUNNER_INVENTORY_READ_TOKEN || github.token }}
           MVL_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
           MVL_RUNNER_PLATFORM: ${{ inputs.platform }}
         run: node scripts/select-runner.mjs "$MVL_RUNNER_PLATFORM"
+  approved:
+    if: vars.MVL_PUBLIC_RUNNER_GROUP_ID != '' && github.repository == 'Ding-Ding-Projects/material-vm-labs' && github.ref == 'refs/heads/main' && github.ref_protected && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.actor == github.triggering_actor
+    environment: runner-inventory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      MVL_APPROVED_INVENTORY: 'true'
+      MVL_PUBLIC_RUNNER_GROUP_ID: ${{ vars.MVL_PUBLIC_RUNNER_GROUP_ID }}
+    outputs:
+      group: ${{ steps.selection.outputs.group }}
+      labels: ${{ steps.selection.outputs.labels }}
+    steps: *inventory-steps

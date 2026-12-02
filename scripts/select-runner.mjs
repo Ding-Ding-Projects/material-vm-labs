@@ -3,6 +3,7 @@ import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const repository = 'Ding-Ding-Projects/material-vm-labs';
+const dedicatedGroup = 'mvl-public-build';
 const workflows = ['build.yml', 'release.yml', 'pages.yml'].map((name) => repository + '/.github/workflows/' + name + '@refs/heads/main');
 const platforms = {
   windows: { hosted: 'windows-2025', dedicated: 'mvl-public-windows' },
@@ -23,7 +24,7 @@ function records(pages, property) {
 export function selectRunner({ platform, repo, owner, ref, protectedRef, workflow, event, actor, triggeringActor, groupId }, api) {
   if (!Object.hasOwn(platforms, platform)) throw new Error('Unknown runner platform');
   const { hosted, dedicated } = platforms[platform];
-  const result = { target: hosted, choice: hosted, reason: '', repositoryRunners: null, eligibleGroupRunners: null };
+  const result = { target: hosted, group: '', choice: hosted, reason: '', repositoryRunners: null, eligibleGroupRunners: null };
   const fallback = (reason) => ({ ...result, reason });
   if (repo !== repository || owner !== 'Ding-Ding-Projects' || ref !== 'refs/heads/main' ||
       !protectedRef || !workflows.includes(workflow) || !['push', 'workflow_dispatch'].includes(event) ||
@@ -51,8 +52,11 @@ export function selectRunner({ platform, repo, owner, ref, protectedRef, workflo
   try {
     const caller = api('repos/' + repo + '/collaborators/' + actor + '/permission');
     if (!['admin', 'maintain'].includes(caller.permission)) return fallback('The dispatch actor is outside the approved owner roles.');
-    const group = groups.find(({ id }) => String(id) === groupId);
-    if (!group || group.visibility !== 'selected' || group.allows_public_repositories !== true ||
+    const approved = groups.filter(({ id }) => String(id) === groupId);
+    const nameMatches = groups.filter(({ name }) => typeof name === 'string' && name.toLowerCase() === dedicatedGroup);
+    const group = approved[0];
+    if (approved.length !== 1 || nameMatches.length !== 1 || group.name !== dedicatedGroup || group.inherited !== false ||
+        group.visibility !== 'selected' || group.allows_public_repositories !== true ||
         group.restricted_to_workflows !== true || !Array.isArray(group.selected_workflows) ||
         !group.selected_workflows.includes(workflow) || group.selected_workflows.some((name) => !workflows.includes(name))) {
       return fallback('The approved runner group does not restrict access to the expected workflows.');
@@ -72,7 +76,7 @@ export function selectRunner({ platform, repo, owner, ref, protectedRef, workflo
     if (!eligible.length || eligible.length !== matching.length) {
       return fallback('No unambiguous set of online, idle, eligible runners matched the required platform and capacity.');
     }
-    return { ...result, target: labels, choice: 'dedicated self-hosted runner', reason: 'Repository and group access, platform, isolation labels, and live idle capacity were verified.' };
+    return { ...result, target: labels, group: dedicatedGroup, choice: 'dedicated self-hosted runner', reason: 'Repository and group access, platform, isolation labels, and live idle capacity were verified.' };
   } catch {
     return fallback('Runner-group membership, actor permission or capacity could not be verified.');
   }
@@ -91,7 +95,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     event: env.GITHUB_EVENT_NAME, actor: env.GITHUB_ACTOR, triggeringActor: env.MVL_TRIGGERING_ACTOR,
     groupId: env.MVL_PUBLIC_RUNNER_GROUP_ID,
   }, ghApi);
-  appendFileSync(env.GITHUB_OUTPUT, 'target=' + JSON.stringify(result.target) + '\n');
+  appendFileSync(env.GITHUB_OUTPUT, 'group=' + result.group + '\nlabels=' + (result.group ? JSON.stringify(result.target) : '') + '\n');
   appendFileSync(env.GITHUB_STEP_SUMMARY, [
     '## Runner selection', '', '- Selected: ' + result.choice, '- Reason: ' + result.reason,
     '- Repository runners: ' + (result.repositoryRunners ?? 'unavailable'),

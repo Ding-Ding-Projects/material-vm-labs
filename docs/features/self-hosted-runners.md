@@ -40,8 +40,9 @@ documentation deployment runs only on GitHub-hosted Ubuntu and keeps the deploym
 separate from the build. The golden-image builder always requires disposable GitHub-hosted Ubuntu
 24.04, and checks the runner environment before reclaiming space.
 
-Self-hosted selection is opt-in for the project owner. The group must be dedicated to this repository
-and restricted to the approved workflow files on protected main. Its ID is configured with
+Self-hosted selection is opt-in for the project owner. The group must be named mvl-public-build,
+be dedicated to this repository and be restricted to the approved workflow files on protected main.
+The scheduled job explicitly requires that group and the matching platform labels. The group ID is configured with
 MVL_PUBLIC_RUNNER_GROUP_ID. The selector reads repository and organization inventory using the
 GitHub CLI, verifies group access and the actor's role, and checks that every runner that matches the
 target is online, idle, operating on the requested x64 platform, and in the approved group. Lab
@@ -51,13 +52,17 @@ The reserved labels are mvl-public-windows or mvl-public-linux, plus mvl-public-
 mvl-public-build-capacity. The owner applies the isolation and capacity labels only after
 verifying the host is dedicated, can reach the required build services, has sufficient build
 resources, and has no access to private infrastructure. The selector checks the live scheduler
-state and labels. The scheduler can change state after the check.
+state and labels. A runner may become busy or go offline after the check. GitHub does not reserve
+capacity during inventory, so a selected job may wait for the approved group. Its target cannot
+spill into another group.
 
 The standard workflow token is used by default. If permission is unavailable, the pinned hosted
 runner is selected and the workflow summary gives the reason and any verified aggregate counts.
-An owner may configure MVL_RUNNER_INVENTORY_READ_TOKEN with narrowly scoped, read-only repository
-administration and organization runner inventory permissions. The selector alone uses this
-credential on GitHub-hosted Ubuntu. The project never requests a broad token or changes runner
+For the opt-in route, configure the runner-inventory environment for protected main before setting
+the group ID. If needed, set MVL_PROTECTED_RUNNER_INVENTORY_READ_TOKEN as a secret of that environment
+with narrowly scoped, read-only repository administration and organization runner inventory
+permissions. Keep it out of repository-level secrets. Only the opt-in selector uses it on
+GitHub-hosted Ubuntu. The project never requests a broad token or changes runner
 registrations, labels, or group settings.
 
 ## Suggested articles
