@@ -72,8 +72,18 @@ def offline_packages(arch, stage, guest):
         "--assume-yes", "install", "docker.io", "docker-compose-v2")
     bundle = stage / "appliance-debs"
     bundle.mkdir()
+    hashes, versions = [], []
     for package in sorted(packages.glob("*.deb")):
+        name = run("dpkg-deb", "-f", package, "Package", capture_output=True).stdout.strip()
+        version = run("dpkg-deb", "-f", package, "Version", capture_output=True).stdout.strip()
+        package_arch = run("dpkg-deb", "-f", package, "Architecture", capture_output=True).stdout.strip()
+        if package_arch not in (arch, "all"):
+            raise ValueError(f"Unexpected architecture {package_arch} for {name}")
+        hashes.append(f"{digest(package)}  {package.name}\n")
+        versions.append(f"{name}\t{version}\n")
         os.link(package, bundle / package.name)
+    (bundle / "SHA256SUMS").write_text("".join(hashes))
+    (bundle / "VERSIONS").write_text("".join(versions))
     return bundle
 
 def build(arch, version, out, cached=None):
@@ -147,9 +157,9 @@ def build(arch, version, out, cached=None):
                        "> /etc/default/grub.d/99-appliance-console.cfg && update-grub"]
         run("virt-customize", "--format", "raw", "-a", str(disk), "--no-network",
             "--copy-in", str(bundle) + ":/var/tmp",
-            "--run-command", "if ls /var/tmp/appliance-debs/*.deb >/dev/null 2>&1; then "
-                             "DEBIAN_FRONTEND=noninteractive apt-get --assume-yes --no-download --no-remove "
-                             "--no-install-recommends install /var/tmp/appliance-debs/*.deb; fi",
+            "--upload", str(ROOT / "install-offline.sh") + ":/var/tmp/install-offline.sh",
+            "--run-command", "/bin/bash /var/tmp/install-offline.sh",
+            "--delete", "/var/tmp/install-offline.sh",
             "--run-command", "rm -r /var/tmp/appliance-debs", *console,
             "--run-command", "docker --version && docker compose version",
             "--run-command", "systemctl enable docker.service material-minecraft.service material-appliance-ready.service")
