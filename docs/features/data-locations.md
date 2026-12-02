@@ -34,7 +34,7 @@ Launch any companion with `--workspace-folder "C:\Labs\Example"` to use an exist
 
 Source-entrypoint checks opened the real Manager, Docs and Build Settings screens on separate off-screen desktops with disposable application data. Each companion completed an existing motion-editor export via its native Save As dialog. The selected folder and the downloaded JSON format were read back independently. The Docs checks also selected a profile in the native directory picker, accepted the location review, closed the process and verified its copied preference in a separate process. A second run changed the original preference after staging; restart returned to the original directory and retained its newest value.
 
-Manager host integrations were replaced with test fixtures for these checks. No live VM, user account, machine state, or installed release was tested. The local history and linked-folder tests use only generated display preferences. Copy/Move coverage is limited to the bounded records in the inventory.
+Manager host integrations were replaced with test fixtures for these checks. No live VM, user account, machine state, or installed release was tested. Additional Docs process tests selected bilingual mode with action sounds disabled, verified both consumers after a profile copy, then verified Cantonese with action sounds enabled following a rollback. The tests use generated, non-sensitive preferences. Copy/Move coverage is limited to the bounded records in the inventory.
 
 
 ### Portable preference inventory

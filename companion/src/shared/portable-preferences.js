@@ -14,7 +14,7 @@ function validate(value) {
     if (key === 'language' && ['en','yue','bi'].includes(item)) out.language = item;
     else if (['sounds','takeovers'].includes(key) && typeof item === 'boolean') out[key] = item;
     else if (key === 'topics') out.topics = boundedList(item, topics);
-    else if (key === 'workspace' && item && Object.hasOwn(pages,item.role) && /^[a-f0-9]{64}$/.test(item.scope)) {
+    else if (key === 'workspace' && item && typeof item.role === 'string' && Object.hasOwn(pages,item.role) && typeof item.scope === 'string' && /^[a-f0-9]{64}$/.test(item.scope)) {
       const open = boundedList(item.open,pages[item.role]);
       out.workspace = {role:item.role, scope:item.scope, open, active:open.includes(item.active) ? item.active : ''};
     } else throw new Error('Unknown or invalid portable preference.');

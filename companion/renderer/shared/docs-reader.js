@@ -36,13 +36,16 @@
       nav.innerHTML = h;
       if (rail) renderRail();
     }
+    function markTopic(key) {
+      for (const item of window.MVLDataLocations?.portable.topics || []) seen.add(item);
+      if (!seen.has(key) && ['_general','building','extensions','features','getting-started','reference','runners'].includes(key)) {
+        seen.add(key); window.MVLDataLocations?.remember({topics:[...seen]});
+      }
+    }
     function renderRail() {
       const cs = cats.filter((x) => x.key !== '_root');
       const catOf = route.kind === 'doc' && byId.get(route.id) ? byId.get(route.id).categoryKey : (route.kind === 'cat' ? route.key : null);
-      if (catOf && !seen.has(catOf) && ['_general','building','extensions','features','getting-started','reference','runners'].includes(catOf)) {
-        seen.add(catOf);
-        window.MVLDataLocations?.remember({topics:[...seen]});
-      }
+      markTopic(catOf);
       const lit = cs.filter((c) => seen.has(c.key)).length;
       const g = rail.querySelector('.gauge');
       if (g) {
@@ -139,7 +142,11 @@
       homeView();
     }
     function go(href, inPane = false) {
-      if (opts.navigate && !inPane) return opts.navigate(href);
+      if (opts.navigate && !inPane) {
+        const article = /^#\/doc\/([^?]+)/.exec(href);
+        if (article) markTopic(byId.get(decodeURIComponent(article[1]))?.categoryKey);
+        return opts.navigate(href);
+      }
       const [pathPart, query] = href.replace(/^#/, '').split('?');
       const parts = pathPart.split('/').filter(Boolean);
       const anchor = query ? (new URLSearchParams(query)).get('a') || '' : '';

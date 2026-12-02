@@ -429,8 +429,9 @@ function register(ipcMain, app, desktop = require('electron')) {
     return true;
   });
   ipcMain.handle('locations:appearance-read', () => readAppearance(app));
-  ipcMain.handle('locations:appearance-save', (_event, value) => saveAppearance(app, 'profile', value));
-  ipcMain.handle('locations:appearance-export', (_event, value) => saveAppearance(app, 'save', value));
+  const displayOnly = value => ({version:value?.version, theme:value?.theme, reduceMotion:value?.reduceMotion});
+  ipcMain.handle('locations:appearance-save', (_event, value) => saveAppearance(app, 'profile', displayOnly(value)));
+  ipcMain.handle('locations:appearance-export', (_event, value) => saveAppearance(app, 'save', displayOnly(value)));
   ipcMain.handle('locations:cancel', () => cancelPending(app));
   ipcMain.handle('locations:remove-previous', () => removePrevious(app));
   const change = async (event, kind, mode, language, useDefault) => {
