@@ -923,16 +923,27 @@ Check 'Exchange waits for its services and database, and small installers have s
     ($t -notmatch '@\(0, 1638, 3010\) \| Out-Null') -and ($t -match '(?m)^\$env:ADPS_LoadDefaultDrive = 0')
 }
 
-Check 'the golden image Administrator password is checked and only ever reaches GitHub on standard input' {
-    $b = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\GoldenBuild.ps1')
-    $w = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-image.yml')
-    $cli = Get-Content -Raw -LiteralPath (Join-Path $root 'companion\src\shared\mvl-cli.js')
-    $weak = try { & $mod { Assert-MvlServerPassword 'short' }; $false } catch { $true }
-    $weak -and ($b -match 'Assert-MvlServerPassword \$AdministratorPassword') -and
-    ($b -match "'secret', 'set', 'MVL_GOLDEN_ADMIN_PASSWORD', '--repo', \`$repo\) -StandardInput \`$AdministratorPassword") -and
-    ($w -match 'secrets\.MVL_GOLDEN_ADMIN_PASSWORD') -and ($w -match 'add-mask::\$pw') -and
-    ($w -match '(?s)Generate a temporary guest setup credential\s+if: inputs\.kind != ''test'' && inputs\.verify_only.*?openssl rand') -and
-    ($cli -match "op === 'golden-setup' \|\|") -and ($cli -match "if \(p\.secret\) a\.push\('--password-stdin'\)")
+Check 'the golden producer has only a public key and generates a fresh credential for both modes' {
+    $b = Get-Content -Raw -LiteralPath (Join-Path $root 'src/MaterialVmLabs/Private/GoldenBuild.ps1')
+    $w = Get-Content -Raw -LiteralPath (Join-Path $root 'src/MaterialVmLabs/Golden/template/golden-image.yml')
+    $d = Get-Content -Raw -LiteralPath (Join-Path $root 'src/MaterialVmLabs/Golden/template/golden-dispatch.yml')
+    (($b + $w + $d) -notmatch 'MVL_GOLDEN_ADMIN_PASSWORD|GOLDEN_VOCABULARY') -and
+    ($b -match "'secret', 'set', 'MVL_GOLDEN_PUBLIC_KEY'") -and ($b -notmatch "local-report|golden-local-words") -and
+    ($w -match "(?s)Generate a temporary guest setup credential\s+if: inputs\.kind != 'test'\s+run:.*?openssl rand -hex 24") -and
+    ($w -match '--redact report-redact') -and ($w -match '"reportPrivacy":"neutral-v1"')
+}
+
+Check 'a legacy golden builder must be refreshed before any publication dispatch' {
+    & $mod {
+        function Get-MvlGoldenState { [pscustomobject]@{ repo = 'fixture/builder'; adminPassword = $true } }
+        function Invoke-MvlGh { throw 'A legacy builder must not be dispatched.' }
+        foreach ($kind in 'test', 'configmgr', 'exchange') {
+            $blocked = try { Start-MvlGoldenBuild -Kind $kind | Out-Null; $false }
+            catch { $_.Exception.Message -match 'Refresh the golden builder' }
+            if (-not $blocked) { return $false }
+        }
+        $true
+    }
 }
 
 Check 'a running golden image build is remembered across app restarts and forgotten with its result when it ends' {
@@ -1095,7 +1106,7 @@ Check 'golden dispatch follows only the exact kind, mode and request it started'
     $mod = Get-Module MaterialVmLabs
     & $mod {
         $script:recorded = 0
-        function Get-MvlGoldenState { [pscustomobject]@{ repo = 'owner/builder'; adminPassword = $true } }
+        function Get-MvlGoldenState { [pscustomobject]@{ repo = 'owner/builder'; builderProtocol = 2 } }
         function Get-MvlGoldenActiveRun { }
         function Set-MvlGoldenRunRecord { $script:recorded++ }
         function Start-Sleep { }
@@ -1267,34 +1278,56 @@ Check 'a golden image only shortens the role it was built for, and both images a
     ($w -match 'kind\.txt') -and ($w -match 'golden-%s\.vmdk') -and ($p -match 'Install-Updates\) -gt 0') -and ($p -match 'StartComponentCleanup') -and ($p -match 'kind = \$kind')
 }
 
-Check 'a hosted report uses the real network address, never the one a VPN owns' {
-    # Seen 2026-12-01: the VPN's default route came first.
-    $mod = Get-Module MaterialVmLabs
-    $c = @([pscustomobject]@{ Address = '10.5.0.2'; Physical = $false }, [pscustomobject]@{ Address = '192.168.50.100'; Physical = $true }, [pscustomobject]@{ Address = '169.254.1.1'; Physical = $true })
-    $a = & $mod { param($c) Get-MvlLanAddress -Configurations $c } $c
-    $b = & $mod { param($c) Get-MvlLanAddress -Configurations $c } @([pscustomobject]@{ Address = '10.5.0.2'; Physical = $false })
-    $none = & $mod { Get-MvlLanAddress -Configurations @() }
-    ("$a $b $none" -eq '192.168.50.100 10.5.0.2 127.0.0.1')
-}
-
-Check 'a report vocabulary is checked, fits a repository secret and only ever goes on standard input' {
+Check 'full report hosting uses a local patched engine and the exact loopback port' {
     $mod = Get-Module MaterialVmLabs
     & $mod {
-        $script:seen = @()
-        function Get-MvlGoldenState { [pscustomobject]@{ repo = 'o/r' } }
-        function Invoke-MvlGh { param([string[]]$Arguments, [string]$StandardInput, [switch]$AllowFailure) $script:seen += , @(($Arguments -join ' '), $StandardInput); [pscustomobject]@{ ExitCode = 0; StdOut = ''; StdErr = '' } }
+        $script:neutral = $false
+        $script:engine = [version]'28.3.2'
+        $script:calls = @()
+        function Get-MvlGoldenReport { [pscustomobject]@{ image = 'golden-report-test:run-1'; folder = 'unused'; runId = 1; neutral = $script:neutral } }
+        function Get-MvlDocker { [pscustomobject]@{ path = 'docker.exe'; args = @('--host', 'npipe:////./pipe/dockerDesktopLinuxEngine'); version = $script:engine } }
+        function Stop-MvlGoldenReportHost { }
         function Write-MvlPhase { }
-        $ok = (Set-MvlGoldenWords -Json '{"schemaVersion":1,"entries":{"build report":"parcel story"}}').words -eq 1
-        $sets = @($script:seen | Where-Object { $_[0] -like 'secret set *' })
-        $inArgs = [bool](@($script:seen | Where-Object { $_[0] -match 'parcel|H4sI' }).Count)
-        # Too big for one secret: split in order, and joined back it is the same text.
-        $text = 'x' * 100005
-        $parts = Split-MvlText $text
-        $split = ($parts.Count -eq 3) -and (($parts -join '') -eq $text) -and ($parts[0].Length -eq 46000)
-        $script:seen = @($sets)
-        $bad = try { Set-MvlGoldenWords -Json 'nope' | Out-Null; $false } catch { $_.Exception.Message -match 'not a valid JSON' }
-        $empty = try { Set-MvlGoldenWords -Json '{"entries":{}}' | Out-Null; $false } catch { $true }
-        $ok -and $split -and (-not $inArgs) -and ($sets.Count -eq 1) -and ($sets[0][0] -match 'MVL_GOLDEN_VOCABULARY_1 ') -and ($sets[0][1].Length -gt 20) -and $bad
+        function Wait-MvlCondition { }
+        function Invoke-MvlNative { param($FilePath, $ArgumentList) $script:calls += , $ArgumentList }
+        $historical = try { Start-MvlGoldenReportHost -Kind test | Out-Null; $false } catch { $_.Exception.Message -match 'historical report' }
+        $script:neutral = $true
+        $old = try { Start-MvlGoldenReportHost -Kind test | Out-Null; $false } catch { $_.Exception.Message -match '28.3.3' }
+        if (-not ($historical -and $old) -or $script:calls.Count) { return $false }
+        $script:engine = [version]'28.3.3'
+        $started = Start-MvlGoldenReportHost -Kind test
+        $run = $script:calls[1]
+        ($started.url -match '^http://127\.0\.0\.1:\d+/$') -and
+        ($run[0] -eq '--host' -and $run[1] -like 'npipe:////./pipe/*') -and
+        ($run[$run.IndexOf('-p') + 1] -match '^127\.0\.0\.1:\d+:8080$')
+    }
+}
+
+Check 'local report wording uses current-user protection and validates before replacing a saved file' {
+    $folder = Join-Path ([IO.Path]::GetTempPath()) ('mvl-report-wording-' + [guid]::NewGuid().ToString('N'))
+    [IO.Directory]::CreateDirectory($folder) | Out-Null
+    try {
+        $mod = Get-Module MaterialVmLabs
+        & $mod { param($folder)
+            function Get-MvlPrivateReportRoot { $folder }
+            function Invoke-MvlGh { throw 'No GitHub access in the local wording path.' }
+            function Write-MvlPhase { }
+            $first = '{"schemaVersion":1,"entries":{"build report":"parcel story"}}'
+            $second = '{"schemaVersion":1,"entries":{"build report":"paper report"}}'
+            $source = Join-Path $folder 'fixture.json'
+            $file = Join-Path $folder 'wording.dpapi'
+            [IO.File]::WriteAllText($source, $first, [Text.UTF8Encoding]::new($false))
+            if ((Set-MvlGoldenWords -From $source).words -ne 1 -or (Get-MvlGoldenLocalWords) -cne $first -or
+                [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($file)).Contains('parcel story')) { return $false }
+            $bad = try { Set-MvlGoldenWords -Json '{"entries":{"x":false}}' | Out-Null; $false } catch { $true }
+            if (-not $bad -or (Get-MvlGoldenLocalWords) -cne $first) { return $false }
+            if ((Set-MvlGoldenWords -Json $second).words -ne 1 -or (Get-MvlGoldenLocalWords) -cne $second) { return $false }
+            ((Set-MvlGoldenWords -Clear).words -eq 0) -and -not (Test-Path -LiteralPath $file) -and
+                ([IO.File]::ReadAllText($source) -ceq $first)
+        } $folder
+    } finally {
+        foreach ($name in 'fixture.json', 'wording.dpapi') { [IO.File]::Delete((Join-Path $folder $name)) }
+        [IO.Directory]::Delete($folder)
     }
 }
 

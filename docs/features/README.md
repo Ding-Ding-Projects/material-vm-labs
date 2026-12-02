@@ -49,6 +49,7 @@ Lab images built on GitHub's free public runners in a repository of your GitHub 
 to a key that never leaves your PC, published only as ciphertext and opened by the app
 (`mvl golden`). A Check download hashes switch is on by default. Guest serial logs and the last
 available guest screenshot are delivered only in the encrypted build report.
+Personal report wording stays on this PC and is applied only in the private desktop viewer.
 The opt-in verification mode checks all three image kinds without publishing.
 VirtualBox can clone a verified server VMDK into a separate writable VDI for a new domain controller.
 

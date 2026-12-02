@@ -70,9 +70,8 @@ function Initialize-MvlGoldenRepo {
     # Creates (or reuses) the public build repository, writes the workflow and the encryption script, and
     # sets this PC's public key as the MVL_GOLDEN_PUBLIC_KEY secret.
     param([ValidatePattern('\A[A-Za-z0-9._-]{1,100}\z')][string]$Name = $script:MvlGoldenRepoDefault, [string]$AdministratorPassword)
-    # The person's own Administrator password for the images. Checked here against the Windows Server
-    # rules before anything is created, and only ever handed to the GitHub CLI on standard input.
-    if ($AdministratorPassword) { Assert-MvlServerPassword $AdministratorPassword }
+    # Older callers may still supply the parameter. Hosted setup uses a temporary credential.
+    $AdministratorPassword = $null
     $who = Invoke-MvlGh -Arguments @('api', 'user', '--jq', '.login') -AllowFailure
     if ($who.ExitCode -ne 0) { throw 'The GitHub CLI is not signed in. Run "gh auth login" (or use Sign in to GitHub in the app) and try again.' }
     $owner = $who.StdOut.Trim()
@@ -108,10 +107,6 @@ function Initialize-MvlGoldenRepo {
     }
     Invoke-MvlGh -Arguments @('secret', 'set', 'MVL_GOLDEN_PUBLIC_KEY', '--repo', $repo) -StandardInput $key.publicKey | Out-Null
     Write-MvlPhase "Set this PC's public key (id $($key.keyId)) as the MVL_GOLDEN_PUBLIC_KEY secret. The private key stays on this PC." ok
-    if ($AdministratorPassword) {
-        Invoke-MvlGh -Arguments @('secret', 'set', 'MVL_GOLDEN_ADMIN_PASSWORD', '--repo', $repo) -StandardInput $AdministratorPassword | Out-Null
-        Write-MvlPhase 'Set your Administrator password as the MVL_GOLDEN_ADMIN_PASSWORD secret. GitHub stores it encrypted and never shows it again; it is not written anywhere else.' ok
-    }
     # The public download page. Already enabled answers 409, which is fine.
     $pages = Invoke-MvlGh -Arguments @('api', '-X', 'POST', "repos/$repo/pages", '-f', 'build_type=workflow') -AllowFailure
     if ($pages.ExitCode -eq 0 -or "$($pages.StdErr) $($pages.StdOut)" -match '409|already exists') {
@@ -121,12 +116,7 @@ function Initialize-MvlGoldenRepo {
             Write-MvlPhase "The download page is $pageUrl (it appears after the first build)." ok
         }
     } else { Write-MvlPhase "The download page could not be switched on: $($pages.StdErr.Trim())" warn }
-    $hasPw = [bool]$AdministratorPassword
-    if (-not $hasPw) {
-        $old = Get-MvlGoldenState
-        $hasPw = [bool]($old -and $old.repo -eq $repo -and $old.PSObject.Properties['adminPassword'] -and $old.adminPassword)
-    }
-    $state = [pscustomobject]@{ repo = $repo; owner = $owner; keyId = $key.keyId; created = $created; adminPassword = $hasPw; setupUtc = (Get-Date).ToUniversalTime().ToString('o') }
+    $state = [pscustomobject]@{ repo = $repo; owner = $owner; keyId = $key.keyId; created = $created; builderProtocol = 2; guestSetup = 'per-run'; setupUtc = (Get-Date).ToUniversalTime().ToString('o') }
     # Builds of the same repository that are still running stay remembered, so they can be followed again.
     $prev = Get-MvlGoldenState
     if ($prev -and $prev.repo -eq $repo) { foreach ($n in 'builds', 'lastBuilds') { if ($prev.PSObject.Properties[$n]) { $state | Add-Member -NotePropertyName $n -NotePropertyValue $prev.$n -Force } } }
@@ -224,7 +214,9 @@ function Start-MvlGoldenBuild {
     param([ValidateSet('test', 'configmgr', 'exchange')][string]$Kind = 'test', [switch]$VerifyOnly)
     $s = Get-MvlGoldenState
     if (-not $s) { throw 'Set up golden image builds first (mvl golden setup).' }
-    if (-not $VerifyOnly -and $Kind -ne 'test' -and -not ($s.PSObject.Properties['adminPassword'] -and $s.adminPassword)) { throw 'Set up golden image builds again with your Administrator password first; a Windows image needs it.' }
+    if (-not $VerifyOnly -and -not ($s.PSObject.Properties['builderProtocol'] -and $s.builderProtocol -eq 2)) {
+        throw 'Refresh the golden builder with mvl golden setup before publishing. The updated builder keeps report wording local and uses temporary setup credentials.'
+    }
     $active = if (-not $VerifyOnly) { Get-MvlGoldenActiveRun -Kind $Kind }
     if ($active) {
         Write-MvlPhase "A $Kind build is already running on GitHub; following it instead of starting another." ok

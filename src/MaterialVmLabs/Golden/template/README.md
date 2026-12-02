@@ -8,6 +8,8 @@ to build lab golden images on GitHub-hosted runners.
   owner's PC, so nobody else, including the runner, can open what is published here.
 - Only ciphertext is published, as packages in the GitHub Container Registry. Each image is split into
   parts sealed with AES-256-GCM; any changed, swapped or missing part is refused when it is opened.
+- Windows builds generate a temporary setup credential on the runner. Each installed lab sets its
+  own credential locally. Published reports use the original wording.
 - `golden/golden-crypto.mjs` is the encryption script. Its source and format are documented in the
   Material VM Labs repository.
 

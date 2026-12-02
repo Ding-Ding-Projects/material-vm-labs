@@ -10,6 +10,8 @@
 - **建置**（**建置測試映像**，或者 `mvl golden build`）。app 開始 workflow，一步一步跟住，直到成功或者失敗，兩樣都照實顯示。
 - **下載**（**下載並檢查測試映像**，或者 `mvl golden download`）。app 由 GitHub Container Registry 拎密文，用呢部電腦嘅密鑰解密再檢查。
 
+如果用緊舊版建置 repository，先用新版 CLI 更新設定再發佈。兩種建置模式每次砌 Windows 映像都會用一個臨時設定密碼。由映像開新機嗰陣，部機第一次開機會喺本機按自己嘅設定碟設定密碼。
+
 第一種映像係測試映像：300 MiB 由種子產生、壓縮唔到嘅資料，分做 128 MiB 一份。佢用好少成本就證明成條路（repository、secret、runner、加密、registry、下載、解密）。解密之後 app 會用種子重新產生預期嘅資料，逐個 byte 比較，比完就刪走測試映像。預先裝好 Configuration Manager 先決條件嘅映像係下一種，仲未砌。
 
 **Configuration Manager 映像**係一般化咗嘅 Windows Server 2025 評估版，入面已經有齊 runtime、Windows ADK、準備好嘅 SQL Server 2022 Developer 同 Configuration Manager 檔案。撳 **Build the Configuration Manager image**（GitHub runner 大約 100 分鐘），再撳 **Download the Configuration Manager image**。落到呢部電腦之後，網域控制器精靈就會有**由黃金映像開始**（或者 `mvl dc <name> --domain corp.lab.test --golden`），部機直接由嗰隻碟開始，唔使再裝 Windows。唔會插安裝碟，所以冇嘢可以洗走佢。之後 Configuration Manager 角色會跳過映像已經有嘅嘢。預設仍然用 VMware。加 `--hv virtualbox` 可以用 VirtualBox。佢驗證下載咗嘅 VMDK，再用 Oracle 簽署嘅工具整一隻屬於部機、可以寫入嘅 VDI。轉換期間，部機嘅儲存位置要有空間放臨時副本同 VDI。開機會用 Secure Boot 同虛擬 TPM，只掛載部機自己嘅設定碟同 Guest Additions 碟；原本嘅 VMDK 唔會改動或登記入 VirtualBox。想將映像下載去多啲位嘅碟就設定 `MVL_GOLDEN_DIR`。
@@ -29,15 +31,17 @@
 
 ## 建置報告
 
-每次建置，失敗嘅都計，都會留低一份用同一條密鑰加密嘅完整報告：細節、runner 同虛擬機入面每一步嘅時間線、每個 log 全文（可以搜尋）、log 入面搵到嘅所有問題，同埋有擷取到嘅最後一張虛擬機畫面。整報告之前會喺每個 log 刪走 Administrator 密碼。喺媒體頁嘅**建置報告**：
+每次發佈模式建置，失敗嘅都計，可以留低一份用同一條密鑰加密嘅報告：細節、runner 同虛擬機入面嘅時間線、可搜尋嘅完整 log、log 入面嘅問題，同埋有擷取到嘅最後一張畫面。輸出報告前會喺 log 刪走臨時設定密碼同答案檔入面嘅編碼密碼。喺媒體頁嘅**建置報告**：
 
-- **喺呢度寄存報告**：下載同解密最新嘅報告，載入 Docker，用自己一個唯讀、冇額外權限嘅容器行，再顯示佢喺區網嘅地址，有**開啟**、**複製連結**同**停止**。地址顯示之前會先檢查過，而且用真正網絡卡嘅地址，唔會用 VPN 嘅。
-- **開桌面版報告**：用一個細細嘅桌面 app 開同一份報告。
+- **喺呢度寄存報告**：用本機 Docker Engine 喺唯讀容器提供新版報告，只綁定 `127.0.0.1`，檢查到網址先顯示。Docker Engine 要 28.3.3 或以上，先有[本機連接埠隔離](https://docs.docker.com/engine/network/port-publishing/#setting-the-default-bind-address-for-containers)同[防火牆重載修正](https://docs.docker.com/engine/release-notes/28/#2833)。呢個指令暫時冇經認證 HTTPS 嘅區網寄存。
+- **開桌面版報告**：喺私人桌面檢視器開啟已解密嘅新舊報告。如果未有指定版本嘅桌面 runtime，第一次開啟可以下載。可能包含舊個人用詞嘅歷史報告亦可以用呢個檢視器開。
 - **下載最新嘅報告**：淨係下載同解密。
 
 指令：`mvl golden report <kind> get | host | stop | desktop | status`。
 
-**自己嘅用詞。** **使用用詞檔**會將個人用詞檔存做加密嘅 repository secret（`MVL_GOLDEN_VOCABULARY_1`，壓縮咗，一個唔夠就分開最多八個）。由下次建置開始，報告自己嘅文字會用你啲詞；log、指令、路徑同數字保持原樣，公開頁永遠唔會用。**移除**會刪走個 secret。
+### 個人用詞
+
+用 `mvl golden words --from <file>` 將驗證過嘅本機用詞檔留俾私人桌面檢視器。檔案要係 UTF-8 JSON，細過 2 MB，有 1 至 1,024 條用詞。儲存副本由本機 Windows 帳戶保護。檢視器會喺解密之後、開啟報告嗰陣套用用詞。下載嘅 HTML、容器報告、公開頁、log 同 workflow 輸入都用返原本字眼。執行 `mvl golden words --clear`，下次開私人桌面報告就會用返原本用詞。
 
 ## 加密點運作
 
@@ -73,7 +77,7 @@
 | 喺嗰部機上面嘅 Configuration Manager 角色 | 2026-12-01 證實：經 app 第一次就裝好，用咗 32.5 分鐘；之後一部新子機自己加入兼裝好用戶端 |
 | 託管 Configuration Manager 映像驗證 | 12 月 2 日嘅[執行紀錄 46842883701](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46842883701) 完成 Windows Server 準備、VMDK 檢查同加密往返核對。還原後磁碟有 20,023,279,616 位元組，SHA-256 係 `0799399d5d3bf0506db143244f9f6a740424b3e8d457d771fa1247d7f4acb5ed`。 |
 | 託管 Exchange 映像驗證 | 12 月 2 日嘅[執行紀錄 46842883771](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46842883771) 通過同一組檢查。還原後磁碟有 33,937,227,776 位元組，SHA-256 係 `4e60531e3da74f52d5bfa82766416f4712743e67c52f57048084f16b53212e44`。 |
-| 下載頁、release 同報告 | 2026-12-01 用測試映像證實：建置將加密咗嘅份出做普通 release，更新咗網上嘅下載頁，亦發佈咗加密報告；app 下載同解密報告，放入容器寄存，顯示咗檢查過嘅區網連結，桌面版報告亦開到。完整映像嘅報告、失敗建置嘅報告同真建置入面嘅用詞 secret 仲未試 |
+| 下載頁、release 同報告 | 2026-12-01 用測試映像證實加密 release、下載頁上線、報告解密同桌面開啟。嗰次用嘅係舊寄存路線。現行本機 loopback 寄存同私人用詞檢視器仲等緊實地驗證。 |
 
 12 月 2 日兩次驗證用咗[同一個建置版本](https://github.com/DingDingChae/mvl-golden-images/commit/e2dd5a8d32e86f9102196925de7ac7d26918c079)。兩次都略過發佈同網站工作，完結後移除暫存檔案。本機 VirtualBox 測試另外用咗較早發佈嘅 Configuration Manager 磁碟。15 份加密檔案通過驗證後還原出 19,723,845,632 位元組，同[該版本](https://github.com/DingDingChae/mvl-golden-images/releases/tag/golden-configmgr-46777622522)記低嘅摘要一致。已安裝角色同成員機嘅驗證詳見網域實驗室文章。
 

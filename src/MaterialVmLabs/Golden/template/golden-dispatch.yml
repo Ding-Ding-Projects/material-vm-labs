@@ -44,15 +44,6 @@ jobs:
       kind: ${{ inputs.kind }}
     secrets:
       MVL_GOLDEN_PUBLIC_KEY: ${{ secrets.MVL_GOLDEN_PUBLIC_KEY }}
-      MVL_GOLDEN_ADMIN_PASSWORD: ${{ secrets.MVL_GOLDEN_ADMIN_PASSWORD }}
-      MVL_GOLDEN_VOCABULARY_1: ${{ secrets.MVL_GOLDEN_VOCABULARY_1 }}
-      MVL_GOLDEN_VOCABULARY_2: ${{ secrets.MVL_GOLDEN_VOCABULARY_2 }}
-      MVL_GOLDEN_VOCABULARY_3: ${{ secrets.MVL_GOLDEN_VOCABULARY_3 }}
-      MVL_GOLDEN_VOCABULARY_4: ${{ secrets.MVL_GOLDEN_VOCABULARY_4 }}
-      MVL_GOLDEN_VOCABULARY_5: ${{ secrets.MVL_GOLDEN_VOCABULARY_5 }}
-      MVL_GOLDEN_VOCABULARY_6: ${{ secrets.MVL_GOLDEN_VOCABULARY_6 }}
-      MVL_GOLDEN_VOCABULARY_7: ${{ secrets.MVL_GOLDEN_VOCABULARY_7 }}
-      MVL_GOLDEN_VOCABULARY_8: ${{ secrets.MVL_GOLDEN_VOCABULARY_8 }}
   page:
     needs: publish
     if: always() && !inputs.verify_only
