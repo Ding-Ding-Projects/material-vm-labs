@@ -370,7 +370,7 @@ ${landing
 <script src="${root}assets/search-index.js"></script>
 <script src="${root}assets/app.js"></script>
 <script src="${root}assets/demos.js"></script>
-${kind !== 'page' ? `<script src="${root}shared/dockview/dockview.js"></script><script src="${root}shared/common.js" data-search-only></script><script src="${root}shared/tabs.js"></script><script src="${root}shared/workspace.js"></script><script src="${root}assets/workspace-articles.js"></script><script src="${root}assets/workspace.js"></script>` : ''}
+${kind !== 'page' ? `<script src="${root}shared/dockview/dockview.js"></script><script src="${root}shared/common.js" data-search-only></script><script src="${root}shared/tabs.js"></script><script src="${root}shared/workspace-layout.js"></script><script src="${root}shared/workspace.js"></script><script src="${root}assets/workspace-articles.js"></script><script src="${root}assets/workspace.js"></script>` : ''}
 ${landing ? `<script src="${root}assets/${board ? 'boards' : 'landing'}.js"></script>\n` : ''}</body>
 </html>
 `;
@@ -682,7 +682,7 @@ export function build() {
   // Assets: Material 3 tokens, bundled fonts and the vocabulary script come from the companion.
   fs.mkdirSync(path.join(DIST, 'shared'), { recursive: true });
   fs.copyFileSync(path.join(SHARED, 'm3-tokens.css'), path.join(DIST, 'shared', 'm3-tokens.css'));
-  for (const f of ['common.js', 'tabs.js', 'tabs.css', 'workspace.js', 'workspace.css', 'vocab.js', 'i18n.js', 'i18n-zh-hk.js']) fs.copyFileSync(path.join(SHARED, f), path.join(DIST, 'shared', f));
+  for (const f of ['common.js', 'tabs.js', 'tabs.css', 'workspace-layout.js', 'workspace.js', 'workspace.css', 'vocab.js', 'i18n.js', 'i18n-zh-hk.js']) fs.copyFileSync(path.join(SHARED, f), path.join(DIST, 'shared', f));
   const vendor = path.join(SHARED, '..', 'vendor', 'dockview');
   fs.mkdirSync(path.join(DIST, 'shared', 'dockview'), { recursive: true });
   for (const file of ['dockview.js', 'dockview.css', 'LICENCE.md', 'provenance.json']) {
