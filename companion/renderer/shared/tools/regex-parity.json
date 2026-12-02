@@ -544,10 +544,10 @@
    "family": "Integration",
    "title": "Command line and automation",
    "source": "https://www.regexbuddy.com/manual/integration.html",
-   "status": "unavailable",
-   "reason": "No command line or automation interface for the workbench yet.",
-   "implementation": "",
-   "evidence": "Next: CLI entry using regex-core.js"
+   "status": "implemented",
+   "reason": "A bounded stdin JSON command performs match, replace, split or explain in an isolated worker with structured output and distinct exit statuses.",
+   "implementation": "scripts/regex-cli.cjs",
+   "evidence": "tests/regex-cli.test.mjs exercises the actual command in a subprocess"
   },
   {
    "id": "help-contextual",
