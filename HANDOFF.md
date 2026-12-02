@@ -1,5 +1,56 @@
 # Handoff
 
+## 2026-12-02 lab and release verification
+
+This entry covers the source through `e5260c0`. The earlier entries remain as dated observations.
+See the [verification handoff on issue #3](https://github.com/Ding-Ding-Projects/material-vm-labs/issues/3#issuecomment-7342887204)
+for the optical-media trial and deployed browser checks.
+
+### Golden-image builder
+
+| Verification | Observed result |
+| --- | --- |
+| [Configuration Manager](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46842883701) | Builder revision `e2dd5a8` completed Windows Server preparation and verified the generated disk. |
+| [Exchange](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46842883771) | Builder revision `e2dd5a8` completed Windows Server preparation and verified the generated disk. |
+| [Refreshed builder sample](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46891085350) | Builder revision `cb5eb132cb3252282fc1d5f8b49587f9222828d6` passed the sample-image and generated-disk steps. |
+
+All three runs finished successfully and skipped packaging, release publication, and deployment.
+Installed role health still requires a live lab.
+
+### Lab acceptance
+
+Two local golden-image trial guests were retained in saved state. Both reached the 45-minute
+deadline without authenticated job readiness. Inspection found no staged server scripts
+(`ServerStage`), guest additions, or guest tools startup task in either guest. Promotion to a domain
+controller remains unverified in these trials. The Windows 11 join was not attempted, and
+Configuration Manager and Exchange were not verified together in a fresh lab.
+
+### Release and source
+
+- [Build 51](https://github.com/Ding-Ding-Projects/material-vm-labs/releases/tag/v0.1.0-build00051-build.51)
+  was the latest normal release at this check. The release and tag both point to
+  `0d9748e3ef928192eba74617b051b24a3fca8095`.
+  [Build 50](https://github.com/Ding-Ding-Projects/material-vm-labs/releases/tag/v0.1.0-build00050-build.50)
+  remains published at `3b1754a847bb784c52a17d10a8a8d34ccca5382b`.
+- Source integrated after build 51 added the bilingual wiki to the website and offline reader
+  (`71d836b`), preserved narrow-screen docking groups (`9f86531`), managed data-folder history and
+  portable workspace preferences (`d87be94`), recovered enrolled server jobs through an authenticated
+  exchange (`532d1eb`), and preserved individual filename arguments in encrypted image publication
+  (`e5260c0`). Install and update behavior for this later source was outside this verification pass.
+
+### Next verification
+
+1. Inspect offline staging on the saved trial guests. Confirm the server scripts, the guest tools
+   startup task, and the authenticated readiness exchange before attempting promotion again.
+   Preserve guest diagnostics before replacing either trial.
+2. Promote a fresh domain controller and verify DNS, SYSVOL, and NETLOGON. Join a fresh Windows 11
+   member and verify its secure channel and Configuration Manager client. Check Configuration
+   Manager site and management point health, then Exchange health and mail delivery. Retain those
+   receipts from the same lab run.
+3. Exercise the integrated release through its normal installer and updater. Verify command
+   availability on PATH, data preservation, and the installed version. Record the exact source
+   and results on the [tracking issue](https://github.com/Ding-Ding-Projects/material-vm-labs/issues/3).
+
 ## 2026-12-01: domain lab roles run on a real host, golden images extended
 
 Merged into `main` from `ai/fix/20261130-handsfree-roles` in a preservation pass. Read
