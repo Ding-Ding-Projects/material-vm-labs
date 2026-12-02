@@ -12,6 +12,7 @@ function validate(value) {
   const out = {};
   for (const [key, item] of Object.entries(value)) {
     if (key === 'language' && ['en','yue','bi'].includes(item)) out.language = item;
+    else if (key === 'seed' && ['Violet','Blue','Teal','Green','Amber','Rose'].includes(item)) out.seed = item;
     else if (['sounds','takeovers'].includes(key) && typeof item === 'boolean') out[key] = item;
     else if (key === 'topics') out.topics = boundedList(item, topics);
     else if (key === 'workspace' && item && typeof item.role === 'string' && Object.hasOwn(pages,item.role) && typeof item.scope === 'string' && /^[a-f0-9]{64}$/.test(item.scope)) {

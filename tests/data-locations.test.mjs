@@ -363,7 +363,7 @@ test('typed account-independent preferences survive a move and roll back when ed
     return app;
   }
   const source=launch();
-  const initial={language:'bi',sounds:false,takeovers:false,topics:['features','building']};
+  const initial={language:'bi',seed:'Teal',sounds:false,takeovers:false,topics:['features','building']};
   locations.savePreferences(source,initial);
   await locations.settled(source,'profile');
   locations.select(source,'profile',a,'move');
@@ -379,6 +379,7 @@ test('typed account-independent preferences survive a move and roll back when ed
   fs.mkdirSync(path.join(root,'Material VM Labs Shared'),{recursive:true});
   fs.writeFileSync(path.join(root,'Material VM Labs Shared','school-mode.json'),'fixture');
   assert.equal(locations.readPreferences(recovered).language,undefined);
+  assert.throws(()=>locations.savePreferences(recovered,{seed:'custom-value'}),/Unknown/);
   assert.throws(()=>locations.savePreferences(recovered,{arbitraryText:'sample'}),/Invalid|Unknown/);
   assert.throws(()=>locations.savePreferences(recovered,{topics:['relative/private-name']}),/Invalid/);
   assert.throws(()=>locations.savePreferences(recovered,{workspace:{role:'manager',scope:'a'.repeat(64),open:['settings'],active:'settings'}}),/owner/);

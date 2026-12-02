@@ -74,6 +74,7 @@
               try {
                 if (kind === 'profile') {
                   const settings = window.MVLNotify?.preferences?.() || {};
+                  if (document.documentElement.dataset.seed) settings.seed = document.documentElement.dataset.seed;
                   if (window.MVLI18n) settings.language = window.MVLI18n.mode();
                   await window.mvlLocations.savePreferences(settings);
                 }
@@ -145,6 +146,7 @@
   };
   // A native record seeds only the two exact preference keys on a new browser profile.
   try {
+    if (portable.seed && localStorage.getItem('mvl-seed') === null) localStorage.setItem('mvl-seed', portable.seed);
     if (portable.language && localStorage.getItem('mvl-lang') === null) localStorage.setItem('mvl-lang', portable.language);
     if (localStorage.getItem('mvl-notify-prefs') === null && ('sounds' in portable || 'takeovers' in portable)) {
       localStorage.setItem('mvl-notify-prefs', JSON.stringify({sounds:portable.sounds ?? true,takeovers:portable.takeovers ?? true}));

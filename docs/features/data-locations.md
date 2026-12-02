@@ -45,4 +45,4 @@ Manager host integrations were replaced with test fixtures for these checks. No 
 | Notification Settings | Action sounds and install-takeover switches | Notifications, messages, logs and history text are excluded. |
 | Reader progress indicator | Built-in topic categories already opened | No article filenames, document contents, navigation URLs, queries or drafts are retained. |
 | Manager and standalone Build workspace | Open built-in pages and the active built-in page for the same workspace | Bound to a digest of the workspace identity. Machine names, source paths, panel parameters, custom labels, draft content, split geometry and unrelated workspaces are excluded. Existing dock layouts take precedence. |
-| Appearance Settings | Theme and reduced motion | Per-element typography and custom selectors can contain private names. The application has no separate global numeric text-size preference in this version. |
+| Appearance Settings | Theme, reduced motion and one of the six built-in seed colours | Per-element typography and custom selectors can contain private names. The application has no separate global numeric text-size preference in this version. |
