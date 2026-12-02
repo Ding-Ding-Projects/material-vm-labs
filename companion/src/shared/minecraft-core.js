@@ -236,6 +236,7 @@ const ALLOWED = {
   eula: (a) => need(validServerId(a), 'Unknown server.'),
   acceptEula: (a) => need(isObj(a) && validServerId(a.id) && a.personAccepted === true, 'The EULA is accepted only by the person ticking the box.'),
   setRuntime: (a) => { need(isObj(a) && validServerId(a.id), 'Bad request.'); need(a.javaPath == null || validAbsPath(a.javaPath), 'Pick a detected Java.'); need(Number.isInteger(a.memMb) && a.memMb >= 512 && a.memMb <= 262144, 'Memory must be 512 MB to 256 GB.'); },
+  startContainer: id => need(validServerId(id), 'Select a managed server.'),
   start: (a) => need(validServerId(a), 'Unknown server.'),
   stop: (a) => need(validServerId(a), 'Unknown server.'),
   kill: (a) => need(validServerId(a), 'Unknown server.'),

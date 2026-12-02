@@ -34,3 +34,18 @@ test('Paper plugin installation publishes complete JARs and preserves existing f
   await assert.rejects(plugins.installPlugin(server, source), /no Paper or Bukkit/);
   assert.deepEqual(await fs.readFile(path.join(server, 'plugins', 'example.jar')), bytes);
 });
+
+test('local container launch uses an immutable image, attached console and loopback-only port', async t => {
+  const { containerLaunch } = await import('../companion/src/shared/minecraft-container.js');
+  const directory = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'mvl-container-')));
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+  const image = 'sha256:' + 'a'.repeat(64);
+  const run = async (_cmd, args) => ({ code: 0, out: args.includes('context') ? 'unix:///var/run/docker.sock' : image });
+  const server = { id: 'example', javaMajor: 21, memMb: 1024 };
+  const launch = await containerLaunch({ server, directory, port: 25565, run });
+  assert.equal(launch.executable, 'docker');
+  assert.ok(launch.args.includes('127.0.0.1:25565:25565/tcp'));
+  assert.ok(launch.args.includes(image));
+  assert.ok(launch.args.includes('--cap-drop=ALL'));
+  await assert.rejects(containerLaunch({ server, directory, port: 0, run }), /port/);
+});
