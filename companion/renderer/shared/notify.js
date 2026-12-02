@@ -149,5 +149,10 @@ ${items.length ? `<ul class="notify-list">${items.map((i) => `<li class="notify-
     return box;
   }
 
-  window.MVLNotify = { preferences: () => ({sounds:!!prefs.sounds,takeovers:!!prefs.takeovers}), push, dismissHousekeeping() { items = items.filter(i => !i.housekeeping); emit(); }, success: (d) => takeover('success', d), failure: (d) => takeover('failure', d), bell, openCentre, control, tone, onChange: (f) => listeners.add(f), list: () => items.slice() };
+  function restorePreferences(value) {
+    for (const key of ['sounds','takeovers']) if (typeof value[key] === 'boolean') prefs[key] = value[key];
+    store.set(PREF,prefs);
+    for (const input of document.querySelectorAll('.notify-control [data-p]')) input.checked = Boolean(prefs[input.dataset.p]);
+  }
+  window.MVLNotify = { restorePreferences, preferences: () => ({sounds:!!prefs.sounds,takeovers:!!prefs.takeovers}), push, dismissHousekeeping() { items = items.filter(i => !i.housekeeping); emit(); }, success: (d) => takeover('success', d), failure: (d) => takeover('failure', d), bell, openCentre, control, tone, onChange: (f) => listeners.add(f), list: () => items.slice() };
 })();

@@ -41,6 +41,8 @@ contextBridge.exposeInMainWorld('mvlVdisk', { probe: () => ipcRenderer.invoke('v
 
 contextBridge.exposeInMainWorld('mvlLocations', {
   read: () => ipcRenderer.invoke('locations:read'),
+  history: kind => ipcRenderer.invoke('locations:history', kind),
+  restore: (kind,id) => ipcRenderer.invoke('locations:restore',kind,id),
   initialPreferences: () => ipcRenderer.sendSync('locations:initial-preferences'),
   savePreferences: update => ipcRenderer.invoke('locations:preferences-save', update),
   readAppearance: () => ipcRenderer.invoke('locations:appearance-read'),

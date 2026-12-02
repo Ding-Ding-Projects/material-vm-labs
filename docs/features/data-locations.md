@@ -2,6 +2,8 @@
 
 Open **Settings** and choose **Data locations** to see where a companion keeps its profile, where it saves downloads and what will change on the next launch.
 
+Open **Local history** under either folder to browse its latest 60 product-owned revisions. Filter by time or revision identifier. Restoring an older revision writes a new revision in that folder’s history. The other history stays independent.
+
 ## Change a location
 
 The Manager, Build and Docs companions have separate profile and export locations. In **Settings**, open **Data locations**. Choose a parent folder and the companion creates its own named child there. The current location stays active until the next normal launch. **Reset to default** selects the original location for the next launch. Choose **Copy** to copy the owned preference or export record, **Move** to enable removing its prior copy after successful restart verification, or **Use this location without copying records**. The pending transfer can be cancelled. On restart, a source or destination mismatch restores the previous locations and reports why. Removing a previous record is a separate explicit action and affects only that verified file. The export location is the default downloads directory; a tool that explicitly asks for a different destination uses that destination instead.

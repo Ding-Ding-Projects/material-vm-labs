@@ -346,10 +346,10 @@ function recordDirectory(app, kind, target) {
   return ownedDirectory(root, 'Material VM Labs Records-' + session.role);
 }
 
-function saveAppearance(app, kind, value) {
+function saveAppearance(app, kind, value, replacePreferences = false) {
   const session = sessions.get(app);
   const directory = recordDirectory(app, kind);
-  if (kind === 'profile') {
+  if (kind === 'profile' && !replacePreferences) {
     const old = records.read(directory, kind);
     const previous = old ? JSON.parse(old).preferences : undefined;
     if (previous) value = { ...value, preferences: { ...previous, ...value.preferences } };
@@ -392,6 +392,37 @@ async function settled(app, kind) {
   if (session.historyError) throw new Error(session.historyError);
 }
 
+function historyDirectory(app, kind) {
+  if (!['profile','save'].includes(kind)) throw new Error('Unknown history kind.');
+  const session = sessions.get(app);
+  const control = path.join(session.parent,session.controlName);
+  if (!exists(path.join(control,'history-' + kind))) return null;
+  return ownedDirectory(ownedDirectory(session.parent,session.controlName,false),'history-' + kind,false);
+}
+
+async function localHistory(app,kind) {
+  await settled(app, kind);
+  const root = historyDirectory(app,kind);
+  return root ? require('./location-history').list(root) : [];
+}
+
+async function restoreRevision(app,kind,id) {
+  await settled(app,kind);
+  const session = sessions.get(app);
+  if (session.pending) throw new Error('Finish the pending transfer first.');
+  const root = historyDirectory(app,kind);
+  if (!root) throw new Error('No local history.');
+  const original = portableData(session,session.current[kind],kind);
+  const value = await require('./location-history').revision(root,kind,id);
+  if (session.pending || portableData(session,session.current[kind],kind) !== original) throw new Error('The record changed while reviewing history.');
+  if (kind === 'save' && value.preferences) throw new Error('Invalid export history.');
+  if (value.preferences?.workspace && value.preferences.workspace.role !== session.role) throw new Error('Different workspace owner.');
+  if (value.preferences?.language && exists(path.join(app.getPath('appData'), sharedName, 'school-mode.json'))) delete value.preferences.language;
+  saveAppearance(app,kind,value,true);
+  await settled(app,kind);
+  return {version:1,theme:value.theme,reduceMotion:value.reduceMotion,preferences:kind==='profile'?readPreferences(app):{}};
+}
+
 function applyDownloads(app, browserSession) {
   const session = sessions.get(app);
   if (!active.has(app) && !session.choice.save) return;
@@ -414,6 +445,8 @@ function register(ipcMain, app, desktop = require('electron')) {
     try { event.returnValue = readPreferences(app); } catch { event.returnValue = {}; }
   });
   ipcMain.handle('locations:preferences-save', (_event, update) => savePreferences(app, update));
+  ipcMain.handle('locations:history', (_event,kind) => localHistory(app,kind));
+  ipcMain.handle('locations:restore', (_event,kind,id) => restoreRevision(app,kind,id));
   ipcMain.handle('locations:read', () => state(app));
   ipcMain.handle('locations:restart-on-close', () => {
     const info = sessions.get(app);
@@ -462,4 +495,4 @@ function register(ipcMain, app, desktop = require('electron')) {
   ipcMain.handle('locations:reset', (event, kind, mode, language) => change(event, kind, mode, language, true));
 }
 
-module.exports = { configure, nativeRecovery, register, select, settled, state, applyDownloads, cancelPending, removePrevious, readAppearance, saveAppearance, readPreferences, savePreferences, sharedDirectory, workspaceArgument };
+module.exports = { configure, nativeRecovery, register, select, settled, state, applyDownloads, cancelPending, removePrevious, readAppearance, saveAppearance, readPreferences, savePreferences, localHistory, restoreRevision, sharedDirectory, workspaceArgument };

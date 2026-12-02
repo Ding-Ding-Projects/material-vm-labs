@@ -2,6 +2,13 @@
 
 (function () {
   const names = {
+    history: ['Local history','本機歷史'],
+    filter: ['Filter revisions by date or identifier','按日期或識別碼篩選紀錄'],
+    restore: ['Restore selected revision','還原所選紀錄'],
+    restored: ['The selected revision was restored. Earlier history is retained.','已還原所選紀錄，舊有歷史繼續保留。'],
+    currentRevision: ['Current','目前'],
+    revisions: ['Revisions','歷史版本'],
+    emptyHistory: ['No matching revisions.','冇相符嘅歷史版本。'],
     export: ['Export current appearance', '匯出目前外觀設定'],
     exported: ['Appearance saved to', '外觀設定已儲存至'],
     strategy: ['When changing location', '更改位置時'],
@@ -35,6 +42,50 @@
     el.textContent = content;
     return el;
   }
+  function historyView(kind, status) {
+    const panel = document.createElement('details');
+    const toggle = element('summary',label('history') + ' · ' + label(kind));
+    panel.append(toggle);
+    panel.addEventListener('toggle',async () => {
+      if (!panel.open) return;
+      panel.replaceChildren(toggle);
+      try {
+        const rows = await window.mvlLocations.history(kind);
+        const select = document.createElement('select');
+        select.setAttribute('aria-label',label('revisions'));
+        const restore = element('button', label('restore'));
+        restore.className = 'btn'; restore.type='button';
+        const search = window.MVL.makeSearch({label:label('filter'),placeholder:label('filter'),onChange:filter});
+        function filter() {
+          const visible = rows.filter(row => !search.active() || search.test(row.date+' '+row.id));
+          select.replaceChildren(...visible.map(row => {
+            const option = element('option',row.date+' · '+row.id.slice(0,12)+(row===rows[0]?' · '+label('currentRevision'):''));
+            option.value=row.id; return option;
+          }));
+          restore.disabled = !select.value || select.value === rows[0]?.id;
+          search.setStatus(visible.length ? '' : label('emptyHistory'));
+        }
+        select.addEventListener('change',()=>{ restore.disabled=!select.value || select.value===rows[0]?.id; });
+        restore.addEventListener('click',async () => {
+          restore.disabled=true;
+          try {
+            const data = await window.mvlLocations.restore(kind,select.value);
+            if (kind==='profile') {
+              Object.assign(portable,data.preferences);
+              window.MVL.applyTheme(data.theme,data.reduceMotion);
+              if (data.preferences.seed) window.MVL.setSeed(data.preferences.seed);
+              if (data.preferences.language) window.MVLI18n?.setMode(data.preferences.language);
+              window.MVLNotify?.restorePreferences(data.preferences);
+            }
+            status.textContent=label('restored');
+            panel.open=false; toggle.focus();
+          } catch (error) { status.textContent=error.message; restore.disabled=false; }
+        });
+        panel.append(search.el,select,restore); filter();
+      } catch (error) { status.textContent=error.message; }
+    });
+    return panel;
+  }
   function control() {
     const box = document.createElement('section');
     box.className = 'card dlg-sec data-locations';
@@ -61,6 +112,7 @@
             line.className = 'location-path';
             box.append(line);
           }
+          box.append(historyView(kind,status));
           const actions = document.createElement('div'); actions.className = 'location-actions'; box.append(actions);
           for (const action of ['choose', 'reset']) {
             const b = element('button', label(action));

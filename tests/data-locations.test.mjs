@@ -384,3 +384,28 @@ test('typed account-independent preferences survive a move and roll back when ed
   assert.throws(()=>locations.savePreferences(recovered,{topics:['relative/private-name']}),/Invalid/);
   assert.throws(()=>locations.savePreferences(recovered,{workspace:{role:'manager',scope:'a'.repeat(64),open:['settings'],active:'settings'}}),/owner/);
 });
+
+test('the two private histories list and restore only their own records and retain prior revisions', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(),'mvl-local-history-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const app=mockApp(root);
+  locations.configure(app,'docs',['--workspace-folder',root]);
+  const value=theme=>({version:1,theme,reduceMotion:false});
+  for(const kind of ['profile','save']){
+    locations.saveAppearance(app,kind,value(kind==='profile'?'dark':'system'));
+    locations.saveAppearance(app,kind,value('light'));
+    await locations.settled(app,kind);
+  }
+  const before=await locations.localHistory(app,'profile');
+  const saved=await locations.localHistory(app,'save');
+  assert.equal(before.length,2); assert.equal(saved.length,2);
+  await assert.rejects(locations.restoreRevision(app,'profile',saved[1].id));
+  const restored=await locations.restoreRevision(app,'profile',before[1].id);
+  assert.equal(restored.theme,'dark');
+  const after=await locations.localHistory(app,'profile');
+  assert.equal(after.length,3);
+  assert.deepEqual(after.slice(1),before);
+  assert.deepEqual(await locations.localHistory(app,'save'),saved);
+  assert.equal((await locations.restoreRevision(app,'save',saved[1].id)).theme,'system');
+  assert.equal((await locations.localHistory(app,'save')).length,3);
+});
