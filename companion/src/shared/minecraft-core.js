@@ -209,7 +209,27 @@ function validAbsPath(s) { return typeof s === 'string' && s.length > 2 && s.len
 const isObj = (a) => a && typeof a === 'object' && !Array.isArray(a);
 const need = (ok, msg) => { if (!ok) throw new Error(msg); };
 
+function privateLanAddress(address) {
+  if (typeof address !== 'string' || require('node:net').isIPv4(address) !== true) return false;
+  const [first, second] = address.split('.').map(Number);
+  return first === 10 || (first === 172 && second >= 16 && second <= 31) || (first === 192 && second === 168);
+}
+
+function validateApplianceRequest(request, needsArchitecture, allowBinding = false) {
+  need(isObj(request) && validServerId(request.id), 'Select a managed server.');
+  const fields = needsArchitecture ? ['id', 'arch'] : ['id'];
+  if (allowBinding) fields.push('bindAddress');
+  need(Object.keys(request).every(key => fields.includes(key)), 'Unexpected appliance option.');
+  if ('bindAddress' in request) need(request.bindAddress === '127.0.0.1' || privateLanAddress(request.bindAddress), 'Select a local private interface.');
+  if (needsArchitecture) need(['amd64', 'arm64'].includes(request.arch), 'Choose an image architecture.');
+}
+
 const ALLOWED = {
+  listPlugins: id => need(validServerId(id), 'Select a managed Paper server.'),
+  importPlugin: id => need(validServerId(id), 'Select a managed Paper server.'),
+  applianceInspect: request => validateApplianceRequest(request, false),
+  applianceExport: request => validateApplianceRequest(request, true),
+  applianceHost: request => validateApplianceRequest(request, true, true),
   versions: (a) => need(a == null || isObj(a), 'Bad request.'),
   versionInfo: (a) => need(validVersionId(a), 'That is not a version id from the catalogue.'),
   paperVersions: (a) => need(a == null, 'Bad request.'),
@@ -224,6 +244,13 @@ const ALLOWED = {
   eula: (a) => need(validServerId(a), 'Unknown server.'),
   acceptEula: (a) => need(isObj(a) && validServerId(a.id) && a.personAccepted === true, 'The EULA is accepted only by the person ticking the box.'),
   setRuntime: (a) => { need(isObj(a) && validServerId(a.id), 'Bad request.'); need(a.javaPath == null || validAbsPath(a.javaPath), 'Pick a detected Java.'); need(Number.isInteger(a.memMb) && a.memMb >= 512 && a.memMb <= 262144, 'Memory must be 512 MB to 256 GB.'); },
+  readPlayers: a => need(isObj(a) && validServerId(a.id) && Object.hasOwn(require('./minecraft-players').files, a.group), 'Unknown server or player list.'),
+  changePlayer: a => { need(isObj(a) && validServerId(a.id), 'Unknown server.'); require('./minecraft-players').validatePlayerChange(a); },
+  sshHosts: a => need(a == null, 'Unexpected options.'),
+  sshService: a => need(isObj(a) && Object.keys(a).length === 4 && validServerId(a.id) &&
+    typeof a.profile === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(a.profile) &&
+    ['ssh', 'ssh-docker'].includes(a.target) && ['inspect', 'start', 'stop'].includes(a.action), 'Unknown remote service action.'),
+  startContainer: id => need(validServerId(id), 'Select a managed server.'),
   start: (a) => need(validServerId(a), 'Unknown server.'),
   stop: (a) => need(validServerId(a), 'Unknown server.'),
   kill: (a) => need(validServerId(a), 'Unknown server.'),
@@ -432,7 +459,7 @@ module.exports = {
   digestHex, verifyDigest, parseJavaVersion,
   parseProperties, serializeProperties, setProperty, propsToObject, escapeProp, unescapeProp,
   PROPERTY_DESCRIPTORS, validatePropertyValue,
-  validVersionId, validServerId, validName, validCommand, validAbsPath, ALLOWED, validateRequest,
+  privateLanAddress, validVersionId, validServerId, validName, validCommand, validAbsPath, ALLOWED, validateRequest,
   DEFAULT_AREA, validateArea, planForceload, regionsForArea, validateWorldRequest,
   gameRulesFromCommands, registryEntries, packFormatFromVersionJson, buildWorldPack,
   crc32, listZip, readZipEntry, createZip,

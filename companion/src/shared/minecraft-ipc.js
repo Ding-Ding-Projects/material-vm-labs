@@ -153,6 +153,85 @@ function register(ipcMain, app) {
   }
 
   const h = {};
+  const players = require('./minecraft-players');
+  h.readPlayers = async a => { meta(a.id); return { ok: true, ...(await players.read(sdir(a.id), a.group)) }; };
+  h.changePlayer = async a => {
+    meta(a.id);
+    if (running.has(a.id) || starting.has(a.id)) throw new Error('Stop this server before changing its player files.');
+    return { ok: true, ...(await players.change(sdir(a.id), a)) };
+  };
+  const ssh = require('./minecraft-ssh');
+  h.sshHosts = async () => ({ ok: true, ids: (await ssh.profiles(app.getPath('userData'))).map(profile => profile.id) });
+  h.sshService = async request => {
+    if (meta(request.id).id !== request.id) throw new Error('Unknown server.');
+    if (request.action === 'start' && !(await h.eula(request.id)).accepted) throw new Error('Accept the Minecraft EULA for this server first.');
+    const profile = (await ssh.profiles(app.getPath('userData'))).find(row => row.id === request.profile);
+    if (!profile) throw new Error('Select a registered SSH host.');
+    return ssh.request(profile, request);
+  };
+  const plugins = require('./minecraft-plugins');
+  const paperDirectory = id => {
+    const record = meta(id);
+    if (record.id !== id || record.flavour !== 'paper') throw new Error('Select a managed Paper server.');
+    return sdir(id);
+  };
+  h.listPlugins = async id => ({ ok: true, names: await plugins.listPlugins(paperDirectory(id)) });
+  h.importPlugin = async (id, event) => {
+    const directory = paperDirectory(id);
+    const choice = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
+      title: 'Choose a trusted Paper plugin', filters: [{ name: 'Plugin archive', extensions: ['jar'] }], properties: ['openFile']
+    });
+    if (choice.canceled || !choice.filePaths.length) return { ok: false, cancelled: true, error: 'Import cancelled.' };
+    if (running.has(id)) throw new Error('Stop the server before installing a plugin.');
+    return { ok: true, plugin: await plugins.installPlugin(directory, choice.filePaths[0]) };
+  };
+  const applianceJobs = new Set();
+  async function appliance(action, request, event) {
+    const server = meta(request.id);
+    if (server.id !== request.id) throw new Error('The server record does not match the selected instance.');
+    const options = {
+      id: server.id, arch: request.arch, version: server.version,
+      serverDirectory: sdir(server.id), userData: app.getPath('userData')
+    };
+    const modulePath = path.join(__dirname, 'minecraft-appliance.js');
+    if (!fs.existsSync(modulePath)) throw new Error('The appliance component is unavailable in this build.');
+    const service = require(modulePath);
+    async function inspect() {
+      const inspected = await service.inspectAppliance(options);
+      const interfaces = (Array.isArray(inspected.interfaces) ? inspected.interfaces : [])
+        .filter(item => item && typeof item.name === 'string' && item.name.length <= 200 && core.privateLanAddress(item.address))
+        .map(({ name, address }) => ({ name, address }));
+      return { ...inspected, interfaces };
+    }
+    if (action === 'inspect') return inspect();
+    if (applianceJobs.has(server.id)) throw new Error('An appliance operation is already in progress for this server.');
+    applianceJobs.add(server.id);
+    try {
+      if (!(await h.eula(server.id)).accepted) throw new Error('Accept the Minecraft EULA on the Overview tab first.');
+      if (running.has(server.id) || starting.has(server.id)) throw new Error('Stop the local server before building its appliance.');
+      if (action === 'export') {
+        const choice = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
+          title: 'Export bootable server image', defaultPath: server.id + '-' + request.arch + '.img'
+        });
+        if (choice.canceled || !choice.filePath) return { ok: false, cancelled: true, error: 'Export cancelled.' };
+        options.outputPath = choice.filePath;
+        return await service.exportAppliance(options);
+      }
+      options.bindAddress = request.bindAddress || '127.0.0.1';
+      if (options.bindAddress !== '127.0.0.1') {
+        const checked = await inspect();
+        if (!checked.ok || !checked.interfaces.some(item => item.address === options.bindAddress)) {
+          throw new Error('The selected LAN interface is no longer available. Check status and select it again.');
+        }
+      }
+      return await service.hostAppliance(options);
+    } finally {
+      applianceJobs.delete(server.id);
+    }
+  }
+  h.applianceInspect = (a, e) => appliance('inspect', a, e);
+  h.applianceExport = (a, e) => appliance('export', a, e);
+  h.applianceHost = (a, e) => appliance('host', a, e);
   h.versions = async (a) => { const m = await manifest(!!(a && a.refresh)); return { ok: true, latest: m.latest, versions: m.versions, fetchedAt: m.fetchedAt, stale: m.stale, offline: m.offline, error: m.error || '', source: m.source, count: m.versions.length }; };
   h.versionInfo = async (id) => ({ ok: true, ...(await versionInfo(id)) });
   h.paperVersions = async () => ({ ok: true, versions: core.parsePaperVersions((await get(core.PAPER_PROJECT_URL)).toString('utf8')), source: core.PAPER_PROJECT_URL });
@@ -161,11 +240,14 @@ function register(ipcMain, app) {
   h.targets = async () => {
     const d = await run('docker', ['version', '--format', '{{.Server.Version}}'], { timeout: 6000 });
     const java = await javaList(false);
+    let hosts = []; let hostError = '';
+    try { hosts = await ssh.profiles(app.getPath('userData')); } catch (error) { hostError = error.message; }
+    const sshDetail = hostError || (hosts.length ? hosts.length + ' registered hosts. Choose Remote services to check a registered instance.' : 'No pinned server-management hosts registered.');
     return { ok: true, targets: [
       { id: 'local', label: 'Local process', available: true, detail: java.length ? `Java found: ${java.map((j) => j.major).join(', ')}` : 'No Java runtime was found; servers cannot start until one is installed.' },
-      { id: 'local-docker', label: 'Local Docker', available: false, detail: d.code === 0 ? `Docker Engine ${d.out.trim()} answered, but running servers in Docker from this app is not built yet.` : d.missing ? 'Docker is not installed or not on PATH.' : 'Docker is installed but its engine did not answer.' },
-      { id: 'ssh', label: 'SSH process', available: false, detail: 'Not built yet: this app has no SSH host approval or credential handling for server management.' },
-      { id: 'ssh-docker', label: 'SSH Docker', available: false, detail: 'Not built yet: needs SSH host approval plus a remote Docker adapter.' },
+      { id: 'local-docker', label: 'Local Docker', available: d.code === 0, detail: d.code === 0 ? `Engine ${d.out.trim()}. Start an owned server from Overview using its matching local Eclipse Temurin runtime image.` : d.missing ? 'Docker is not installed or not on PATH.' : 'Docker is installed but its engine did not answer.' },
+      { id: 'ssh', label: 'SSH process', available: hosts.length > 0, detail: sshDetail },
+      { id: 'ssh-docker', label: 'SSH Docker', available: hosts.length > 0, detail: sshDetail },
     ] };
   };
   h.list = async () => {
@@ -223,26 +305,43 @@ function register(ipcMain, app) {
     if (a.javaPath) { const list = await javaList(false); if (!list.some((j) => j.path === a.javaPath)) throw new Error('Pick one of the detected Java runtimes.'); }
     Object.assign(m, { javaPath: a.javaPath || null, memMb: a.memMb }); saveMeta(m); return { ok: true, server: m };
   };
-  h.start = async (id, e) => {
-    if (running.has(id)) return { ok: true, already: true };
+  const starting = new Set();
+  h.start = (id, event) => launchServer(id, event, false);
+  h.startContainer = (id, event) => launchServer(id, event, true);
+  async function launchServer(id, event, container) {
+    if (running.has(id) || starting.has(id) || applianceJobs.has(id)) throw new Error('This server is already active.');
+    starting.add(id);
+    try { return await launch(id, event, container); }
+    finally { starting.delete(id); }
+  }
+  async function launch(id, e, container) {
     const m = meta(id);
-    if (!(await h.eula(id)).accepted) throw new Error('The server will not start until you accept the Minecraft EULA on the EULA card.');
-    const j = await pickJava(m);
-    if (!j) throw new Error(m.javaMajor ? `No Java ${m.javaMajor} or newer was found. Minecraft ${m.version} asks for Java ${m.javaMajor}; install it, then press Detect Java.` : 'No Java runtime was found on this computer. Install one, then press Detect Java.');
-    if (m.javaMajor && j.major < m.javaMajor) throw new Error(`The chosen Java is ${j.major}, but Minecraft ${m.version} asks for Java ${m.javaMajor} or newer.`);
-    const child = spawn(j.path, [`-Xms${Math.min(1024, m.memMb)}M`, `-Xmx${m.memMb}M`, '-jar', 'server.jar', 'nogui'], { cwd: sdir(id), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
-    const st = { child, startedAt: Date.now(), java: j, buf: '' };
+    if (!(await h.eula(id)).accepted) throw new Error('Accept the Minecraft EULA on the Overview tab first.');
+    let j, executable, args, address;
+    if (container) {
+      const props = await h.readProperties(id);
+      const { containerLaunch } = require('./minecraft-container');
+      const spec = await containerLaunch({ server: m, directory: sdir(id), port: Number(props.values['server-port'] || 25565), run });
+      ({ java: j, executable, args, address } = spec);
+    } else {
+      j = await pickJava(m);
+      if (!j || (m.javaMajor && j.major < m.javaMajor)) throw new Error('Choose a compatible detected Java runtime for this server.');
+      executable = j.path;
+      args = [`-Xms${Math.min(1024, m.memMb)}M`, `-Xmx${m.memMb}M`, '-jar', 'server.jar', 'nogui'];
+    }
+    const child = spawn(executable, args, { cwd: sdir(id), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    const st = { child, startedAt: Date.now(), java: j, container, buf: '' };
     running.set(id, st);
     const line = (stream) => (d) => { st.buf += d.toString('utf8'); const parts = st.buf.split(/\r?\n/); st.buf = parts.pop(); for (const l of parts) send(e.sender, { kind: 'console', id, stream, line: l.slice(0, 4000) }); };
     child.stdout.on('data', line('out')); child.stderr.on('data', line('err'));
-    child.on('error', (err) => send(e.sender, { kind: 'state', id, state: 'failed', error: err.message }));
+    child.on('error', err => { running.delete(id); send(e.sender, { kind: 'state', id, state: 'failed', error: err.message }); });
     child.on('exit', (code, sig) => { running.delete(id); send(e.sender, { kind: 'state', id, state: 'stopped', code, signal: sig }); });
     send(e.sender, { kind: 'state', id, state: 'starting', pid: child.pid, java: j });
-    return { ok: true, pid: child.pid, java: j };
-  };
+    return { ok: true, pid: child.pid, java: j, address };
+  }
   const waitExit = (st, ms) => new Promise((r) => { if (st.child.exitCode != null) return r(true); const t = setTimeout(() => r(false), ms); st.child.once('exit', () => { clearTimeout(t); r(true); }); });
   h.stop = async (id) => { const st = running.get(id); if (!st) return { ok: true, wasRunning: false }; st.child.stdin.write('stop\n'); const done = await waitExit(st, 60000); return { ok: done, stopped: done, error: done ? '' : 'The server did not stop within 60 seconds. You can force it to stop.' }; };
-  h.kill = async (id) => { const st = running.get(id); if (!st) return { ok: true, wasRunning: false }; st.child.kill(); const done = await waitExit(st, 10000); return { ok: done, stopped: done }; };
+  h.kill = async (id) => { const st = running.get(id); if (!st) return { ok: true, wasRunning: false }; if (st.container) throw new Error('Use Stop to shut down the container through its server console.'); st.child.kill(); const done = await waitExit(st, 10000); return { ok: done, stopped: done }; };
   h.command = async (a) => { const st = running.get(a.id); if (!st) throw new Error('The server is not running.'); st.child.stdin.write(a.command.replace(/^\//, '') + '\n'); return { ok: true }; };
   h.backup = async (id) => {
     if (running.has(id)) throw new Error('Stop the server before making a backup, so the world files are complete.');
