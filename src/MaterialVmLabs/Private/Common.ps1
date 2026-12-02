@@ -77,7 +77,7 @@ function Invoke-MvlNative {
         # stop it and return exit code 74.
         [scriptblock]$Watch,
         [int]$WatchSeconds = 60,
-        [byte[]]$StandardInputBytes
+        [scriptblock]$OnStarted
     )
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = $FilePath
@@ -85,37 +85,17 @@ function Invoke-MvlNative {
     $psi.UseShellExecute = $false
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
-    $psi.RedirectStandardInput = $null -ne $StandardInputBytes
     $psi.CreateNoWindow = $true
-    $useRawPipes = $false
-    if ($psi.RedirectStandardInput) {
-        if ($psi.PSObject.Properties['StandardInputEncoding']) {
-            $psi.StandardInputEncoding = [Text.UTF8Encoding]::new($false)
-        } else {
-            # Windows PowerShell 5.1 inherits Console.InputEncoding and may write its preamble
-            # during Process.Start, before BaseStream is accessible. Never change the console.
-            $useRawPipes = [Console]::InputEncoding.GetPreamble().Length -ne 0
-        }
-    }
-    if ($useRawPipes) {
-        if (-not ('MaterialVmLabs.RawInputProcess' -as [type])) {
-            Add-Type -Path (Join-Path $script:MvlModuleRoot 'Private\RawInputProcess.cs') -ErrorAction Stop
-        }
-        $proc = [MaterialVmLabs.RawInputProcess]::Start($psi.FileName, $psi.Arguments)
-    } else {
-        $proc = [System.Diagnostics.Process]::Start($psi)
-    }
+    $proc = [System.Diagnostics.Process]::Start($psi)
     try {
         $outTask = $proc.StandardOutput.ReadToEndAsync()
         $errTask = $proc.StandardError.ReadToEndAsync()
-        if ($psi.RedirectStandardInput) {
-            $inputStream = if ($useRawPipes) { $proc.StandardInputStream } else { $proc.StandardInput.BaseStream }
-            try { $inputStream.Write($StandardInputBytes, 0, $StandardInputBytes.Length) }
-            catch [IO.IOException] {
-                # A child that rejects its options can close the pipe before reading it.
-                # Preserve the child's exit code and diagnostics in that case.
+        if ($OnStarted) {
+            try { & $OnStarted $proc | Out-Null }
+            catch {
+                if (!$proc.HasExited) { try { $proc.Kill() } catch { } }
+                throw
             }
-            finally { $inputStream.Dispose() }
         }
         $stopCode = 0
         if ($TimeoutSeconds -gt 0) {

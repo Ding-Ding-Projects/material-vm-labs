@@ -4,9 +4,9 @@
 # Secure Boot with Microsoft keys, so no setup requirement waiver is ever needed here.
 
 function Invoke-MvlVbox {
-    param([string[]]$Arguments, [switch]$AllowFailure, [byte[]]$StandardInputBytes, [scriptblock]$Watch, [int]$TimeoutSeconds = 0, [int]$WatchSeconds = 2)
+    param([string[]]$Arguments, [switch]$AllowFailure, [scriptblock]$OnStarted, [scriptblock]$Watch, [int]$TimeoutSeconds = 0, [int]$WatchSeconds = 2)
     $hv = Find-MvlVirtualBox
-    return Invoke-MvlNative -FilePath $hv.VBoxManage -ArgumentList $Arguments -AllowFailure:$AllowFailure -Display 'VBoxManage' -StandardInputBytes $StandardInputBytes -Watch $Watch -WatchSeconds $WatchSeconds -TimeoutSeconds $TimeoutSeconds
+    return Invoke-MvlNative -FilePath $hv.VBoxManage -ArgumentList $Arguments -AllowFailure:$AllowFailure -Display 'VBoxManage' -OnStarted $OnStarted -Watch $Watch -WatchSeconds $WatchSeconds -TimeoutSeconds $TimeoutSeconds
 }
 function Get-MvlVboxName { param($State) return "mvl-$($State.name)" }
 
@@ -97,13 +97,14 @@ function Invoke-MvlVboxGuest {
         throw 'VirtualBox guest authentication requires a password of at most 510 UTF-8 bytes without ASCII control characters.'
     }
     $user = Get-MvlGuestSignIn $State
-    $cred = @('--username', $user.name, '--passwordfile', 'stdin')
+    $name = 'mvl-vbox-' + [guid]::NewGuid().ToString('N')
+    $cred = @('--username', $user.name, '--passwordfile', "\\.\pipe\$name")
     if ($user.domain) { $cred += @('--domain', $user.domain) }
     $rest = @()
     if ($Arguments.Length -gt 1) { $rest = @($Arguments[1..($Arguments.Length - 1)]) }
     $all = @('guestcontrol', (Get-MvlVboxName $State), $Arguments[0]) + $cred + $rest
     $passwordInput = $utf8.GetBytes("$pw`n")
-    try { return Invoke-MvlVbox $all -AllowFailure:$AllowFailure -StandardInputBytes $passwordInput -Watch $Watch -TimeoutSeconds $TimeoutSeconds }
+    try { return Invoke-MvlVboxWithPasswordPipe $all $name $passwordInput -AllowFailure:$AllowFailure -Watch $Watch -TimeoutSeconds $TimeoutSeconds }
     finally { [Array]::Clear($passwordInput, 0, $passwordInput.Length) }
 }
 function Copy-MvlVboxToGuest { param($State, [string]$HostPath, [string]$GuestPath, [int]$TimeoutSeconds = 0) Invoke-MvlVboxGuest $State @('copyto', $HostPath, $GuestPath) -TimeoutSeconds $TimeoutSeconds | Out-Null }

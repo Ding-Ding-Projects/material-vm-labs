@@ -18,7 +18,8 @@ answered by the person at the keyboard. `install-cli` writes one shim file; no P
   seed image, and the seed image is deleted once the baseline is taken.
 - A self-hosted runner registration token comes on standard input and reaches the guest only through the
   hypervisor's in-memory guest variable, cleared straight after use.
-- VirtualBox guest operations receive the guest sign-in password on standard input. VMware's
+- VirtualBox guest operations receive the guest sign-in password over a per-operation local named
+  pipe restricted to the current user and checked against the launched process. VMware's
   `vmrun` still receives the guest sign-in password as a host process argument. That account opens
   its corresponding lab guest.
 - Domain-operation credentials are sealed to a per-job key delivered through authenticated guest
