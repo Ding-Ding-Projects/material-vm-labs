@@ -1,7 +1,37 @@
 'use strict';
 (function () {
   MVL.initTheme();
-  const reader = MvlDocsReader.mount(document.getElementById('reader'), window.mvlDocs, { rail: document.getElementById('rail') });
+  const root = document.getElementById('reader');
+  const rail = document.getElementById('rail');
+  let workspace;
+  const panes = new Map();
+  function navigate(href) {
+    const match = /^#\/doc\/([^?]+)(?:\?a=(.*))?$/.exec(href);
+    const id = match && decodeURIComponent(match[1]);
+    if (workspace && id && workspace.open(id)) {
+      if (match[2]) requestAnimationFrame(() => panes.get(id)?.go(href, true));
+      return;
+    }
+    workspace?.open('library');
+    reader.go(href, true);
+  }
+  const reader = MvlDocsReader.mount(root, window.mvlDocs, { rail, navigate });
+  reader.loaded().then(data => {
+    if (!window.MVLWorkspace || !data.docs.length) return;
+    const host = document.createElement('div'); root.before(host); root.remove();
+    const sharedData = { load: () => data, openExternal: window.mvlDocs.openExternal };
+    const destinations = [{ id: 'library', title: 'Start here', create: () => root }];
+    for (const doc of data.docs) destinations.push({
+      id: doc.id, title: doc.title, category: doc.category,
+      create() {
+        const page = document.createElement('section'); page.className = 'reading-pane';
+        const pane = MvlDocsReader.mount(page, sharedData, { articleId: doc.id, navigate });
+        panes.set(doc.id, pane);
+        return page;
+      }
+    });
+    workspace = window.MVLWorkspace.mount(host, { identity: 'docs:bundled', initial: 'library', destinations });
+  });
   const esc = MVL.esc;
 
   // First-run setup: pick the task to start with; finishing opens that article.

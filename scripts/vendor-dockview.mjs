@@ -53,4 +53,3 @@ try {
   }
   console.log(mode === '--write' ? 'Wrote verified source bundle.' : 'Pinned source reproduces all bundled bytes.');
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
-
