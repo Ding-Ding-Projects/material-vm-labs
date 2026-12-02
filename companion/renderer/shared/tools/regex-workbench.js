@@ -89,7 +89,7 @@
   function session(key, init) {
     let s = sessions.get(key);
     if (!s) {
-      s = { key, label: (init && init.label) || 'Workbench', pattern: '', flags: 'g', subject: 'Order 2026-11-20 shipped to 192.0.2.10.\nThe the cat sat on the mat.\nCafé über naïve 😀 漢字', replacement: '', detail: 'standard', testScope: 'subject', encoding: 'utf-8', splitLimit: '', tests: [], tab: 'build', onApply: null, benchExtra: ['', ''], benchMiss: '', growth: { unit: 'a', prefix: '', suffix: '!' }, convertTo: 'python', pcreFlags: 'u', codeLang: 'javascript', codeAction: 'all', debugFrom: 0, grepText: '', grepFiles: [], grepHist: [], undoSubject: null };
+      s = { key, label: (init && init.label) || 'Workbench', pattern: '', flags: 'g', subject: 'Order 2026-11-20 shipped to 192.0.2.10.\nThe the cat sat on the mat.\nCafé über naïve 😀 漢字', replacement: '', detail: 'standard', testScope: 'subject', encoding: 'utf-8', splitLimit: '', tests: [], tab: 'build', onApply: null, benchExtra: ['', ''], benchMiss: '', growth: { unit: 'a', prefix: '', suffix: '!' }, convertTo: 'python', pcreFlags: 'u', pcrePattern: null, codeLang: 'javascript', codeAction: 'all', debugFrom: 0, grepText: '', grepFiles: [], grepHist: [], undoSubject: null };
       sessions.set(key, s);
     }
     if (init) { if (init.pattern != null) s.pattern = init.pattern; if (init.flags != null) s.flags = R.normFlags(init.flags); if (init.onApply) s.onApply = init.onApply; if (init.label) s.label = init.label; }
@@ -281,7 +281,16 @@
         store.del(templateKey(s)); q('[data-template]').value = '{{code}}';
         updateCodePreview(); q('[data-template]').focus();
       },
-      'compare-pcre': () => comparePCRE2(b.dataset.converted === 'true'),
+      'compare-pcre': () => comparePCRE2(b.dataset.source || 'original'),
+      'pcre-insert': () => {
+        const entry = PCRE_EXAMPLES[Number(b.dataset.k)];
+        const box = q('[data-bind="pcrePattern"]');
+        const from = box.selectionStart, to = box.selectionEnd;
+        if (box.value.length - (to - from) + entry[1].length > 512) { notify('The PCRE2 pattern limit is 512 UTF-16 units.', 'error'); return; }
+        box.setRangeText(entry[1], from, to, 'select');
+        s.pcrePattern = box.value;
+        box.focus();
+      },
       'code-lang': () => { s.codeLang = b.dataset.v; renderPanel(); }, 'code-action': () => { s.codeAction = b.dataset.v; renderPanel(); }, 'copy-code': () => copy(q('[data-code]').textContent, 'Code'),
       'lib-save': () => librarySave(), 'lib-use': () => libraryUse(b.dataset.id), 'lib-del': () => libraryDelete(b.dataset.id), 'lib-fill': () => libraryFill(b.dataset.id),
       'grep': () => runGrep(), 'grep-cancel': () => runner('grep').cancel(), 'grep-export': () => grepExport(b.dataset.v), 'grep-clear-files': () => { s.grepFiles = []; renderPanel(); }, 'grep-recall': () => { s.pattern = s.grepHist[+b.dataset.k].pattern; s.flags = s.grepHist[+b.dataset.k].flags; q('#rxw-pat').value = s.pattern; syncFlags(); patternChanged(); },
@@ -607,11 +616,22 @@ ${t.notes.map((n) => `<p class="small muted">${esc(n)}</p>`).join('')}${t.logTru
   }
 
   // ---------- Compare and convert ----------
-  async function comparePCRE2(converted) {
+  const PCRE_EXAMPLES = [
+    ['POSIX letter class', '[[:alpha:]]+', 'One or more alphabetic characters.'],
+    ['Atomic group', '(?>red|blue)', 'Commit to the alternative once the group matches.'],
+    ['Possessive repetition', 'a++', 'Consume letters without reconsidering a shorter repetition.'],
+    ['Group conditional', '(a)?(?(1)b|c)', 'Match b after group 1 participates, otherwise c.'],
+    ['Named subroutine', '(?<word>red)(?&word)', 'Call the named group a second time.'],
+    ['Recursive group', '(?<nest>[(](?&nest)?[)])', 'Match balanced nested parentheses using a named recursive call.'],
+    ['Scoped case folding', '(?i:red)', 'Match red case-insensitively inside the group.'],
+    ['Inline comment', 'a(?#note)b', 'The comment contributes no subject characters.'],
+    ['Free-spacing mode', '(?x)a  b', 'Ignore unescaped layout whitespace outside character classes.']
+  ];
+  async function comparePCRE2(mode) {
     const s = S(), out = q('[data-native-result]');
-    const candidate = converted ? R.convert(s.pattern, s.flags, 'pcre2') : null;
+    const candidate = mode === 'converted' ? R.convert(s.pattern, s.flags, 'pcre2') : null;
     if (candidate?.blockers.length) { out.textContent = candidate.blockers.join(' '); return; }
-    const source = candidate ? candidate.text : s.pattern;
+    const source = mode === 'draft' ? s.pcrePattern : candidate ? candidate.text : s.pattern;
     out.textContent = 'Running comparison…';
     if (!runners.pcre2) runners.pcre2 = R.createRunner(() => new Worker(new URL('regex-pcre2-worker.js', SRC)), { budgetMs: 1500 });
     const replies = await Promise.all([
@@ -626,7 +646,7 @@ ${t.notes.map((n) => `<p class="small muted">${esc(n)}</p>`).join('')}${t.logTru
     out.textContent = [
       'JavaScript: ' + (js.ok ? format(jsMatch, jsMatch?.text) : js.error),
       (pcre.ok ? pcre.result.engine : 'PCRE2') + ': ' + (pcre.ok ? format(pcreMatch, pcreMatch?.match) : pcre.error),
-      'PCRE2 input: ' + (converted ? 'converted pattern' : 'original pattern')
+      'PCRE2 input: ' + ({ original: 'original pattern', converted: 'converted pattern', draft: 'PCRE2 draft' })[mode]
     ].join('\n');
   }
   function panelCompare(p, s) {
@@ -641,7 +661,12 @@ ${!s.pattern ? '<p class="muted">Type a pattern to compare it.</p>' : !c.parsed 
 <label>Comparison subject<textarea class="rxw-text" rows="3" data-bind="subject" maxlength="2048"></textarea></label>
 <label>PCRE2 flags <input class="rxw-input" data-bind="pcreFlags" maxlength="8" aria-describedby="${prefix}pcre-flags-help"></label>
 <p id="${prefix}pcre-flags-help" class="small muted">i, m, s, x, u, U, A, D. These flags belong to PCRE2.</p>
-<div class="row rxw-actions"><button type="button" class="btn sm" data-act="compare-pcre">Run original pattern</button><button type="button" class="btn sm" data-act="compare-pcre" data-converted="true">Test PCRE2 conversion</button></div>
+<div class="row rxw-actions"><button type="button" class="btn sm" data-act="compare-pcre">Run original pattern</button><button type="button" class="btn sm" data-act="compare-pcre" data-source="converted">Test PCRE2 conversion</button></div>
+<details><summary>Build a PCRE2 pattern</summary>
+<label>PCRE2 draft<textarea class="rxw-pat" rows="2" spellcheck="false" maxlength="512" data-bind="pcrePattern"></textarea></label>
+<p class="small muted">Insert an example at the cursor or replace the selection. The JavaScript pattern stays in its own field.</p>
+<div class="rxw-toks">${PCRE_EXAMPLES.map(([label, token, help],k) => `<button type="button" class="chipbtn rxw-tok" data-act="pcre-insert" data-k="${k}" title="${esc(help)}"><span>${esc(label)}</span><code>${esc(token)}</code></button>`).join('')}</div>
+<button type="button" class="btn sm" data-act="compare-pcre" data-source="draft">Run PCRE2 draft</button></details>
 <pre class="rxw-pre" data-native-result role="status" aria-live="polite"></pre>
 <h3>Convert for another flavour</h3>
 <div class="seg rxw-seg" role="group" aria-label="Target flavour">${fl.filter((f) => f !== 'js').map((f) => `<button type="button" data-act="convert-to" data-v="${f}" aria-pressed="${s.convertTo === f}">${esc(R.FLAVORS[f].name)}</button>`).join('')}</div>
@@ -652,6 +677,8 @@ ${rconv ? `<h4>Replacement</h4><pre class="rxw-pre">${esc(rconv.text)}</pre>${rc
 <div class="row rxw-actions"><button type="button" class="btn sm" data-act="copy-converted">Copy converted pattern</button></div>` : ''}`;
     q('[data-bind="subject"]').value = s.subject;
     q('[data-bind="pcreFlags"]').value = s.pcreFlags;
+    if (s.pcrePattern === null) s.pcrePattern = s.pattern;
+    q('[data-bind="pcrePattern"]').value = s.pcrePattern;
   }
 
   // ---------- Code ----------

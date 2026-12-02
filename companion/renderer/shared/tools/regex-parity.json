@@ -54,10 +54,10 @@
    "family": "Construction and syntax",
    "title": "POSIX bracket classes",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
-   "status": "unavailable",
-   "reason": "The JavaScript engine has no [[:alpha:]] classes. Conversion to POSIX ERE writes them for \\d \\w \\s.",
-   "implementation": "companion/renderer/shared/tools/regex-core.js convert",
-   "evidence": "None: engine limitation"
+   "status": "implemented",
+   "reason": "The native PCRE2 draft editor inserts this syntax and executes it with bundled PCRE2 10.49. The JavaScript binding retains its own syntax rules.",
+   "implementation": "regex-workbench.js PCRE_EXAMPLES; regex-pcre2-worker.js",
+   "evidence": "tests/regex-pcre2.test.mjs executes PCRE-specific construction examples"
   },
   {
    "id": "syntax-set-operations",
@@ -94,10 +94,10 @@
    "family": "Construction and syntax",
    "title": "Atomic groups",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
-   "status": "unavailable",
-   "reason": "The JavaScript editor does not execute atomic groups. The PCRE2 comparison can execute them.",
-   "implementation": "companion/renderer/shared/tools/regex-workbench.js TOKENS",
-   "evidence": "None: engine limitation"
+   "status": "implemented",
+   "reason": "The native PCRE2 draft editor inserts this syntax and executes it with bundled PCRE2 10.49. The JavaScript binding retains its own syntax rules.",
+   "implementation": "regex-workbench.js PCRE_EXAMPLES; regex-pcre2-worker.js",
+   "evidence": "tests/regex-pcre2.test.mjs executes PCRE-specific construction examples"
   },
   {
    "id": "syntax-quantifiers",
@@ -114,10 +114,10 @@
    "family": "Construction and syntax",
    "title": "Possessive quantifiers",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
-   "status": "unavailable",
-   "reason": "The JavaScript editor disables possessive quantifiers. PCRE2 comparison can execute them.",
-   "implementation": "companion/renderer/shared/tools/regex-workbench.js TOKENS",
-   "evidence": "None: engine limitation"
+   "status": "implemented",
+   "reason": "The native PCRE2 draft editor inserts this syntax and executes it with bundled PCRE2 10.49. The JavaScript binding retains its own syntax rules.",
+   "implementation": "regex-workbench.js PCRE_EXAMPLES; regex-pcre2-worker.js",
+   "evidence": "tests/regex-pcre2.test.mjs executes PCRE-specific construction examples"
   },
   {
    "id": "syntax-lookaround",
@@ -144,40 +144,40 @@
    "family": "Construction and syntax",
    "title": "Recursion, subroutines and balancing groups",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
-   "status": "unavailable",
-   "reason": "The JavaScript engine has none of these; tokens are disabled with the exact reason.",
-   "implementation": "companion/renderer/shared/tools/regex-workbench.js TOKENS",
-   "evidence": "None: engine limitation"
+   "status": "partial",
+   "reason": "Named recursion and subroutine calls execute on PCRE2 10.49. Balancing groups require an executable .NET binding and remain unavailable.",
+   "implementation": "regex-workbench.js PCRE_EXAMPLES; regex-pcre2-worker.js",
+   "evidence": "tests/regex-pcre2.test.mjs executes PCRE-specific construction examples"
   },
   {
    "id": "syntax-conditionals",
    "family": "Construction and syntax",
    "title": "Conditionals",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
-   "status": "unavailable",
-   "reason": "The JavaScript engine has no conditionals; token disabled with the reason.",
-   "implementation": "companion/renderer/shared/tools/regex-workbench.js TOKENS",
-   "evidence": "None: engine limitation"
+   "status": "implemented",
+   "reason": "The native PCRE2 draft editor inserts this syntax and executes it with bundled PCRE2 10.49. The JavaScript binding retains its own syntax rules.",
+   "implementation": "regex-workbench.js PCRE_EXAMPLES; regex-pcre2-worker.js",
+   "evidence": "tests/regex-pcre2.test.mjs executes PCRE-specific construction examples"
   },
   {
    "id": "syntax-modifiers",
    "family": "Construction and syntax",
    "title": "Mode modifiers",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
-   "status": "partial",
-   "reason": "Modifier groups (?i:...) are parsed and explained; the token is enabled only when this engine version supports them, and the tracer treats them as one engine step.",
-   "implementation": "companion/renderer/shared/tools/regex-workbench.js tokenState",
-   "evidence": "Depends on the Electron V8 version"
+   "status": "implemented",
+   "reason": "The native PCRE2 draft editor inserts this syntax and executes it with bundled PCRE2 10.49. The JavaScript binding retains its own syntax rules.",
+   "implementation": "regex-workbench.js PCRE_EXAMPLES; regex-pcre2-worker.js",
+   "evidence": "tests/regex-pcre2.test.mjs executes PCRE-specific construction examples"
   },
   {
    "id": "syntax-comments",
    "family": "Construction and syntax",
    "title": "Comments and free-spacing mode",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
-   "status": "unavailable",
-   "reason": "The JavaScript engine has no (?#...) comments or x flag.",
-   "implementation": "companion/renderer/shared/tools/regex-workbench.js TOKENS",
-   "evidence": "None: engine limitation"
+   "status": "implemented",
+   "reason": "The native PCRE2 draft editor inserts this syntax and executes it with bundled PCRE2 10.49. The JavaScript binding retains its own syntax rules.",
+   "implementation": "regex-workbench.js PCRE_EXAMPLES; regex-pcre2-worker.js",
+   "evidence": "tests/regex-pcre2.test.mjs executes PCRE-specific construction examples"
   },
   {
    "id": "regex-options",

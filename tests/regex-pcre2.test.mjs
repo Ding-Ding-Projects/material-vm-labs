@@ -18,3 +18,19 @@ test('the real PCRE2 module supports branch reset and bounded named-group compar
     assert.equal(oversized.ok,false);assert.match(oversized.error,/2,048/);
   } finally { runner.dispose(); }
 });
+
+test('PCRE-specific construction examples run against the bundled engine', async () => {
+  const runner = createRunner(() => new Worker(url));
+  try {
+    for (const [pattern, subject, expected] of [
+      ['[[:alpha:]]+', '2026 blue', 'blue'], ['(?>red|blue)', 'blue', 'blue'], ['a++', 'aa', 'aa'],
+      ['(a)?(?(1)b|c)', 'ab', 'ab'], ['(?<word>red)(?&word)', 'redred', 'redred'],
+      ['(?<nest>[(](?&nest)?[)])', '(())', '(())'], ['(?i:red)', 'RED', 'RED'],
+      ['a(?#note)b', 'ab', 'ab'], ['(?x)a  b', 'ab', 'ab']
+    ]) {
+      const report = await runner.run({ pattern, subject, flags: 'u' });
+      assert.equal(report.ok, true, report.error);
+      assert.equal(report.result.match?.match, expected, pattern);
+    }
+  } finally { runner.dispose(); }
+});
