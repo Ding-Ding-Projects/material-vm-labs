@@ -129,6 +129,15 @@ await check('invalid hex and malformed UTF input are rejected before replacing a
   });
 });
 
+await check('editable source templates use target literals and do not expand inserted placeholders', () => {
+  const g = R.codeFor('csharp', 'match', '"{{action}}"', '', 'replacement');
+  return R.applyCodeTemplate('{{pattern}} / {{action}}', g.slots) === '@"""{{action}}""" / match'
+    && R.applyCodeTemplate('{{code}}', g.slots) === g.code;
+});
+await check('unknown template slots and oversized templates are rejected', () => {
+  return ['{{constructor}}', 'x'.repeat(32001)].every(t => { try { R.applyCodeTemplate(t, {}); return false; } catch { return true; } });
+});
+
 // ---------- isolated worker with a time budget ----------
 await check('a catastrophic pattern is stopped by the worker time budget and the next job still runs', async () => {
   const run = R.createRunner(() => new Worker(path.join(toolsDir, 'regex-worker.js')), { budgetMs: 400 });

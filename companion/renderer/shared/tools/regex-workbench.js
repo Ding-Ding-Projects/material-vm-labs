@@ -193,6 +193,7 @@
   }
   function onInput(e) {
     const s = S(); const t = e.target;
+    if (t.hasAttribute('data-template')) { updateCodePreview(); return; }
     if (t.id === prefix + 'rxw-pat') { s.pattern = t.value; validity(); later('panel', () => patternChanged(), 220); return; }
     if (t.dataset.bind) { s[t.dataset.bind] = t.value; later('panel', () => liveUpdate(t.dataset.bind), 220); }
     if (t.dataset.growth) { s.growth[t.dataset.growth] = t.value; }
@@ -272,6 +273,14 @@
       'trace': () => runTrace(false), 'trace-cut': () => runTrace(true),
       'bench': () => runBench(), 'growth': () => runGrowth(), 'cancel-bench': () => { runner('bench').cancel(); },
       'convert-to': () => { s.convertTo = b.dataset.v; renderPanel(); }, 'copy-converted': () => copy(q('[data-converted]').textContent, 'Converted pattern'),
+      'template-save': () => {
+        if (!updateCodePreview()) return;
+        q('[data-template-status]').textContent = store.set(templateKey(s), q('[data-template]').value) ? 'Template saved on this device.' : 'Template could not be saved.';
+      },
+      'template-reset': () => {
+        store.del(templateKey(s)); q('[data-template]').value = '{{code}}';
+        updateCodePreview(); q('[data-template]').focus();
+      },
       'code-lang': () => { s.codeLang = b.dataset.v; renderPanel(); }, 'code-action': () => { s.codeAction = b.dataset.v; renderPanel(); }, 'copy-code': () => copy(q('[data-code]').textContent, 'Code'),
       'lib-save': () => librarySave(), 'lib-use': () => libraryUse(b.dataset.id), 'lib-del': () => libraryDelete(b.dataset.id), 'lib-fill': () => libraryFill(b.dataset.id),
       'grep': () => runGrep(), 'grep-cancel': () => runner('grep').cancel(), 'grep-export': () => grepExport(b.dataset.v), 'grep-clear-files': () => { s.grepFiles = []; renderPanel(); }, 'grep-recall': () => { s.pattern = s.grepHist[+b.dataset.k].pattern; s.flags = s.grepHist[+b.dataset.k].flags; q('#rxw-pat').value = s.pattern; syncFlags(); patternChanged(); },
@@ -614,11 +623,35 @@ ${rconv ? `<h4>Replacement</h4><pre class="rxw-pre">${esc(rconv.text)}</pre>${rc
   }
 
   // ---------- Code ----------
+  function templateKey(s) { return 'mvl-regex-template-v1:' + suffix + ':' + s.codeLang + ':' + s.codeAction; }
+  function updateCodePreview() {
+    const s = S(), input = q('[data-template]'), output = q('[data-code]'), status = q('[data-template-status]');
+    if (!input || !output) return false;
+    const g = R.codeFor(s.codeLang, s.codeAction, s.pattern, s.flags, s.replacement);
+    try {
+      output.textContent = R.applyCodeTemplate(input.value, g.slots);
+      status.textContent = '';
+      q('[data-act="copy-code"]').disabled = false;
+      return true;
+    } catch (error) {
+      output.textContent = '';
+      status.textContent = error.message;
+      q('[data-act="copy-code"]').disabled = true;
+      return false;
+    }
+  }
   function panelCode(p, s) {
     const g = s.pattern ? R.codeFor(s.codeLang, s.codeAction, s.pattern, s.flags, s.replacement) : null;
     p.innerHTML = `<div class="seg rxw-seg" role="group" aria-label="Language">${Object.entries(R.LANGS).map(([k, v]) => `<button type="button" data-act="code-lang" data-v="${k}" aria-pressed="${s.codeLang === k}">${esc(v)}</button>`).join('')}</div>
 <div class="seg rxw-seg" role="group" aria-label="Action">${[['match', 'First match'], ['all', 'All matches'], ['replace', 'Replace'], ['split', 'Split']].map(([k, v]) => `<button type="button" data-act="code-action" data-v="${k}" aria-pressed="${s.codeAction === k}">${v}</button>`).join('')}</div>
-${g ? `<pre class="rxw-pre" data-code>${esc(g.code)}</pre>${g.notes.length ? `<ul class="rxw-diags">${g.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<p class="small muted">${s.codeLang === 'javascript' ? 'This code uses the same engine as the workbench.' : 'Generated for you to use elsewhere; it was not run here. Check the notes and the Compare section.'} String literals are escaped for the chosen language.</p><div class="row rxw-actions"><button type="button" class="btn sm" data-act="copy-code">Copy code</button></div>` : '<p class="muted">Type a pattern to generate code.</p>'}`;
+${g ? `<label>Source template<textarea class="rxw-text" spellcheck="false" rows="4" maxlength="32000" data-template></textarea></label>
+<p class="small muted">Insert {{code}} for the generated example, or {{pattern}}, {{replacement}} and {{flags}} for strings escaped for the chosen language. {{language}} and {{action}} provide labels.</p>
+<div class="row rxw-actions"><button type="button" class="btn sm" data-act="template-save">Save template</button><button type="button" class="btn sm" data-act="template-reset">Restore default template</button><span role="status" data-template-status></span></div>
+<pre class="rxw-pre" data-code></pre>${g.notes.length ? `<ul class="rxw-diags">${g.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<p class="small muted">${s.codeLang === 'javascript' ? 'This code uses the same engine as the workbench.' : 'Generated for you to use elsewhere; it was not run here. Check the notes and the Compare section.'} String literals are escaped for the chosen language.</p><div class="row rxw-actions"><button type="button" class="btn sm" data-act="copy-code">Copy code</button></div>` : '<p class="muted">Type a pattern to generate code.</p>'}`;
+    if (g) {
+      q('[data-template]').value = store.get(templateKey(s), '{{code}}');
+      updateCodePreview();
+    }
   }
 
   // ---------- Library ----------

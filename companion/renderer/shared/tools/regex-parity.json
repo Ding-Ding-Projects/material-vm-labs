@@ -444,10 +444,10 @@
    "family": "Code",
    "title": "Editable source templates",
    "source": "https://www.regexbuddy.com/manual/useedit.html",
-   "status": "unavailable",
-   "reason": "Templates are built in and not editable yet.",
-   "implementation": "",
-   "evidence": "Next: template editor stored locally"
+   "status": "implemented",
+   "reason": "Edit and preview a template for each language and action using escaped literals and generated-code slots. Save it locally or restore the default.",
+   "implementation": "companion/renderer/shared/tools/regex-workbench.js panelCode; regex-core.js applyCodeTemplate",
+   "evidence": "tests/regex.test.mjs editable source templates and rejected slots"
   },
   {
    "id": "copy-paste-escaping",

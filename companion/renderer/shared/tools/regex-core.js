@@ -601,6 +601,13 @@
   const LANGS = {
     javascript: 'JavaScript', python: 'Python (re)', csharp: 'C# (.NET)', java: 'Java', go: 'Go (regexp)', php: 'PHP (preg)'
   };
+  function applyCodeTemplate(template, slots) {
+    if (typeof template !== 'string' || template.length > 32000) throw new Error('Templates can contain up to 32,000 characters.');
+    return template.replace(/\{\{([a-zA-Z][a-zA-Z0-9_]*)\}\}/g, (placeholder, key) => {
+      if (!Object.hasOwn(slots, key)) throw new Error('Unknown template placeholder: ' + placeholder);
+      return slots[key];
+    });
+  }
   function codeFor(lang, action, pattern, flags, replacement) {
     flags = normFlags(flags);
     const conv = lang === 'javascript' ? { text: pattern, changes: [], blockers: [] } : convert(pattern, flags, { python: 'python', csharp: 'dotnet', java: 'java', go: 'go', php: 'pcre2' }[lang]);
@@ -633,7 +640,12 @@
       code = '<?php\n$re = ' + rx + ';\n' + ({ match: 'if (preg_match($re, $subject, $m, PREG_OFFSET_CAPTURE)) print_r($m);', all: 'preg_match_all($re, $subject, $m, PREG_SET_ORDER);\nprint_r($m);', replace: '$result = preg_replace($re, ' + q(R) + ', $subject);', split: '$parts = preg_split($re, $subject);' })[action];
     }
     const warn = conv.blockers.concat(conv.changes, rconv ? rconv.blockers.concat(rconv.changes) : []);
-    return { code, notes: warn };
+    function stringLiteral(value) {
+      if (lang === 'csharp') return '@"' + value.replace(/"/g, '""') + '"';
+      if (lang === 'php') return "'" + value.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+      return jsString(value);
+    }
+    return { code, notes: warn, slots: { code, pattern: stringLiteral(P), replacement: stringLiteral(R), flags: stringLiteral(flags), language: LANGS[lang], action } };
   }
 
   // ---------- flavours: static notes, never executed here ----------
@@ -1012,7 +1024,7 @@
   return {
     LIMITS, FLAG_INFO, FLAG_ORDER, LANGS, FLAVORS, MATRIX,
     normFlags, compile, validate, engineInfo, parse, explain, explainText, editExplanationNode, nodeAt, diagnose, riskOf,
-    parseTemplate, expandTemplate, trace, escapeRegex, codeFor, compare, convert, convertReplacement,
+    parseTemplate, expandTemplate, trace, escapeRegex, codeFor, applyCodeTemplate, compare, convert, convertReplacement,
     features, paramNames, fillParams, validateImport, runJob, createRunner, codePoints, subjectHex, subjectFromHex, lineEndings, growthVerdict
   };
 });

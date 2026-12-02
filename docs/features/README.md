@@ -348,7 +348,7 @@ Status: **In progress**.
 
 ### Search with a regex builder
 
-Documentation search and the command palette each have a field-local regex editor. Open the workbench to edit a pattern, inspect its explanation and test it against sample text, then apply it to the originating field. Matching uses JavaScript in a time-limited worker. Other engine descriptions are reference notes. In Build, choose the explanation detail, select **Edit** beside a node, and apply a replacement to that span. Invalid edits preserve the pattern. In Test, match each line independently or use the hexadecimal editor to inspect and edit UTF-8, UTF-16LE and UTF-16BE bytes.
+Documentation search and the command palette each have a field-local regex editor. Open the workbench to edit a pattern, inspect its explanation and test it against sample text, then apply it to the originating field. Matching uses JavaScript in a time-limited worker. Other engine descriptions are reference notes. In Build, choose the explanation detail, select **Edit** beside a node, and apply a replacement to that span. Invalid edits preserve the pattern. In Test, match each line independently or use the hexadecimal editor to inspect and edit UTF-8, UTF-16LE and UTF-16BE bytes. In Code, edit the source template for a language and action. The preview updates as you type. **Save template** keeps it on this device and **Restore default template** restores the generated example.
 
 Status: **In progress**.
 
