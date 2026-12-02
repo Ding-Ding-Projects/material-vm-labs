@@ -8,7 +8,7 @@
 // gets its own session; nothing is shared between fields.
 (function () {
   const R = window.MVLRegex;
-  if (!R || !window.MVLTools) return;
+  if (!R) return;
   const SRC = document.currentScript && document.currentScript.src;
   const WORKER_URL = SRC ? new URL('regex-worker.js', SRC).href : '../shared/tools/regex-worker.js';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -761,7 +761,7 @@ ${history.length ? `<ul class="rxw-hist">${history.map((h, k) => `<li><code>${es
         editorHost.replaceChildren();
         anchor.hidden = true;
         trigger.setAttribute('aria-expanded', 'false');
-        trigger.focus();
+        (options.returnFocus || trigger).focus();
       }
       closeButton.addEventListener('click', close);
       anchor.addEventListener('keydown', event => {
@@ -792,6 +792,6 @@ ${history.length ? `<ul class="rxw-hist">${history.map((h, k) => `<li><code>${es
     item.editorHost.querySelector('.rxw-pat').focus();
   }
 
-  window.MVLTools.register({ id: 'regex-workbench', title: 'Regex workbench', group: 'Developer tools', summary: 'Build, explain, test, debug and benchmark regular expressions', mount: standalone.mount, unmount: standalone.unmount });
+  window.MVLTools?.register({ id: 'regex-workbench', title: 'Regex workbench', group: 'Developer tools', summary: 'Build, explain, test, debug and benchmark regular expressions', mount: standalone.mount, unmount: standalone.unmount });
   window.MVLRegexWorkbench = { openWith, sessions: () => [...standalone.sessions.keys()], _session: key => standalone.sessions.get(key) };
 })();

@@ -539,3 +539,10 @@ html[data-lang="yue"] .route-label:not(.source-only) > .route-en { display: none
 html:is([data-lang="yue"], [data-lang="bi"]) .route-label :is(.route-yue,.route-fallback) { display: inline; }
 html[data-lang="bi"] .route-label .route-separator { display: inline; }
 .crumbs li, .crumbs a, .crumbs .route-label { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+
+.site-field-editor:not([hidden]) { background: var(--c-mid); padding: 1rem; border-radius: var(--r-l); overflow: auto; max-height: 60vh; min-width: 0; }
+#doc-workbench:not([hidden]) { position: absolute; inset-inline: 0; top: calc(100% + .5rem); width: min(100%, calc(100vw - 2rem)); z-index: 34; box-shadow: var(--md-sys-elevation-3); }
+.search:has(#doc-workbench:not([hidden])) .search-results { display: none; }
+.palette-field:has(#palette-workbench-open) { flex-wrap: wrap; }
+.palette-field .palette-input { min-width: min(10rem, 100%); }
+.palette:has(#palette-workbench:not([hidden])) .palette-list { display: none; }

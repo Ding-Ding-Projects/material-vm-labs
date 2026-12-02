@@ -317,6 +317,7 @@ function shell({ out, title, description, body, docs, tops, kind, version, links
 <script>${PREPAINT}</script>
 <link rel="stylesheet" href="${root}shared/m3-tokens.css">
 <link rel="stylesheet" href="${root}assets/site.css">
+<link rel="stylesheet" href="${root}shared/tools/regex-workbench.css">
 ${out === 'status.html' ? `<link rel="stylesheet" href="${root}shared/public-status.css">` : ''}
 ${kind !== 'page' ? `<link rel="stylesheet" href="${root}shared/dockview/dockview.css"><link rel="stylesheet" href="${root}shared/workspace.css"><link rel="stylesheet" href="${root}shared/tabs.css">` : ''}
 ${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n<link rel="stylesheet" href="${root}assets/boards.css">\n` : ''}${board ? `<link rel="stylesheet" href="${root}assets/board-pages.css">\n` : ''}${out === 'index.html' ? `<script src="${root}assets/provenance.js" defer></script>\n` : ''}</head>
@@ -341,7 +342,7 @@ ${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n<link rel
         <button type="button" class="regex-toggle" aria-pressed="false" aria-controls="regex-builder" title="Regular expression search">.*<span class="sr"> Regex mode</span></button>
       </div>
       <div id="regex-builder" class="regex-builder" hidden>
-        <div class="regex-head"><span class="label">Regex builder</span><span class="regex-status" role="status" aria-live="polite"></span></div>
+        <div class="regex-head"><span class="label">Regex builder</span><button type="button" id="doc-workbench-open" aria-expanded="false" aria-controls="doc-workbench">Open regex workbench</button><span class="regex-status" role="status" aria-live="polite"></span></div>
         <div class="regex-flags" role="group" aria-label="Flags">
           <button type="button" class="chip" data-flag="i" aria-pressed="true">i <span>ignore case</span></button>
           <button type="button" class="chip" data-flag="m" aria-pressed="false">m <span>multiline</span></button>
@@ -363,6 +364,7 @@ ${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n<link rel
           <button type="button" class="chip" data-token="--\\w+" title="Any option such as --json">--\\w+</button>
         </div>
       </div>
+      <div id="doc-workbench" class="site-field-editor" hidden></div>
       <div id="search-results" class="search-results" role="listbox" aria-label="Search results" hidden></div>
     </div>
     <button type="button" class="icon-btn search-btn" aria-expanded="false" aria-label="Search the docs">${icon('search')}</button>
@@ -388,20 +390,25 @@ ${landing
   <p class="foot-note">Documentation for version ${esc(version)}. Static site: nothing on it is fetched from the network, and settings stay in this browser. Releases are not code-signed.</p>
 </footer>
 <dialog class="palette" aria-label="Command palette">
-  <div class="palette-field">${icon('search', 'palette-icon')}<input type="text" class="palette-input" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="Search pages, headings and settings" placeholder="Search pages, headings and settings" autocomplete="off" spellcheck="false"><button type="button" class="icon-btn palette-close" aria-label="Close the command palette">${icon('close')}</button></div>
+  <div class="palette-field">${icon('search', 'palette-icon')}<input type="text" class="palette-input" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="Search pages, headings and settings" placeholder="Search pages, headings and settings" autocomplete="off" spellcheck="false"><button type="button" class="chip" id="palette-regex-toggle" aria-pressed="false">.* Regex</button><button type="button" class="chip" id="palette-workbench-open" aria-expanded="false" aria-controls="palette-workbench">Open regex workbench</button><button type="button" class="icon-btn palette-close" aria-label="Close the command palette">${icon('close')}</button></div>
+  <div id="palette-workbench" class="site-field-editor" hidden></div><p class="regex-status" id="palette-regex-status" role="status" hidden></p>
   <ul id="palette-list" class="palette-list" role="listbox" aria-label="Results"></ul>
   <p class="palette-hint"><kbd>Up</kbd> <kbd>Down</kbd> to move, <kbd>Enter</kbd> to open or apply, <kbd>Esc</kbd> to close</p>
 </dialog>
 <div class="toast" role="status" aria-live="polite"></div>
 <script src="${root}shared/i18n-zh-hk.js"></script>
+<script src="${root}shared/tools/regex-zh-hk.js"></script>
 <script src="${root}shared/i18n.js"></script>
 <script src="${root}shared/vocab.js"></script>
 <script src="${root}assets/search-index.js"></script>
 <script src="${root}assets/route-labels.js"></script>
+<script src="${root}shared/common.js" data-search-only></script>
+<script src="${root}shared/tools/regex-core.js"></script>
+<script src="${root}shared/tools/regex-workbench.js"></script>
 <script src="${root}assets/app.js"></script>
 <script src="${root}assets/demos.js"></script>
 ${out === 'status.html' ? `<script type="application/json" id="public-status-data">${JSON.stringify(links.status).replace(/</g,'\\u003c')}</script><script src="${root}shared/public-status-model.js"></script><script src="${root}shared/public-status-view.js"></script><script src="${root}assets/status.js"></script>` : ''}
-${kind !== 'page' ? `<script src="${root}shared/dockview/dockview.js"></script><script src="${root}shared/common.js" data-search-only></script><script src="${root}shared/tabs.js"></script><script src="${root}shared/workspace-layout.js"></script><script src="${root}shared/workspace.js"></script><script src="${root}assets/workspace-articles.js"></script><script src="${root}assets/workspace.js"></script>` : ''}
+${kind !== 'page' ? `<script src="${root}shared/dockview/dockview.js"></script><script src="${root}shared/tabs.js"></script><script src="${root}shared/workspace-layout.js"></script><script src="${root}shared/workspace.js"></script><script src="${root}assets/workspace-articles.js"></script><script src="${root}assets/workspace.js"></script>` : ''}
 ${landing ? `<script src="${root}assets/${board ? 'boards' : 'landing'}.js"></script>\n` : ''}</body>
 </html>
 `;
@@ -734,6 +741,10 @@ export function build() {
   fs.mkdirSync(path.join(DIST, 'shared'), { recursive: true });
   fs.copyFileSync(path.join(SHARED, 'm3-tokens.css'), path.join(DIST, 'shared', 'm3-tokens.css'));
   for (const f of ['public-status.css','public-status-model.js','public-status-view.js','common.js', 'tabs.js', 'tabs.css', 'workspace-layout.js', 'workspace.js', 'workspace.css', 'vocab.js', 'i18n.js', 'i18n-zh-hk.js']) fs.copyFileSync(path.join(SHARED, f), path.join(DIST, 'shared', f));
+  fs.mkdirSync(path.join(DIST, 'shared', 'tools'), { recursive: true });
+  for (const file of ['regex-core.js', 'regex-worker.js', 'regex-workbench.js', 'regex-workbench.css', 'regex-zh-hk.js']) {
+    fs.copyFileSync(path.join(SHARED, 'tools', file), path.join(DIST, 'shared', 'tools', file));
+  }
   const vendor = path.join(SHARED, '..', 'vendor', 'dockview');
   fs.mkdirSync(path.join(DIST, 'shared', 'dockview'), { recursive: true });
   for (const file of ['dockview.js', 'dockview.css', 'LICENCE.md', 'provenance.json']) {

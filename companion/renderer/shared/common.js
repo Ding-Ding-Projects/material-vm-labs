@@ -206,7 +206,7 @@
       panel.querySelector('[data-hist]').innerHTML = st.history.map((h, k) => `<button type="button" class="chipbtn" data-hist-k="${k}" title="Use this pattern again">${esc(h.p)}</button>`).join('');
       panel.querySelector('[data-snips]').innerHTML = snips.get().map((h, k) => `<span class="rxb-row"><button type="button" class="chipbtn" data-snip-k="${k}" title="Use this snippet">${esc(h.p)}</button><button type="button" class="chipbtn" data-snip-del="${k}" aria-label="Remove snippet ${esc(h.p)}">&times;</button></span>`).join('');
       const wb = panel.querySelector('[data-workbench]'); const note = panel.querySelector('[data-wb-note]');
-      const ok = !!(window.MVLRegexWorkbench && window.MVLTools);
+      const ok = !!window.MVLRegexWorkbench;
       wb.disabled = !ok; note.textContent = ok ? '' : 'The Regex workbench is not loaded on this page.';
     }
     function fire() {
@@ -253,7 +253,7 @@
         const list = snips.get().filter((h) => h.p !== pat.value || h.f !== flagStr()); list.unshift({ p: pat.value, f: flagStr() });
         status.textContent = snips.set(list.slice(0, 20)) ? 'Snippet saved for this field.' : 'Snippets cannot be saved here: storage is unavailable.'; renderExtras();
       } else if (t.dataset.workbench != null && window.MVLRegexWorkbench) {
-        window.MVLRegexWorkbench.openWith({ anchor: panel.querySelector('[data-rx-anchor]'), trigger: t, key: id, storageKey: snipKey, label: opts.label || 'Search', pattern: pat.value, flags: flagStr(), onApply: r => setPattern(r.pattern, r.flags) });
+        window.MVLRegexWorkbench.openWith({ anchor: panel.querySelector('[data-rx-anchor]'), trigger: t, returnFocus: input, key: id, storageKey: snipKey, label: opts.label || 'Search', pattern: pat.value, flags: flagStr(), onApply: r => setPattern(r.pattern, r.flags) });
       }
     });
     input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { input.value = ''; pat.value = ''; fire(); } });

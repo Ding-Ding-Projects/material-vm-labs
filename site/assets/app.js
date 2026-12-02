@@ -169,11 +169,6 @@
   let selected = -1;
 
   function matcher(query) {
-    if (rx.on) {
-      if (!query) return { error: null, empty: true };
-      try { const re = new RegExp(query, rx.flags.replace(/g/g, '') + 'g'); return { test: (s) => { re.lastIndex = 0; return re.test(s); }, re }; }
-      catch (err) { return { error: err.message }; }
-    }
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) return { empty: true };
     const re = new RegExp(terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
@@ -211,26 +206,92 @@
     hits.sort((a, b) => b.score - a.score);
     return { hits, re: m.re };
   }
+  const workerURL = new URL(ROOT + 'shared/tools/regex-worker.js', document.baseURI);
+  function createFieldRun() {
+    let runner;
+    return {
+      cancel() { if (runner) runner.dispose(); runner = null; },
+      async match(pattern, flags, texts) {
+        this.cancel();
+        const own = window.MVLRegex.createRunner(() => new Worker(workerURL));
+        runner = own;
+        const matches = [];
+        const deadline = performance.now() + 2500;
+        try {
+          for (let start = 0; start < texts.length;) {
+            if (runner !== own) return null;
+            const left = Math.ceil(deadline - performance.now());
+            if (left <= 0) throw new Error('Search stopped at its time limit.');
+            const rows = [];
+            let size = 0;
+            do {
+              const text = texts[start++].slice(0, window.MVLRegex.LIMITS.subject);
+              rows.push(text);
+              size += text.length;
+            } while (start < texts.length && rows.length < 128 && size < 250000);
+            const reply = await own.run({ op: 'field-search', pattern, flags, rows }, Math.min(left, 1000));
+            if (runner !== own || reply.cancelled) return null;
+            if (!reply.ok) throw new Error(reply.error);
+            matches.push(...reply.result);
+          }
+          return matches;
+        } finally { own.dispose(); if (runner === own) runner = null; }
+      }
+    };
+  }
+  const docRun = createFieldRun();
+  async function regexSearch(pattern) {
+    if (!pattern) return { empty: true };
+    const valid = window.MVLRegex.validate(pattern, rx.flags);
+    if (!valid.ok) return { error: valid.error };
+    const texts = [];
+    for (const s of INDEX.sections) {
+      const page = pageByUrl.get(s.url);
+      texts.push(page.title + ' ' + s.heading + ' ' + s.text, s.heading, page.title, s.text || page.summary || '');
+    }
+    const matches = await docRun.match(pattern, rx.flags, texts);
+    if (!matches) return null;
+    const hits = [];
+    INDEX.sections.forEach((s, i) => {
+      const off = i * 4;
+      if (!matches[off]) return;
+      const page = pageByUrl.get(s.url);
+      const score = (matches[off+1] ? 5 : 0) + (matches[off+2] ? 3 : 0) + (page.kind === 'article' ? 2 : page.kind === 'category' ? 1 : 0);
+      const text = texts[off+3], match = matches[off+3];
+      const start = match ? Math.max(0, match.index - 60) : 0;
+      const end = start + 190;
+      const snippetHTML = (start ? '…' : '') + (match ? esc(text.slice(start, match.index)) + '<mark>' + esc(match[0].slice(0, end - match.index)) + '</mark>' + esc(text.slice(match.index + match[0].length, end)) : esc(text.slice(start, end))) + (text.length > end ? '…' : '');
+      hits.push({ s, page, score, snippetHTML });
+    });
+    return { hits: hits.sort((a,b) => b.score - a.score) };
+  }
   function updateStatus(r) {
     if (!status) return;
     status.classList.remove('ok', 'bad');
     if (!rx.on) { status.textContent = ''; return; }
-    if (r.error) { status.textContent = 'Invalid pattern: ' + r.error.replace(/^Invalid regular expression: \/.*\/[a-z]*: /, ''); status.classList.add('bad'); }
+    if (r.error) { status.textContent = 'Search stopped: ' + r.error.replace(/^Invalid regular expression: \/.*\/[a-z]*: /, ''); status.classList.add('bad'); }
     else if (r.empty) status.textContent = 'Type a pattern, or insert a token below.';
     else { status.textContent = `Valid: /${q.value}/${rx.flags}, ${r.hits.length} match${r.hits.length === 1 ? '' : 'es'}`; status.classList.add('ok'); }
   }
-  function renderResults() {
-    const query = q.value.trim() && rx.on ? q.value : q.value.trim();
-    const r = search(query);
+  let revision = 0;
+  async function renderResults() {
+    const mine = ++revision;
+    docRun.cancel();
+    results.hidden = true;
+    q.setAttribute('aria-expanded', 'false');
+    const query = rx.on ? q.value : q.value.trim();
+    let r;
+    try { r = rx.on ? await regexSearch(query) : search(query); } catch (e) { r = { error: e.message }; }
+    if (!r || mine !== revision) return;
     updateStatus(r);
     selected = -1;
     q.removeAttribute('aria-activedescendant');
     if (r.empty) { results.hidden = true; q.setAttribute('aria-expanded', 'false'); return; }
-    if (r.error) { results.innerHTML = '<p class="count">No results while the pattern is invalid.</p>'; }
+    if (r.error) { results.innerHTML = '<p class="count">Search did not finish. See the search status.</p>'; }
     else {
       const shown = r.hits.slice(0, 40);
       results.innerHTML = `<p class="count" id="search-count">${r.hits.length ? `${r.hits.length} result${r.hits.length === 1 ? '' : 's'}${r.hits.length > shown.length ? `, showing ${shown.length}` : ''}` : 'No results. Try fewer words, or turn on regex mode.'}</p>` +
-        shown.map((h, i) => `<a class="result" role="option" id="sr-${i}" aria-selected="false" href="${esc(hrefOf(h.s.url, h.s.id))}"><span class="r-crumb">${esc(h.page.crumb ? h.page.crumb + ' / ' + h.page.title : h.page.title)}</span><span class="r-title">${esc(h.s.heading)}</span><span class="r-snip">${snippet(h.s.text || h.page.summary || '', h.re ? h.re : r.re)}</span></a>`).join('');
+        shown.map((h, i) => `<a class="result" role="option" id="sr-${i}" aria-selected="false" href="${esc(hrefOf(h.s.url, h.s.id))}"><span class="r-crumb">${esc(h.page.crumb ? h.page.crumb + ' / ' + h.page.title : h.page.title)}</span><span class="r-title">${esc(h.s.heading)}</span><span class="r-snip">${h.snippetHTML ?? snippet(h.s.text || h.page.summary || '', r.re)}</span></a>`).join('');
     }
     results.hidden = false;
     q.setAttribute('aria-expanded', 'true');
@@ -249,6 +310,7 @@
     save(RKEY, rx);
     regexBtn.setAttribute('aria-pressed', String(on));
     builder.hidden = !on;
+    if (!on && !$('#doc-workbench').hidden) $('#doc-workbench-open').click();
     q.placeholder = on ? 'Regular expression, for example --\\w+' : 'Search the documentation';
     for (const c of $$('[data-flag]', builder)) c.setAttribute('aria-pressed', String(rx.flags.includes(c.dataset.flag)));
     renderResults();
@@ -264,9 +326,16 @@
         const t = opts[selected >= 0 ? selected : 0];
         if (t && !results.hidden) { e.preventDefault(); go(t.getAttribute('href')); }
       } else if (e.key === 'Escape') {
+        ++revision; docRun.cancel();
         if (!results.hidden) { results.hidden = true; q.setAttribute('aria-expanded', 'false'); } else if (rx.on) setRegex(false); else q.blur();
       }
     });
+    const docTrigger = $('#doc-workbench-open');
+    const docAnchor = $('#doc-workbench');
+    docTrigger.addEventListener('click', () => window.MVLRegexWorkbench.openWith({
+      key: 'docsearch', storageKey: 'documentation-search', anchor: docAnchor, trigger: docTrigger, returnFocus: q, label: 'Search the documentation',
+      pattern: q.value, flags: rx.flags, onApply(result) { q.value = result.pattern; rx.flags = result.flags; setRegex(true); }
+    }));
     regexBtn.addEventListener('click', () => { setRegex(!rx.on); q.focus(); });
     for (const c of $$('[data-flag]', builder)) c.addEventListener('click', () => {
       const f = c.dataset.flag;
@@ -281,7 +350,7 @@
       q.setSelectionRange(a + t.length, a + t.length);
       renderResults();
     });
-    document.addEventListener('click', (e) => { if (!e.target.closest('.search')) { results.hidden = true; q.setAttribute('aria-expanded', 'false'); } });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.search')) { ++revision; docRun.cancel(); results.hidden = true; q.setAttribute('aria-expanded', 'false'); } });
     if (rx.on) setRegex(true); else for (const c of $$('[data-flag]', builder)) c.setAttribute('aria-pressed', String(rx.flags.includes(c.dataset.flag)));
   }
   const searchBtn = $('.search-btn');
@@ -326,9 +395,9 @@
   const pin = $('.palette-input');
   const plist = $('#palette-list');
   let pitems = [], psel = 0;
-  function paletteItems(query) {
+  function paletteItems(query, regexTest) {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-    const ok = (s) => { const l = s.toLowerCase(); return terms.every((t) => l.includes(t)); };
+    const ok = regexTest || ((s) => { const l = s.toLowerCase(); return terms.every((t) => l.includes(t)); });
     const out = [];
     for (const key of Object.keys(LABELS)) {
       for (const [v, label] of LABELS[key].options) {
@@ -355,7 +424,7 @@
     ];
     for (const a of actions) if (ok(a.title + ' ' + a.sub + ' action')) out.push(Object.assign({ group: 'Actions' }, a));
     for (const p of INDEX.pages) if (ok(p.title + ' ' + window.MVLRouteLabels.pageLabel(p) + ' ' + (p.crumb || '') + ' page')) out.push({ group: 'Pages', title: window.MVLRouteLabels.pageLabel(p), sub: p.crumb || 'Page', kind: p.kind === 'article' ? 'Article' : 'Page', run: () => go(hrefOf(p.url)) });
-    if (terms.length) {
+    if (terms.length || regexTest) {
       for (const s of INDEX.sections) {
         if (!s.id) continue;
         const p = pageByUrl.get(s.url);
@@ -364,8 +433,32 @@
     }
     return out.slice(0, 80);
   }
-  function renderPalette(keepSel) {
-    pitems = paletteItems(pin.value.trim());
+  const paletteRun = createFieldRun();
+  const paletteRegex = { on: false, flags: 'iu' };
+  let paletteRevision = 0;
+  async function renderPalette(keepSel) {
+    const revision = ++paletteRevision;
+    const status = $('#palette-regex-status');
+    paletteRun.cancel();
+    status.hidden = true;
+    if (paletteRegex.on && pin.value) {
+      pitems = [];
+      plist.replaceChildren();
+      pin.removeAttribute('aria-activedescendant');
+      const texts = new Set();
+      paletteItems(pin.value, text => { texts.add(text); return false; });
+      const rows = [...texts];
+      try {
+        const matches = await paletteRun.match(pin.value, paletteRegex.flags, rows);
+        if (!matches || revision !== paletteRevision) return;
+        const accepted = new Set(rows.filter((text, index) => matches[index]));
+        pitems = paletteItems(pin.value, text => accepted.has(text));
+      } catch (error) {
+        if (revision !== paletteRevision) return;
+        status.hidden = false;
+        status.textContent = error.message;
+      }
+    } else pitems = paletteItems(pin.value.trim());
     if (!keepSel) psel = 0;
     psel = Math.min(psel, Math.max(0, pitems.length - 1));
     let group = '', h = '';
@@ -392,6 +485,25 @@
   }
   window.MVLPalette = { open: openPalette };
   if (pal) {
+    const toggle = $('#palette-regex-toggle'), trigger = $('#palette-workbench-open');
+    toggle.addEventListener('click', () => {
+      paletteRegex.on = !paletteRegex.on;
+      toggle.setAttribute('aria-pressed', String(paletteRegex.on));
+      renderPalette();
+      pin.focus();
+    });
+    trigger.addEventListener('click', () => window.MVLRegexWorkbench.openWith({
+      key: 'commandpalette', storageKey: 'command-palette', anchor: $('#palette-workbench'), trigger, returnFocus: pin,
+      label: 'Search pages, headings and settings', pattern: pin.value, flags: paletteRegex.flags,
+      onApply(result) {
+        pin.value = result.pattern;
+        paletteRegex.flags = result.flags;
+        paletteRegex.on = true;
+        toggle.setAttribute('aria-pressed', 'true');
+        renderPalette();
+      }
+    }));
+    pal.addEventListener('close', () => { ++paletteRevision; paletteRun.cancel(); });
     pin.addEventListener('input', () => renderPalette());
     pin.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (pitems.length) { psel = (psel + (e.key === 'ArrowDown' ? 1 : -1) + pitems.length) % pitems.length; renderPalette(true); } }

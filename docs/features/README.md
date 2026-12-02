@@ -348,8 +348,7 @@ Status: **In progress**.
 
 ### Search with a regex builder
 
-Every search box has a regex switch with flags, common tokens and a live validity message. A complete
-regex workbench (testing, explanation, replacement, flavour comparison) is planned.
+Documentation search and the command palette each have a field-local regex editor. Open the workbench to edit a pattern, inspect its explanation and test it against sample text, then apply it to the originating field. Matching uses JavaScript in a time-limited worker. Other engine descriptions are reference notes.
 
 Status: **In progress**.
 
