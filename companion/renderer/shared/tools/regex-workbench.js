@@ -17,7 +17,6 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
     del(k) { try { localStorage.removeItem(k); } catch { /* storage may be unavailable */ } }
   };
-  const LIB_KEY = 'mvl-regex-library-v1', HIST_KEY = 'mvl-regex-history-v1', HIST_ON = 'mvl-regex-history-keep';
   const ENGINE = R.engineInfo();
 
   const BUILTIN = [
@@ -80,7 +79,12 @@
   const TABS = [['build', 'Build'], ['test', 'Test'], ['replace', 'Replace'], ['split', 'Split'], ['debug', 'Debug'], ['bench', 'Benchmark'], ['compare', 'Compare'], ['code', 'Code'], ['library', 'Library'], ['grep', 'GREP'], ['history', 'History'], ['share', 'Export and import']];
 
   // ---------- sessions: one per origin, never shared ----------
-  function createEditor(field) {
+  function createEditor(field, storageKey) {
+  const prefix = field ? field + '-' : '';
+  const suffix = storageKey ? ':' + storageKey : '';
+  const LIB_KEY = 'mvl-regex-library-v1' + suffix;
+  const HIST_KEY = 'mvl-regex-history-v1' + suffix;
+  const HIST_ON = 'mvl-regex-history-keep' + suffix;
   const sessions = new Map();
   function session(key, init) {
     let s = sessions.get(key);
@@ -98,7 +102,7 @@
   let root = null, ctx = null, runners = null, timers = {};
   const runner = (name) => { if (!runners[name]) runners[name] = R.createRunner(() => new Worker(WORKER_URL), { budgetMs: 1500 }); return runners[name]; };
   const S = () => sessions.get(activeKey);
-  const q = (sel) => root.querySelector(sel);
+  const q = (sel) => root.querySelector(sel.startsWith('#rxw-') ? '#' + prefix + sel.slice(1) : sel);
   function later(name, fn, ms) { clearTimeout(timers[name]); timers[name] = setTimeout(fn, ms || 180); }
   function notify(msg, kind) { if (ctx) ctx.toast(msg, kind || 'info'); }
   async function copy(text, what) {
@@ -128,15 +132,15 @@
     root.innerHTML = `
 <div class="rxw-sessions" ${field ? 'hidden' : ''} role="group" aria-label="Sessions">${[...sessions.values()].map((x) => `<button type="button" class="chipbtn rxw-chip" data-session="${esc(x.key)}" aria-pressed="${x.key === activeKey}">${esc(x.label)}</button>`).join('')}</div>
 <div class="rxw-top">
-  <label class="rxw-lab" for="rxw-pat">Pattern</label>
-  <textarea id="rxw-pat" class="rxw-pat" rows="2" spellcheck="false" autocomplete="off" aria-describedby="rxw-valid" maxlength="${R.LIMITS.pattern}"></textarea>
+  <label class="rxw-lab" for="${prefix}rxw-pat">Pattern</label>
+  <textarea id="${prefix}rxw-pat" class="rxw-pat" rows="2" spellcheck="false" autocomplete="off" aria-describedby="${prefix}rxw-valid" maxlength="${R.LIMITS.pattern}"></textarea>
   <div class="rxw-flags" role="group" aria-label="Flags">${R.FLAG_ORDER.split('').map((f) => `<button type="button" class="chipbtn rxw-flag" data-flag="${f}" aria-pressed="false" title="${esc(R.FLAG_INFO[f])}" aria-label="${f}: ${esc(R.FLAG_INFO[f])}" ${ENGINE.flags.includes(f) ? '' : 'disabled'}>${f}</button>`).join('')}</div>
-  <p id="rxw-valid" class="rxw-valid" role="status" aria-live="polite"></p>
+  <p id="${prefix}rxw-valid" class="rxw-valid" role="status" aria-live="polite"></p>
   <p class="rxw-engine small">Engine: ${esc(ENGINE.name)}, ${esc(ENGINE.version)}. Patterns run in an isolated worker with a time limit.</p>
   <div class="rxw-applyrow" ${s.onApply ? '' : 'hidden'}><button type="button" class="btn primary" data-act="apply">Use in ${esc(s.label)}</button></div>
 </div>
-<div class="rxw-tabs" role="tablist" aria-label="Workbench sections">${TABS.map(([id, label]) => `<button type="button" role="tab" class="rxw-tab" id="rxw-tab-${id}" data-tab="${id}" aria-controls="rxw-panel" aria-selected="${s.tab === id}" tabindex="${s.tab === id ? 0 : -1}">${label}</button>`).join('')}</div>
-<section id="rxw-panel" class="rxw-panel" role="tabpanel" aria-labelledby="rxw-tab-${s.tab}" tabindex="0"></section>`;
+<div class="rxw-tabs" role="tablist" aria-label="Workbench sections">${TABS.map(([id, label]) => `<button type="button" role="tab" class="rxw-tab" id="${prefix}rxw-tab-${id}" data-tab="${id}" aria-controls="${prefix}rxw-panel" aria-selected="${s.tab === id}" tabindex="${s.tab === id ? 0 : -1}">${label}</button>`).join('')}</div>
+<section id="${prefix}rxw-panel" class="rxw-panel" role="tabpanel" aria-labelledby="${prefix}rxw-tab-${s.tab}" tabindex="0"></section>`;
     q('#rxw-pat').value = s.pattern;
     syncFlags();
     root.addEventListener('click', onClick);
@@ -167,7 +171,7 @@
   }
   function renderPanel() {
     const s = S(); const p = q('#rxw-panel');
-    p.setAttribute('aria-labelledby', 'rxw-tab-' + s.tab);
+    p.setAttribute('aria-labelledby', prefix + 'rxw-tab-' + s.tab);
     ({ build: panelBuild, test: panelTest, replace: panelReplace, split: panelSplit, debug: panelDebug, bench: panelBench, compare: panelCompare, code: panelCode, library: panelLibrary, grep: panelGrep, history: panelHistory, share: panelShare })[s.tab](p, s);
   }
   function setTab(id, focus) {
@@ -189,7 +193,7 @@
   }
   function onInput(e) {
     const s = S(); const t = e.target;
-    if (t.id === 'rxw-pat') { s.pattern = t.value; validity(); later('panel', () => patternChanged(), 220); return; }
+    if (t.id === prefix + 'rxw-pat') { s.pattern = t.value; validity(); later('panel', () => patternChanged(), 220); return; }
     if (t.dataset.bind) { s[t.dataset.bind] = t.value; later('panel', () => liveUpdate(t.dataset.bind), 220); }
     if (t.dataset.growth) { s.growth[t.dataset.growth] = t.value; }
     if (t.dataset.benchExtra != null) { s.benchExtra[+t.dataset.benchExtra] = t.value; }
@@ -219,7 +223,7 @@
     }
     if (b.dataset.tab) { setTab(b.dataset.tab); return; }
     if (b.dataset.tok != null) { insertToken(+b.dataset.grp, +b.dataset.tok); return; }
-    if (b.dataset.node) { selectNode(b); return; }
+    if (b.dataset.node != null) { selectNode(b); return; }
     if (b.dataset.step != null) { showStep(+b.dataset.step); return; }
     if (b.dataset.match != null) { selectMatch(+b.dataset.match); return; }
     const act = b.dataset.act; if (!act) return;
@@ -328,8 +332,8 @@
   function panelTest(p, s) {
     const le = R.lineEndings(s.subject);
     p.innerHTML = `
-<label class="rxw-lab" for="rxw-subject">Test subject</label>
-<textarea id="rxw-subject" class="rxw-text" rows="6" spellcheck="false" data-bind="subject" maxlength="${R.LIMITS.subject}"></textarea>
+<label class="rxw-lab" for="${prefix}rxw-subject">Test subject</label>
+<textarea id="${prefix}rxw-subject" class="rxw-text" rows="6" spellcheck="false" data-bind="subject" maxlength="${R.LIMITS.subject}"></textarea>
 <div class="row rxw-actions"><label class="btn sm rxw-file">Load a text file as the subject<input type="file" data-file="subject" class="sr"></label><span class="small muted">${s.subject.length} characters. Line endings: ${le.lf} LF, ${le.crlf} CRLF, ${le.cr} CR. Files are read on this device and never changed.</span></div>
 <div class="row rxw-actions"><button type="button" class="btn sm" data-act="match-prev" aria-label="Previous match">Previous</button><button type="button" class="btn sm" data-act="match-next" aria-label="Next match">Next</button><span class="rxw-count" role="status" aria-live="polite" data-count></span></div>
 <div class="rxw-hl" data-hl aria-label="Subject with matches highlighted"></div>
@@ -412,8 +416,8 @@
   // ---------- Replace ----------
   function panelReplace(p, s) {
     p.innerHTML = `
-<label class="rxw-lab" for="rxw-repl">Replacement</label>
-<input id="rxw-repl" class="rxw-input mono" data-bind="replacement" spellcheck="false" placeholder="For example: $1, $<name>, $&amp; or $$">
+<label class="rxw-lab" for="${prefix}rxw-repl">Replacement</label>
+<input id="${prefix}rxw-repl" class="rxw-input mono" data-bind="replacement" spellcheck="false" placeholder="For example: $1, $<name>, $&amp; or $$">
 <div data-tpl></div>
 <p class="small muted">The preview runs on the test subject only. Nothing else is changed. Applying the result to the test subject asks first and can be undone.</p>
 <div class="row rxw-actions"><button type="button" class="btn sm" data-act="copy-result">Copy result</button><button type="button" class="btn sm" data-act="apply-subject">Apply to the test subject</button><button type="button" class="btn sm light" data-act="undo-subject" ${s.undoSubject == null ? 'disabled' : ''}>Undo apply</button></div>
@@ -450,7 +454,7 @@
   // ---------- Split ----------
   function panelSplit(p, s) {
     p.innerHTML = `<p class="small muted">Splits the test subject wherever the pattern matches, using the engine's own split. Capture groups are included in the parts, as the engine does.</p>
-<div class="row rxw-actions"><label class="rxw-lab" for="rxw-limit">Maximum parts (optional)</label><input id="rxw-limit" class="rxw-input rxw-num" inputmode="numeric" data-bind="splitLimit" placeholder="No limit"><button type="button" class="btn sm" data-act="copy-split">Copy parts as JSON</button></div>
+<div class="row rxw-actions"><label class="rxw-lab" for="${prefix}rxw-limit">Maximum parts (optional)</label><input id="${prefix}rxw-limit" class="rxw-input rxw-num" inputmode="numeric" data-bind="splitLimit" placeholder="No limit"><button type="button" class="btn sm" data-act="copy-split">Copy parts as JSON</button></div>
 <p role="status" data-sstatus></p><ol class="rxw-parts" data-parts></ol>`;
     q('#rxw-limit').value = s.splitLimit;
     runSplit();
@@ -472,7 +476,7 @@
   function panelDebug(p, s) {
     const long = s.subject.length > R.LIMITS.traceSubject;
     p.innerHTML = `<p class="small muted">The debugger walks the pattern step by step with backtracking. Each character test, class and anchor is decided by the real engine; the final result is compared with the engine's own match. It traces the first match from the start position.</p>
-<div class="row rxw-actions"><label class="rxw-lab" for="rxw-from">Start position</label><input id="rxw-from" class="rxw-input rxw-num" inputmode="numeric" value="${s.debugFrom}" data-bind="debugFrom"><button type="button" class="btn primary sm" data-act="trace" ${long ? 'disabled' : ''}>Trace</button>${long ? `<button type="button" class="btn sm" data-act="trace-cut">Trace the first ${R.LIMITS.traceSubject} characters</button>` : ''}</div>
+<div class="row rxw-actions"><label class="rxw-lab" for="${prefix}rxw-from">Start position</label><input id="${prefix}rxw-from" class="rxw-input rxw-num" inputmode="numeric" value="${s.debugFrom}" data-bind="debugFrom"><button type="button" class="btn primary sm" data-act="trace" ${long ? 'disabled' : ''}>Trace</button>${long ? `<button type="button" class="btn sm" data-act="trace-cut">Trace the first ${R.LIMITS.traceSubject} characters</button>` : ''}</div>
 ${long ? `<p class="warn">The test subject has ${s.subject.length} characters; the debugger traces at most ${R.LIMITS.traceSubject}. Tracing a cut subject changes what end anchors see.</p>` : ''}
 <div data-dsum role="status" aria-live="polite"></div>
 <div class="rxw-dviews"><div><h4>Pattern</h4><pre class="rxw-pre" data-dpat></pre></div><div><h4>Subject</h4><pre class="rxw-pre" data-dsub></pre></div></div>
@@ -510,7 +514,7 @@ ${t.notes.map((n) => `<p class="small muted">${esc(n)}</p>`).join('')}${t.logTru
     p.innerHTML = `<p class="small muted">Timings are measured in the isolated worker on this device, within a ${R.LIMITS.benchBudgetMs} ms budget. They measure this engine's real speed, which can differ from the debugger's step count.</p>
 <h3>Compare patterns</h3>
 <div class="rxw-col"><span class="small">Pattern 1 is the current pattern.</span>${[0, 1].map((k) => `<input class="rxw-input mono" data-bench-extra="${k}" aria-label="Pattern ${k + 2} to compare (optional)" placeholder="Pattern ${k + 2} (optional, same flags)" spellcheck="false">`).join('')}
-<label class="rxw-lab" for="rxw-miss">Text that should not match (optional)</label><textarea id="rxw-miss" class="rxw-text" rows="2" data-bind="benchMiss" spellcheck="false"></textarea></div>
+<label class="rxw-lab" for="${prefix}rxw-miss">Text that should not match (optional)</label><textarea id="${prefix}rxw-miss" class="rxw-text" rows="2" data-bind="benchMiss" spellcheck="false"></textarea></div>
 <div class="row rxw-actions"><button type="button" class="btn primary sm" data-act="bench">Run benchmark</button><button type="button" class="btn sm light" data-act="cancel-bench">Cancel</button></div>
 <div data-bres role="status" aria-live="polite"></div>
 <h3>Growth with input length</h3>
@@ -634,7 +638,7 @@ ${g ? `<pre class="rxw-pre" data-code>${esc(g.code)}</pre>${g.notes.length ? `<u
   // ---------- GREP ----------
   function panelGrep(p, s) {
     p.innerHTML = `<p class="small muted">Searches pasted text or files you pick with the current pattern. Files are read on this device and never changed, uploaded or saved. Limits: ${R.LIMITS.grepFiles} files, ${(R.LIMITS.grepFileChars / 1e6).toFixed(0)} million characters each, ${R.LIMITS.grepResults} results.</p>
-<label class="rxw-lab" for="rxw-gtext">Pasted text</label><textarea id="rxw-gtext" class="rxw-text" rows="4" data-bind="grepText" spellcheck="false" placeholder="Paste text to search, or pick files below"></textarea>
+<label class="rxw-lab" for="${prefix}rxw-gtext">Pasted text</label><textarea id="${prefix}rxw-gtext" class="rxw-text" rows="4" data-bind="grepText" spellcheck="false" placeholder="Paste text to search, or pick files below"></textarea>
 <div class="row rxw-actions"><label class="btn sm rxw-file">Pick files<input type="file" multiple data-file="grep" class="sr"></label><span class="small" data-gfiles>${s.grepFiles.length ? s.grepFiles.length + ' files ready: ' + esc(s.grepFiles.slice(0, 5).map((f) => f.name).join(', ')) + (s.grepFiles.length > 5 ? ' and more' : '') : 'No files picked.'}</span>${s.grepFiles.length ? '<button type="button" class="btn sm light" data-act="grep-clear-files">Forget files</button>' : ''}</div>
 <div class="row rxw-actions"><button type="button" class="btn primary sm" data-act="grep">Search</button><button type="button" class="btn sm light" data-act="grep-cancel">Cancel</button><button type="button" class="btn sm" data-act="grep-export" data-v="txt">Save results as text</button><button type="button" class="btn sm" data-act="grep-export" data-v="json">Save results as JSON</button></div>
 <p class="small muted">Replacing inside files is not offered here: this tool only reads. To change text, use Replace on the test subject and copy the result.</p>
@@ -740,15 +744,16 @@ ${history.length ? `<ul class="rxw-hist">${history.map((h, k) => `<li><code>${es
     const { anchor, trigger, key, label, pattern, flags, onApply } = options;
     let item = fields.get(anchor);
     if (!item) {
-      const shadow = anchor.attachShadow({ mode: 'open' });
-      for (const link of document.querySelectorAll('link[rel="stylesheet"]')) shadow.append(link.cloneNode());
+      for (const type of ['click', 'input', 'change']) {
+        anchor.addEventListener(type, event => event.stopPropagation());
+      }
       const closeButton = document.createElement('button');
       closeButton.type = 'button';
       closeButton.className = 'btn sm';
       closeButton.textContent = 'Close regex workbench';
       const editorHost = document.createElement('div');
-      shadow.append(closeButton, editorHost);
-      const editor = createEditor(true);
+      anchor.append(closeButton, editorHost);
+      const editor = createEditor(key, options.storageKey);
       item = { editor, editorHost, close, lastPattern: undefined, lastFlags: undefined };
       fields.set(anchor, item);
       function close() {
@@ -759,7 +764,7 @@ ${history.length ? `<ul class="rxw-hist">${history.map((h, k) => `<li><code>${es
         trigger.focus();
       }
       closeButton.addEventListener('click', close);
-      shadow.addEventListener('keydown', event => {
+      anchor.addEventListener('keydown', event => {
         if (event.key === 'Escape' && !event.defaultPrevented) {
           event.preventDefault();
           event.stopPropagation();

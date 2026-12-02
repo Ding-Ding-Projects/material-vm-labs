@@ -3,6 +3,8 @@
 (function () {
   if (!window.MVLI18nZhHK || !window.MVLI18nZhHK.phrases) return;
   Object.assign(window.MVLI18nZhHK.phrases, {
+    'Open regex workbench': '開啟正規表達式工作枱',
+    'Close regex workbench': '關閉正規表達式工作枱',
     'Regex workbench': '正規表達式工作枱',
     'Developer tools': '開發者工具',
     'Build, explain, test, debug and benchmark regular expressions': '砌、解釋、測試、除錯同埋計時正規表達式',

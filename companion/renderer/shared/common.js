@@ -129,7 +129,7 @@
     wrap.className = 'rtop';
     wrap.style.display = 'flex'; wrap.style.flexDirection = 'column'; wrap.style.gap = '12px';
     wrap.innerHTML = `<div class="search" role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:var(--mute);flex:none"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="${esc(opts.placeholder || 'Search')}" aria-label="${esc(opts.label || 'Search')}" autocomplete="off" spellcheck="false"><span class="kbd" aria-hidden="true">/</span><button type="button" class="rxbtn" aria-pressed="false" aria-expanded="false" aria-controls="${id}" title="Switch between plain text and regex search">.* regex</button></div>
-<section id="${id}" class="rxpanel" aria-label="Regex builder for ${esc(opts.label || 'this search')}" hidden><input class="pat" spellcheck="false" autocomplete="off" aria-label="Regex pattern" aria-describedby="${id}st"><span role="group" aria-label="Flags" class="row" style="gap:6px">${[['i', 'ignore case'], ['m', 'multiline: ^ and $ match at line breaks'], ['s', 'dot matches line breaks'], ['u', 'Unicode code points and properties'], ['v', 'Unicode sets']].map(([f, t]) => `<button type="button" class="chipbtn" data-flag="${f}" aria-pressed="${f === 'i'}" title="${t}" aria-label="${f}: ${t}">${f}</button>`).join('')}</span><span class="rxstatus" id="${id}st" role="status"></span>
+<section id="${id}" class="rxpanel" aria-label="Regex builder for ${esc(opts.label || 'this search')}" hidden><input class="pat" spellcheck="false" autocomplete="off" aria-label="Regex pattern" aria-describedby="${id}st"><span role="group" aria-label="Flags" class="row" style="gap:6px">${[['d', 'match indices'], ['g', 'global'], ['y', 'sticky'], ['i', 'ignore case'], ['m', 'multiline: ^ and $ match at line breaks'], ['s', 'dot matches line breaks'], ['u', 'Unicode code points and properties'], ['v', 'Unicode sets']].map(([f, t]) => `<button type="button" class="chipbtn" data-flag="${f}" aria-pressed="${f === 'i'}" title="${t}" aria-label="${f}: ${t}">${f}</button>`).join('')}</span><span class="rxstatus" id="${id}st" role="status"></span>
 <div class="rxb-more"><span class="rxb-lab">Insert a token</span><span role="group" aria-label="Insert a token" class="rxb-row">${RX_TOKENS.map(([l, t], k) => `<button type="button" class="chipbtn" data-tok="${k}" title="${esc(l)}" aria-label="${esc(l)}">${esc(t == null ? 'Escape selection' : Array.isArray(t) ? t[0] + ' ' + t[1] : t)}</button>`).join('')}</span>
 <p class="rxb-risk" data-risk hidden></p><div class="rxb-row" data-allow-row hidden><button type="button" class="btn sm" data-allow aria-pressed="false">Run this pattern anyway, limited to 2,000 characters per item</button></div>
 <ul class="rxb-expl" data-expl aria-label="Pattern explanation"></ul>
@@ -220,7 +220,7 @@
       if (st.regex && st.rx) histTimer = setTimeout(() => { const v = pat.value, f = flagStr(); if (!st.history.length || st.history[0].p !== v || st.history[0].f !== f) { st.history = [{ p: v, f }].concat(st.history.filter((h) => h.p !== v || h.f !== f)).slice(0, 10); renderExtras(); } }, 1500);
     }
     const debounced = () => { clearTimeout(timer); timer = setTimeout(fire, 120); };
-    function setFlags(f) { st.flags = new Set(String(f || '').replace(/[^imsuv]/g, '').split('').filter(Boolean)); if (st.flags.has('u') && st.flags.has('v')) st.flags.delete('u'); for (const b of panel.querySelectorAll('[data-flag]')) b.setAttribute('aria-pressed', String(st.flags.has(b.dataset.flag))); }
+    function setFlags(f) { st.flags = new Set(String(f || '').replace(/[^dgimsuvy]/g, '').split('').filter(Boolean)); if (st.flags.has('u') && st.flags.has('v')) st.flags.delete('u'); for (const b of panel.querySelectorAll('[data-flag]')) b.setAttribute('aria-pressed', String(st.flags.has(b.dataset.flag))); }
     function setMode(on) { st.regex = on; btn.setAttribute('aria-pressed', String(on)); btn.setAttribute('aria-expanded', String(on)); panel.hidden = !on; }
     function setPattern(p, f) { if (!st.regex) setMode(true); pat.value = p; input.value = p; if (f != null) setFlags(f); st.allowed = false; fire(); }
     input.addEventListener('input', () => { if (st.regex) pat.value = input.value; debounced(); });
@@ -253,7 +253,7 @@
         const list = snips.get().filter((h) => h.p !== pat.value || h.f !== flagStr()); list.unshift({ p: pat.value, f: flagStr() });
         status.textContent = snips.set(list.slice(0, 20)) ? 'Snippet saved for this field.' : 'Snippets cannot be saved here: storage is unavailable.'; renderExtras();
       } else if (t.dataset.workbench != null && window.MVLRegexWorkbench) {
-        window.MVLRegexWorkbench.openWith({ anchor: panel.querySelector('[data-rx-anchor]'), trigger: t, key: id, label: opts.label || 'Search', pattern: pat.value, flags: flagStr(), onApply: r => setPattern(r.pattern, r.flags) });
+        window.MVLRegexWorkbench.openWith({ anchor: panel.querySelector('[data-rx-anchor]'), trigger: t, key: id, storageKey: snipKey, label: opts.label || 'Search', pattern: pat.value, flags: flagStr(), onApply: r => setPattern(r.pattern, r.flags) });
       }
     });
     input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { input.value = ''; pat.value = ''; fire(); } });
