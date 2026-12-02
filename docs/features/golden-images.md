@@ -135,8 +135,11 @@ minutes. Only a real answer, such as an unknown image or a refused request, stop
 | Configuration Manager image | Built on GitHub's runner, 2026-12-01, in 1 hour 40 minutes (the first try failed and is fixed); downloaded and decrypted on this PC with every part checked, and the 18.3 GB disk matched the SHA-256 its build recorded |
 | Domain controller from the image | Proven on VMware Workstation 26, 2026-12-01: created, promoted and self-verified in 11.6 minutes, against 20.5 from the installation disc |
 | Configuration Manager role on that machine | Proven on 2026-12-01: installed at the first try in 32.5 minutes through the app; a new sub machine then joined and got its client by itself |
-| Exchange image | Building on GitHub's runner since 2026-12-01; not finished |
+| Hosted Configuration Manager verification | [Run 46842883701](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46842883701) on December 2 prepared Windows Server, checked the generated VMDK and authenticated an encryption round trip. The restored disk was 20,023,279,616 bytes with SHA-256 `0799399d5d3bf0506db143244f9f6a740424b3e8d457d771fa1247d7f4acb5ed`. |
+| Hosted Exchange verification | [Run 46842883771](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46842883771) passed the same checks on December 2. The restored disk was 33,937,227,776 bytes with SHA-256 `4e60531e3da74f52d5bfa82766416f4712743e67c52f57048084f16b53212e44`. |
 | Download page, release and report | Proven on 2026-12-01 with the test image: the build published the encrypted parts as a normal release, updated the live download page, and published the encrypted report; the app downloaded and decrypted the report, hosted it in its container and showed a checked local network link, and the desktop report opened. A full image's report, a failed build's report and the vocabulary secret in a real build have not been run yet |
+
+Both December 2 verification runs used [the same builder revision](https://github.com/DingDingChae/mvl-golden-images/commit/e2dd5a8d32e86f9102196925de7ac7d26918c079). They skipped the release and website jobs and removed the verification files. The earlier published Configuration Manager disk used for the local VirtualBox trial was a separate 19,723,845,632-byte file. Its 15 authenticated parts restored the digest recorded in [its release](https://github.com/DingDingChae/mvl-golden-images/releases/tag/golden-configmgr-46777622522). See the domain lab article for installed-role and member verification.
 
 ## Suggested articles
 

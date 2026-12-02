@@ -30,7 +30,8 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
   - [ ] Boot and provision a VirtualBox domain controller from a verified golden VMDK. Native conversion into an owned VDI has been exercised with a synthetic disk.
   - [ ] Verify in a live Windows Server build that the public workflow log and metadata contain only fixed status text and build metrics, and that the encrypted report retains guest diagnostics from a successful and a failed run.
   - [x] Check the 300 MiB deterministic sample byte for byte on the hosted verification workflow. The [December 2 run](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46841559212) passed the disk check and skipped publication.
-  - [ ] Verify both Windows Server image kinds on the hosted verification workflow and boot a newly provisioned lab from a verified disk.
+  - [x] Verify both Windows Server image kinds on the hosted workflow, including the VMDK integrity check and authenticated round trip. [Configuration Manager](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46842883701) · [Exchange](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46842883771)
+  - [ ] Verify a newly promoted controller, a joined member, Configuration Manager enrollment and Exchange mail flow together on the current local provisioning path.
 - [ ] Downloads that wait out dropped Wi-Fi with no time limit (built and tested locally; not yet tested by pulling the Wi-Fi during a real install)
 - [ ] Software Center catalog of every installable public Ding Ding Projects app, from the App Store's published install rules (39 apps offered on 2026-12-01; a domain user sees all 39 and one was installed by the site)
 - [x] Personal wording keeps host names, paths and identifiers literal

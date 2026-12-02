@@ -71,8 +71,11 @@
 | Configuration Manager 映像 | 2026-12-01 喺 GitHub runner 用 1 小時 40 分鐘建好（第一次失敗，已修正）；喺呢部電腦下載同解密，每份都核對過，18.3 GB 嘅碟同建置時記低嘅 SHA-256 一樣 |
 | 由映像開網域控制器 | 2026-12-01 喺 VMware Workstation 26 證實：建立、升級同自我檢查共 11.6 分鐘，用安裝碟就要 20.5 分鐘 |
 | 喺嗰部機上面嘅 Configuration Manager 角色 | 2026-12-01 證實：經 app 第一次就裝好，用咗 32.5 分鐘；之後一部新子機自己加入兼裝好用戶端 |
-| Exchange 映像 | 2026-12-01 開始喺 GitHub runner 建置緊，未完成 |
+| 託管 Configuration Manager 映像驗證 | 12 月 2 日嘅[執行紀錄 46842883701](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46842883701) 完成 Windows Server 準備、VMDK 檢查同加密往返核對。還原後磁碟有 20,023,279,616 位元組，SHA-256 係 `0799399d5d3bf0506db143244f9f6a740424b3e8d457d771fa1247d7f4acb5ed`。 |
+| 託管 Exchange 映像驗證 | 12 月 2 日嘅[執行紀錄 46842883771](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46842883771) 通過同一組檢查。還原後磁碟有 33,937,227,776 位元組，SHA-256 係 `4e60531e3da74f52d5bfa82766416f4712743e67c52f57048084f16b53212e44`。 |
 | 下載頁、release 同報告 | 2026-12-01 用測試映像證實：建置將加密咗嘅份出做普通 release，更新咗網上嘅下載頁，亦發佈咗加密報告；app 下載同解密報告，放入容器寄存，顯示咗檢查過嘅區網連結，桌面版報告亦開到。完整映像嘅報告、失敗建置嘅報告同真建置入面嘅用詞 secret 仲未試 |
+
+12 月 2 日兩次驗證用咗[同一個建置版本](https://github.com/DingDingChae/mvl-golden-images/commit/e2dd5a8d32e86f9102196925de7ac7d26918c079)。兩次都略過發佈同網站工作，完結後移除暫存檔案。本機 VirtualBox 測試另外用咗較早發佈嘅 Configuration Manager 磁碟。15 份加密檔案通過驗證後還原出 19,723,845,632 位元組，同[該版本](https://github.com/DingDingChae/mvl-golden-images/releases/tag/golden-configmgr-46777622522)記低嘅摘要一致。已安裝角色同成員機嘅驗證詳見網域實驗室文章。
 
 ## 建議文章
 
