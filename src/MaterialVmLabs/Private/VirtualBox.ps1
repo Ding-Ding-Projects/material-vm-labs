@@ -10,11 +10,84 @@ function Invoke-MvlVbox {
 }
 function Get-MvlVboxName { param($State) return "mvl-$($State.name)" }
 
+function Close-MvlVboxOwnedDisk {
+    param([Parameter(Mandatory)][string]$Path)
+    $media = Invoke-MvlVbox @('list', 'hdds')
+    if ($media.StdOut -match ('(?im)^Location:[ \t]*' + [regex]::Escape($Path) + '[ \t]*\r?$')) {
+        Invoke-MvlVbox @('closemedium', 'disk', $Path) | Out-Null
+    }
+}
+
+function New-MvlVboxGoldenDisk {
+    param($State, $Hv, [IO.Stream]$Source, [string]$FileName)
+    $dir = Get-MvlVmDir $State.name
+    $disk = Join-Path $dir 'disk.vdi'
+    $owned = Get-MvlState $State.name
+    $folder = Get-Item -LiteralPath $dir -Force
+    $parent = $folder.Parent
+    while ($parent) {
+        if ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'The golden disk destination has a redirected ancestor.' }
+        $parent = $parent.Parent
+    }
+    if (($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+        $owned.status -ne 'creating' -or $owned.jobId -ne $State.jobId -or
+        (Get-Item -LiteralPath $Disk -Force -ErrorAction SilentlyContinue)) {
+        throw 'The VirtualBox golden disk destination is not a fresh, owned machine folder.'
+    }
+    if ($FileName -notmatch '\Agolden-(configmgr|exchange)\.vmdk\z') { throw 'The golden source has an unexpected file name.' }
+    $signature = Get-AuthenticodeSignature -LiteralPath $Hv.VBoxManage
+    if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate -or
+        $signature.SignerCertificate.Subject -notmatch 'O="?Oracle (America, Inc\.|Corporation)"?(?:,|$)') {
+        throw 'The VirtualBox disk converter does not have a valid Oracle signature.'
+    }
+
+    # VBoxManage registers a file it clones. Only give it a private copy so the
+    # downloaded image never enters the VirtualBox media registry.
+    $stage = Join-Path $dir ('.golden-clone-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $stage -ErrorAction Stop | Out-Null
+    $copy = Join-Path $stage $FileName
+    try {
+        try {
+            $output = [IO.File]::Open($copy, 'CreateNew', 'Write', 'None')
+            try { $Source.Position = 0; $Source.CopyTo($output) } finally { $output.Dispose() }
+            if ((Get-Item -LiteralPath $copy).Length -ne $Source.Length) { throw 'The staged golden image is incomplete.' }
+            Invoke-MvlVbox @('clonemedium', $copy, $Disk, 'disk', '--format', 'VDI') | Out-Null
+            if (-not (Test-Path -LiteralPath $Disk -PathType Leaf) -or (Get-Item -LiteralPath $Disk).Length -le 0) {
+                throw 'VirtualBox did not create the golden disk.'
+            }
+            $info = Invoke-MvlVbox @('showmediuminfo', 'disk', $Disk)
+            $capacity = [int]$State.diskGB * 1024
+            if ($info.StdOut -notmatch '(?m)^State:[ \t]*created[ \t]*\r?$' -or
+                $info.StdOut -notmatch '(?m)^Storage format:[ \t]*VDI[ \t]*\r?$' -or
+                $info.StdOut -notmatch '(?m)^Parent UUID:[ \t]*base[ \t]*\r?$' -or
+                $info.StdOut -notmatch "(?m)^Capacity:[ \t]*$capacity MBytes[ \t]*\r?$") {
+                throw 'The cloned disk is not a standalone VDI with the expected capacity.'
+            }
+        } finally {
+            Close-MvlVboxOwnedDisk $copy
+            if (Test-Path -LiteralPath $copy) { Remove-Item -LiteralPath $copy -Force -ErrorAction Stop }
+            [IO.Directory]::Delete($stage)
+        }
+    } catch {
+        # The destination did not exist before this operation. Never remove a
+        # registered medium file until VirtualBox releases its registration.
+        Close-MvlVboxOwnedDisk $Disk
+        if (Test-Path -LiteralPath $Disk) { Remove-Item -LiteralPath $Disk -Force -ErrorAction Stop }
+        throw
+    }
+}
+
 function New-MvlVboxVm {
-    param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][string]$InstallIso, [Parameter(Mandatory)][string]$SeedIso)
+    param([Parameter(Mandatory)]$State, [string]$InstallIso, [Parameter(Mandatory)][string]$SeedIso,
+          [IO.Stream]$GoldenSource, [string]$GoldenFileName)
     $hv = Find-MvlVirtualBox
     $dir = Get-MvlVmDir $State.name
     $vm = Get-MvlVboxName $State
+    $disk = Join-Path $dir 'disk.vdi'
+    if ($GoldenSource) {
+        if ($InstallIso) { throw 'A generalized golden disk cannot be used with an installation disc.' }
+        New-MvlVboxGoldenDisk -State $State -Hv $hv -Source $GoldenSource -FileName $GoldenFileName
+    } elseif (-not $InstallIso) { throw 'An installation disc or a golden image is needed.' }
     Invoke-MvlVbox @('createvm', '--name', $vm, '--ostype', 'Windows11_64', '--basefolder', $dir, '--register') | Out-Null
     $nic = Get-MvlVboxNicArgs $State.network
     if ($State.PSObject.Properties['macAddress']) { $nic += @('--macaddress1', $State.macAddress) }
@@ -23,17 +96,20 @@ function New-MvlVboxVm {
             '--usb-ohci', 'off', '--usb-ehci', 'off', '--usb-xhci', 'off') + $nic) | Out-Null
     # DVD first, then disk, no network boot: the default order tries the network first and
     # reaches the CD prompt only after a long wait (seen 2026-11-17).
-    Invoke-MvlVbox @('modifyvm', $vm, '--boot1', 'dvd', '--boot2', 'disk', '--boot3', 'none', '--boot4', 'none') | Out-Null
+    $boot = if ($GoldenSource) { @('disk', 'none') } else { @('dvd', 'disk') }
+    Invoke-MvlVbox @('modifyvm', $vm, '--boot1', $boot[0], '--boot2', $boot[1], '--boot3', 'none', '--boot4', 'none') | Out-Null
     Invoke-MvlVbox @('modifynvram', $vm, 'inituefivarstore') | Out-Null
     Invoke-MvlVbox @('modifynvram', $vm, 'enrollmssignatures') | Out-Null
     Invoke-MvlVbox @('modifynvram', $vm, 'enrollorclpk') | Out-Null
     Invoke-MvlVbox @('modifynvram', $vm, 'secureboot', '--enable') | Out-Null
-    $disk = Join-Path $dir 'disk.vdi'
-    Invoke-MvlVbox @('createmedium', 'disk', '--filename', $disk, '--size', "$([int]$State.diskGB * 1024)", '--format', 'VDI') | Out-Null
+    if (-not $GoldenSource) {
+        Invoke-MvlVbox @('createmedium', 'disk', '--filename', $disk, '--size', "$([int]$State.diskGB * 1024)", '--format', 'VDI') | Out-Null
+    }
     Invoke-MvlVbox @('storagectl', $vm, '--name', 'SATA', '--add', 'sata', '--controller', 'IntelAhci', '--portcount', '4') | Out-Null
     Invoke-MvlVbox @('storageattach', $vm, '--storagectl', 'SATA', '--port', '0', '--device', '0', '--type', 'hdd', '--medium', $disk) | Out-Null
     $port = 1
-    foreach ($iso in @($InstallIso, $SeedIso, $hv.ToolsIso)) {
+    $optical = if ($GoldenSource) { @($SeedIso, $hv.ToolsIso) } else { @($InstallIso, $SeedIso, $hv.ToolsIso) }
+    foreach ($iso in $optical) {
         Invoke-MvlVbox @('storageattach', $vm, '--storagectl', 'SATA', '--port', "$port", '--device', '0', '--type', 'dvddrive', '--medium', $iso) | Out-Null
         $port++
     }

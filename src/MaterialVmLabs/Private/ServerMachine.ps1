@@ -9,6 +9,7 @@ function New-MvlServerMachine {
         [ValidateRange(1, 65535)][int]$ImageIndex = 1,
         # A verified golden image to start from instead of installing Windows from a disc.
         [string]$GoldenDisk = '',
+        [long]$GoldenBytes = 0,
         [Parameter(Mandatory)][string]$DomainName,
         [Parameter(Mandatory)][string]$NetbiosName,
         [Parameter(Mandatory)][string]$Address,
@@ -30,12 +31,17 @@ function New-MvlServerMachine {
     $random = $job.ToByteArray()
     $mac = if ($hv.Kind -eq 'vmware') { '005056{0:X2}{1:X2}{2:X2}' -f ($random[0] -band 63), $random[1], $random[2] }
     else { '080027{0:X2}{1:X2}{2:X2}' -f $random[0], $random[1], $random[2] }
-    if ($GoldenDisk -and $hv.Kind -ne 'vmware') { throw 'Golden images start on VMware first; VirtualBox is not wired yet.' }
     if (-not $GoldenDisk -and -not $IsoPath) { throw 'Choose a Server ISO or a golden image.' }
     $iso = (Get-Item -LiteralPath $(if ($GoldenDisk) { $GoldenDisk } else { $IsoPath }) -ErrorAction Stop).FullName
     $mediaLock = [IO.File]::Open($iso, 'Open', 'Read', 'Read')
     try {
         if ($GoldenDisk) {
+            Write-MvlPhase 'Checking the golden image before using it.'
+            if ($GoldenBytes -le 0 -or $mediaLock.Length -ne $GoldenBytes -or
+                (Get-MvlFileSha256 $iso) -ne $MediaSha256) {
+                throw 'The golden image no longer matches the size and SHA-256 from its build. Download it again.'
+            }
+            Write-MvlPhase 'Golden image size and SHA-256 match its build.' ok
             $media = [pscustomobject]@{ sha256 = $MediaSha256 }
             $edition = [pscustomobject]@{ edition = 'ServerStandardEval'; installation = 'Desktop Experience' }
         } else {
@@ -119,9 +125,10 @@ function New-MvlServerMachine {
                     Write-MvlPhase 'Copying the golden image into this machine''s own disk.'
                     New-MvlVmwareVm -State $state -GoldenDisk $iso -SeedIso $seedIso.FullName
                 } else { New-MvlVmwareVm -State $state -InstallIso $iso -SeedIso $seedIso.FullName }
-            } else {
-                New-MvlVboxVm -State $state -InstallIso $iso -SeedIso $seedIso.FullName
-            }
+            } elseif ($GoldenDisk) {
+                Write-MvlPhase 'Cloning the golden image into this machine''s own VDI disk.'
+                New-MvlVboxVm -State $state -GoldenSource $mediaLock -GoldenFileName ([IO.Path]::GetFileName($iso)) -SeedIso $seedIso.FullName
+            } else { New-MvlVboxVm -State $state -InstallIso $iso -SeedIso $seedIso.FullName }
             $state.status = 'awaiting-provisioning'
             Save-MvlState $state
             return $state
@@ -401,11 +408,8 @@ function New-MvlDomainController {
     if ($Golden) {
         $image = Get-MvlGoldenServerImage -Kind $GoldenKind
         if (-not $image) { throw "The $(if ($GoldenKind -eq 'exchange') { 'Exchange' } else { 'Configuration Manager' }) golden image is not on this PC. Build and download it on the Media page first." }
-        Write-MvlPhase 'Checking the golden image before using it.'
-        if ((Get-MvlFileSha256 $image.path) -ne $image.sha256) { throw "The golden image no longer matches the SHA-256 its build recorded: $($image.path). Download it again." }
-        Write-MvlPhase 'Golden image SHA-256 matches its build.' ok
         $recovery = ConvertTo-SecureString -String (New-MvlPassword) -AsPlainText -Force
-        New-MvlServerMachine -Name $Name -ComputerName $ComputerName -GoldenDisk $image.path -MediaSha256 $image.sha256 `
+        New-MvlServerMachine -Name $Name -ComputerName $ComputerName -GoldenDisk $image.path -GoldenBytes $image.bytes -MediaSha256 $image.sha256 `
             -DomainName $DomainName -NetbiosName $NetbiosName -Address $Address -PrefixLength $PrefixLength `
             -AdministratorPassword $AdministratorPassword -Hypervisor $hv.Kind | Out-Null
         $AdministratorPassword = $null

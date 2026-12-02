@@ -12,7 +12,7 @@
 
 第一種映像係測試映像：300 MiB 由種子產生、壓縮唔到嘅資料，分做 128 MiB 一份。佢用好少成本就證明成條路（repository、secret、runner、加密、registry、下載、解密）。解密之後 app 會用種子重新產生預期嘅資料，逐個 byte 比較，比完就刪走測試映像。預先裝好 Configuration Manager 先決條件嘅映像係下一種，仲未砌。
 
-**Configuration Manager 映像**係一般化咗嘅 Windows Server 2025 評估版，入面已經有齊 runtime、Windows ADK、準備好嘅 SQL Server 2022 Developer 同 Configuration Manager 檔案。撳 **Build the Configuration Manager image**（GitHub runner 大約 100 分鐘），再撳 **Download the Configuration Manager image**。落到呢部電腦之後，網域控制器精靈就會有**由黃金映像開始**（或者 `mvl dc <name> --domain corp.lab.test --golden`），部機直接由嗰隻碟開始，唔使再裝 Windows。唔會插安裝碟，所以冇嘢可以洗走佢。之後 Configuration Manager 角色會跳過映像已經有嘅嘢。暫時淨係支援 VMware。想將映像放去多啲位嘅碟就設定 `MVL_GOLDEN_DIR`。
+**Configuration Manager 映像**係一般化咗嘅 Windows Server 2025 評估版，入面已經有齊 runtime、Windows ADK、準備好嘅 SQL Server 2022 Developer 同 Configuration Manager 檔案。撳 **Build the Configuration Manager image**（GitHub runner 大約 100 分鐘），再撳 **Download the Configuration Manager image**。落到呢部電腦之後，網域控制器精靈就會有**由黃金映像開始**（或者 `mvl dc <name> --domain corp.lab.test --golden`），部機直接由嗰隻碟開始，唔使再裝 Windows。唔會插安裝碟，所以冇嘢可以洗走佢。之後 Configuration Manager 角色會跳過映像已經有嘅嘢。預設仍然用 VMware。加 `--hv virtualbox` 可以用 VirtualBox。佢驗證下載咗嘅 VMDK，再用 Oracle 簽署嘅工具整一隻屬於部機、可以寫入嘅 VDI。轉換期間，部機嘅儲存位置要有空間放臨時副本同 VDI。開機會用 Secure Boot 同虛擬 TPM，只掛載部機自己嘅設定碟同 Guest Additions 碟；原本嘅 VMDK 唔會改動或登記入 VirtualBox。想將映像下載去多啲位嘅碟就設定 `MVL_GOLDEN_DIR`。
 
 一出事就停，或者虛擬機入面成個鐘冇動靜都會停。
 公開 workflow 記錄會顯示經過時間、磁碟檔案大小同固定狀態訊息。虛擬機嘅串列埠記錄同最後可用嘅畫面，只會放入加密建置報告發佈。

@@ -29,8 +29,13 @@ Build it with **Build the Configuration Manager image** (about 100 minutes on Gi
 **Download the Configuration Manager image**. Once it is on this PC, the domain controller wizard offers
 **From the golden image** (or `mvl dc <name> --domain corp.lab.test --golden`), and the machine starts from
 that disk instead of installing Windows. No installation disc is attached, so nothing can wipe it. The
-Configuration Manager role then skips what the image already has. VMware only for now. Set
-`MVL_GOLDEN_DIR` to keep images on a drive with more room.
+Configuration Manager role then skips what the image already has. VMware remains the default.
+Use `--hv virtualbox` to select VirtualBox. It checks the downloaded VMDK and uses
+Oracle's signed converter to create a writable VDI for that machine. The conversion temporarily
+needs room for a staging copy and the VDI in the machine's storage folder. The machine boots
+from the VDI with Secure Boot and a virtual TPM, using its own seed and Guest Additions discs.
+The downloaded VMDK stays unchanged and outside the VirtualBox media registry. Set
+`MVL_GOLDEN_DIR` to keep downloads on a drive with more room.
 
 The **Exchange image** is the same Windows Server with every Windows update, the Windows features and
 runtimes Exchange needs, and the Exchange media. Build it with **Build the Exchange image**, download it with

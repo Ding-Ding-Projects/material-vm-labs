@@ -1077,6 +1077,82 @@ Check 'a machine from a golden image gets answers without a disk wipe and no ins
     } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+Check 'VirtualBox converts a golden disk before creating a disk-first VM and preserves optical installs' {
+    $dir = Join-Path ([IO.Path]::GetTempPath()) ('mvl-vbox-plan-' + [guid]::NewGuid().ToString('N'))
+    $null = New-Item -ItemType Directory -Path $dir
+    try {
+        $mod = Get-Module MaterialVmLabs
+        & $mod { param($dir)
+            $script:calls = @()
+            $script:staged = ''
+            $script:wrongCapacity = $false
+            $disk = Join-Path $dir 'disk.vdi'
+            $state = [pscustomobject]@{ name = 'lab'; jobId = 'owned'; status = 'creating'; memoryMB = 8192; cpus = 4; diskGB = 96; network = 'nat' }
+            function Get-MvlVmDir { $dir }
+            function Get-MvlState { $state }
+            function Find-MvlVirtualBox { [pscustomobject]@{ VBoxManage = 'VBoxManage.exe'; ToolsIso = 'tools.iso' } }
+            function Get-AuthenticodeSignature { [pscustomobject]@{ Status = 'Valid'; SignerCertificate = [pscustomobject]@{ Subject = 'CN="Oracle America, Inc.", O="Oracle America, Inc.", C=US' } } }
+            function Invoke-MvlVbox { param([string[]]$Arguments)
+                $script:calls += , $Arguments
+                switch ($Arguments[0]) {
+                    'clonemedium' {
+                        $script:staged = $Arguments[1]
+                        if (-not ([IO.File]::ReadAllBytes($script:staged) -join ',' -ceq '1,2,3')) { throw 'Missing staged bytes.' }
+                        [IO.File]::WriteAllBytes($Arguments[2], [byte[]]@(4,5,6))
+                    }
+                    'showmediuminfo' {
+                        $capacity = if ($script:wrongCapacity) { 1 } else { 98304 }
+                        [pscustomobject]@{ StdOut = "State: created`nStorage format: VDI`nParent UUID: base`nCapacity: $capacity MBytes" }
+                    }
+                    'list' { [pscustomobject]@{ StdOut = "Location: $script:staged`nLocation: $disk" } }
+                    'createvm' { [IO.File]::WriteAllText((Join-Path $dir 'mvl-lab.vbox'), '<test/>') }
+                }
+            }
+            $source = [IO.MemoryStream]::new([byte[]]@(1,2,3), $false)
+            try {
+                $script:wrongCapacity = $true
+                try {
+                    New-MvlVboxVm -State $state -GoldenSource $source -GoldenFileName golden-configmgr.vmdk -SeedIso seed.iso
+                    return $false
+                } catch { if ($_.Exception.Message -notmatch 'expected capacity') { throw } }
+                if ((Test-Path -LiteralPath $disk) -or 'createvm' -in $script:calls.ForEach({ $_[0] }) -or
+                    (Test-Path -LiteralPath (Split-Path -Parent $script:staged))) { return $false }
+
+                [IO.File]::WriteAllText($disk, 'keep')
+                $script:calls = @()
+                try {
+                    New-MvlVboxVm -State $state -GoldenSource $source -GoldenFileName golden-configmgr.vmdk -SeedIso seed.iso
+                    return $false
+                } catch { if ($_.Exception.Message -notmatch 'fresh, owned machine folder') { throw } }
+                if ($script:calls.Count -or [IO.File]::ReadAllText($disk) -cne 'keep') { return $false }
+                [IO.File]::Delete($disk)
+
+                $script:wrongCapacity = $false
+                $null = New-MvlVboxVm -State $state -GoldenSource $source -GoldenFileName golden-configmgr.vmdk -SeedIso seed.iso
+                $attach = @($script:calls | Where-Object { $_[0] -eq 'storageattach' })
+                $flat = @($script:calls | ForEach-Object { $_ -join ' ' })
+                if ($script:calls[0][0] -ne 'clonemedium' -or
+                    ($attach.ForEach({ $_[-1] }) -join '|') -cne "$disk|seed.iso|tools.iso" -or
+                    ($flat -notcontains 'modifyvm mvl-lab --boot1 disk --boot2 none --boot3 none --boot4 none') -or
+                    ($flat -notcontains 'modifynvram mvl-lab secureboot --enable') -or
+                    (-not ($flat -match ' --tpm-type 2\.0 ')) -or
+                    (Test-Path -LiteralPath (Split-Path -Parent $script:staged)) -or
+                    ($source.ToArray() -join ',') -cne '1,2,3') { return $false }
+
+                $script:calls = @()
+                $null = New-MvlVboxVm -State $state -InstallIso install.iso -SeedIso seed.iso
+                $attach = @($script:calls | Where-Object { $_[0] -eq 'storageattach' })
+                $flat = @($script:calls | ForEach-Object { $_ -join ' ' })
+                (($attach.ForEach({ $_[-1] }) -join '|') -ceq "$disk|install.iso|seed.iso|tools.iso") -and
+                    ($flat -contains 'modifyvm mvl-lab --boot1 dvd --boot2 disk --boot3 none --boot4 none')
+            } finally { $source.Dispose() }
+        } $dir
+    } finally {
+        foreach ($name in 'disk.vdi', 'mvl-lab.vbox') { [IO.File]::Delete((Join-Path $dir $name)) }
+        [IO.Directory]::Delete($dir)
+    }
+}
+
 Check 'a restart in the middle of a job never cuts the power while Windows finishes updates' {
     $mod = Get-Module MaterialVmLabs
     $r = & $mod {
