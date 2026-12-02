@@ -160,6 +160,8 @@ start itself when Windows starts.
 
 ## When something goes wrong
 
+For a new machine, the read-only setup disc carries `Autounattend.xml` at its root. When the machine uses a generalized disk, this file contains first-boot settings and excludes the disk installation pass. An earlier golden-image seed used `Unattend.xml` on the optical disc. Use a fresh seed for a new controller if Setup does not pick up its settings. [Windows Setup answer-file search order](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-setup-automation-overview?view=windows-11#implicit-answer-file-search-order)
+
 During a VirtualBox installation the host checks the current VM log for a guest stop, a restart and a firmware boot failure in that order. If all three occur, the installation reports the Windows stop code. A later DVD prompt can appear after Windows Setup has already started. Check the earlier progress images before selecting the disc again.
 
 The machine's status becomes `failed` with the error in `vm.json`, and a `failure.png` is saved.

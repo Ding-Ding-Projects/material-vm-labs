@@ -75,6 +75,18 @@ function New-MvlServerAutounattend {
     return $xml
 }
 
+function Write-MvlServerSeedAnswer {
+    param([Parameter(Mandatory)][string]$Directory, [Parameter(Mandatory)][string]$Answer, [switch]$Generalized)
+    if ($Generalized) {
+        $document = [xml]$Answer
+        if ($document.SelectSingleNode('//*[local-name()="settings" and @pass="windowsPE"]')) {
+            throw 'An answer file for an existing golden disk must not contain an installation pass.'
+        }
+    }
+    # Windows Setup searches for this name at the root of read-only removable media during every pass.
+    [IO.File]::WriteAllText((Join-Path $Directory 'Autounattend.xml'), $Answer, [Text.UTF8Encoding]::new($false))
+}
+
 function New-MvlAutounattend {
     param(
         [Parameter(Mandatory)][string]$ComputerName,

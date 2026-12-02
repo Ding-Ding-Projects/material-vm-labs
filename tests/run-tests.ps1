@@ -32,6 +32,30 @@ Check 'answer file fills every placeholder and parses as XML' {
     $x = New-MvlAutounattend -ComputerName 'MVL-T' -UserName 'mvlbuilder' -Password 'Dc9!sample'
     ($x -notmatch '\{\{[A-Z_]+\}\}') -and (([xml]$x).unattend.settings.Count -eq 3)
 }
+Check 'the read-only server seed uses the implicit setup name and protects an existing disk' {
+    & $mod {
+        $dir = Join-Path ([IO.Path]::GetTempPath()) ('mvl-seed-name-' + [guid]::NewGuid().ToString('N'))
+        $null = [IO.Directory]::CreateDirectory($dir)
+        $file = Join-Path $dir 'Autounattend.xml'
+        try {
+            $params = @{ ComputerName = 'MVLTEST'; ImageIndex = 2; AdministratorPassword = 'Fixture-only-83!'; StageServerScripts = $true }
+            $fresh = New-MvlServerAutounattend @params
+            $general = New-MvlServerAutounattend @params -Generalized
+            Write-MvlServerSeedAnswer -Directory $dir -Answer $fresh
+            if ([IO.File]::ReadAllText($file) -cne $fresh) { return $false }
+            [IO.File]::Delete($file)
+            $rejected = $false
+            try { Write-MvlServerSeedAnswer -Directory $dir -Answer $fresh -Generalized } catch { $rejected = $true }
+            if (!$rejected -or [IO.File]::Exists($file)) { return $false }
+            Write-MvlServerSeedAnswer -Directory $dir -Answer $general -Generalized
+            $entries = @(Get-ChildItem -LiteralPath $dir -File)
+            return ($entries.Count -eq 1 -and $entries[0].Name -ceq 'Autounattend.xml' -and [IO.File]::ReadAllText($file) -ceq $general)
+        } finally {
+            [IO.File]::Delete($file)
+            [IO.Directory]::Delete($dir)
+        }
+    }
+}
 Check 'the setup requirement waiver appears only when asked' {
     $with = New-MvlAutounattend -ComputerName 'MVL-T' -UserName 'mvlbuilder' -Password 'Dc9!sample' -WaiveTpmRequirement
     $without = New-MvlAutounattend -ComputerName 'MVL-T' -UserName 'mvlbuilder' -Password 'Dc9!sample'

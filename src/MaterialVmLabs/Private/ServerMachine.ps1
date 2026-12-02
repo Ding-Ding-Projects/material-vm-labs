@@ -101,9 +101,7 @@ function New-MvlServerMachine {
         Protect-MvlSecret -Name $Name -Plain $AdministratorPassword
         try {
             $seed = New-Item -ItemType Directory -Path (Join-Path $dir 'server-seed') -ErrorAction Stop
-            # A generalized image looks for Unattend.xml at its first start; Windows Setup looks for autounattend.xml.
-            $answerName = if ($GoldenDisk) { 'Unattend.xml' } else { 'autounattend.xml' }
-            [IO.File]::WriteAllText((Join-Path $seed.FullName $answerName), $answer, [Text.UTF8Encoding]::new($false))
+            Write-MvlServerSeedAnswer -Directory $seed.FullName -Answer $answer -Generalized:([bool]$GoldenDisk)
             $guestDir = New-Item -ItemType Directory -Path (Join-Path $seed.FullName 'mvl-server') -ErrorAction Stop
             foreach ($file in @('ServerStage.ps1', 'ServerForest.ps1', 'ServerNetwork.ps1', 'ServerProvision.ps1', 'ServerTools.ps1',
                                 'ServerChannel.ps1', 'ServerExchange.ps1', 'ServerCredential.ps1')) {

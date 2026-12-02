@@ -87,6 +87,8 @@ Host-only 嘅機亦都去唔到 Microsoft 啟動 Windows 評估版，所以可�
 
 ## 出事點算
 
+新機嘅唯讀設定光碟會喺根目錄放置 `Autounattend.xml`。使用一般化磁碟時，檔案只包含首次啟動要套用嘅設定，唔會執行磁碟安裝階段。舊版一般化映像嘅設定光碟用咗 `Unattend.xml` 呢個名。如果 Setup 冇套用設定，建立新控制站時請用新產生嘅設定光碟。[Windows Setup 回應檔搜尋次序](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-setup-automation-overview?view=windows-11#implicit-answer-file-search-order)
+
 VirtualBox 安裝期間，主機會檢查今次啟動嘅記錄。如果依次見到客機停止、重新啟動同韌體搵唔到可開機磁碟，就會報告 Windows 停止代碼。DVD 提示有時會喺安裝開始之後再次出現，揀光碟之前先睇返較早嘅進度畫面。
 
 部機嘅狀態會變成 `failed`，錯誤寫喺 `vm.json`，仲會存一張 `failure.png`。安裝期間每五分鐘存一張畫面。如果裝完一個鐘 guest 工具都未開，就會講明原因停低，唔會再等落去。guest 記錄：子機嘅 `C:\MaterialVmLabs\join-domain.log`，網域控制站嘅 `C:\MaterialVmLabs\roles\<role>.log`、`C:\ProgramData\MaterialVmLabs\Server\server-exchange.log` 同 `C:\Windows\debug\dcpromo.log`。
