@@ -75,6 +75,13 @@ function buildArgs(op, p) {
       if (p.skipHashes === true) a.push('--skip-hashes');
       return a;
     }
+    case 'golden-open': return ['golden', 'open', need(/^(test|configmgr|exchange)$/, p.kind, 'image kind'), '--from', need(/^[A-Za-z]:\\[^\x00-\x1f"<>|?*]{0,300}$/, p.from, 'folder')];
+    case 'golden-report': {
+      const a = ['golden', 'report', need(/^(test|configmgr|exchange)$/, p.kind, 'image kind'), need(/^(get|host|stop|desktop|status)$/, p.what, 'report action')];
+      if (p.from) a.push('--from', need(/^[A-Za-z]:\\[^\x00-\x1f"<>|?*]{0,300}$/, p.from, 'report file or folder'));
+      return a;
+    }
+    case 'golden-words': if (!p.clear && !p.secret) fail('the vocabulary file is required'); return p.clear ? ['golden', 'words', '--clear'] : ['golden', 'words'];
     case 'role': {
       const a = ['role', need(NAME, p.name, 'domain controller name'), need(/^(exchange|configmgr|catalog)$/, p.role, 'role')];
       if (p.org) a.push('--org', need(/^[A-Za-z0-9][A-Za-z0-9 -]{0,63}$/, p.org, 'organization name'));
@@ -152,7 +159,7 @@ function lastJson(lines) {
 
 // ---- job markers: <stateRoot>/jobs/<pid>.json lets a restarted manager see what was running when it closed ----
 const markerDir = (root) => path.join(root, 'jobs');
-const LONG_OPS = new Set(['golden-setup', 'golden-build', 'golden-follow', 'golden-download', 'new', 'dc', 'member', 'client', 'role', 'user-add', 'user-reset', 'user-disable', 'user-enable', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
+const LONG_OPS = new Set(['golden-open', 'golden-setup', 'golden-build', 'golden-follow', 'golden-download', 'new', 'dc', 'member', 'client', 'role', 'user-add', 'user-reset', 'user-disable', 'user-enable', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
 function writeMarker(root, m) {
   if (!root || !Number.isInteger(m.pid)) return;
   try {
@@ -271,7 +278,7 @@ function createRunner({ getRepoDir, getStateRoot, getResolvedRoot }) {
       };
       feed(child.stdout, 'out', lines); feed(child.stderr, 'err', errLines);
       // Secrets go on standard input only; the buffer is zeroed as soon as it has been written.
-      const secret = typeof (params && params.secret) === 'string' && params.secret && (op === 'runner-add' || op === 'user-add' || op === 'user-reset' || op === 'golden-setup' || ((op === 'new' || op === 'dc') && !params.randomPassword)) ? params.secret : '';
+      const secret = typeof (params && params.secret) === 'string' && params.secret && (op === 'runner-add' || op === 'user-add' || op === 'user-reset' || op === 'golden-setup' || op === 'golden-words' || ((op === 'new' || op === 'dc') && !params.randomPassword)) ? params.secret : '';
       if (secret) {
         const buf = Buffer.from(secret + '\n', 'utf8');
         child.stdin.on('error', () => {});

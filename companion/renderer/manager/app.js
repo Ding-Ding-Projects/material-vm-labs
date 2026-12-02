@@ -775,7 +775,13 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     <p class="small" style="margin:0">The Configuration Manager image is Windows Server 2025 (evaluation) with SQL Server, the Windows ADK and the Configuration Manager files already in place. Building it takes two to four hours on GitHub's runner; the download is about 15 GB.</p>
     <div class="row"><button type="button" class="btn cyan" id="goldenBuildCm">Build the Configuration Manager image</button><button type="button" class="btn cyan" id="goldenDownloadCm">Download the Configuration Manager image</button></div>
     <p class="small" style="margin:0">The Exchange image is Windows Server 2025 (evaluation) with every Windows update, the Windows features and runtimes Exchange needs, and the Exchange media already in place.</p>
-    <div class="row"><button type="button" class="btn cyan" id="goldenBuildEx">Build the Exchange image</button><button type="button" class="btn cyan" id="goldenDownloadEx">Download the Exchange image</button></div>`;
+    <div class="row"><button type="button" class="btn cyan" id="goldenBuildEx">Build the Exchange image</button><button type="button" class="btn cyan" id="goldenDownloadEx">Download the Exchange image</button></div>
+    <h3 style="margin:0">Build reports</h3>
+    <p class="small" style="margin:0">Every detail, log and problem of a build, decrypted on this PC. Host it as a web page in its own container, or open it as a desktop app.</p>
+    <div id="goldenReports" style="display:grid;gap:12px"></div>
+    <h3 style="margin:0">Your own wording in the report</h3>
+    <p class="small" style="margin:0">A personal vocabulary file is stored as an encrypted repository secret and used only inside the encrypted report. The public download page keeps its normal wording.</p>
+    <div class="row"><button type="button" class="btn" id="goldenWords">Use a vocabulary file</button><button type="button" class="btn" id="goldenWordsClear">Remove it</button><button type="button" class="btn" id="goldenOpenFiles">Open downloaded files</button></div>`;
   P.media.append(golden);
   const goldenHash = $('#goldenCheckHashes', golden);
   goldenHash.checked = localStorage.getItem('mvl.golden.checkHashes') !== 'off';
@@ -855,6 +861,45 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   });
   $('#goldenDownloadEx', golden).addEventListener('click', () => {
     startJob('Download the Exchange golden image', 'golden-download', { kind: 'exchange', skipHashes: !goldenHash.checked }, { okText: 'The Exchange golden image is on this PC and matches its build.' });
+  });
+  // ---- build reports ----
+  const REPORTS = [['configmgr', 'Configuration Manager'], ['exchange', 'Exchange Server'], ['test', 'Test image']];
+  const reportBox = $('#goldenReports', golden);
+  reportBox.innerHTML = REPORTS.map(([k, n]) => `<div class="card" data-rep="${k}" style="display:grid;gap:10px"><strong>${n}</strong><p class="small" role="status" data-state style="margin:0">Checking…</p><div class="row" data-link hidden><code data-url style="overflow-wrap:anywhere"></code><button type="button" class="btn primary" data-go="open">Open</button><button type="button" class="btn" data-go="copy">Copy link</button><button type="button" class="btn" data-go="stop">Stop</button></div><div class="row" data-acts><button type="button" class="btn cyan" data-go="host">Host the report here</button><button type="button" class="btn" data-go="desktop">Open the desktop report</button><button type="button" class="btn" data-go="get">Download the newest report</button></div></div>`).join('');
+  async function refreshReport(kind) {
+    const el = reportBox.querySelector(`[data-rep="${kind}"]`); const r = await cli('golden-report', { kind, what: 'status' });
+    const d = (r.ok && r.data) || {};
+    $('[data-state]', el).textContent = !r.ok ? (r.error || 'Could not read the report state.') : d.running ? `Run ${d.runId}, hosted on this PC.` : d.downloaded ? `Run ${d.runId} is on this PC.` : 'Not downloaded yet.';
+    $('[data-link]', el).hidden = !d.running; $('[data-url]', el).textContent = d.url || ''; $('[data-go="host"]', el).hidden = !!d.running;
+  }
+  reportBox.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-go]'); if (!b) return;
+    const el = b.closest('[data-rep]'), kind = el.dataset.rep, name = REPORTS.find((x) => x[0] === kind)[1], what = b.dataset.go, url = $('[data-url]', el).textContent;
+    if (what === 'open') { if (!(await api.openReport(url))) toast('The link could not be opened.', 'error'); return; }
+    if (what === 'copy') { await api.copy(url); toast('Link copied'); return; }
+    const label = { host: 'Host the report of ', stop: 'Stop the report of ', desktop: 'Open the desktop report of ', get: 'Download the report of ' }[what] + name;
+    b.disabled = true;
+    await startJob(label, 'golden-report', { kind, what }, { okText: { host: 'The report is hosted. Use Open on the Media page.', stop: 'The report is stopped.', desktop: 'The desktop report is open.', get: 'The report is on this PC.' }[what], after: () => refreshReport(kind) });
+    b.disabled = false;
+  });
+  REPORTS.forEach(([k]) => refreshReport(k));
+  $('#goldenWordsClear', golden).addEventListener('click', () => startJob('Remove the report vocabulary', 'golden-words', { clear: true }, { okText: 'Reports use their normal wording from the next build.' }));
+  $('#goldenWords', golden).addEventListener('click', () => {
+    const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json';
+    f.addEventListener('change', async () => {
+      const file = f.files[0]; if (!file) return;
+      if (file.size > 2 * 1024 * 1024) { toast('The vocabulary file is larger than 2 MB.', 'error'); return; }
+      const text = await file.text();
+      try { JSON.parse(text); } catch { toast('That is not a valid JSON file.', 'error'); return; }
+      startJob('Store the report vocabulary', 'golden-words', { secret: text }, { okText: 'The vocabulary is stored as an encrypted repository secret.' });
+    });
+    f.click();
+  });
+  $('#goldenOpenFiles', golden).addEventListener('click', async () => {
+    const picked = await api.pickFolder(); if (!picked) return;
+    const r = await api.goldenFolder(picked);
+    if (!r || !r.kind) { toast((r && r.error) || 'That folder does not hold a downloaded golden image.', 'error'); return; }
+    startJob(`Open the downloaded ${r.kind} image`, 'golden-open', { kind: r.kind, from: picked }, { okText: 'The image is on this PC and matches its build.', after: refreshGolden });
   });
   refreshGolden();
   const serverMediaButton = $('#serverMediaChoose', serverMedia);

@@ -250,17 +250,19 @@ function Resume-MvlGoldenBuild {
 function Save-MvlGoldenImage {
     # Downloads the latest ciphertext of a kind and decrypts it with this PC's key. A test image is then
     # regenerated from its seed and compared byte for byte, and removed again.
-    param([ValidateSet('test', 'configmgr', 'exchange')][string]$Kind = 'test', [switch]$SkipHashes)
+    param([ValidateSet('test', 'configmgr', 'exchange')][string]$Kind = 'test', [switch]$SkipHashes, [switch]$AlreadyDownloaded)
     $s = Get-MvlGoldenState
-    if (-not $s) { throw 'Set up golden image builds first (mvl golden setup).' }
-    $ref = "ghcr.io/$($s.repo.ToLowerInvariant())/golden-$Kind`:latest"
+    if (-not $s -and -not $AlreadyDownloaded) { throw 'Set up golden image builds first (mvl golden setup).' }
+    $ref = if ($AlreadyDownloaded) { 'downloaded by hand' } else { "ghcr.io/$($s.repo.ToLowerInvariant())/golden-$Kind`:latest" }
     $dir = Join-Path (Get-MvlGoldenDir) $Kind
     $dl = Join-Path $dir 'download'
     New-Item -ItemType Directory -Path $dl -Force | Out-Null
+    if (-not $AlreadyDownloaded) {
     Write-MvlPhase "Downloading $ref."
     if ($SkipHashes) { Write-MvlPhase 'Check download hashes is off: the parts are not checked against their registry SHA-256. Decryption still authenticates every part.' warn }
     $pullArgs = @('pull', $ref, $dl); if ($SkipHashes) { $pullArgs += '--skip-hashes' }
     (Invoke-MvlNodeScript -Script 'golden-oci.mjs' -Arguments $pullArgs).Trim() -split "`n" | ForEach-Object { if ($_.Trim()) { Write-MvlPhase $_.Trim() } }
+    }
     if ($Kind -ne 'test') {
         # A real image: decompress while decrypting and drop each part once it is authenticated, so the
         # disk never has to hold the parts and the finished image together.

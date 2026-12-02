@@ -10,7 +10,7 @@
 // a path or a number, and never the public page.
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, copyFileSync, existsSync, statSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { createHash, createPublicKey } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -103,7 +103,7 @@ ${good ? '' : `<div class="card bad"><h2>${v('Why it stopped')}</h2><p>${esc(met
 <div class="card"><h2>${v('What is inside')}</h2><p>${v(INSIDE[meta.kind] || '')}</p></div>
 <div class="card"><h2>${v('When')}</h2><p>${esc(when(meta.startedUtc))} ${v('to')} ${esc(when(meta.finishedUtc))}</p></div>
 <div class="card"><h2>${v('Sizes')}</h2>${meta.image ? `<p>${v('Disk')}: ${human(meta.image.bytes)}. ${v('Encrypted parts')}: ${esc(meta.image.parts)}, ${human(meta.image.encryptedBytes)}.</p>` : `<p>${v('No image was published.')}</p>`}</div>
-<div class="card"><h2>${v('Proof')}</h2>${meta.image ? `<p class="mono">${esc(meta.image.sha256)}</p><p>${v('SHA-256 of the disk, recorded before it was encrypted.')}</p>` : ''}<p><a href="${esc(meta.runUrl)}">${v('Build run')} ${esc(meta.runId)}</a></p><p class="mono">${v('Key')} ${esc(meta.keyId || '')}<br>${v('Builder commit')} ${esc(meta.commit || '')}</p></div>
+<div class="card"><h2>${v('Proof')}</h2>${meta.image && meta.image.sha256 ? `<p class="mono">${esc(meta.image.sha256)}</p><p>${v('SHA-256 of the disk, recorded before it was encrypted.')}</p>` : ''}<p><a href="${esc(meta.runUrl)}">${v('Build run')} ${esc(meta.runId)}</a></p><p class="mono">${v('Key')} ${esc(meta.keyId || '')}<br>${v('Builder commit')} ${esc(meta.commit || '')}</p></div>
 </div>${pictures.map((p) => `<div class="card" style="margin-top:16px"><h2>${v('Last screen of the machine')}</h2><img alt="${v('Screenshot of the virtual machine when it stopped')}" src="${esc(p)}"></div>`).join('')}</section>
 <section id="s-timeline" role="tabpanel" aria-labelledby="t-timeline" hidden><div class="card"><h2>${v('Steps on the runner')}</h2>${bars(steps, false) || `<p>${v('No step times were recorded.')}</p>`}</div><div class="card" style="margin-top:16px"><h2>${v('Inside the machine')}</h2>${bars(inner, true) || `<p>${v('The machine reported nothing.')}</p>`}</div></section>
 <section id="s-logs" role="tabpanel" aria-labelledby="t-logs" hidden><div class="card"><div class="bar-top"><label>${v('Log')}<select id="which">${names.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('')}</select></label><label>${v('Find')}<input id="find" type="search" autocomplete="off"></label></div><p id="found" role="status"></p><pre id="log" tabindex="0"></pre><p style="margin-top:12px">${names.map((n) => `<a href="logs/${encodeURIComponent(n)}">${esc(n)}</a>`).join(' · ')}</p></div></section>
@@ -142,7 +142,7 @@ export function makeMeta(jobs, { env, imageDir, logs, ownerPem }) {
     const info = file ? JSON.parse(readFileSync(file, 'utf8')) : {};
     image = { bytes: info.bytes || 0, sha256: info.sha256 || '', parts: files.length, encryptedBytes: files.reduce((n, f) => n + statSync(path.join(imageDir, f)).size, 0) };
   }
-  const keyId = ownerPem ? createHash('sha256').update(createPublicKey(ownerPem).export({ type: 'spki', format: 'der' })).digest('hex').slice(0, 16) : '';
+  const keyId = ownerPem ? createHash('sha256').update(ownerPem.trim()).digest('hex').slice(0, 16) : '';
   return { version: 1, kind: env.KIND, conclusion, reason: conclusion === 'success' ? '' : (inside || (failed ? `The step "${failed.name}" failed.` : 'The build was stopped.')), runId: Number(env.GITHUB_RUN_ID), runUrl: `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`,
     commit: env.GITHUB_SHA, keyId, startedUtc: job.started_at, finishedUtc: new Date().toISOString(), steps, image };
 }

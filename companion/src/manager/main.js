@@ -297,6 +297,28 @@ function createWindow() {
     catch (e) { return { ok: false, error: `the CLI finished but the screenshot file is unreadable: ${e.message}` }; }
   });
   ipcMain.handle('mvl:copy', (_e, text) => { clipboard.writeText(String(text).slice(0, 500)); return true; });
+  // A hosted build report is opened only at a private-network or local address with a port.
+  ipcMain.handle('mvl:open-report', (_e, url) => {
+    const m = /^http:\/\/((?:10|127)\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):(\d{2,5})\/$/.exec(String(url));
+    if (!m) return false;
+    shell.openExternal(m[0]);
+    return true;
+  });
+  ipcMain.handle('mvl:pick-folder', async (event) => {
+    if (!win || event.sender !== win.webContents) return '';
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Choose the folder with the downloaded files', properties: ['openDirectory'] });
+    return canceled ? '' : filePaths[0];
+  });
+  // Which image a folder of downloaded parts holds, read from its own small JSON file.
+  ipcMain.handle('mvl:golden-folder', (_e, dir) => {
+    try {
+      if (typeof dir !== 'string' || !path.isAbsolute(dir) || !fs.statSync(dir).isDirectory()) return { error: 'That is not a folder.' };
+      if (!fs.existsSync(path.join(dir, 'golden.manifest.json'))) return { error: 'There is no golden.manifest.json in that folder. Download every file of the image into one folder.' };
+      if (fs.existsSync(path.join(dir, 'golden.test.json'))) return { kind: 'test' };
+      const info = JSON.parse(fs.readFileSync(path.join(dir, 'golden.image.json'), 'utf8').replace(/^\uFEFF/, ''));
+      return /^(configmgr|exchange)$/.test(info.kind) ? { kind: info.kind } : { error: 'The folder holds an image of an unknown kind.' };
+    } catch (e) { return { error: 'The folder could not be read: ' + e.message }; }
+  });
   ipcMain.handle('mvl:open-folder', (_e, which) => {
     const target = which === 'screenshots' ? path.join(stateRoot(), 'screenshots') : which === 'runs' ? path.join(stateRoot(), 'runs') : stateRoot();
     if (fs.existsSync(target)) return shell.openPath(target);

@@ -21,6 +21,9 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
   mvl golden setup [--repo name] [--password-stdin]   make or reuse a public repository for encrypted golden image builds (GitHub CLI); the images' Administrator password on standard input
   mvl golden build [test|configmgr|exchange]   build on GitHub's runner; only ciphertext only this PC can open is published
   mvl golden follow [test|configmgr|exchange]  follow a build still running on GitHub again (after the app closed or the PC restarted)
+  mvl golden open <kind> --from <folder>   decrypt an image whose parts you downloaded yourself
+  mvl golden report <kind> get [--from path] | host | stop | desktop | status   the full build report: decrypt it, host it in a container, or open it as a desktop app
+  mvl golden words [--clear]   your own wording for the encrypted report (JSON on standard input), kept as a repository secret
   mvl golden download [test|configmgr|exchange] [--skip-hashes]   download, decrypt with this PC's key, and check it
   mvl users <dc>                  list the domain's users
   mvl user-add <dc> --sam alice [--first --last --groups "Domain Admins" --must-change]   password on standard input
@@ -149,6 +152,22 @@ try {
                 'build' { Out-Result (Start-MvlGoldenBuild -Kind $kind) }
                 'follow' { Out-Result (Resume-MvlGoldenBuild -Kind $kind) }
                 'download' { Out-Result (Save-MvlGoldenImage -Kind $kind -SkipHashes:($Argv -contains '--skip-hashes')) }
+                'open' { $from = Get-Opt 'from' ''; if (-not $from) { throw 'usage: mvl golden open <kind> --from <folder>' }; Out-Result (Open-MvlGoldenFiles -Kind $kind -From $from) }
+                'report' {
+                    $what = if ($Argv.Count -gt 3 -and -not $Argv[3].StartsWith('--')) { $Argv[3] } else { 'status' }
+                    switch ($what) {
+                        'get' { $from = Get-Opt 'from' ''; Out-Result $(if ($from) { Save-MvlGoldenReport -Kind $kind -From $from } else { Save-MvlGoldenReport -Kind $kind }) }
+                        'host' { Out-Result (Start-MvlGoldenReportHost -Kind $kind) }
+                        'stop' { Out-Result (Stop-MvlGoldenReportHost -Kind $kind) }
+                        'desktop' { Out-Result (Open-MvlGoldenReportDesktop -Kind $kind -NoLaunch:(Has-Flag 'no-launch')) }
+                        'status' { Out-Result (Get-MvlGoldenReportStatus -Kind $kind) }
+                        default { throw 'usage: mvl golden report <kind> get [--from path] | host | stop | desktop | status' }
+                    }
+                }
+                'words' {
+                    # The vocabulary comes on standard input, never in an argument.
+                    if (Has-Flag 'clear') { Out-Result (Set-MvlGoldenWords -Clear) } else { Out-Result (Set-MvlGoldenWords -Json ([Console]::In.ReadToEnd())) }
+                }
                 'status' { $k = Get-MvlGoldenKey; Out-Result ([pscustomobject]@{ keyId = $k.keyId; setup = (Get-MvlGoldenState) }) }
                 'record' {
                     # Remembers a run that was started elsewhere (for example before this version), so it can be followed.

@@ -803,6 +803,31 @@ Check 'a golden image only shortens the role it was built for, and both images a
     ($w -match 'kind\.txt') -and ($w -match 'golden-%s\.vmdk') -and ($p -match 'Install-Updates\) -gt 0') -and ($p -match 'StartComponentCleanup') -and ($p -match 'kind = \$kind')
 }
 
+Check 'a hosted report uses the real network address, never the one a VPN owns' {
+    # Seen 2026-12-01: the VPN's default route came first.
+    $mod = Get-Module MaterialVmLabs
+    $c = @([pscustomobject]@{ Address = '10.5.0.2'; Physical = $false }, [pscustomobject]@{ Address = '192.168.50.100'; Physical = $true }, [pscustomobject]@{ Address = '169.254.1.1'; Physical = $true })
+    $a = & $mod { param($c) Get-MvlLanAddress -Configurations $c } $c
+    $b = & $mod { param($c) Get-MvlLanAddress -Configurations $c } @([pscustomobject]@{ Address = '10.5.0.2'; Physical = $false })
+    $none = & $mod { Get-MvlLanAddress -Configurations @() }
+    ("$a $b $none" -eq '192.168.50.100 10.5.0.2 127.0.0.1')
+}
+
+Check 'a report vocabulary is checked, fits a repository secret and only ever goes on standard input' {
+    $mod = Get-Module MaterialVmLabs
+    & $mod {
+        $script:seen = @()
+        function Get-MvlGoldenState { [pscustomobject]@{ repo = 'o/r' } }
+        function Invoke-MvlGh { param([string[]]$Arguments, [string]$StandardInput, [switch]$AllowFailure) $script:seen += , @(($Arguments -join ' '), $StandardInput); [pscustomobject]@{ ExitCode = 0; StdOut = ''; StdErr = '' } }
+        function Write-MvlPhase { }
+        $ok = (Set-MvlGoldenWords -Json '{"schemaVersion":1,"entries":{"build report":"parcel story"}}').words -eq 1
+        $inArgs = $script:seen[0][0] -match 'parcel|H4sI'
+        $bad = try { Set-MvlGoldenWords -Json 'nope' | Out-Null; $false } catch { $_.Exception.Message -match 'not a valid JSON' }
+        $empty = try { Set-MvlGoldenWords -Json '{"entries":{}}' | Out-Null; $false } catch { $true }
+        $ok -and (-not $inArgs) -and ($script:seen[0][1].Length -gt 20) -and $bad
+    }
+}
+
 Check 'golden image preparation runs once at a time and a restart in progress is not a failure' {
     $t = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-prep.ps1')
     $lock = $t.IndexOf("if (-not $" + 'mine) { exit 0 }'); $run = $t.IndexOf('MvlGoldenPrep'' -Value')
