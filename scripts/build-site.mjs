@@ -107,6 +107,11 @@ export function loadDocs({ mode = 'site' } = {}) {
   });
   const docs = sources.map((src) => ({ src, out: outFor(src), pid: outFor(src).replace(/\.html$/, '').replace(/[/]/g, '-') }));
   const bySrc = new Map(docs.map((d) => [d.src, d]));
+  // Both source articles are readable on the same page, with the visitor's language preserved.
+  for (const doc of docs) {
+    const translation = doc.src.replace(/\.md$/, YUE);
+    if (fs.existsSync(path.join(DOCS, translation))) bySrc.set(translation, doc);
+  }
   const links = [];
   let current = null;
   let used = new Map();
