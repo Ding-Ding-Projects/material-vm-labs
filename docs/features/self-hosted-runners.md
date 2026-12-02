@@ -56,8 +56,10 @@ state and labels. A runner may become busy or go offline after the check. GitHub
 capacity during inventory, so a selected job may wait for the approved group. Its target cannot
 spill into another group.
 
-The standard workflow token is used by default. If permission is unavailable, the pinned hosted
-runner is selected and the workflow summary gives the reason and any verified aggregate counts.
+On canonical main pushes and manual runs outside the protected selection route, the default
+read-only workflow token requests only the repository's aggregate runner count. This works as an
+attempt on unprotected main too. The workflow summary gives the pinned hosted choice and either
+the verified count or the inventory-access limitation. Pull requests skip the inventory request.
 For the opt-in route, configure the runner-inventory environment for protected main before setting
 the group ID. If needed, set MVL_PROTECTED_RUNNER_INVENTORY_READ_TOKEN as a secret of that environment
 with narrowly scoped, read-only repository administration and organization runner inventory

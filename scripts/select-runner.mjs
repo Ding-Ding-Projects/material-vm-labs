@@ -12,6 +12,24 @@ const platforms = {
 const labelNames = (runner) => (runner.labels || []).map(({ name }) => name.toLowerCase());
 const hasLabels = (runner, labels) => labels.every((label) => labelNames(runner).includes(label));
 
+const trustedProductEvent = ({ repo, owner, ref, workflow, event }) => repo === repository &&
+  owner === 'Ding-Ding-Projects' && ref === 'refs/heads/main' && workflows.includes(workflow) &&
+  ['push', 'workflow_dispatch'].includes(event);
+
+export function observeRunnerInventory(context, api) {
+  if (!Object.hasOwn(platforms, context.platform)) throw new Error('Unknown runner platform');
+  const hosted = platforms[context.platform].hosted;
+  const result = { target: hosted, choice: hosted, group: '', repositoryRunners: null, eligibleGroupRunners: null };
+  if (!trustedProductEvent(context)) return { ...result, reason: 'The event is outside the repository inventory scope.' };
+  try {
+    const count = api('repos/' + context.repo + '/actions/runners?per_page=1', false, '.total_count');
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error('Invalid aggregate count');
+    return { ...result, repositoryRunners: count, reason: 'Repository inventory was read. Dedicated selection was outside the approved protected-runner scope.' };
+  } catch {
+    return { ...result, reason: 'Repository runner inventory was unavailable to the default workflow token.' };
+  }
+}
+
 function records(pages, property) {
   if (!Array.isArray(pages) || !pages.length || pages.some((page) => !Array.isArray(page[property]))) {
     throw new Error('Incomplete inventory');
@@ -26,8 +44,7 @@ export function selectRunner({ platform, repo, owner, ref, protectedRef, workflo
   const { hosted, dedicated } = platforms[platform];
   const result = { target: hosted, group: '', choice: hosted, reason: '', repositoryRunners: null, eligibleGroupRunners: null };
   const fallback = (reason) => ({ ...result, reason });
-  if (repo !== repository || owner !== 'Ding-Ding-Projects' || ref !== 'refs/heads/main' ||
-      !protectedRef || !workflows.includes(workflow) || !['push', 'workflow_dispatch'].includes(event) ||
+  if (!trustedProductEvent({ repo, owner, ref, workflow, event }) || !protectedRef ||
       !/^[A-Za-z0-9-]{1,39}$/.test(actor) || actor !== triggeringActor) {
     return fallback('The event is outside the trusted protected-branch scope.');
   }
@@ -82,14 +99,15 @@ export function selectRunner({ platform, repo, owner, ref, protectedRef, workflo
   }
 }
 
-function ghApi(endpoint, paginate) {
-  const args = ['api', endpoint, ...(paginate ? ['--paginate', '--slurp'] : [])];
+function ghApi(endpoint, paginate, query) {
+  const args = ['api', endpoint, ...(paginate ? ['--paginate', '--slurp'] : []), ...(query ? ['--jq', query] : [])];
   return JSON.parse(execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000 }));
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const env = process.env;
-  const result = selectRunner({
+  const decide = env.MVL_APPROVED_INVENTORY === 'true' ? selectRunner : observeRunnerInventory;
+  const result = decide({
     platform: process.argv[2], repo: env.GITHUB_REPOSITORY, owner: env.GITHUB_REPOSITORY_OWNER,
     ref: env.GITHUB_REF, protectedRef: env.GITHUB_REF_PROTECTED === 'true', workflow: env.GITHUB_WORKFLOW_REF,
     event: env.GITHUB_EVENT_NAME, actor: env.GITHUB_ACTOR, triggeringActor: env.MVL_TRIGGERING_ACTOR,

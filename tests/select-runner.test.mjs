@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { selectRunner } from '../scripts/select-runner.mjs';
+import { observeRunnerInventory, selectRunner } from '../scripts/select-runner.mjs';
 
 const repo = 'Ding-Ding-Projects/material-vm-labs';
 const scope = {
@@ -52,7 +52,7 @@ test('a trusted protected workflow can select only a dedicated, eligible online 
   assert.deepEqual(linux.target, linuxLabels);
 });
 
-test('PR, fork, arbitrary workflow, unprotected ref, and different rerun actor never read runner inventory', () => {
+test('PR, fork, arbitrary workflow, unprotected ref, and different rerun actor cannot enter dedicated inventory', () => {
   const forbiddenContexts = [
     { event: 'pull_request' }, { event: 'pull_request_target' }, { repo: 'fixture/fork' }, { protectedRef: false },
     { ref: 'refs/heads/other' }, { workflow: repo + '/.github/workflows/extra.yml@refs/heads/main' },
@@ -79,6 +79,28 @@ test('zero registrations and unavailable inventory select pinned hosted platform
   assert.doesNotMatch(JSON.stringify(denied), /private example/);
   assert.equal(selectRunner(scope, fixture({ [repoRunners]: new Error() })).target, 'windows-2025');
   assert.equal(selectRunner(scope, fixture({ [repoRunners]: [{ total_count: 2, runners: [runner] }] })).target, 'windows-2025');
+});
+
+test('canonical unprotected main reads only the aggregate and always chooses a pinned hosted runner', () => {
+  const unprotected = { ...scope, protectedRef: false };
+  for (const event of ['push', 'workflow_dispatch']) {
+    const selected = observeRunnerInventory({ ...unprotected, event }, (...args) => {
+      assert.deepEqual(args, [repoRunners + '?per_page=1', false, '.total_count']);
+      return 3;
+    });
+    assert.equal(selected.repositoryRunners, 3);
+    assert.equal(selected.target, 'windows-2025');
+    assert.equal(selected.group, '');
+  }
+  const inaccessible = observeRunnerInventory(unprotected, () => { throw new Error('raw permission response'); });
+  assert.equal(inaccessible.repositoryRunners, null);
+  assert.match(inaccessible.reason, /unavailable to the default workflow token/);
+  assert.doesNotMatch(JSON.stringify(inaccessible), /raw permission response/);
+  for (const context of [{ ...unprotected, event: 'pull_request' }, { ...unprotected, repo: 'other/fork' }]) {
+    let queried = false;
+    observeRunnerInventory(context, () => { queried = true; });
+    assert.equal(queried, false);
+  }
 });
 
 test('approval, group restrictions, repository, platform, label collisions and runner health must all match', () => {
@@ -119,17 +141,18 @@ test('packaging jobs consume the trusted selector and golden cleanup is explicit
   for (const file of ['build.yml', 'release.yml', 'pages.yml']) {
     const workflow = read('.github/workflows/' + file);
     assert.match(workflow, /uses: \.\/\.github\/workflows\/select-runner\.yml/);
-    assert.match(workflow, /github\.ref_protected/);
+    assert.match(workflow, /github\.ref == 'refs\/heads\/main' && \(github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'\)/);
     assert.match(workflow, /runs-on:\s+group: mvl-public-build\s+labels: .*needs\.select-runner\.outputs\.labels/);
     assert.match(workflow, /runs-on: (windows-2025|ubuntu-24\.04)/);
     assert.doesNotMatch(workflow, /secrets\.MVL_.*INVENTORY/);
   }
   const selector = read('.github/workflows/select-runner.yml');
   assert.match(selector, /approved:[\s\S]*github\.ref == 'refs\/heads\/main' && github\.ref_protected[^\r\n]*workflow_dispatch[^\r\n]*github\.actor == github\.triggering_actor\s+environment: runner-inventory/);
-  assert.match(selector, /env\.MVL_APPROVED_INVENTORY == 'true' && secrets\.MVL_PROTECTED_RUNNER_INVENTORY_READ_TOKEN \|\| github\.token/);
+  assert.match(selector, /secrets\.MVL_PROTECTED_RUNNER_INVENTORY_READ_TOKEN \|\| github\.token/);
+  const observation = selector.split('  inventory:')[1].split('  approved:')[0];
+  assert.match(observation, /!github\.ref_protected/);
+  assert.doesNotMatch(observation, /secrets\.|environment:/);
   assert.doesNotMatch(selector.split('outputs:')[0], /secrets:/);
-  const build = read('.github/workflows/build.yml');
-  assert.match(build, /if: github\.event_name != 'pull_request'/);
   const golden = read('src/MaterialVmLabs/Golden/template/golden-image.yml');
   assert.match(golden, /runs-on: ubuntu-24\.04/);
   assert.match(golden, /Require a disposable GitHub-hosted runner\s+if: runner\.environment != 'github-hosted'/);
