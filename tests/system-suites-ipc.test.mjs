@@ -1,6 +1,6 @@
 // Plumbing tests for the System tools' main-process modules, run in plain Node with a fake ipcMain.
 // They talk to stand-ins only: a local HTTP server that imitates Ollama's documented API on
-// 127.0.0.1:11434, and a tiny Java program that imitates a server console. Neither is the real
+// a dedicated loopback port, and a tiny Java program that imitates a server console. Neither is the real
 // Ollama or a real Minecraft server; those were never run here.
 // Run: node --test tests/system-suites-ipc.test.mjs
 import { test, before, after } from 'node:test';
@@ -50,12 +50,22 @@ before(async () => {
       res.writeHead(404); res.end();
     });
   });
-  await new Promise((r, j) => { ollamaServer.once('error', j); ollamaServer.listen(11434, '127.0.0.1', r); }).catch(() => { ollamaServer = null; });
+  await new Promise((resolve, reject) => {
+    ollamaServer.once('error', reject);
+    ollamaServer.listen(0, '127.0.0.1', resolve);
+  });
 });
 after(() => { if (ollamaServer) ollamaServer.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
 test('ollama ipc against a local stand-in of the documented API', async (t) => {
-  if (!ollamaServer) return t.skip('port 11434 is busy');
+  const fixturePort = ollamaServer.address().port;
+  const realRequest = http.request;
+  t.mock.method(http, 'request', (options, callback) => {
+    assert.equal(options.host, '127.0.0.1');
+    assert.equal(options.port, 11434);
+    // The offline check opens a new socket after this server has closed.
+    return realRequest({ ...options, port: fixturePort, agent: false }, callback);
+  });
   const ipc = fakeIpc(); require('../companion/src/shared/ollama-ipc.js').register(ipc, app);
   const { events, sender } = fakeSender(); const call = (ch, a) => ipc.handlers.get(ch)({ sender }, a);
   const st = await call('ollama:status'); assert.equal(st.running, true); assert.equal(st.version, '0.0.0-standin');
@@ -75,7 +85,8 @@ test('ollama ipc against a local stand-in of the documented API', async (t) => {
   assert.equal((await call('ollama:delete', 'missing:1b')).ok, false);
   assert.equal((await call('ollama:delete', 'standin:1b')).ok, true);
   assert.equal((await call('ollama:unload', 'standin:1b')).ok, true);
-  ollamaServer.close(); ollamaServer = null; await new Promise((r) => setTimeout(r, 50));
+  await new Promise(resolve => ollamaServer.close(resolve));
+  ollamaServer = null;
   const down = await call('ollama:status'); assert.equal(down.running, false); assert.match(down.reason, /127\.0\.0\.1:11434|answer/);
 });
 
@@ -91,9 +102,12 @@ public class Standin { public static void main(String[] a) throws Exception {
   while ((l = r.readLine()) != null) { if (l.equals("stop")) { System.out.println("[Server thread/INFO]: Stopping the server"); System.exit(0); } System.out.println("[Server thread/INFO]: Unknown or incomplete command: " + l); }
 } }`);
   execFileSync('javac', ['Standin.java'], { cwd: dir });
+  const classHeader = fs.readFileSync(path.join(dir, 'Standin.class'));
+  assert.equal(classHeader.readUInt32BE(0), 0xcafebabe);
+  const javaMajor = classHeader.readUInt16BE(6) - 44;
   fs.writeFileSync(path.join(dir, 'manifest.txt'), 'Main-Class: Standin\n');
   execFileSync('jar', ['cfm', 'server.jar', 'manifest.txt', 'Standin.class'], { cwd: dir });
-  return path.join(dir, 'server.jar');
+  return { file: path.join(dir, 'server.jar'), javaMajor };
 }
 
 test('minecraft ipc: EULA gate, start, console, command, stop, properties and backup', { timeout: 60000 }, async (t) => {
@@ -102,8 +116,8 @@ test('minecraft ipc: EULA gate, start, console, command, stop, properties and ba
   const { events, sender } = fakeSender(); const call = (ch, a) => ipc.handlers.get('minecraft:' + ch)({ sender }, a);
   assert.equal(ipc.handlers.has('minecraft:exec'), false);
   const id = 'standin-abc123'; const dir = path.join(tmp, 'minecraft', 'servers', id); fs.mkdirSync(dir, { recursive: true });
-  fs.copyFileSync(jar, path.join(dir, 'server.jar'));
-  fs.writeFileSync(path.join(dir, 'mvl-server.json'), JSON.stringify({ id, name: 'Stand-in', flavour: 'vanilla', version: 'standin', javaMajor: null, jar: { digest: 'x' }, memMb: 512, javaPath: null }));
+  fs.copyFileSync(jar.file, path.join(dir, 'server.jar'));
+  fs.writeFileSync(path.join(dir, 'mvl-server.json'), JSON.stringify({ id, name: 'Stand-in', flavour: 'vanilla', version: 'standin', javaMajor: jar.javaMajor, jar: { digest: 'x' }, memMb: 512, javaPath: null }));
   assert.equal((await call('list')).servers.length, 1);
   const java = await call('java'); assert.ok(java.runtimes.length >= 1, 'a Java runtime is detected');
   const refused = await call('start', id); assert.equal(refused.ok, false); assert.match(refused.error, /EULA/);
@@ -111,6 +125,7 @@ test('minecraft ipc: EULA gate, start, console, command, stop, properties and ba
   assert.equal((await call('acceptEula', { id, personAccepted: true })).accepted, true);
   assert.equal((await call('eula', id)).accepted, true);
   const started = await call('start', id); assert.equal(started.ok, true, started.error);
+  assert.ok(started.java.major >= jar.javaMajor, 'the selected Java runtime can load the compiled fixture');
   await until(() => events.find((e) => e.kind === 'console' && /Done \(/.test(e.line)));
   assert.equal((await call('command', { id, command: 'say hello' })).ok, true);
   await until(() => events.find((e) => e.kind === 'console' && /say hello/.test(e.line)));
