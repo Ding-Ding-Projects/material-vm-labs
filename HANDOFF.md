@@ -1,5 +1,56 @@
 # Handoff
 
+## 2026-12-01: domain lab roles run on a real host, golden images extended
+
+Merged into `main` from `ai/fix/20261130-handsfree-roles` in a preservation pass. Read
+[docs/features/domain-lab.md](docs/features/domain-lab.md) and
+[docs/features/golden-images.md](docs/features/golden-images.md) first; their "What has been proven"
+tables are the honest state. Everything below was run on a Windows 11 host with VMware Workstation
+26.0.1 through the app unless a line says otherwise.
+
+Proven:
+
+- Configuration Manager: a domain controller made from the golden image (11.6 minutes against 20.5 from
+  the disc) took the role at the first try in 32.5 minutes. That timing is from before the management
+  point wait was added; the wait itself was run on the same machine afterwards, and the baseline saved.
+- A new sub machine (`ws-02`) joined that domain and got its Configuration Manager client by itself
+  (58.9 minutes, 45 of them in the client step).
+- Exchange: installed through the app after several tries. Every role configured, Exchange's own health
+  check passes, webmail answers and a test message was delivered. The final step was rerun on a machine
+  reset to its clean baseline. A clean run from start to finish has not been done.
+- Golden images: a Configuration Manager image built twice on the GitHub runner (1 h 42 min, then 1 h 18
+  min), downloaded, decrypted and verified. The public download page is live, a normal release holds the
+  encrypted parts, and the encrypted build report was decrypted on this PC and hosted in its own container
+  with a checked local network link (test and Configuration Manager builds), or opened as a desktop app
+  (test build).
+
+Fixes made on the way, each with a check that was watched failing: a role install continues by itself
+after this PC restarts, and a suspended machine is woken before its settings change; a guest step that
+disappeared when Windows restarted by itself is noticed and rerun; Exchange Setup's failed-try mark is
+cleared and Setup continues, and "installed" is judged from Setup's own records; the mailbox step waits for
+the directory service; a role counts as installed only after its new baseline is saved; guest commands on a
+starting domain controller retry; Exchange mail uses a name under `.internal` because Exchange refuses
+`.test` and a message must really arrive; the management point is waited for; four layout faults in the
+manager.
+
+Added: an Exchange golden image kind. Build run 46772313168 in the builder repository succeeded; its
+parts were not downloaded and no machine was made from it. A personal vocabulary can be stored as up to
+eight repository secrets for the encrypted report; none has been stored.
+
+Not proven yet:
+
+- A clean start-to-finish Exchange run, and a machine made from the Exchange image.
+- The report of a failed build, the desktop report for a full-size image, and a vocabulary secret in a real
+  build. Creating a brand-new builder repository.
+- The built Setup's PATH entry and its protection of the data folder (tests only). Do not run an earlier
+  Setup on a host that keeps lab machines in its install folder; use a fresh test machine.
+- Home, Guides and the Suspended label have no design boards yet; the Running operations panel shows an old
+  failed job above a newer finished one.
+
+Next steps: install the new release on a fresh Windows 11 machine and check the PATH entry and the data
+folder; run the Exchange role again from a clean domain controller; download the Exchange image and make a
+machine from it; then the items above.
+
 ## 2026-11-30: Windows domain lab (unfinished, merged so nothing is lost)
 
 Merged into `main` from `ai/feature/20261130-domain-controller` while work was still in progress.
