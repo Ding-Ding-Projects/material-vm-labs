@@ -185,6 +185,13 @@ function register(ipcMain, app) {
     } catch (error) { await fsp.rm(directory, { recursive: true, force: true }); throw error; }
   };
   const players = require('./minecraft-players');
+  h.operatorAction = async a => {
+    const server = meta(a.id), active = running.get(a.id);
+    if (!active || !active.child.stdin.writable) throw new Error('Start this managed server first.');
+    const command = players.operatorCommand(server.flavour, a.action, a.player);
+    await new Promise((resolve, reject) => active.child.stdin.write(command + '\n', error => error ? reject(error) : resolve()));
+    return { ok: true, state: 'sent' };
+  };
   h.readPlayers = async a => { meta(a.id); return { ok: true, ...(await players.read(sdir(a.id), a.group)) }; };
   h.changePlayer = async a => {
     meta(a.id);

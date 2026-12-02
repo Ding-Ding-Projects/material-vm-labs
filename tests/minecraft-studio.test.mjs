@@ -104,3 +104,13 @@ test('Bedrock extraction requires a platform executable, verifies entries and co
   }
   await assert.rejects(bedrock.unpack(core.createZip(contents.slice(1)),root,'win32'),/missing/);
 });
+
+test('live operator actions produce edition-specific literal player commands', async () => {
+  const players = await import('../companion/src/shared/minecraft-players.js');
+  assert.equal(players.operatorCommand('bedrock','allow','Example Player'), 'allowlist add "Example Player"');
+  assert.equal(players.operatorCommand('paper','grantOperator','Player_1'),'op Player_1');
+  assert.equal(players.operatorCommand('vanilla','disallow','Player_1'),'whitelist remove Player_1');
+  for (const player of ['@a','Player\nstop','"Other"']) assert.throws(() => players.operatorCommand('bedrock','grantOperator',player));
+  assert.throws(() => players.operatorCommand('vanilla','removeOperator','Name with space'));
+  assert.throws(() => players.operatorCommand('bedrock','unknown','Example'));
+});

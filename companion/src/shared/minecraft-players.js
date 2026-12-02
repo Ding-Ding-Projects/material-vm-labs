@@ -58,4 +58,16 @@ async function change(directory, a) {
     return read(directory, a.group);
   } finally { locks.delete(dest); await fs.rm(temp, { force: true }); }
 }
-module.exports = { files, read, change, validatePlayerChange };
+function operatorCommand(edition, action, player) {
+  if (action === 'list') return 'list';
+  if (action === 'listAllowed') return edition === 'bedrock' ? 'allowlist list' : 'whitelist list';
+  if (!['allow','disallow','grantOperator','removeOperator'].includes(action)) throw new Error('Unknown operator action.');
+  const name = String(player || '');
+  if (edition === 'bedrock') {
+    if (!/^[\p{L}\p{N}][\p{L}\p{N} #_]{0,31}$/u.test(name) || name !== name.trim()) throw new Error('Enter one literal player gamertag.');
+  } else if (!/^[A-Za-z0-9_]{1,16}$/.test(name)) throw new Error('Enter one Java player name.');
+  const subject = edition === 'bedrock' ? '"' + name + '"' : name;
+  if (action === 'grantOperator' || action === 'removeOperator') return (action === 'grantOperator' ? 'op ' : 'deop ') + subject;
+  return (edition === 'bedrock' ? 'allowlist ' : 'whitelist ') + (action === 'allow' ? 'add ' : 'remove ') + subject;
+}
+module.exports = { files, read, change, validatePlayerChange, operatorCommand };

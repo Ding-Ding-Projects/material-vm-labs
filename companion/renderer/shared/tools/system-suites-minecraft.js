@@ -38,7 +38,7 @@
       if (view === 'new') return drawNew();
       const s = servers.find((x) => x.id === selected); if (!s) { main.innerHTML = '<p class="sys-meta">Pick a server or create a new one.</p>'; return; }
       main.innerHTML = `<h3>${esc(s.name)}</h3><div data-stabs></div>`;
-      const t = S.subtabs([{ id: 'overview', label: 'Overview' }, { id: 'console', label: 'Console' }, { id: 'settings', label: 'Settings' }, ...(s.flavour === 'bedrock' ? [] : [{ id: 'world', label: 'World generator' }]), ...(s.flavour === 'paper' && api.importPlugin ? [{ id: 'plugins', label: 'Plugins' }] : []), ...(s.flavour !== 'bedrock' && api.readPlayers ? [{ id: 'players', label: 'Players' }] : []), ...(api.sshHosts ? [{ id: 'remote', label: 'Remote services' }] : []), ...(s.flavour !== 'bedrock' && api.applianceInspect ? [{ id: 'appliance', label: 'Host and export' }] : [])], (id, panel) => drawServerTab(s, id, panel), 'Server sections');
+      const t = S.subtabs([{ id: 'overview', label: 'Overview' }, { id: 'console', label: 'Console' }, { id: 'settings', label: 'Settings' }, ...(s.flavour === 'bedrock' ? [] : [{ id: 'world', label: 'World generator' }]), ...(s.flavour === 'paper' && api.importPlugin ? [{ id: 'plugins', label: 'Plugins' }] : []), ...(s.flavour !== 'bedrock' && api.readPlayers ? [{ id: 'players', label: 'Players' }] : []), ...(api.operatorAction ? [{ id: 'operator', label: 'Live operator' }] : []), ...(api.sshHosts ? [{ id: 'remote', label: 'Remote services' }] : []), ...(s.flavour !== 'bedrock' && api.applianceInspect ? [{ id: 'appliance', label: 'Host and export' }] : [])], (id, panel) => drawServerTab(s, id, panel), 'Server sections');
       main.querySelector('[data-stabs]').append(t.el); t.select('overview');
     }
 
@@ -144,11 +144,28 @@
       if (id === 'overview') return s.flavour === 'bedrock' ? drawBedrockOverview(s,panel) : drawOverview(s, panel);
       if (id === 'console') return drawConsole(s, panel);
       if (id === 'settings') return drawSettings(s, panel);
+      if (id === 'operator') return drawOperator(s, panel);
       if (id === 'players') return drawPlayers(s, panel);
       if (id === 'remote') return drawRemote(s, panel);
       if (id === 'plugins') return drawPlugins(s, panel);
       if (id === 'appliance') return drawAppliance(s, panel);
       return drawWorld(s, panel);
+    }
+    function drawOperator(server, panel) {
+      panel.innerHTML = `<h4>Live operator</h4><p>These actions go to this running server. Its console reports the result.</p>
+        <div class="sys-row"><button type="button" class="btn" data-operator="list">List online players</button><button type="button" class="btn" data-operator="listAllowed">List allowed players</button></div>
+        ${S.txt('player','Player name','', server.flavour === 'bedrock' ? 'Use the exact gamertag, including spaces.' : 'Use the exact Java profile name.')}
+        <div class="sys-row"><button type="button" class="btn" data-operator="allow">Add to allowlist</button><button type="button" class="btn" data-operator="disallow">Remove from allowlist</button>
+        <button type="button" class="btn" data-operator="grantOperator">Grant operator</button><button type="button" class="btn" data-operator="removeOperator">Remove operator</button></div>
+        <p role="status" data-result></p><pre class="log sys-console" role="log" aria-label="Server responses" data-log></pre>`;
+      panel.querySelector('[data-log]').textContent = (consoles.get(server.id) || []).slice(-30).join('\n');
+      panel.onclick = async event => {
+        const button = event.target.closest('[data-operator]'); if (!button) return;
+        const action = button.dataset.operator, player = S.value(panel,'player').trim();
+        if (!['list','listAllowed'].includes(action) && !(await ctx.confirm({ action: button.textContent, affected: player + ' on ' + server.name }))) return;
+        const result = await api.operatorAction({ id: server.id, action, player });
+        panel.querySelector('[data-result]').textContent = result.ok ? 'Sent. Read the server response below.' : result.error;
+      };
     }
     async function drawPlayers(server, panel) {
       panel.innerHTML = `<h4>Players and permissions</h4><p>Edit a stopped server’s saved player lists. Allowlist enforcement is configured in Settings.</p>

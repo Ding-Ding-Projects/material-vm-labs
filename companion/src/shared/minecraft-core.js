@@ -248,6 +248,8 @@ const ALLOWED = {
   eula: (a) => need(validServerId(a), 'Unknown server.'),
   acceptEula: (a) => need(isObj(a) && validServerId(a.id) && a.personAccepted === true, 'The EULA is accepted only by the person ticking the box.'),
   setRuntime: (a) => { need(isObj(a) && validServerId(a.id), 'Bad request.'); need(a.javaPath == null || validAbsPath(a.javaPath), 'Pick a detected Java.'); need(Number.isInteger(a.memMb) && a.memMb >= 512 && a.memMb <= 262144, 'Memory must be 512 MB to 256 GB.'); },
+  operatorAction: a => need(isObj(a) && validServerId(a.id) && ['list','listAllowed','allow','disallow','grantOperator','removeOperator'].includes(a.action)
+    && (a.player == null || (typeof a.player === 'string' && a.player.length <= 64)), 'Invalid operator action.'),
   readPlayers: a => need(isObj(a) && validServerId(a.id) && Object.hasOwn(require('./minecraft-players').files, a.group), 'Unknown server or player list.'),
   changePlayer: a => { need(isObj(a) && validServerId(a.id), 'Unknown server.'); require('./minecraft-players').validatePlayerChange(a); },
   sshHosts: a => need(a == null, 'Unexpected options.'),
