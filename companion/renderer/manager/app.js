@@ -112,6 +112,46 @@
   };
   new MutationObserver(actSync).observe(actBox, { childList: true });
   let jobSeq = 0;
+  if (window.MVLI18nZhHK) Object.assign(window.MVLI18nZhHK.phrases, {
+    'Resume this provisioning job': '繼續呢個佈建工作',
+    'Recovery unavailable': '暫時無法復原',
+    'This job has no matching recovery enrollment.': '呢個工作冇相符嘅復原登記。',
+    'Start the owned guest before retrying.': '請先啟動呢部已登記嘅虛擬機，再試一次。'
+  });
+  async function addServerRecovery(activity, name) {
+    const { card, serverJob } = activity;
+    if (!serverJob || !(state.machines || []).some((m) => m.Name === name && m.JobId === serverJob)) return;
+    const params = { name, job: serverJob };
+    const status = document.createElement('span');
+    status.setAttribute('role', 'status');
+    const check = await cli('dc-recovery-status', params);
+    if (!check.ok || !check.data?.canResume) {
+      status.textContent = check.data?.reason || check.error || 'Recovery unavailable';
+      card.append(status);
+      return;
+    }
+    const resume = document.createElement('button');
+    resume.type = 'button'; resume.className = 'btn sm'; resume.textContent = 'Resume this provisioning job';
+    card.append(resume);
+    resume.addEventListener('click', async () => {
+      resume.replaceWith(status);
+      const id = 'recovery-' + (++jobSeq);
+      const dismiss = $('[data-close]', card), badge = $('[data-st]', card), bar = $('.bar', card);
+      dismiss.hidden = true; state.jobs.set(id, activity); actSync();
+      badge.textContent = 'Running'; badge.className = 'chipst cyan'; bar.className = 'bar run';
+      let ready = false;
+      try {
+        const result = await cli('dc-resume', params, id, 'Resume this provisioning job');
+        ready = result.ok && result.data?.jobId === serverJob && result.data.status === 'ready';
+        status.textContent = ready ? 'Done' : (result.error || 'Recovery unavailable');
+      } catch (error) { status.textContent = error.message; }
+      finally {
+        badge.textContent = ready ? 'Done' : 'Failed'; badge.className = ready ? 'chipst lime' : 'chipst red';
+        bar.className = ready ? 'bar done' : 'bar fail';
+        dismiss.hidden = false; state.jobs.delete(id); actSync(); await refreshMachines();
+      }
+    }, { once: true });
+  }
   function startJob(title, op, params, opts) {
     opts = opts || {};
     const id = 'j' + (++jobSeq) + '-' + Date.now().toString(36);
@@ -123,7 +163,8 @@
     const log = $('.log', card), st = $('[data-st]', card), bar = $('.bar', card), tm = $('[data-tm]', card);
     const t0 = Date.now();
     const timer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); tm.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 500);
-    state.jobs.set(id, { log, card, count: 0 });
+    const activity = { log, card, count: 0, op, serverJob: null };
+    state.jobs.set(id, activity);
     $('[data-cancel]', card).addEventListener('click', () => { api.cancel(id); st.textContent = 'Cancelling'; st.className = 'chipst amber'; });
     $('[data-close]', card).addEventListener('click', () => card.remove());
     const holdKey = opts.hold || null;
@@ -146,10 +187,11 @@
       const facts = { title, what: title, where: params && params.name ? 'Lab machine ' + params.name : 'This PC', command: r.command, code: r.code, ms: Date.now() - t0, lines: r.tail || [...log.querySelectorAll('div')].slice(-12).map((d) => d.textContent) };
       if (window.MVLNotify && !r.cancelled) {
         if (installLike && r.ok) window.MVLNotify.success(facts);
-        else if (installLike) window.MVLNotify.failure(Object.assign(facts, { onRetry: () => startJob(title, op, params, opts), onOpenLog: () => { card.scrollIntoView({ block: 'center' }); log.focus(); } }));
+        else if (installLike) window.MVLNotify.failure(Object.assign(facts, { onRetry: op === 'dc' ? undefined : () => startJob(title, op, params, opts), onOpenLog: () => { card.scrollIntoView({ block: 'center' }); log.focus(); } }));
         else window.MVLNotify.push({ kind: r.ok ? 'success' : 'error', title: title + (r.ok ? ' finished' : ' failed'), body: r.ok ? (r.command || '') : r.error });
       }
       await refreshMachines();
+      if (op === 'dc' && !r.ok && !r.cancelled) await addServerRecovery(activity, params.name);
       // Wait for the follow-up refresh, so whoever awaits the job redraws from fresh state.
       if (opts.after) { try { await opts.after(r); } catch { /* a failed refresh never changes the job's result */ } }
       return r;
@@ -157,6 +199,10 @@
   }
   api.onLine((p) => {
     const j = state.jobs.get(p.id); if (!j) return;
+    if (j.op === 'dc' && !j.serverJob && p.stream === 'out') {
+      const matched = /^\d{2}:\d{2}:\d{2} \[\.\.\] Server provisioning job ([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(p.text);
+      if (matched) j.serverJob = matched[1];
+    }
     const div = document.createElement('div'); if (p.stream === 'err') div.className = 'err'; div.textContent = p.text;
     const stick = j.log.scrollTop + j.log.clientHeight >= j.log.scrollHeight - 30;
     j.log.append(div); if (++j.count > 3000) { j.log.firstChild.remove(); j.count--; }

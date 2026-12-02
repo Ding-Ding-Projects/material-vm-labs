@@ -192,6 +192,7 @@ function Get-MvlMachine {
             Owner = $(if ($s.PSObject.Properties['owner'] -and $s.owner) { $s.owner } else { 'agent' })
             Tools = [bool]($s.PSObject.Properties['tools'] -and $s.tools)
             SharedFolder = $(if ($s.PSObject.Properties['sharedFolder'] -and $s.sharedFolder) { $s.sharedFolder } else { $null })
+            JobId = $(if ($s.PSObject.Properties['profile'] -and $s.profile -eq 'server-forest' -and $s.PSObject.Properties['jobId']) { $s.jobId } else { '' })
             Role = $(if ($s.PSObject.Properties['profile'] -and $s.profile -eq 'server-forest') { 'domain-controller' } else { 'lab' })
             Domain = $(if ($s.PSObject.Properties['domainName']) { $s.domainName } else { '' })
             SignIn = $(if ($s.PSObject.Properties['profile'] -and $s.profile -eq 'server-forest') { "$($s.netbiosName)\Administrator" } else { '' })
