@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('mvlSafety', {
   answer: (k, n, a) => ipcRenderer.invoke('safety:answer', k, n, a),
   forget: (k) => ipcRenderer.invoke('safety:forget', k)
 });
+contextBridge.exposeInMainWorld('mvlReminder', { update: (action, value) => ipcRenderer.invoke('housekeeping:update', action, value) });
 contextBridge.exposeInMainWorld('mvlPersonal', {
   schoolRead: () => ipcRenderer.invoke('personal:school-read'),
   schoolWrite: (rec) => ipcRenderer.invoke('personal:school-write', rec),
