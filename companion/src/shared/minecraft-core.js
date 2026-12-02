@@ -209,7 +209,17 @@ function validAbsPath(s) { return typeof s === 'string' && s.length > 2 && s.len
 const isObj = (a) => a && typeof a === 'object' && !Array.isArray(a);
 const need = (ok, msg) => { if (!ok) throw new Error(msg); };
 
+function validateApplianceRequest(request, needsArchitecture) {
+  need(isObj(request) && validServerId(request.id), 'Select a managed server.');
+  const fields = needsArchitecture ? ['id', 'arch'] : ['id'];
+  need(Object.keys(request).every(key => fields.includes(key)), 'Unexpected appliance option.');
+  if (needsArchitecture) need(['amd64', 'arm64'].includes(request.arch), 'Choose an image architecture.');
+}
+
 const ALLOWED = {
+  applianceInspect: request => validateApplianceRequest(request, false),
+  applianceExport: request => validateApplianceRequest(request, true),
+  applianceHost: request => validateApplianceRequest(request, true),
   versions: (a) => need(a == null || isObj(a), 'Bad request.'),
   versionInfo: (a) => need(validVersionId(a), 'That is not a version id from the catalogue.'),
   paperVersions: (a) => need(a == null, 'Bad request.'),

@@ -38,7 +38,7 @@
       if (view === 'new') return drawNew();
       const s = servers.find((x) => x.id === selected); if (!s) { main.innerHTML = '<p class="sys-meta">Pick a server or create a new one.</p>'; return; }
       main.innerHTML = `<h3>${esc(s.name)}</h3><div data-stabs></div>`;
-      const t = S.subtabs([{ id: 'overview', label: 'Overview' }, { id: 'console', label: 'Console' }, { id: 'settings', label: 'Settings' }, { id: 'world', label: 'World generator' }], (id, panel) => drawServerTab(s, id, panel), 'Server sections');
+      const t = S.subtabs([{ id: 'overview', label: 'Overview' }, { id: 'console', label: 'Console' }, { id: 'settings', label: 'Settings' }, { id: 'world', label: 'World generator' }, ...(api.applianceInspect ? [{ id: 'appliance', label: 'Host and export' }] : [])], (id, panel) => drawServerTab(s, id, panel), 'Server sections');
       main.querySelector('[data-stabs]').append(t.el); t.select('overview');
     }
 
@@ -114,7 +114,45 @@
       if (id === 'overview') return drawOverview(s, panel);
       if (id === 'console') return drawConsole(s, panel);
       if (id === 'settings') return drawSettings(s, panel);
+      if (id === 'appliance') return drawAppliance(s, panel);
       return drawWorld(s, panel);
+    }
+    function drawAppliance(server, panel) {
+      panel.innerHTML = `<h4>Bootable server appliance</h4>
+        <p>Choose the architecture for a new server appliance. Export saves a raw disk image. Host builds and starts a managed appliance on this computer.</p>
+        ${S.sel('arch', 'Architecture', 'amd64', [['amd64', 'x86-64 PC'], ['arm64', 'ARM64']])}
+        <div class="sys-row"><button type="button" class="btn primary" data-appliance="host">Host appliance</button>
+        <button type="button" class="btn" data-appliance="export">Export disk image</button>
+        <button type="button" class="btn" data-appliance="inspect">Check status</button></div>
+        <p role="status" data-result></p>`;
+      const result = panel.querySelector('[data-result]');
+      const controls = [...panel.querySelectorAll('button,select')];
+      async function operate(action) {
+        controls.forEach(control => { control.disabled = true; });
+        result.textContent = { inspect: 'Checking appliance status…', host: 'Starting the appliance…', export: 'Preparing export…' }[action];
+        try {
+          const args = { id: server.id, arch: S.value(panel, 'arch') };
+          const reply = action === 'inspect' ? await api.applianceInspect({ id: server.id })
+            : action === 'export' ? await api.applianceExport(args) : await api.applianceHost(args);
+          if (!reply.ok) { result.textContent = reply.error || 'The operation could not finish.'; return; }
+          const lines = [reply.state || 'Request finished.'];
+          if (typeof reply.health === 'string') lines.push(reply.health);
+          if (typeof reply.address === 'string') lines.push(reply.address);
+          for (const item of reply.outputs || []) {
+            lines.push(item.name + ' · ' + fmtBytes(item.bytes) + ' · SHA-256 ' + item.sha256);
+          }
+          result.textContent = lines.join(' ');
+        } catch (error) {
+          result.textContent = error.message;
+        } finally {
+          controls.forEach(control => { control.disabled = false; });
+        }
+      }
+      panel.onclick = event => {
+        const button = event.target.closest('[data-appliance]');
+        if (button) operate(button.dataset.appliance);
+      };
+      operate('inspect');
     }
     async function drawOverview(s, panel) {
       const [eula, jl] = await Promise.all([api.eula(s.id), javaList ? Promise.resolve({ ok: true, runtimes: javaList }) : api.java()]);

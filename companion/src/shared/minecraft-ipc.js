@@ -153,6 +153,39 @@ function register(ipcMain, app) {
   }
 
   const h = {};
+  const applianceJobs = new Set();
+  async function appliance(action, request, event) {
+    const server = meta(request.id);
+    if (server.id !== request.id) throw new Error('The server record does not match the selected instance.');
+    const options = {
+      id: server.id, arch: request.arch, version: server.version,
+      serverDirectory: sdir(server.id), userData: app.getPath('userData')
+    };
+    const modulePath = path.join(__dirname, 'minecraft-appliance.js');
+    if (!fs.existsSync(modulePath)) throw new Error('The appliance component is unavailable in this build.');
+    const service = require(modulePath);
+    if (action === 'inspect') return service.inspectAppliance(options);
+    if (applianceJobs.has(server.id)) throw new Error('An appliance operation is already in progress for this server.');
+    applianceJobs.add(server.id);
+    try {
+      if (!(await h.eula(server.id)).accepted) throw new Error('Accept the Minecraft EULA on the Overview tab first.');
+      if (running.has(server.id)) throw new Error('Stop the local server before building its appliance.');
+      if (action === 'export') {
+        const choice = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
+          title: 'Export bootable server image', defaultPath: server.id + '-' + request.arch + '.img'
+        });
+        if (choice.canceled || !choice.filePath) return { ok: false, cancelled: true, error: 'Export cancelled.' };
+        options.outputPath = choice.filePath;
+        return await service.exportAppliance(options);
+      }
+      return await service.hostAppliance(options);
+    } finally {
+      applianceJobs.delete(server.id);
+    }
+  }
+  h.applianceInspect = (a, e) => appliance('inspect', a, e);
+  h.applianceExport = (a, e) => appliance('export', a, e);
+  h.applianceHost = (a, e) => appliance('host', a, e);
   h.versions = async (a) => { const m = await manifest(!!(a && a.refresh)); return { ok: true, latest: m.latest, versions: m.versions, fetchedAt: m.fetchedAt, stale: m.stale, offline: m.offline, error: m.error || '', source: m.source, count: m.versions.length }; };
   h.versionInfo = async (id) => ({ ok: true, ...(await versionInfo(id)) });
   h.paperVersions = async () => ({ ok: true, versions: core.parsePaperVersions((await get(core.PAPER_PROJECT_URL)).toString('utf8')), source: core.PAPER_PROJECT_URL });
