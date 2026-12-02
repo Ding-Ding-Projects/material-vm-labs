@@ -153,6 +153,13 @@ function register(ipcMain, app) {
   }
 
   const h = {};
+  const players = require('./minecraft-players');
+  h.readPlayers = async a => { meta(a.id); return { ok: true, ...(await players.read(sdir(a.id), a.group)) }; };
+  h.changePlayer = async a => {
+    meta(a.id);
+    if (running.has(a.id) || starting.has(a.id)) throw new Error('Stop this server before changing its player files.');
+    return { ok: true, ...(await players.change(sdir(a.id), a)) };
+  };
   const ssh = require('./minecraft-ssh');
   h.sshHosts = async () => ({ ok: true, ids: (await ssh.profiles(app.getPath('userData'))).map(profile => profile.id) });
   h.sshService = async request => {

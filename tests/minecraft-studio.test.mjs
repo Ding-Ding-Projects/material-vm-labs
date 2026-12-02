@@ -49,3 +49,20 @@ test('local container launch uses an immutable image, attached console and loopb
   assert.ok(launch.args.includes('--cap-drop=ALL'));
   await assert.rejects(containerLaunch({ server, directory, port: 0, run }), /port/);
 });
+
+test('player editor keeps unknown fields and rejects stale revisions', async t => {
+  const players = await import('../companion/src/shared/minecraft-players.js');
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'mvl-player-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const uuid = '00000000-0000-4000-8000-000000000001';
+  await fs.writeFile(path.join(root, 'ops.json'), JSON.stringify([{ uuid, name: 'Example', level: 2, extra: 'preserved' }]));
+  const { revision } = await players.read(root, 'operators');
+  const request = { group: 'operators', operation: 'save', uuid, name: 'Example', level: 3, revision };
+  const saved = await players.change(root, request);
+  assert.equal(saved.rows[0].extra, 'preserved');
+  assert.equal(saved.rows[0].level, 3);
+  await assert.rejects(players.change(root, request), /changed/);
+  await assert.rejects(players.change(root, { ...request, level: 5 }), /level/);
+  const removed = await players.change(root, { ...request, operation: 'remove', revision: saved.revision });
+  assert.deepEqual(removed.rows, []);
+});

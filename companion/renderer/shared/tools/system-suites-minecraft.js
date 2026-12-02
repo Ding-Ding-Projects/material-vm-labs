@@ -38,7 +38,7 @@
       if (view === 'new') return drawNew();
       const s = servers.find((x) => x.id === selected); if (!s) { main.innerHTML = '<p class="sys-meta">Pick a server or create a new one.</p>'; return; }
       main.innerHTML = `<h3>${esc(s.name)}</h3><div data-stabs></div>`;
-      const t = S.subtabs([{ id: 'overview', label: 'Overview' }, { id: 'console', label: 'Console' }, { id: 'settings', label: 'Settings' }, { id: 'world', label: 'World generator' }, ...(s.flavour === 'paper' && api.importPlugin ? [{ id: 'plugins', label: 'Plugins' }] : []), ...(api.sshHosts ? [{ id: 'remote', label: 'Remote services' }] : []), ...(api.applianceInspect ? [{ id: 'appliance', label: 'Host and export' }] : [])], (id, panel) => drawServerTab(s, id, panel), 'Server sections');
+      const t = S.subtabs([{ id: 'overview', label: 'Overview' }, { id: 'console', label: 'Console' }, { id: 'settings', label: 'Settings' }, { id: 'world', label: 'World generator' }, ...(s.flavour === 'paper' && api.importPlugin ? [{ id: 'plugins', label: 'Plugins' }] : []), ...(api.readPlayers ? [{ id: 'players', label: 'Players' }] : []), ...(api.sshHosts ? [{ id: 'remote', label: 'Remote services' }] : []), ...(api.applianceInspect ? [{ id: 'appliance', label: 'Host and export' }] : [])], (id, panel) => drawServerTab(s, id, panel), 'Server sections');
       main.querySelector('[data-stabs]').append(t.el); t.select('overview');
     }
 
@@ -114,10 +114,56 @@
       if (id === 'overview') return drawOverview(s, panel);
       if (id === 'console') return drawConsole(s, panel);
       if (id === 'settings') return drawSettings(s, panel);
+      if (id === 'players') return drawPlayers(s, panel);
       if (id === 'remote') return drawRemote(s, panel);
       if (id === 'plugins') return drawPlugins(s, panel);
       if (id === 'appliance') return drawAppliance(s, panel);
       return drawWorld(s, panel);
+    }
+    async function drawPlayers(server, panel) {
+      panel.innerHTML = `<h4>Players and permissions</h4><p>Edit a stopped server’s saved player lists. Allowlist enforcement is configured in Settings.</p>
+        ${S.sel('group', 'Player list', 'allowlist', [['allowlist','Allowlist'], ['operators','Operators'], ['bans','Banned players']])}
+        <div data-editor></div>`;
+      const box = panel.querySelector('[data-editor]');
+      let serial = 0;
+      async function load() {
+        const current = ++serial, group = S.value(panel, 'group');
+        box.textContent = 'Reading player list…';
+        const r = await api.readPlayers({ id: server.id, group });
+        if (current !== serial) return;
+        if (!r.ok) { box.textContent = r.error; return; }
+        box.innerHTML = `<ul class="sys-list">${r.rows.filter(row => typeof row?.uuid === 'string').map(row =>
+          '<li><button type="button" class="btn" data-person="' + esc(row.uuid) + '">' + esc(row.name || row.uuid) + '</button></li>').join('')}</ul>
+          ${S.txt('name','Player name','','Java profile name.')}${S.txt('uuid','Player UUID','','Exact UUID from the player profile.')}
+          ${group === 'operators' ? S.sel('level','Operator level','1',['1','2','3','4']) : ''}
+          ${group === 'bans' ? S.txt('reason','Ban reason','','Visible to the player.') : ''}
+          <div class="sys-row"><button type="button" class="btn primary" data-edit="save">Save player</button>
+          <button type="button" class="btn" data-edit="remove">Remove from list</button></div><p role="status"></p>`;
+        box.onclick = async event => {
+          const person = event.target.closest('[data-person]');
+          if (person) {
+            const row = r.rows.find(entry => entry?.uuid === person.dataset.person);
+            for (const key of ['name','uuid','level','reason']) {
+              const field = box.querySelector('[data-k="' + key + '"]');
+              if (field) field.value = row[key] ?? '';
+            }
+            return;
+          }
+          const button = event.target.closest('[data-edit]');
+          if (!button) return;
+          const change = { id: server.id, group, operation: button.dataset.edit, revision: r.revision,
+            uuid: S.value(box,'uuid'), name: S.value(box,'name') };
+          if (group === 'operators') change.level = Number(S.value(box,'level'));
+          if (group === 'bans') change.reason = S.value(box,'reason');
+          if (!(await ctx.confirm({ action: change.operation === 'remove' ? 'Remove player entry' : 'Save player permissions', affected: group + ' for ' + server.name + ': ' + change.uuid }))) return;
+          const saved = await api.changePlayer(change);
+          if (!saved.ok) { box.querySelector('[role="status"]').textContent = saved.error; return; }
+          await load();
+          ctx.toast('Player list saved.');
+        };
+      }
+      panel.querySelector('[data-k="group"]').onchange = load;
+      await load();
     }
     async function drawRemote(server, panel) {
       const hosts = await api.sshHosts();
@@ -216,7 +262,7 @@
         <section class="card"><h3>Java and memory</h3>${javaList.length ? S.sel('java', 'Java runtime', s.javaPath || (fits[0] && fits[0].path) || javaList[0].path, javaList.map((j) => [j.path, `Java ${j.major}: ${j.path}${s.javaMajor && j.major < s.javaMajor ? ' (too old for this version)' : ''}`])) : '<p class="warn">No Java runtime was found on this computer. Install Java' + (s.javaMajor ? ' ' + s.javaMajor + ' or newer' : '') + ', then press Detect Java.</p>'}
         ${S.num('mem', 'Maximum memory', s.memMb, 512, 262144, 256, 'The most memory the server may use.', 'MB')}<div class="sys-row"><button type="button" class="btn sm" data-act="detect">Detect Java</button><button type="button" class="btn sm" data-act="saveruntime">Save</button></div></section>
         <div class="sys-row"><button type="button" class="btn primary" data-act="start" ${running ? 'disabled' : ''}>Start locally</button>${api.startContainer ? `<button type="button" class="btn" data-act="container" ${running ? 'disabled' : ''}>Start in Docker</button>` : ''}<button type="button" class="btn" data-act="stop" ${running ? '' : 'disabled'}>Stop</button><button type="button" class="btn danger" data-act="kill" ${running ? '' : 'disabled'}>Force stop</button><button type="button" class="btn" data-act="backup" ${running ? 'disabled' : ''}>Back up world</button><button type="button" class="btn" data-act="folder">Open folder</button><button type="button" class="btn danger" data-act="remove" ${running ? 'disabled' : ''}>Remove server</button></div>
-        <details class="sys-details"><summary>Not built yet</summary><ul class="sys-meta"><li>Players, operators, allowlist and bans editors.</li><li>Mod and pack installers; plugin updates and removal.</li><li>Restoring a backup, version switching and rollback.</li><li>Scheduled restarts and resource monitoring.</li></ul></details>`;
+        <details class="sys-details"><summary>Not built yet</summary><ul class="sys-meta"><li>Mod and pack installers; plugin updates and removal.</li><li>Restoring a backup, version switching and rollback.</li><li>Scheduled restarts and resource monitoring.</li></ul></details>`;
       S.wireSteppers(panel);
       const ok = panel.querySelector('[data-k="eulaok"]'); if (ok) ok.addEventListener('change', () => { panel.querySelector('[data-act="accepteula"]').disabled = !ok.checked; });
       panel.onclick = async (e) => {
