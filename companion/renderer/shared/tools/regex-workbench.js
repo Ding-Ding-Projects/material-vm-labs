@@ -80,6 +80,7 @@
   const TABS = [['build', 'Build'], ['test', 'Test'], ['replace', 'Replace'], ['split', 'Split'], ['debug', 'Debug'], ['bench', 'Benchmark'], ['compare', 'Compare'], ['code', 'Code'], ['library', 'Library'], ['grep', 'GREP'], ['history', 'History'], ['share', 'Export and import']];
 
   // ---------- sessions: one per origin, never shared ----------
+  function createEditor(field) {
   const sessions = new Map();
   function session(key, init) {
     let s = sessions.get(key);
@@ -125,7 +126,7 @@
   function render() {
     const s = S();
     root.innerHTML = `
-<div class="rxw-sessions" role="group" aria-label="Sessions">${[...sessions.values()].map((x) => `<button type="button" class="chipbtn rxw-chip" data-session="${esc(x.key)}" aria-pressed="${x.key === activeKey}">${esc(x.label)}</button>`).join('')}</div>
+<div class="rxw-sessions" ${field ? 'hidden' : ''} role="group" aria-label="Sessions">${[...sessions.values()].map((x) => `<button type="button" class="chipbtn rxw-chip" data-session="${esc(x.key)}" aria-pressed="${x.key === activeKey}">${esc(x.label)}</button>`).join('')}</div>
 <div class="rxw-top">
   <label class="rxw-lab" for="rxw-pat">Pattern</label>
   <textarea id="rxw-pat" class="rxw-pat" rows="2" spellcheck="false" autocomplete="off" aria-describedby="rxw-valid" maxlength="${R.LIMITS.pattern}"></textarea>
@@ -726,16 +727,66 @@ ${history.length ? `<ul class="rxw-hist">${history.map((h, k) => `<li><code>${es
     notify(pendingImport.length + ' patterns added to the library.', 'success'); pendingImport = null; q('[data-import]').textContent = 'Imported.';
   }
 
-  // ---------- opening from a search field ----------
-  // openWith({ key, label, pattern, flags, onApply }) opens the workbench on that field's own session.
-  function openWith(o) {
-    o = o || {};
-    const key = o.key || 'standalone';
-    session(key, { label: o.label || 'Search', pattern: o.pattern, flags: o.flags, onApply: o.onApply });
-    activeKey = key;
-    window.MVLTools.open('regex-workbench');
+  function selectField(options) {
+    activeKey = options.key;
+    session(activeKey, options);
+  }
+  return { mount, unmount, selectField, sessions };
   }
 
-  window.MVLTools.register({ id: 'regex-workbench', title: 'Regex workbench', group: 'Developer tools', summary: 'Build, explain, test, debug and benchmark regular expressions', mount, unmount });
-  window.MVLRegexWorkbench = { openWith, sessions: () => [...sessions.keys()], _session: (k) => sessions.get(k) };
+  const standalone = createEditor(false);
+  const fields = new WeakMap();
+  function openWith(options) {
+    const { anchor, trigger, key, label, pattern, flags, onApply } = options;
+    let item = fields.get(anchor);
+    if (!item) {
+      const shadow = anchor.attachShadow({ mode: 'open' });
+      for (const link of document.querySelectorAll('link[rel="stylesheet"]')) shadow.append(link.cloneNode());
+      const closeButton = document.createElement('button');
+      closeButton.type = 'button';
+      closeButton.className = 'btn sm';
+      closeButton.textContent = 'Close regex workbench';
+      const editorHost = document.createElement('div');
+      shadow.append(closeButton, editorHost);
+      const editor = createEditor(true);
+      item = { editor, editorHost, close, lastPattern: undefined, lastFlags: undefined };
+      fields.set(anchor, item);
+      function close() {
+        editor.unmount();
+        editorHost.replaceChildren();
+        anchor.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.focus();
+      }
+      closeButton.addEventListener('click', close);
+      shadow.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !event.defaultPrevented) {
+          event.preventDefault();
+          event.stopPropagation();
+          close();
+        }
+      });
+    }
+    if (!anchor.hidden) { item.close(); return; }
+    const changed = pattern !== item.lastPattern || flags !== item.lastFlags;
+    item.editor.selectField({ key, label, pattern: changed ? pattern : undefined, flags: changed ? flags : undefined,
+      onApply(result) {
+        onApply(result);
+        item.lastPattern = result.pattern;
+        item.lastFlags = result.flags;
+        item.close();
+      } });
+    item.lastPattern = pattern;
+    item.lastFlags = flags;
+    anchor.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    item.editor.mount(item.editorHost, {
+      toast: (message, kind) => window.MVL?.toast?.(message, kind),
+      confirm: options => window.MVLSuperConfirm ? window.MVLSuperConfirm.ask(options) : Promise.resolve(window.confirm(options.action + '\n' + options.affected))
+    });
+    item.editorHost.querySelector('.rxw-pat').focus();
+  }
+
+  window.MVLTools.register({ id: 'regex-workbench', title: 'Regex workbench', group: 'Developer tools', summary: 'Build, explain, test, debug and benchmark regular expressions', mount: standalone.mount, unmount: standalone.unmount });
+  window.MVLRegexWorkbench = { openWith, sessions: () => [...standalone.sessions.keys()], _session: key => standalone.sessions.get(key) };
 })();

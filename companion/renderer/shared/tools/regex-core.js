@@ -572,6 +572,7 @@
       else if (e instanceof RangeError) truncated = 'The trace went too deep for this runtime (' + e.message + '). Use a shorter subject.';
       else throw e;
     }
+    if (truncated) return { steps, log, logTruncated: steps > log.length, attempts: attempt, match: result, engine: null, agree: null, truncated, notes: [...notes] };
     const er = rxFor(pattern, base + (flags.includes('y') ? 'y' : 'g')); er.lastIndex = start;
     const em = er.exec(subject);
     const engine = em ? { index: em.index, end: em.index + em[0].length, caps: null } : null;
@@ -783,6 +784,15 @@
     const op = job && job.op;
     const flags = normFlags(job.flags);
     const t0 = now();
+    if (op === 'field-search') {
+      if (!Array.isArray(job.rows) || job.rows.length > 128) throw new Error('Field search batch is too large.');
+      const rx = compile(job.pattern, flags);
+      return job.rows.map(text => {
+        rx.lastIndex = 0;
+        const match = rx.exec(bounded(text));
+        return match ? { index: match.index, 0: match[0] } : null;
+      });
+    }
     if (op === 'match') {
       const subject = bounded(job.subject);
       const rx = compile(job.pattern, normFlags(flags + 'd'));

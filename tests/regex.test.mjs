@@ -78,6 +78,18 @@ for (const [p, f, s] of [['a+b', '', 'xaaab'], ['(a|ab)(c|bcd)(d*)', '', 'abcd']
 }
 await check('trace stops at its step limit on catastrophic backtracking', () => { const t = R.trace('(a+)+$', '', 'a'.repeat(30) + '!', { maxSteps: 5000 }); return t.agree === null && /Stopped after 5000 steps/.test(t.truncated) && t.log.length > 0; });
 
+await check('field search preserves offsets and starts each row independently', async () => {
+  const runner = R.createRunner(() => new Worker(path.join(toolsDir, 'regex-worker.js')));
+  try {
+    const reply = await runner.run({ op: 'field-search', pattern: 'blue', flags: 'gi', rows: ['a BLUE', 'blue', 'green'] });
+    return reply.ok && JSON.stringify(reply.result) === JSON.stringify([{ 0: 'BLUE', index: 2 }, { 0: 'blue', index: 0 }, null]);
+  } finally { runner.dispose(); }
+});
+await check('field search rejects an oversized batch', () => {
+  try { R.runJob({ op: 'field-search', pattern: 'one', rows: Array(129).fill('one') }); return false; }
+  catch (error) { return error instanceof Error && error.message.includes('batch is too large'); }
+});
+
 // ---------- isolated worker with a time budget ----------
 await check('a catastrophic pattern is stopped by the worker time budget and the next job still runs', async () => {
   const run = R.createRunner(() => new Worker(path.join(toolsDir, 'regex-worker.js')), { budgetMs: 400 });
