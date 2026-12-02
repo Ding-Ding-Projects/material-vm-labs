@@ -13,7 +13,8 @@ disposable instance. Keep that choice scoped to its original instance. The first
 builds stopped before upload. In run 46900398264 the AMD64 job produced a verified 6,979,321,856-byte
 disk. The importer and production export service matched its SHA-256. Local VirtualBox startup
 attached both owned disks and started one guest. Verify its actual Minecraft status protocol,
-the separate arm64 job and independently measured LAN reachability. Preserve unrelated installations
+and independently measured LAN reachability. The arm64 job uploaded a diagnostic candidate but failed
+its emulated Raspberry Pi boot requirement. Keep both emulated and hardware boot open. Preserve unrelated installations
 and host networking. Public distribution must exclude server binaries and user data.
 
 Use the checked-in project design system and the governing design boards. Review the running

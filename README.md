@@ -7,6 +7,8 @@ self-hosted GitHub Actions runner for a **private** repository.
 
 **Documentation site: https://ding-ding-projects.github.io/material-vm-labs/**
 
+[Screenshot gallery](https://ding-ding-projects.github.io/material-vm-labs-gallery/) shows the November 25 Manager machine list at desktop and phone widths and the command palette. Each image identifies its source revision.
+
 **Install:** download `MaterialVmLabsSetup.exe` from the
 [latest release](https://github.com/Ding-Ding-Projects/material-vm-labs/releases/latest). It is not
 code-signed, so Windows may show an unknown-publisher warning.

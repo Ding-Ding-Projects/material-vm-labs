@@ -17,7 +17,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [x] Exercise the Studio controls for Java/Paper and Bedrock catalogue discovery, managed player records and plugin validation. Verify version-derived world settings against the official 1.21.1 server JAR and round-trip the staged world through folder and ZIP exports in focused tests.
 - [ ] Verify first-party and supported third-party editions and versions across local process, container, SSH process and SSH container targets. Exercise backup, restore, cancellation and the original world's reload in the normal Studio.
 - [x] Build and boot the amd64 appliance on the hosted workflow, download the image, import it into the Studio catalogue and export it through the production service. The 6,979,321,856-byte raw disk read back as SHA-256 `8d23f62b3727f86cf2ed508bd632e74eee161d908be8c6816d0b00c6c087fe54`. [Appliance build](https://github.com/Ding-Ding-Projects/material-vm-labs/actions/runs/46900398264)
-- [ ] Verify the Raspberry Pi arm64 raw image and digest after download, its emulated board boot and a separate physical Raspberry Pi boot.
+- [ ] Verify the Raspberry Pi arm64 image after download, emulated board boot and physical Raspberry Pi boot. The [arm64 job](https://github.com/Ding-Ding-Projects/material-vm-labs/actions/runs/46900398264/job/143528092359) uploaded a diagnostic candidate, then failed because the emulated board never reached the guest runtime marker. It is not a verified bootable distribution.
 - [ ] Use Studio's one-click hosting workflow to start a single owner-authorized disposable server from the exported image. Record the Minecraft protocol version, reachable address and port, and verify the intended LAN connection independently.
 
 ## Now: 0.1.0
