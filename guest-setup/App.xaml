@@ -62,11 +62,11 @@
             </Style.Triggers>
         </Style>
 
-        <!-- Material 3 common button: 40 px high, fully rounded, a state layer in the content colour
+        <!-- Material 3 common button: at least 48 px high, fully rounded, a state layer in the content colour
              (8 % hover, 12 % pressed), a 3 px focus ring outside the container, 38 % when disabled.
              Enter and Space activate natively. This base is the tonal button. -->
         <Style x:Key="M3Button" TargetType="Button">
-            <Setter Property="Height" Value="40"/>
+            <Setter Property="MinHeight" Value="48"/>
             <Setter Property="MinWidth" Value="48"/>
             <Setter Property="Padding" Value="24,0"/>
             <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>

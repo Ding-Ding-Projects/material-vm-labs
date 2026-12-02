@@ -358,7 +358,7 @@ div.bar.run, .card div.bar.run, .inset div.bar.run { min-height: 0; padding: 0; 
 .m3-dialog h2 { font: 760 26px/32px var(--display); letter-spacing: -.01em; margin-bottom: 16px; }
 .m3-dialog .dlg-sec { display: flex; flex-direction: column; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .m3-dialog .dlg-sec h3 { font: 700 12px/16px var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
-.m3-dialog .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; }
+.m3-dialog .dlg-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 12px; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); min-height: 56px; padding: 16px 20px; border-radius: 20px; background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface); font: 550 14px/20px var(--body); box-shadow: var(--e3); z-index: 60; max-width: min(560px, calc(100vw - 32px)); }
 @keyframes mvl-fade { from { opacity: 0; } }
 @keyframes mvl-pop { from { opacity: 0; transform: scale(.92); } }
@@ -493,3 +493,15 @@ body::after { content: ''; position: fixed; top: 0; right: 0; width: 150px; heig
 .dragbar { position: fixed; top: 0; left: 0; right: 150px; height: 32px; -webkit-app-region: drag; z-index: 9999; }
 button, a, input, select, textarea, label, [role="tab"], [role="switch"] { -webkit-app-region: no-drag; }
 .rail .tab[aria-selected="true"] { box-shadow: none; }
+
+/* Let translated actions grow vertically on narrow workspace panels. */
+@media (max-width: 600px) {
+  .btn, .m3-btn {
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    padding-block: .375rem;
+  }
+  .btn.sm { min-block-size: 48px; }
+}

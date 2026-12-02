@@ -126,3 +126,17 @@
 }
 :root[data-reduce-motion="true"] { --mvl-motion-scale: 0; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion="false"]) { --mvl-motion-scale: 0; } }
+
+/* Keep text actions and selected destinations distinguishable when the OS
+   replaces authored colors and suppresses box shadows. */
+@media (forced-colors: active) {
+  :is(.btn, .m3-btn, .iconbtn) { outline: 1px solid ButtonText; outline-offset: -1px; }
+  :is(.btn, .m3-btn, .iconbtn):disabled { outline-color: GrayText; }
+  :is(.btn, .m3-btn, .iconbtn):focus-visible,
+  [role="tab"][aria-selected="true"]:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+  [role="tab"][aria-selected="true"], [aria-current="page"] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: .2em;
+  }
+}
