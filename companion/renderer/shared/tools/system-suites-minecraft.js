@@ -29,7 +29,7 @@
     async function loadServers() {
       const r = await api.list();
       servers = r.ok ? r.servers : [];
-      el.querySelector('[data-servers]').innerHTML = servers.length ? servers.map((s) => `<li><button type="button" class="tools-item" data-server="${esc(s.id)}" aria-current="${s.id === selected}"><strong>${esc(s.name)}</strong><span>${esc(s.flavour === 'paper' ? 'Paper' : 'Vanilla')} ${esc(s.version)} &middot; ${states.get(s.id) === 'running' || s.running ? 'running' : 'stopped'}</span></button></li>`).join('') : '<li class="sys-meta">No servers yet.</li>';
+      el.querySelector('[data-servers]').innerHTML = servers.length ? servers.map((s) => `<li><button type="button" class="tools-item" data-server="${esc(s.id)}" aria-current="${s.id === selected}"><strong>${esc(s.name)}</strong><span>${esc(s.flavour === 'bedrock' ? 'Bedrock' : s.flavour === 'paper' ? 'Paper' : 'Vanilla')} ${esc(s.version)} &middot; ${states.get(s.id) === 'running' || s.running ? 'running' : 'stopped'}</span></button></li>`).join('') : '<li class="sys-meta">No servers yet.</li>';
       if (!selected && view === 'list') { view = servers.length ? 'server' : 'new'; selected = servers[0] ? servers[0].id : null; drawMain(); }
     }
 
@@ -38,7 +38,7 @@
       if (view === 'new') return drawNew();
       const s = servers.find((x) => x.id === selected); if (!s) { main.innerHTML = '<p class="sys-meta">Pick a server or create a new one.</p>'; return; }
       main.innerHTML = `<h3>${esc(s.name)}</h3><div data-stabs></div>`;
-      const t = S.subtabs([{ id: 'overview', label: 'Overview' }, { id: 'console', label: 'Console' }, { id: 'settings', label: 'Settings' }, { id: 'world', label: 'World generator' }, ...(s.flavour === 'paper' && api.importPlugin ? [{ id: 'plugins', label: 'Plugins' }] : []), ...(api.readPlayers ? [{ id: 'players', label: 'Players' }] : []), ...(api.sshHosts ? [{ id: 'remote', label: 'Remote services' }] : []), ...(api.applianceInspect ? [{ id: 'appliance', label: 'Host and export' }] : [])], (id, panel) => drawServerTab(s, id, panel), 'Server sections');
+      const t = S.subtabs([{ id: 'overview', label: 'Overview' }, { id: 'console', label: 'Console' }, { id: 'settings', label: 'Settings' }, ...(s.flavour === 'bedrock' ? [] : [{ id: 'world', label: 'World generator' }]), ...(s.flavour === 'paper' && api.importPlugin ? [{ id: 'plugins', label: 'Plugins' }] : []), ...(s.flavour !== 'bedrock' && api.readPlayers ? [{ id: 'players', label: 'Players' }] : []), ...(api.sshHosts ? [{ id: 'remote', label: 'Remote services' }] : []), ...(s.flavour !== 'bedrock' && api.applianceInspect ? [{ id: 'appliance', label: 'Host and export' }] : [])], (id, panel) => drawServerTab(s, id, panel), 'Server sections');
       main.querySelector('[data-stabs]').append(t.el); t.select('overview');
     }
 
@@ -48,7 +48,7 @@
       main.innerHTML = `<h3>New server</h3><div class="seg sm" role="group" aria-label="Flavour"><button type="button" data-fl="vanilla" aria-pressed="${flavour === 'vanilla'}">Vanilla Java</button><button type="button" data-fl="paper" aria-pressed="${flavour === 'paper'}">Paper</button><button type="button" data-fl="bedrock" aria-pressed="${flavour === 'bedrock'}">Bedrock</button></div><div data-new class="sys-panel"></div>`;
       main.onclick = (e) => { const f = e.target.closest('[data-fl]'); if (f) { flavour = f.dataset.fl; pickedVersion = null; drawNew(); } };
       const box = main.querySelector('[data-new]');
-      if (flavour === 'bedrock') { box.innerHTML = S.unavailable('Bedrock servers are not built yet', 'Mojang publishes Bedrock server downloads only on a web page, with no machine-readable catalogue or published checksums, so this release cannot list or verify them.'); return; }
+      if (flavour === 'bedrock') return drawBedrock(box);
       if (flavour === 'paper') return drawPaper(box);
       box.innerHTML = '<p class="sys-meta">Reading the official version catalogue...</p>';
       const r = await api.versions({ refresh: false });
@@ -82,6 +82,36 @@
       if (!r.ok) { pick.innerHTML = `<p class="errbox">${esc(r.error)}</p>`; return; }
       pick.innerHTML = `<section class="card"><h3>${esc(id)}</h3><dl class="sys-kv"><dt>Server download</dt><dd>${r.server ? `${fmtBytes(r.server.size)}, SHA-1 ${esc(r.server.sha1)}` : esc(r.reason)}</dd><dt>Java</dt><dd>${r.javaMajor ? 'Java ' + r.javaMajor + ' or newer' : esc(r.javaReason)}</dd></dl>${r.server ? `${S.txt('name', 'Server name', 'Server ' + id, 'Shown in this app only.', 'maxlength="60"')}<div class="sys-row"><button type="button" class="btn primary" data-act="create">Download and create</button></div><div data-dl></div>` : ''}</section>`;
     }
+    async function drawBedrock(box) {
+      if (!api.bedrockVersions) { box.innerHTML = S.unavailable('Bedrock provisioning unavailable', 'Open the desktop manager to create a native Bedrock instance.'); return; }
+      box.textContent = 'Reading the official distribution catalogue…';
+      const reply = await api.bedrockVersions();
+      if (!reply.ok || !reply.versions.length) {
+        box.innerHTML = S.unavailable('No compatible Bedrock distribution', reply.error || 'An official x86-64 Windows or supported Ubuntu build is required.');
+        return;
+      }
+      box.innerHTML = `<p>Choose an official native distribution. The catalogue lists current stable and preview versions. The studio records the archive SHA-256 after downloading over HTTPS. The vendor catalogue supplies no independent digest.</p>
+        ${S.sel('channel','Distribution',reply.versions[0].channel,reply.versions.map(row => [row.channel,row.channel + ' · ' + row.version]))}
+        ${S.txt('name','Server name','Bedrock server','Shown in this studio.', 'maxlength="60"')}
+        <button type="button" class="btn" data-terms>Read vendor download terms</button>
+        ${S.sw('accepted','Accept the vendor terms for this one instance',false,'Review the terms before downloading.')}
+        <button type="button" class="btn primary" disabled data-download>Download and create</button><p role="status"></p>`;
+      const agree = box.querySelector('[data-k="accepted"]'), button = box.querySelector('[data-download]');
+      agree.onchange = () => { button.disabled = !agree.checked; };
+      box.querySelector('[data-terms]').onclick = () => api.openBedrockTerms();
+      button.onclick = async () => {
+        const selectedVersion = reply.versions.find(row => row.channel === S.value(box, 'channel'));
+        if (!selectedVersion || !agree.checked) return;
+        button.disabled = true; agree.disabled = true;
+        const status = box.querySelector('[role="status"]');
+        status.textContent = 'Downloading and checking the distribution archive…';
+        try {
+          const result = await api.bedrockCreate({ name: S.value(box,'name').trim(), version: selectedVersion.version, channel: selectedVersion.channel, personAccepted: true });
+          if (!result.ok) { status.textContent = result.error; return; }
+          selected = result.server.id; view = 'server'; await loadServers(); drawMain();
+        } finally { button.disabled = !agree.checked; agree.disabled = false; }
+      };
+    }
     async function drawPaper(box) {
       box.innerHTML = '<p class="sys-meta">Reading Paper versions from PaperMC...</p>';
       const r = paperVersions || await api.paperVersions();
@@ -111,7 +141,7 @@
     // ---- Server tabs ----
     function drawServerTab(s, id, panel) {
       panel.onclick = null; panel.oninput = null; panel.onchange = null; panel.dataset.view = id;
-      if (id === 'overview') return drawOverview(s, panel);
+      if (id === 'overview') return s.flavour === 'bedrock' ? drawBedrockOverview(s,panel) : drawOverview(s, panel);
       if (id === 'console') return drawConsole(s, panel);
       if (id === 'settings') return drawSettings(s, panel);
       if (id === 'players') return drawPlayers(s, panel);
@@ -260,6 +290,29 @@
       };
       operate('inspect');
     }
+    function drawBedrockOverview(server, panel) {
+      const active = ['running','starting'].includes(states.get(server.id)) || server.running;
+      const dist = server.distribution;
+      panel.innerHTML = `<h4>Bedrock Dedicated Server</h4><dl class="sys-kv"><dt>Distribution</dt><dd>${esc(server.channel)} ${esc(server.version)}</dd>
+        <dt>Native executable</dt><dd>${esc(dist.binary)}</dd><dt>Downloaded archive</dt><dd>${fmtBytes(dist.bytes)}, SHA-256 ${esc(dist.sha256)}</dd>
+        <dt>Instance terms recorded</dt><dd>${esc(server.termsAcceptedAt)}</dd></dl>
+        <p>Starting the native server listens on its configured UDP ports. Review Settings before making the server available on your network.</p>
+        <div class="sys-row"><button type="button" class="btn primary" data-native="start" ${active ? 'disabled' : ''}>Start Bedrock</button>
+        <button type="button" class="btn" data-native="stop" ${active ? '' : 'disabled'}>Stop</button><button type="button" class="btn" data-native="backup" ${active ? 'disabled' : ''}>Back up world</button>
+        <button type="button" class="btn" data-native="openFolder">Open folder</button></div><p role="status"></p>`;
+      panel.onclick = async event => {
+        const button = event.target.closest('[data-native]'); if (!button) return;
+        const action = button.dataset.native;
+        if (!['start','stop','backup','openFolder'].includes(action)) return;
+        button.disabled = true;
+        const result = await api[action](server.id);
+        if (!result.ok) { panel.querySelector('[role="status"]').textContent = result.error; button.disabled = false; return; }
+        if (action === 'start' || action === 'stop') {
+          states.set(server.id, action === 'start' ? 'starting' : 'stopped'); server.running = action === 'start';
+          if (panel.dataset.view === 'overview') drawBedrockOverview(server,panel);
+        } else { panel.querySelector('[role="status"]').textContent = action === 'backup' ? 'Backup saved: ' + result.file : 'Folder opened.'; button.disabled = false; }
+      };
+    }
     async function drawOverview(s, panel) {
       const [eula, jl] = await Promise.all([api.eula(s.id), javaList ? Promise.resolve({ ok: true, runtimes: javaList }) : api.java()]);
       if (panel.dataset.view !== 'overview') return;
@@ -318,7 +371,7 @@
         if (d.type === 'secret') return `<div class="field sys-ctl"><label for="mc-${esc(d.key)}">${esc(d.key)}</label><input id="mc-${esc(d.key)}" type="password" data-k="${esc(d.key)}" value="${esc(v)}" autocomplete="new-password"><small class="sys-help">${esc(d.help)}</small></div>`;
         return S.txt(d.key, d.key, v, d.help, `maxlength="${d.max}"`);
       };
-      panel.innerHTML = `<p class="${r.exists ? 'note' : 'warn'}">${r.exists ? 'Editing server.properties. A copy of the previous file is kept as server.properties.previous.' : 'server.properties does not exist yet. The server writes it on first start; saving here creates it with only the settings you change.'} These typed controls come from this app's own list of vanilla settings and are not yet checked against each exact version. A setting a version no longer reads stays in the file unchanged.${r.running ? ' The server is running: changes apply after a restart.' : ''}</p>
+      panel.innerHTML = `<p class="${r.exists ? 'note' : 'warn'}">${r.exists ? 'Editing server.properties. A copy of the previous file is kept as server.properties.previous.' : 'server.properties does not exist yet. The server writes it on first start; saving here creates it with only the settings you change.'} These typed controls come from this app's own list of settings for this server edition and are not yet checked against each exact version. A setting a version no longer reads stays in the file unchanged.${r.running ? ' The server is running: changes apply after a restart.' : ''}</p>
         <div data-psearch></div><div class="sys-grid" data-props>${r.descriptors.map((d) => `<div data-prop="${esc(d.key)}" data-text="${esc(d.key + ' ' + d.help)}">${control(d)}</div>`).join('')}</div>
         ${extra.length ? `<h4>Other settings in the file</h4><p class="sys-meta">These keys have no typed control yet, often because a plugin or a newer version added them. Their values are kept as text.</p><div class="sys-grid">${extra.map((k) => `<div data-prop="${esc(k)}" data-text="${esc(k)}">${S.txt(k, k, r.values[k], 'No typed control for this key yet.')}</div>`).join('')}</div>` : ''}
         <div class="sys-row"><button type="button" class="btn primary" data-act="save">Save changes</button><span class="sys-meta" data-changed>No changes.</span></div>`;
@@ -494,7 +547,7 @@
         if (d.type === 'progress' && t) { t.textContent = `${fmtBytes(d.received)} of ${fmtBytes(d.total)}`; if (bar && d.total) { bar.classList.remove('indeterminate'); bar.firstChild.style.width = Math.round(d.received / d.total * 100) + '%'; bar.setAttribute('aria-valuenow', String(Math.round(d.received / d.total * 100))); } }
         if (d.type === 'done' && t) t.textContent = 'Downloaded and verified.';
       }
-      if (d.kind === 'console') { const a = consoles.get(d.id) || []; a.push(d.line); if (a.length > 2000) a.splice(0, a.length - 2000); consoles.set(d.id, a); if (/Done \(/.test(d.line)) { states.set(d.id, 'running'); loadServers(); } const log = selected === d.id && main.querySelector('[data-log]'); if (log) { log.textContent = a.join('\n'); log.scrollTop = log.scrollHeight; } }
+      if (d.kind === 'console') { const a = consoles.get(d.id) || []; a.push(d.line); if (a.length > 2000) a.splice(0, a.length - 2000); consoles.set(d.id, a); if (/Done \(|Server started\./.test(d.line)) { states.set(d.id, 'running'); loadServers(); } const log = selected === d.id && main.querySelector('[data-log]'); if (log) { log.textContent = a.join('\n'); log.scrollTop = log.scrollHeight; } }
       if (d.kind === 'state') { states.set(d.id, d.state === 'starting' ? 'starting' : d.state === 'stopped' ? 'stopped' : d.state); if (d.state === 'stopped') { const a = consoles.get(d.id) || []; a.push(`[Material VM Labs] The server process ended${d.code != null ? ' with code ' + d.code : ''}.`); consoles.set(d.id, a); } if (d.state === 'failed') ctx.toast(d.error, 'error'); loadServers(); }
       if (d.kind === 'generate' && gen && d.jobId === gen.jobId) {
         if (d.type === 'step') gen.step = d.step;
