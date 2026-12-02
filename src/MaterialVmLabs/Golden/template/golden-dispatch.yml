@@ -39,9 +39,44 @@ jobs:
       contents: write
       packages: write
       actions: read
-      pages: write
-      id-token: write
     uses: ./.github/workflows/golden-build-worker.yml
     with:
       kind: ${{ inputs.kind }}
-    secrets: inherit
+    secrets:
+      MVL_GOLDEN_PUBLIC_KEY: ${{ secrets.MVL_GOLDEN_PUBLIC_KEY }}
+      MVL_GOLDEN_ADMIN_PASSWORD: ${{ secrets.MVL_GOLDEN_ADMIN_PASSWORD }}
+      MVL_GOLDEN_VOCABULARY_1: ${{ secrets.MVL_GOLDEN_VOCABULARY_1 }}
+      MVL_GOLDEN_VOCABULARY_2: ${{ secrets.MVL_GOLDEN_VOCABULARY_2 }}
+      MVL_GOLDEN_VOCABULARY_3: ${{ secrets.MVL_GOLDEN_VOCABULARY_3 }}
+      MVL_GOLDEN_VOCABULARY_4: ${{ secrets.MVL_GOLDEN_VOCABULARY_4 }}
+      MVL_GOLDEN_VOCABULARY_5: ${{ secrets.MVL_GOLDEN_VOCABULARY_5 }}
+      MVL_GOLDEN_VOCABULARY_6: ${{ secrets.MVL_GOLDEN_VOCABULARY_6 }}
+      MVL_GOLDEN_VOCABULARY_7: ${{ secrets.MVL_GOLDEN_VOCABULARY_7 }}
+      MVL_GOLDEN_VOCABULARY_8: ${{ secrets.MVL_GOLDEN_VOCABULARY_8 }}
+  page:
+    needs: publish
+    if: always() && !inputs.verify_only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: golden-page
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Collect the builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node golden/golden-report.mjs builds builds.json && node golden/golden-report.mjs page site --builds builds.json
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -23,6 +23,27 @@ on:
         description: Verify the image without publishing it
         type: boolean
         default: false
+    secrets:
+      MVL_GOLDEN_PUBLIC_KEY:
+        required: false
+      MVL_GOLDEN_ADMIN_PASSWORD:
+        required: false
+      MVL_GOLDEN_VOCABULARY_1:
+        required: false
+      MVL_GOLDEN_VOCABULARY_2:
+        required: false
+      MVL_GOLDEN_VOCABULARY_3:
+        required: false
+      MVL_GOLDEN_VOCABULARY_4:
+        required: false
+      MVL_GOLDEN_VOCABULARY_5:
+        required: false
+      MVL_GOLDEN_VOCABULARY_6:
+        required: false
+      MVL_GOLDEN_VOCABULARY_7:
+        required: false
+      MVL_GOLDEN_VOCABULARY_8:
+        required: false
 
 env:
   ORAS_VERSION: 1.4.0
@@ -36,13 +57,13 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    env:
+      KIND: ${{ inputs.kind }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
       - name: Prepare workspace
-        env:
-          KIND: ${{ inputs.kind }}
         run: |
           case "$KIND" in test|configmgr|exchange) ;; *) echo "::error::Unknown image kind."; exit 1 ;; esac
           mkdir -m 700 -p "$WORK/out"
@@ -103,7 +124,7 @@ jobs:
           get() { curl -fL --retry 8 --retry-all-errors --connect-timeout 30 --speed-limit 1024 --speed-time 120 -C - -o "$1" "$2"; }
           get win.iso 'https://go.microsoft.com/fwlink/?linkid=2293312&clcid=0x409&culture=en-us&country=us'
           echo "d0ef4502e350e3c6c53c15b1b3020d38a5ded011bf04998e950720ac8579b23d  win.iso" | sha256sum -c -
-          if [ "${{ inputs.kind }}" = exchange ]; then
+          if [ "$KIND" = exchange ]; then
             get cfg/mvl/vc2012.exe 'https://download.microsoft.com/download/1/6/B/16B06F60-3B20-4FF2-B699-5E9B7962F9AE/VSU_4/vcredist_x64.exe'
             get cfg/mvl/vc2013.exe 'https://aka.ms/highdpimfc2013x64enu'
             get cfg/mvl/rewrite.msi 'https://download.microsoft.com/download/1/2/8/128E2E22-C1B9-44A4-BE2A-5859ED1D4592/rewrite_amd64_en-US.msi'
@@ -146,7 +167,7 @@ jobs:
           echo "::add-mask::$a"; echo "::add-mask::$l"
           sed -e "s|@@ADMIN_PW@@|$a|" -e "s|@@AUTOLOGON_PW@@|$l|" "$GITHUB_WORKSPACE/golden/golden-autounattend.xml" > cfg/autounattend.xml
           cp "$GITHUB_WORKSPACE/golden/golden-prep.ps1" cfg/mvl/
-          printf '%s' "${{ inputs.kind }}" > cfg/mvl/kind.txt
+          printf '%s' "$KIND" > cfg/mvl/kind.txt
           xorriso -as mkisofs -quiet -iso-level 3 -J -joliet-long -r -V MVLGOLDEN -o cfg.iso cfg
           rm -rf cfg
           qemu-img create -q -f vmdk -o subformat=monolithicSparse disk.vmdk 96G
@@ -222,8 +243,6 @@ jobs:
           fi
       - name: Verify the generated disk
         if: inputs.verify_only
-        env:
-          KIND: ${{ inputs.kind }}
         run: bash golden/verify-image.sh
       - name: Remove verification files
         if: always() && inputs.verify_only
@@ -239,11 +258,10 @@ jobs:
           bytes=$(stat -c %s disk.vmdk)
           sha=$(sha256sum disk.vmdk | cut -d' ' -f1)
           pigz -3 disk.vmdk
-          kind="${{ inputs.kind }}"
-          mv disk.vmdk.gz "golden-$kind.vmdk.gz"
-          printf '{"version":1,"kind":"%s","file":"golden-%s.vmdk","gzip":true,"bytes":%s,"sha256":"%s","diskGB":96,"firmware":"efi","controller":"nvme"}\n' "$kind" "$kind" "$bytes" "$sha" > out/golden.image.json
-          ls -l "golden-$kind.vmdk.gz"; cat out/golden.image.json; df -h / | tail -1
-          echo "IMAGE=$WORK/golden-$kind.vmdk.gz" >> "$GITHUB_ENV"
+          mv disk.vmdk.gz "golden-$KIND.vmdk.gz"
+          printf '{"version":1,"kind":"%s","file":"golden-%s.vmdk","gzip":true,"bytes":%s,"sha256":"%s","diskGB":96,"firmware":"efi","controller":"nvme"}\n' "$KIND" "$KIND" "$bytes" "$sha" > out/golden.image.json
+          ls -l "golden-$KIND.vmdk.gz"; cat out/golden.image.json; df -h / | tail -1
+          echo "IMAGE=$WORK/golden-$KIND.vmdk.gz" >> "$GITHUB_ENV"
 
       # ---------- both kinds ----------
       - name: Encrypt to the owner key
@@ -263,7 +281,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           repo=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
-          ref="ghcr.io/${repo}/golden-${{ inputs.kind }}"
+          ref="ghcr.io/${repo}/golden-$KIND"
           echo "$GH_TOKEN" | oras login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
           cd "$WORK/out"
           files=$(ls | sort | sed 's/$/:application\/octet-stream/' | tr '\n' ' ')
@@ -277,7 +295,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           JOB_STATUS: ${{ job.status }}
-          KIND: ${{ inputs.kind }}
         run: |
           mkdir -p "$WORK/logs" "$WORK/bundle" "$WORK/out"
           if [ -f "$WORK/serial.log" ]; then tr -d '\r\000' < "$WORK/serial.log" > "$WORK/logs/machine.log"; fi
@@ -299,7 +316,6 @@ jobs:
           GOLDEN_VOCABULARY_6: ${{ secrets.MVL_GOLDEN_VOCABULARY_6 }}
           GOLDEN_VOCABULARY_7: ${{ secrets.MVL_GOLDEN_VOCABULARY_7 }}
           GOLDEN_VOCABULARY_8: ${{ secrets.MVL_GOLDEN_VOCABULARY_8 }}
-          KIND: ${{ inputs.kind }}
         run: |
           cd "$WORK"
           node "$GITHUB_WORKSPACE/golden/golden-report.mjs" site bundle/site --meta meta.json --logs logs
@@ -323,7 +339,6 @@ jobs:
         if: always() && !inputs.verify_only
         env:
           GH_TOKEN: ${{ github.token }}
-          KIND: ${{ inputs.kind }}
         run: |
           cd "$WORK"
           if [ ! -f report.tar ]; then echo "::warning::The report was not made, so there is nothing to publish."; exit 0; fi
@@ -338,7 +353,6 @@ jobs:
         if: success() && !inputs.verify_only
         env:
           GH_TOKEN: ${{ github.token }}
-          KIND: ${{ inputs.kind }}
         run: |
           cd "$WORK"
           cp meta.json build.json
@@ -347,31 +361,3 @@ jobs:
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Golden image: $KIND" --notes-file notes.md build.json "golden-report-$KIND.zip"
           for f in out/*; do gh release upload "$tag" "$f" --repo "$GITHUB_REPOSITORY"; done
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets --jq '"draft \(.isDraft) prerelease \(.isPrerelease) files \(.assets|length)"'
-
-  page:
-    needs: build
-    if: always() && !inputs.verify_only
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      actions: read
-      pages: write
-      id-token: write
-    concurrency:
-      group: golden-page
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Collect the builds
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node golden/golden-report.mjs builds builds.json && node golden/golden-report.mjs page site --builds builds.json
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

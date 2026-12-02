@@ -146,12 +146,26 @@ test('verify-only receives read permissions and no publishing credentials or out
   const worker = readTemplate('golden-image.yml');
   const script = readTemplate('verify-image.sh');
   const verify = dispatch.split('  verify:')[1].split('  publish:')[0];
+  const publish = dispatch.split('  publish:')[1].split('  page:')[0];
+  const page = dispatch.split('  page:')[1];
   assert.match(verify, /if: inputs\.verify_only[\s\S]*contents: read[\s\S]*verify_only: true/);
   assert.doesNotMatch(verify, /\bwrite\b|\bsecrets\b/);
+  assert.doesNotMatch(publish, /pages: write|id-token: write|secrets: inherit/);
+  assert.doesNotMatch(worker, /permissions:|^  page:/m);
+  const declared = [...worker.matchAll(/^      (MVL_GOLDEN_[A-Z_0-9]+):\s+required: false\r?$/gm)].map((m) => m[1]);
+  const consumed = [...new Set([...worker.matchAll(/\$\{\{ secrets\.(MVL_GOLDEN_[A-Z_0-9]+) \}\}/g)].map((m) => m[1]))];
+  const supplied = [...publish.matchAll(/^      (MVL_GOLDEN_[A-Z_0-9]+): \$\{\{ secrets\.\1 \}\}\r?$/gm)].map((m) => m[1]);
+  assert.deepEqual(supplied.sort(), consumed.sort());
+  assert.deepEqual(declared.sort(), consumed);
+  assert.equal(consumed.length, 10);
+  const interpolations = worker.match(/[^\r\n]*\$\{\{ inputs\.kind \}\}[^\r\n]*/g);
+  assert.equal(interpolations.length, 1);
+  assert.match(interpolations[0], /^ {6}KIND: /);
+  assert.match(worker, /case "\$KIND" in test\|configmgr\|exchange\)/);
   for (const name of ['Owner key', 'Install oras', 'Prepare guest setup credential', 'Collect the last screen', 'Pack the image', 'Encrypt to the owner key', 'Publish the ciphertext', 'Report details', 'Report as a web page', 'Encrypt and publish the report', 'Release for manual download']) {
     assert.match(worker.split(`- name: ${name}`)[1].split('\n      - ')[0], /if:[^\r\n]*!inputs\.verify_only/, name);
   }
-  assert.match(worker.split('  page:')[1], /if: always\(\) && !inputs\.verify_only/);
+  assert.match(page, /needs: publish\s+if: always\(\) && !inputs\.verify_only[\s\S]*pages: write\s+id-token: write/);
   assert.match(worker, /Verify the generated disk\s+if: inputs\.verify_only/);
   assert.match(worker, /Remove verification files\s+if: always\(\) && inputs\.verify_only/);
   assert.match(script, /checktest image\.bin[\s\S]*qemu-img check -f vmdk[\s\S]*encrypt "\$disk"[\s\S]*decrypt verify-parts[\s\S]*restored_sha[\s\S]*GITHUB_STEP_SUMMARY/);
