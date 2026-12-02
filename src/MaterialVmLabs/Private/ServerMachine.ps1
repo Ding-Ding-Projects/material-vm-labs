@@ -127,6 +127,11 @@ function New-MvlServerMachine {
                 Write-MvlPhase 'Cloning the golden image into this machine''s own VDI disk.'
                 New-MvlVboxVm -State $state -GoldenSource $mediaLock -GoldenFileName ([IO.Path]::GetFileName($iso)) -SeedIso $seedIso.FullName
             } else { New-MvlVboxVm -State $state -InstallIso $iso -SeedIso $seedIso.FullName }
+            if ($GoldenDisk -and $hv.Kind -eq 'virtualbox') {
+                $registration = Invoke-MvlVbox @('showvminfo', (Get-MvlVboxName $state), '--machinereadable')
+                if ($registration.StdOut -notmatch '(?m)^UUID="([0-9a-fA-F-]{36})"\r?$') { throw 'Could not enroll the registered guest identity.' }
+                $state | Add-Member -NotePropertyName recoveryVmUuid -NotePropertyValue ([guid]$Matches[1]).ToString()
+            }
             $state.status = 'awaiting-provisioning'
             Save-MvlState $state
             return $state
@@ -242,6 +247,27 @@ function Read-MvlServerStatus {
     return $status
 }
 
+function Read-MvlRecoveryStage {
+    param($State, $AttemptPath, [switch]$AfterRestart)
+    $hint = Read-MvlServerStatus $State
+    if (-not $hint -or $hint.phase -notin @('awaiting-reboot','verified','promotion-failed','verification-failed')) { return $null }
+    $target = Join-Path $AttemptPath 'authenticated-status.json'
+    $actor = $State
+    if ($AfterRestart) {
+        # Only the guest sign-in selector sees this copy. The registered machine stays unfinished.
+        $actor = $State.PSObject.Copy()
+        $actor.forest = @{ domain = $State.domainName }
+    }
+    try {
+        Copy-MvlVboxFromGuest $actor 'C:\ProgramData\MaterialVmLabs\Server\server-status.json' $target -TimeoutSeconds 8
+        if ((Get-Item -LiteralPath $target).Length -gt 16384) { return $null }
+        $proof = Get-Content -LiteralPath $target -Raw | ConvertFrom-Json
+        if ($proof.jobId -ne $State.jobId -or $proof.computerName -ne $State.computerName -or $proof.phase -ne $hint.phase) { return $null }
+        if ($proof.phase -eq 'verified' -and ($proof.evidence.domain -ne $State.domainName -or $proof.evidence.netbios -ne $State.netbiosName)) { return $null }
+        return $proof
+    } catch { return $null }
+}
+
 function Restart-MvlServerGuest {
     param([Parameter(Mandatory)]$State)
     Invoke-MvlBackend $State Stop @{ Hard = $false }
@@ -263,12 +289,15 @@ function Invoke-MvlServerProvisioning {
     param(
         [Parameter(Mandatory)][string]$Name,
         [Parameter(Mandatory)][securestring]$RecoveryPassword,
-        [int]$InstallTimeoutMinutes = 150
+        [int]$InstallTimeoutMinutes = 150,
+        [string]$AuthenticatedResumeKey,
+        [string]$RecoveryAttemptPath
     )
     $state = Get-MvlState $Name
     if (-not ($state.PSObject.Properties['profile'] -and $state.profile -eq 'server-forest')) { throw "'$Name' is not a domain controller machine." }
-    if ($state.status -ne 'awaiting-provisioning') { throw "'$Name' is not waiting for provisioning (status $($state.status))." }
+    if (($AuthenticatedResumeKey -and $state.status -ne 'failed') -or (-not $AuthenticatedResumeKey -and $state.status -ne 'awaiting-provisioning')) { throw "'$Name' is not waiting for provisioning (status $($state.status))." }
     $dir = Get-MvlVmDir $Name
+    Write-MvlPhase "Server provisioning job $($state.jobId)"
     $started = Get-Date
     $shots = Join-Path $dir 'provisioning'
     New-Item -ItemType Directory -Path $shots -Force | Out-Null
@@ -280,7 +309,9 @@ function Invoke-MvlServerProvisioning {
         $state.status = 'installing'
         Save-MvlState $state
         $golden = [bool]($state.PSObject.Properties['golden'] -and $state.golden)
-        if ($golden) {
+        if ($AuthenticatedResumeKey) {
+            Write-MvlPhase 'Continuing the existing authenticated provisioning job.'
+        } elseif ($golden) {
             Invoke-MvlBackend $state Start
             Write-MvlPhase 'Powered on from the golden image.'
         } elseif ($state.hypervisor -eq 'vmware') {
@@ -293,41 +324,49 @@ function Invoke-MvlServerProvisioning {
         }
 
         Write-MvlPhase $(if ($golden) { 'Step 1 of 4: Windows is setting itself up from the golden image.' } else { "Step 1 of 4: Windows Server is installing unattended (up to $InstallTimeoutMinutes minutes)." })
-        Wait-MvlCondition -TimeoutMinutes $InstallTimeoutMinutes -IntervalSeconds 20 -Waiting 'the guest to ask for its recovery password' -Condition {
-            $box.advert = Invoke-MvlBackend $state ReadVar @{ Var = $keyVar }
-            [bool]($box.advert -and $box.advert -match '\A[A-Za-z0-9+/=]+\z')
-        } -OnTick {
-            param($tick)
-            if ($state.hypervisor -eq 'virtualbox' -and $tick % 3 -eq 0) {
-                $logPath = Join-Path (Split-Path -Parent $state.vmPath) 'Logs\VBox.log'
-                $log = Get-Item -LiteralPath $logPath -ErrorAction SilentlyContinue
-                if ($log -and $log.LastWriteTimeUtc -ge $started.ToUniversalTime()) {
-                    $tail = Get-Content -LiteralPath $log.FullName -Tail 8192 -ErrorAction SilentlyContinue
-                    $stopCode = Get-MvlVboxSetupStopCode $tail
-                    if ($stopCode) {
-                        throw "Windows Server Setup stopped with guest stop code $stopCode. VirtualBox recorded a restart and could not boot the guest disk. Inspect the guest console and VBox.log before retrying."
+        if ($AuthenticatedResumeKey) {
+            $parts = @([string]$state.jobId, $AuthenticatedResumeKey)
+        } else {
+            Wait-MvlCondition -TimeoutMinutes $InstallTimeoutMinutes -IntervalSeconds 20 -Waiting 'the guest to ask for its recovery password' -Condition {
+                $box.advert = Invoke-MvlBackend $state ReadVar @{ Var = $keyVar }
+                [bool]($box.advert -and $box.advert -match '\A[A-Za-z0-9+/=]+\z')
+            } -OnTick {
+                param($tick)
+                if ($state.hypervisor -eq 'virtualbox' -and $tick % 3 -eq 0) {
+                    $logPath = Join-Path (Split-Path -Parent $state.vmPath) 'Logs\VBox.log'
+                    $log = Get-Item -LiteralPath $logPath -ErrorAction SilentlyContinue
+                    if ($log -and $log.LastWriteTimeUtc -ge $started.ToUniversalTime()) {
+                        $tail = Get-Content -LiteralPath $log.FullName -Tail 8192 -ErrorAction SilentlyContinue
+                        $stopCode = Get-MvlVboxSetupStopCode $tail
+                        if ($stopCode) {
+                            throw "Windows Server Setup stopped with guest stop code $stopCode. VirtualBox recorded a restart and could not boot the guest disk. Inspect the guest console and VBox.log before retrying."
+                        }
                     }
                 }
-            }
-            # Fail fast when the guest tools never start: without them the guest can never ask for its password.
-            if ($tick -ge 180 -and $tick % 15 -eq 0 -and -not (Test-MvlGuestToolsRunning $state)) {
-                throw 'The guest tools have not started after an hour. Check installation progress and the tools step on the guest console.'
-            }
-            if ($tick % 15 -eq 0) {
-                $p = Join-Path $shots ('install-{0:D3}.png' -f ($tick / 15))
-                if (Invoke-MvlBackend $state Screenshot @{ Path = $p }) { Write-MvlPhase "Still installing ($([int]($tick / 3)) min); guest view saved to $p" }
-            }
-        } | Out-Null
-        $decoded = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($box.advert))
-        $parts = $decoded.Split('|')
-        if ($parts.Count -ne 2 -or $parts[0] -ne [string]$state.jobId) { throw 'The guest key belongs to another provisioning job; stopping without sending the password.' }
+                # Fail fast when the guest tools never start: without them the guest can never ask for its password.
+                if ($tick -ge 180 -and $tick % 15 -eq 0 -and -not (Test-MvlGuestToolsRunning $state)) {
+                    throw 'The guest tools have not started after an hour. Check installation progress and the tools step on the guest console.'
+                }
+                if ($tick % 15 -eq 0) {
+                    $p = Join-Path $shots ('install-{0:D3}.png' -f ($tick / 15))
+                    if (Invoke-MvlBackend $state Screenshot @{ Path = $p }) { Write-MvlPhase "Still installing ($([int]($tick / 3)) min); guest view saved to $p" }
+                }
+            } | Out-Null
+            $decoded = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($box.advert))
+            $parts = $decoded.Split('|')
+            if ($parts.Count -ne 2 -or $parts[0] -ne [string]$state.jobId) { throw 'The guest key belongs to another provisioning job; stopping without sending the password.' }
+        }
+        if (-not $AuthenticatedResumeKey -and $state.PSObject.Properties['recoveryVmUuid']) {
+            $originalHandoff = Get-MvlAuthenticatedServerHandoff $state ([guid]$state.jobId) $dir
+            $parts = @([string]$state.jobId, $originalHandoff.key)
+        }
         Write-MvlPhase 'Step 2 of 4: Windows Server is installed and asked for its recovery password; sending it sealed to the one-time key of this guest.' ok
         $packet = Protect-MvlServerCredential -JobId ([guid]$state.jobId) -PublicModulus $parts[1] -Credential $RecoveryPassword
         Invoke-MvlBackend $state WriteVar @{ Var = $credentialVar; Value = $packet }
 
         Write-MvlPhase 'Step 3 of 4: setting the fixed network address and promoting to a domain controller.'
         Wait-MvlCondition -TimeoutMinutes 45 -IntervalSeconds 10 -Waiting 'domain controller promotion' -Condition {
-            $status = Read-MvlServerStatus $state
+            $status = if ($AuthenticatedResumeKey) { Read-MvlRecoveryStage $state $RecoveryAttemptPath } else { Read-MvlServerStatus $state }
             if ($status -and [string]$status.phase -ne $box.phase) {
                 $box.phase = [string]$status.phase
                 $text = switch ($box.phase) {
@@ -349,7 +388,7 @@ function Invoke-MvlServerProvisioning {
         Write-MvlPhase 'Step 4 of 4: restarting the new domain controller and waiting for its own check of DNS, SYSVOL and NETLOGON.'
         Restart-MvlServerGuest $state
         Wait-MvlCondition -TimeoutMinutes 30 -IntervalSeconds 15 -Waiting 'the domain controller self-check' -Condition {
-            $status = Read-MvlServerStatus $state
+            $status = if ($AuthenticatedResumeKey) { Read-MvlRecoveryStage $state $RecoveryAttemptPath -AfterRestart } else { Read-MvlServerStatus $state }
             if ($status -and $status.phase -in @('verified', 'verification-failed')) { $box.final = $status; return $true }
             return $false
         } | Out-Null
@@ -379,7 +418,7 @@ function Invoke-MvlServerProvisioning {
         $state.status = 'failed'
         $state | Add-Member -NotePropertyName error -NotePropertyValue $_.Exception.Message -Force
         Save-MvlState $state
-        try { Invoke-MvlBackend $state Screenshot @{ Path = (Join-Path $dir 'failure.png') } | Out-Null } catch { }
+        try { Invoke-MvlBackend $state Screenshot @{ Path = (Join-Path $dir $(if ($AuthenticatedResumeKey) { 'resume-failure-' + [guid]::NewGuid().ToString('N') + '.png' } else { 'failure.png' })) } | Out-Null } catch { }
         throw
     }
 }
@@ -492,5 +531,96 @@ function Get-MvlDomainControllerPlan {
         mediaDownloaded = (Test-Path -LiteralPath $serverMedia)
         goldenReady = [bool](Get-MvlGoldenServerImage)
         goldenExchangeReady = [bool](Get-MvlGoldenServerImage -Kind exchange)
+    }
+}
+
+function Get-MvlServerRecoveryStatus {
+    param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][guid]$JobId)
+    Test-MvlName $Name
+    $state = Get-MvlState $Name
+    if ($state.name -ne $Name -or $state.profile -ne 'server-forest' -or
+        $state.hypervisor -ne 'virtualbox' -or $state.golden -ne $true -or
+        $state.jobId -ne $JobId.ToString() -or $state.status -ne 'failed') {
+        throw 'No matching failed VirtualBox golden server-forest job.'
+    }
+    if ($state.error -ne 'Timed out after 45 minutes waiting for the guest to ask for its recovery password.') {
+        throw 'This job did not stop at the initial credential wait.'
+    }
+    $info = Invoke-MvlVbox @('showvminfo', (Get-MvlVboxName $state), '--machinereadable')
+    $fields = @{}
+    foreach ($line in ($info.StdOut -split '\r?\n')) {
+        if ($line -match '^(CfgFile|macaddress1|VMState|UUID)="([^"]+)"$') { $fields[$Matches[1]] = $Matches[2] }
+    }
+    $dir = [IO.Path]::GetFullPath((Get-MvlVmDir $Name))
+    $expected = [IO.Path]::GetFullPath($state.vmPath)
+    if (-not $expected.StartsWith(($dir.TrimEnd('\') + '\'), [StringComparison]::OrdinalIgnoreCase) -or
+        -not $fields.CfgFile -or [IO.Path]::GetFullPath($fields.CfgFile.Replace('\\','\')) -ne $expected -or
+        $fields.macaddress1 -ne $state.macAddress) { throw 'VirtualBox registration does not match the saved job.' }
+    if ($fields.VMState -notin @('saved','poweroff','running')) { throw 'The guest is in an unsupported or transitional power state.' }
+    $enrolled = $state.PSObject.Properties['recoveryVmUuid'] -and $fields.UUID -and $fields.UUID -eq $state.recoveryVmUuid
+    [pscustomobject]@{
+        name = $Name
+        jobId = $JobId.ToString()
+        stage = 'initial-credential-wait'
+        guestState = $fields.VMState
+        credentialFilePresent = Test-Path -LiteralPath (Join-Path $dir 'recovery-credential.dpapi') -PathType Leaf
+        canResume = [bool]($enrolled -and $fields.VMState -eq 'running' -and (Test-Path -LiteralPath (Join-Path $dir 'recovery-credential.dpapi') -PathType Leaf))
+        reason = if (-not $enrolled) { 'This job has no matching recovery enrollment.' } elseif ($fields.VMState -ne 'running') { 'Start the owned guest before retrying.' } else { 'An authenticated challenge is required before resuming.' }
+    }
+}
+
+function Test-MvlServerRecoveryReceipt {
+    param($Proof, [guid]$JobId, [string]$Nonce, [long]$Expires)
+    $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    return $Proof.job -ceq $JobId.ToString() -and $Proof.nonce -ceq $Nonce -and
+        $Proof.expires -eq $Expires -and $now -lt $Expires -and $Expires -le $now + 120 -and
+        $Proof.modulus -cmatch '\A[A-Za-z0-9+/]{342}==\z'
+}
+
+function Get-MvlAuthenticatedServerHandoff {
+    param($State, [guid]$JobId, [string]$Dir)
+    $nonce = [guid]::NewGuid().ToString('N')
+    $attempt = New-Item -ItemType Directory -Path (Join-Path $dir "provisioning/recovery-$nonce") -ErrorAction Stop
+    Copy-Item -LiteralPath (Join-Path $dir 'vm.json') -Destination (Join-Path $attempt.FullName 'prior-state.json') -ErrorAction Stop
+    $request = Join-Path $attempt.FullName 'request.json'
+    $receipt = Join-Path $attempt.FullName 'receipt.json'
+    $expires = [DateTimeOffset]::UtcNow.AddSeconds(90).ToUnixTimeSeconds()
+    @{job=$JobId.ToString(); nonce=$nonce; expires=$expires} | ConvertTo-Json -Compress | Set-Content -LiteralPath $request -Encoding ASCII
+    $guestDir = 'C:\ProgramData\MaterialVmLabs\Server'
+    Copy-MvlVboxToGuest $state $request "$guestDir\recovery-request.json" -TimeoutSeconds 10
+    $authenticatedKey = $null
+    while ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() -lt $expires) {
+        try {
+            Copy-MvlVboxFromGuest $state "$guestDir\recovery-public.json" $receipt -TimeoutSeconds 5
+            if ((Get-Item -LiteralPath $receipt).Length -gt 2048) { throw 'Invalid recovery receipt size.' }
+            $proof = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
+            if (Test-MvlServerRecoveryReceipt $proof $JobId $nonce $expires) {
+                $authenticatedKey = $proof.modulus
+                break
+            }
+        } catch { } # A newly started guest may still be writing its public receipt.
+        Start-Sleep -Seconds 2
+    }
+    if (-not $authenticatedKey -or [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() -ge $expires) { throw 'The registered guest did not authenticate a fresh recovery receipt in time.' }
+    return @{key=$authenticatedKey; path=$attempt.FullName}
+}
+
+function Resume-MvlServerForest {
+    param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][guid]$JobId)
+    Test-MvlName $Name
+    $dir = Get-MvlVmDir $Name
+    $lock = [IO.File]::Open((Join-Path $dir 'recovery.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+    $credential = $null
+    try {
+        $status = Get-MvlServerRecoveryStatus $Name $JobId
+        if (-not $status.canResume) { throw $status.reason }
+        $state = Get-MvlState $Name
+        $credential = Get-Content -LiteralPath (Join-Path $dir 'recovery-credential.dpapi') -Raw | ForEach-Object { ConvertTo-SecureString $_.Trim() -ErrorAction Stop }
+        $handoff = Get-MvlAuthenticatedServerHandoff $state $JobId $dir
+        if (-not (Get-MvlServerRecoveryStatus $Name $JobId).canResume) { throw 'The registered job changed during recovery authentication.' }
+        return Invoke-MvlServerProvisioning -Name $Name -RecoveryPassword $credential -AuthenticatedResumeKey $handoff.key -RecoveryAttemptPath $handoff.path
+    } finally {
+        if ($credential) { $credential.Dispose() }
+        $lock.Dispose()
     }
 }

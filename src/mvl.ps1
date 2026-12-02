@@ -29,6 +29,8 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
   mvl users <dc>                  list the domain's users
   mvl user-add <dc> --sam alice [--first --last --groups "Domain Admins" --must-change]   password on standard input
   mvl user-reset <dc> --sam alice [--must-change]   new password on standard input;  mvl user-disable|user-enable <dc> --sam alice
+  mvl dc-resume <name> --job <id>    resume an enrolled, running golden Server job after authenticating its guest
+  mvl dc-recovery-status <name> --job <id>   inspect a failed golden Server job without changing the guest
   mvl dc-plan --domain corp.lab.test [--hv]   show the names and address mvl dc would use, without creating anything
   mvl up <name> [--project p]     fastest route: reset+start a ready one, or create it first
   mvl new <name> [options]        create unattended to a clean baseline
@@ -96,6 +98,17 @@ try {
             $iso = Get-Opt 'iso'
             if (-not $iso -or $iso.StartsWith('--')) { throw 'usage: mvl server-media --iso <path>' }
             Out-Result (Get-MvlServerMedia -IsoPath $iso)
+        }
+        'dc-resume' {
+            $job = Get-Opt 'job'
+            if (-not $name -or -not $job) { throw 'usage: mvl dc-resume <name> --job <job-id>' }
+            $s = Resume-MvlServerForest -Name $name -JobId $job
+            Out-Result ([pscustomobject]@{ name=$s.name; jobId=$s.jobId; status=$s.status })
+        }
+        'dc-recovery-status' {
+            $job = Get-Opt 'job'
+            if (-not $name -or -not $job) { throw 'usage: mvl dc-recovery-status <name> --job <job-id>' }
+            Out-Result (Get-MvlServerRecoveryStatus -Name $name -JobId $job)
         }
         'dc' {
             $domain = Get-Opt 'domain'

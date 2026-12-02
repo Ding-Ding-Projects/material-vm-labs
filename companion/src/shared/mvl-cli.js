@@ -34,6 +34,9 @@ function buildArgs(op, p) {
       const iso = need(/^[A-Za-z]:\\[^\x00-\x1f"<>|?*]+\.iso$/i, p.iso, 'local Server ISO path');
       return ['server-media', '--iso', iso];
     }
+    case 'dc-resume':
+    case 'dc-recovery-status':
+      return [op, need(NAME, p.name, 'machine name'), '--job', need(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i, p.job, 'provisioning job ID')];
     case 'dc-plan': {
       const a = ['dc-plan', '--domain', need(DOMAIN, p.domain, 'domain name')];
       if (p.hv) a.push('--hv', need(/^(auto|vmware|virtualbox)$/, p.hv, 'hypervisor'));
