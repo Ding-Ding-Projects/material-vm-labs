@@ -175,6 +175,11 @@ function readMedia() {
 
 function createWindow() {
   settings = readSettings();
+  const appearance = locations.readAppearance(app);
+  if (appearance) {
+    settings.theme = appearance.theme;
+    settings.reduceMotion = appearance.reduceMotion;
+  }
   registerDocs(app);
   dimsum.register(ipcMain, app);
   require('../shared/safety-ipc').register(ipcMain, app);

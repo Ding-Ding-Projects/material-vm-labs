@@ -54,17 +54,19 @@
         for (const kind of ['profile', 'save']) {
           box.append(element('h4', label(kind)));
           for (const [caption, path] of [['current', state.current[kind]], ['defaults', state.defaults[kind]], ['next', state.next[kind]]]) {
-            const line = element('p', label(caption) + ': ' + path);
-            line.style.overflowWrap = 'anywhere';
+            if (caption === 'next' && path === state.current[kind]) continue;
+            const line = element('p', label(caption) + ': ' + (caption === 'defaults' ? state.symbolic[kind] + ' · ' : '') + path);
+            line.className = 'location-path';
             box.append(line);
           }
+          const actions = document.createElement('div'); actions.className = 'location-actions'; box.append(actions);
           for (const action of ['choose', 'reset']) {
             const b = element('button', label(action));
             b.type = 'button';
             b.className = 'btn';
             b.style.minHeight = '48px';
             b.setAttribute('aria-label', label(action) + ' · ' + label(kind));
-            box.append(b);
+            actions.append(b);
             if (restoreFocus === kind + action) b.focus();
             b.addEventListener('click', async () => {
               try {

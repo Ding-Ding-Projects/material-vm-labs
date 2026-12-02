@@ -136,7 +136,7 @@ function configure(app, role, argv) {
     active.set(app, ownedDirectory(parent, 'shared'));
   }
   const controlName = 'Material VM Labs Locations-' + role;
-  const session = { role, parent, controlName, defaults: { profile, save }, choice: {}, current: { profile, save } };
+  const session = { role, parent, controlName, isolated: Boolean(selected), defaults: { profile, save }, choice: {}, current: { profile, save } };
   sessions.set(app, session);
   // The single-instance identity must remain stable while the chosen profile changes. A second
   // launch during a pending move requests the already-open window instead of becoming a writer.
@@ -166,7 +166,10 @@ function state(app) {
   const { current, defaults, choice } = sessions.get(app);
   const next = { ...defaults };
   for (const kind of Object.keys(choice)) next[kind] = path.join(choice[kind], childName(sessions.get(app), kind));
-  return { current: { ...current }, defaults: { ...defaults }, next, historyError: sessions.get(app).historyError || '', notice: sessions.get(app).notice || '', pending: Boolean(sessions.get(app).pending), canRemovePrevious: sessions.get(app).verifiedTransfer?.mode === 'move' && sessions.get(app).verifiedTransfer.digest !== null };
+  const info = sessions.get(app);
+  const symbolic = info.isolated ? { profile: '<workspace>/' + info.role, save: '<workspace>/' + info.role + '-exports' }
+    : { profile: process.platform === 'win32' ? '%APPDATA%/' + path.basename(defaults.profile) : '<application data>/' + path.basename(defaults.profile), save: '<Downloads>' };
+  return { current: { ...current }, defaults: { ...defaults }, symbolic, next, historyError: sessions.get(app).historyError || '', notice: sessions.get(app).notice || '', pending: Boolean(sessions.get(app).pending), canRemovePrevious: sessions.get(app).verifiedTransfer?.mode === 'move' && sessions.get(app).verifiedTransfer.digest !== null };
 }
 
 function contains(base, target) {
@@ -277,8 +280,8 @@ function saveAppearance(app, kind, value) {
 }
 
 function readAppearance(app) {
-  const directory = recordDirectory(app, 'profile');
-  const bytes = records.read(directory, 'profile');
+  const session = sessions.get(app);
+  const bytes = portableData(session, session.current.profile, 'profile');
   return bytes === null ? null : JSON.parse(bytes);
 }
 

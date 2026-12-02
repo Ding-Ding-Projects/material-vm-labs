@@ -10,7 +10,7 @@ const queues = new Map();
 // No user folder is enumerated and no remote or network commands are available.
 function attach(directory, database) {
   const marker = path.join(directory, '.git');
-  const pointer = 'gitdir: ' + database + '\n';
+  const pointer = 'gitdir: ' + path.relative(directory, database).split(path.sep).join('/') + '\n';
   try { fs.writeFileSync(marker, pointer, { flag: 'wx', mode: 0o600 }); }
   catch (error) {
     if (error.code !== 'EEXIST') throw error;
@@ -32,14 +32,14 @@ async function record(historyRoot, directory, filename) {
     GIT_AUTHOR_NAME: 'Material VM Labs', GIT_AUTHOR_EMAIL: 'history@localhost',
     GIT_COMMITTER_NAME: 'Material VM Labs', GIT_COMMITTER_EMAIL: 'history@localhost'
   });
-  const base = ['-c', 'core.hooksPath=' + empty, '-c', 'gc.auto=0', '-c', 'commit.gpgSign=false', '-c', 'core.autocrlf=false'];
+  const base = ['-c', 'core.hooksPath=' + empty, '-c', 'gc.auto=0', '-c', 'commit.gpgSign=false', '-c', 'core.autocrlf=false', '-c', 'core.longpaths=true'];
   const options = { env, cwd: historyRoot, windowsHide: true, timeout: 10000, maxBuffer: 8192 };
   const git = (args, input) => new Promise((resolve, reject) => {
     const child = execFile('git', [...base, ...args], options, (error, stdout) => error ? reject(error) : resolve(stdout.trim()));
     child.stdin.on('error', () => {});
     child.stdin.end(input);
   });
-  if (!fs.existsSync(database)) await git(['init', '--bare', '--template=' + empty, '--initial-branch=main', database]);
+  if (!fs.existsSync(database)) await git(['init', '--bare', '--template=' + empty, '--initial-branch=main', 'objects.git']);
   attach(directory, database);
   // Use only the validated bytes as input. Worktree attributes, filters, staged content and
   // arbitrary neighboring files are never consulted. Compare-and-swap the one owned ref.
@@ -47,7 +47,7 @@ async function record(historyRoot, directory, filename) {
   if (!kind) throw new Error('Unknown appearance history.');
   const bytes = records.read(directory, kind);
   if (bytes === null) throw new Error('The appearance record disappeared.');
-  const work = (args, input) => git(['--git-dir=' + database, ...args], input);
+  const work = (args, input) => git(['--git-dir=objects.git', ...args], input);
   let parent = '';
   try { parent = await work(['rev-parse', '--verify', '--quiet', 'refs/heads/main']); }
   catch (error) { if (error.code !== 1) throw error; }
