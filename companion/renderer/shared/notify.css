@@ -88,7 +88,7 @@
 
 .housekeeping-row { margin: .5rem 1rem; padding: .75rem 1rem; border-radius: 16px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); overflow-wrap: anywhere; white-space: pre-line; }
 .housekeeping-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.housekeeping-actions button { min-height: 48px; white-space: normal; }
+.housekeeping-actions .btn, [data-reminder-actions] .btn { min-height: 48px; white-space: normal; }
 .notify-control fieldset { min-inline-size: 0; }
 .notify-control fieldset [hidden] { display: none; }
 
