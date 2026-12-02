@@ -1,32 +1,27 @@
 # Closeout prompt
 
-Copy the block below into a new session to finish the open work recorded in `HANDOFF.md`.
-
 ```text
-Repository: material-vm-labs (branch main). Read HANDOFF.md (the 2026-12-01 section), AGENTS.md,
-docs/features/domain-lab.md and docs/features/golden-images.md first.
+Continue Material VM Labs on main. Read ROADMAP.md and the dated sections of HANDOFF.md.
+Keep the golden-image build, first-boot readiness, domain membership, Configuration Manager client
+and Exchange mail-flow outcomes separate. The December 2 hosted role-image verification runs
+46842883701 and 46842883771 passed, as did registered builder sample 46891085350.
+The two fresh VirtualBox server trials stopped at first-boot readiness. Neither verified a new join.
 
-State: the Windows domain lab is proven on a real host (VMware Workstation 26): a domain controller
-from the golden image, the Configuration Manager role (32.5 minutes), a sub machine that joined and got
-its client by itself, and the Exchange role (installed, healthy, a message delivered; not yet run clean
-from start to finish). Golden images have an Exchange kind (built on the runner, not yet downloaded), a
-public download page, releases of the encrypted parts and an encrypted build report that the app hosts in
-a container or opens as a desktop app. Everything is unsigned and says so.
+Complete the Minecraft server studio, single-click appliance hosting and raw disk image export.
+The product acquired the official Java 1.21.1 server distribution. Consent was granted for one
+disposable instance. Keep that choice scoped to its original instance. The first two appliance
+builds stopped before upload. Check both architecture jobs and read back each artifact from
+run 46900398264 before claiming success. Verify local export, actual appliance boot, the server
+status protocol, and independently measured LAN reachability. Preserve unrelated installations
+and host networking. Public distribution must exclude server binaries and user data.
 
-Finish, one at a time, checking each by running it for real:
-1. Install the newest release on a fresh Windows 11 test machine (not a host that keeps lab machines in
-   its install folder). Check that the mvl command is on PATH after install, that an update keeps
-   the entry, and that uninstalling removes only it and never touches the data folder.
-2. Run the Exchange role again from a clean domain controller and record the real time; then download the
-   Exchange golden image through the app, make a domain controller from it and run the role on it.
-3. Check a failed build's report, the desktop report of a full-size image, and a personal vocabulary
-   stored as repository secrets (ask the owner before uploading it).
-4. Design boards for Home, Guides and the Suspended label, then build them on the documentation site; show
-   a newer finished job above an old failed one in the Running operations panel.
-5. Keep docs/features/*.md (and .yue.md), ROADMAP.md and CHANGELOG.md matching what was run.
+Use the checked-in project design system and the governing design boards. Review the running
+Manager, Build, Docs, guest Setup, Studio and published site across themes and supported sizes.
+The corrected Docs docking interaction is verified on the normal build 56 package. Other
+release, focus, readability and visual comparison outcomes need their own evidence.
 
-Rules: plain English, never claim a check that was not run, keep everything unsigned and say so, run
-tests/run-tests.ps1, node --test tests/*.test.mjs (one known Minecraft IPC failure predates this work)
-and the leak scan before committing, never run an earlier Setup on a host that keeps lab machines in
-its install folder, and update HANDOFF.md at the end.
+The December 1 candidate has two recovery commits, 22a2bae and 797761e. Reconcile both layers
+against current main, retain earlier content and decisions, and review mismatched source and
+tests before removing any checkout. Keep the roadmap factual and report physical and emulated
+results separately. See the project handoff issue 3 for external updates.
 ```

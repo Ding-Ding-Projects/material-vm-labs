@@ -4,6 +4,21 @@ This checklist mirrors the statuses in [docs/features/README.md](docs/features/R
 `[x]` means Shipped (the code is in the repository and does what it says). `[ ]` means In progress or
 Planned, as marked. Anything not yet checked on real hardware is also listed under "Not yet verified".
 
+## December 2 verification
+
+- [x] Build actual Configuration Manager and Exchange base disks and check their integrity and authenticated encryption round trips. The [Configuration Manager run](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46842883701) verified 20,023,279,616 bytes. The [Exchange run](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46842883771) verified 33,937,227,776 bytes. Both used verification mode.
+- [ ] On a fresh Server 2025 controller, join a Windows 11 member and demonstrate its secure channel, Configuration Manager enrollment and Exchange mail flow in the same domain. The two saved VirtualBox golden-disk trials stopped at the initial guest readiness check. New server registrations now use the Server 2025 guest profile.
+- [x] Verify packaged Docs preserves desktop docking groups and an edited tab across compact layout changes. The [build 56 portable](https://github.com/Ding-Ding-Projects/material-vm-labs/releases/tag/v0.1.0-build00056-build.56) passed the 56-step check.
+- [x] Verify three native guest Setup language modes and reopening the chosen mode in the compiled WPF window. Measure the built wiki reader in both themes, three language modes and two viewport sizes. The repaired article headings measured 14.35:1 in dark mode and 16.73:1 in light mode.
+- [ ] Verify the complete design system against every built surface, including Studio, image export, unavailable and failed states, keyboard focus, reduced motion and supported display scales. The [project design system](design/design-system/README.md) and checked-in boards are the implementation references.
+
+### Minecraft studio and appliance delivery
+
+- [x] Exercise the Studio controls for Java/Paper and Bedrock catalogue discovery, managed player records and plugin validation. Verify version-derived world settings against the official 1.21.1 server JAR and round-trip the staged world through folder and ZIP exports in focused tests.
+- [ ] Verify first-party and supported third-party editions and versions across local process, container, SSH process and SSH container targets. Exercise backup, restore, cancellation and the original world's reload in the normal Studio.
+- [ ] Build downloadable amd64 and Raspberry Pi arm64 raw disk images, verify both digests after download, boot both outputs, and distinguish emulated boot from physical Raspberry Pi acceptance. Follow the [appliance build](https://github.com/Ding-Ding-Projects/material-vm-labs/actions/runs/46900398264) for architecture-specific results.
+- [ ] Use Studio's one-click hosting workflow to start a single owner-authorized disposable server from the exported image. Record the Minecraft protocol version, reachable address and port, and verify the intended LAN connection independently.
+
 ## Now: 0.1.0
 
 ### Lab machines
