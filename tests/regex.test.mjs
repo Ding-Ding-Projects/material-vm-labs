@@ -106,6 +106,29 @@ await check('node edits validate source spans and preserve the original on inval
   return edited === 'aZc+' && invalid && stale;
 });
 
+await check('per-line scope preserves absolute match and group offsets across line separators', () => {
+  const job = { op: 'match', pattern: '^(?<first>[A-Z])', flags: '', subject: 'A1\r\nB2\u2028C3' };
+  const whole = R.runJob(job), lines = R.runJob({ ...job, scope: 'line' });
+  return whole.matches.length === 1 && lines.matches.map(m => m.index).join(',') === '0,4,7'
+    && lines.matches[2].groups[0].start === 7 && lines.matches[2].named.first === 'C';
+});
+await check('per-line scope counts trailing empty lines and obeys the shared match cap', () => {
+  const job = { op: 'match', pattern: '^$', flags: '', subject: '\n\n', scope: 'line' };
+  const full = R.runJob(job), limited = R.runJob({ ...job, max: 2 });
+  return full.matches.length === 3 && !full.truncated && limited.matches.length === 2 && limited.truncated;
+});
+
+await check('hex editing round trips UTF encodings including BOM, astral characters and NUL', () => {
+  const text = '\uFEFF字😀\0';
+  return ['utf-8', 'utf-16le', 'utf-16be'].every(encoding => R.subjectFromHex(R.subjectHex(text, encoding), encoding) === text)
+    && R.subjectHex('A', 'utf-16le') === '41 00' && R.subjectHex('A', 'utf-16be') === '00 41';
+});
+await check('invalid hex and malformed UTF input are rejected before replacing a subject', () => {
+  return [['F', 'utf-8'], ['GG','utf-8'], ['FF','utf-8'], ['41','utf-16le']].every(([hex, encoding]) => {
+    try { R.subjectFromHex(hex, encoding); return false; } catch { return true; }
+  });
+});
+
 // ---------- isolated worker with a time budget ----------
 await check('a catastrophic pattern is stopped by the worker time budget and the next job still runs', async () => {
   const run = R.createRunner(() => new Worker(path.join(toolsDir, 'regex-worker.js')), { budgetMs: 400 });

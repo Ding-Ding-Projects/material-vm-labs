@@ -89,7 +89,7 @@
   function session(key, init) {
     let s = sessions.get(key);
     if (!s) {
-      s = { key, label: (init && init.label) || 'Workbench', pattern: '', flags: 'g', subject: 'Order 2026-11-20 shipped to 192.0.2.10.\nThe the cat sat on the mat.\nCafé über naïve 😀 漢字', replacement: '', detail: 'standard', splitLimit: '', tests: [], tab: 'build', onApply: null, benchExtra: ['', ''], benchMiss: '', growth: { unit: 'a', prefix: '', suffix: '!' }, convertTo: 'python', codeLang: 'javascript', codeAction: 'all', debugFrom: 0, grepText: '', grepFiles: [], grepHist: [], undoSubject: null };
+      s = { key, label: (init && init.label) || 'Workbench', pattern: '', flags: 'g', subject: 'Order 2026-11-20 shipped to 192.0.2.10.\nThe the cat sat on the mat.\nCafé über naïve 😀 漢字', replacement: '', detail: 'standard', testScope: 'subject', encoding: 'utf-8', splitLimit: '', tests: [], tab: 'build', onApply: null, benchExtra: ['', ''], benchMiss: '', growth: { unit: 'a', prefix: '', suffix: '!' }, convertTo: 'python', codeLang: 'javascript', codeAction: 'all', debugFrom: 0, grepText: '', grepFiles: [], grepHist: [], undoSubject: null };
       sessions.set(key, s);
     }
     if (init) { if (init.pattern != null) s.pattern = init.pattern; if (init.flags != null) s.flags = R.normFlags(init.flags); if (init.onApply) s.onApply = init.onApply; if (init.label) s.label = init.label; }
@@ -200,6 +200,8 @@
   }
   function onChange(e) {
     const t = e.target;
+    if (t.hasAttribute('data-encoding')) { S().encoding = t.value; return; }
+    if (t.hasAttribute('data-test-scope')) { S().testScope = t.value; runTest(); return; }
     if (t.hasAttribute('data-detail')) { S().detail = t.value; renderPanel(); q('[data-detail]').focus(); return; }
     if (t.dataset.file === 'subject') loadSubjectFile(t);
     if (t.dataset.file === 'grep') pickGrepFiles(t);
@@ -249,6 +251,18 @@
       'copy-expl': () => { try { copy(R.explainText(R.explain(s.pattern, s.flags, s.detail).tree), 'Explanation'); } catch (er) { notify(er.message, 'error'); } },
       'dl-expl-md': () => exportExplanation('md'), 'dl-expl-json': () => exportExplanation('json'), 'dl-expl-html': () => exportExplanation('html'),
       'match-prev': () => selectMatch(Math.max(0, (s.sel || 0) - 1)), 'match-next': () => selectMatch(Math.min((s.lastMatches || []).length - 1, (s.sel || 0) + 1)),
+      'hex-read': () => {
+        try { q('[data-hex-bytes]').value = R.subjectHex(s.subject, s.encoding); q('[data-hex-status]').textContent = 'Encoded the current subject.'; }
+        catch (error) { q('[data-hex-status]').textContent = error.message; }
+      },
+      'hex-apply': () => {
+        try {
+          s.subject = R.subjectFromHex(q('[data-hex-bytes]').value, s.encoding);
+          q('#rxw-subject').value = s.subject;
+          q('[data-hex-status]').textContent = 'Decoded the bytes into the test subject.';
+          runTest();
+        } catch (error) { q('[data-hex-status]').textContent = error.message; }
+      },
       'case-add': () => { const t = q('[data-case-text]'); if (!t.value) { t.focus(); return; } s.tests.push({ text: t.value, expect: q('[data-case-expect]').getAttribute('aria-pressed') === 'true' }); t.value = ''; runTest(); },
       'case-expect': () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Must match' : 'Must not match'; },
       'case-del': () => { s.tests.splice(+b.dataset.k, 1); runTest(); },
@@ -351,10 +365,15 @@
   function panelTest(p, s) {
     const le = R.lineEndings(s.subject);
     p.innerHTML = `
+<label>Test scope <select data-test-scope><option value="subject"${s.testScope === 'subject' ? ' selected' : ''}>Whole subject</option><option value="line"${s.testScope === 'line' ? ' selected' : ''}>Each line independently</option></select></label>
 <label class="rxw-lab" for="${prefix}rxw-subject">Test subject</label>
 <textarea id="${prefix}rxw-subject" class="rxw-text" rows="6" spellcheck="false" data-bind="subject" maxlength="${R.LIMITS.subject}"></textarea>
 <div class="row rxw-actions"><label class="btn sm rxw-file">Load a text file as the subject<input type="file" data-file="subject" class="sr"></label><span class="small muted">${s.subject.length} characters. Line endings: ${le.lf} LF, ${le.crlf} CRLF, ${le.cr} CR. Files are read on this device and never changed.</span></div>
 <div class="row rxw-actions"><button type="button" class="btn sm" data-act="match-prev" aria-label="Previous match">Previous</button><button type="button" class="btn sm" data-act="match-next" aria-label="Next match">Next</button><span class="rxw-count" role="status" aria-live="polite" data-count></span></div>
+<details><summary>Hexadecimal subject editor</summary>
+<label>Text encoding <select data-encoding>${['utf-8', 'utf-16le', 'utf-16be'].map(v => `<option value="${v}" ${v === s.encoding ? 'selected' : ''}>${v.toUpperCase()}</option>`).join('')}</select></label>
+<label>Hexadecimal bytes <textarea class="rxw-text" spellcheck="false" rows="3" maxlength="${R.LIMITS.subject * 12}" data-hex-bytes></textarea></label>
+<div class="row rxw-actions"><button type="button" class="btn sm" data-act="hex-read">Read subject bytes</button><button type="button" class="btn sm" data-act="hex-apply">Apply edited bytes</button></div><span data-hex-status role="status"></span></details>
 <div class="rxw-hl" data-hl aria-label="Subject with matches highlighted"></div>
 <h3>Matches and capture groups</h3>
 <div data-matches></div>
@@ -372,11 +391,11 @@
     const count = q('[data-count]'); const hl = q('[data-hl]'); const box = q('[data-matches]');
     if (!R.validate(s.pattern, s.flags).ok) { count.textContent = 'Fix the pattern to see matches.'; hl.textContent = s.subject.slice(0, 50000); box.innerHTML = ''; renderCases(null); return; }
     count.textContent = 'Running...';
-    const res = await runner('test').run({ op: 'match', pattern: s.pattern, flags: s.flags, subject: s.subject });
+    const res = await runner('test').run({ op: 'match', pattern: s.pattern, flags: s.flags, subject: s.subject, scope: s.testScope });
     if (!root || S() !== s || s.tab !== 'test') return;
     if (!res.ok) { if (res.cancelled) return; count.textContent = failText(res); box.innerHTML = `<p class="errbox">${esc(failText(res))}</p>`; hl.textContent = s.subject.slice(0, 50000); return; }
     const ms = res.result.matches; s.lastMatches = ms; s.sel = 0;
-    count.textContent = (ms.length ? ms.length + (ms.length === 1 ? ' match' : ' matches') : 'No match') + (res.result.truncated ? ' (stopped at ' + R.LIMITS.matches + ')' : '') + (s.flags.includes('g') || s.flags.includes('y') ? '' : '. Only the first match is listed without the g flag') + ', ' + res.result.ms.toFixed(1) + ' ms';
+    count.textContent = (ms.length ? ms.length + (ms.length === 1 ? ' match' : ' matches') : 'No match') + (res.result.truncated ? ' (stopped at ' + R.LIMITS.matches + ')' : '') + (s.flags.includes('g') || s.flags.includes('y') ? '' : (s.testScope === 'line' ? '. First match per line' : '. First match in the subject')) + ', ' + res.result.ms.toFixed(1) + ' ms';
     hl.innerHTML = highlight(s.subject, ms);
     box.innerHTML = ms.length ? `<ol class="rxw-mlist">${ms.slice(0, 500).map((m, k) => `<li><button type="button" class="rxw-mbtn" data-match="${k}"><span class="rxw-mpos">#${k + 1} at ${m.index}${m.end === m.index ? ', zero width' : ', length ' + (m.end - m.index)}</span><code>${esc(m.text) || '(empty)'}</code></button>${m.groups.length ? `<ul class="rxw-groups">${m.groups.map((g, gi) => `<li><span>Group ${gi + 1}${groupName(m, gi + 1)}</span>${g ? `<code>${esc(g.text) || '(empty)'}</code><span class="small muted">${g.start} to ${g.end}</span>` : '<span class="muted">did not take part</span>'}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ol>${ms.length > 500 ? '<p class="small muted">The first 500 matches are listed.</p>' : ''}` : '<p class="muted">No match in this text.</p>';
     if (ms.length) selectMatch(0, true);

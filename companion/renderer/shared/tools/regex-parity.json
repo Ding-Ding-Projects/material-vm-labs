@@ -355,7 +355,7 @@
    "title": "Hex view, encodings and line endings",
    "source": "https://www.regexbuddy.com/manual/test.html",
    "status": "partial",
-   "reason": "Code point, UTF-8 and UTF-16 view of the selected match and line ending counts; no full hex editor or encoding conversion of the subject.",
+   "reason": "The editable subject supports UTF-8, UTF-16LE and UTF-16BE byte conversions with validation, alongside the existing match code-point inspection. Other encodings remain unavailable.",
    "implementation": "companion/renderer/shared/tools/regex-core.js codePoints/lineEndings",
    "evidence": "Next: hex subject view and encoding picker"
   },
@@ -374,10 +374,10 @@
    "family": "Testing",
    "title": "Line and page scopes",
    "source": "https://www.regexbuddy.com/manual/test.html",
-   "status": "unavailable",
-   "reason": "Testing always runs on the whole subject; per-line scope is not built.",
-   "implementation": "",
-   "evidence": "Next: line scope option"
+   "status": "implemented",
+   "reason": "Whole-subject and independent per-line test modes share limits and preserve absolute UTF-16 match and group positions across CR, LF, CRLF and Unicode line separators.",
+   "implementation": "companion/renderer/shared/tools/regex-core.js runJob match; regex-workbench.js panelTest",
+   "evidence": "tests/regex.test.mjs per-line scope"
   },
   {
    "id": "debug-trace",

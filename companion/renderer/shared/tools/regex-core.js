@@ -807,12 +807,33 @@
     if (op === 'match') {
       const subject = bounded(job.subject);
       const rx = compile(job.pattern, normFlags(flags + 'd'));
-      const r = allMatches(rx, subject, Math.min(job.max || LIMITS.matches, LIMITS.matches));
-      const names = rx.source ? Object.keys(r.list[0] && r.list[0].groups || {}) : [];
-      return {
-        matches: r.list.map((m) => ({ index: m.index, end: m.index + m[0].length, text: m[0], groups: m.indices.slice(1).map((x, k) => (x ? { start: x[0], end: x[1], text: m[k + 1] } : null)), named: m.groups ? Object.fromEntries(Object.keys(m.groups).map((n) => [n, m.groups[n] == null ? null : m.groups[n]])) : null })),
-        truncated: r.truncated, names, ms: now() - t0
-      };
+      const max = Math.min(job.max || LIMITS.matches, LIMITS.matches);
+      const matches = [];
+      let names = [], truncated = false;
+      function scan(text, offset) {
+        const result = allMatches(rx, text, max - matches.length);
+        for (const m of result.list) {
+          if (m.groups) names = Object.keys(m.groups);
+          matches.push({
+            index: offset + m.index, end: offset + m.index + m[0].length, text: m[0],
+            groups: m.indices.slice(1).map((range, k) => range ? { start: offset + range[0], end: offset + range[1], text: m[k + 1] } : null),
+            named: m.groups ? Object.fromEntries(names.map(name => [name, m.groups[name] ?? null])) : null
+          });
+        }
+        truncated = result.truncated;
+      }
+      if (job.scope === 'line') {
+        let start = 0;
+        for (const separator of subject.matchAll(/\r\n|[\r\n\u2028\u2029]/g)) {
+          scan(subject.slice(start, separator.index), start);
+          start = separator.index + separator[0].length;
+          if (truncated) break;
+        }
+        if (!truncated) scan(subject.slice(start), start);
+      } else {
+        scan(subject, 0);
+      }
+      return { matches, truncated, names, ms: now() - t0 };
     }
     if (op === 'replace') {
       const subject = bounded(job.subject);
@@ -951,6 +972,36 @@
     }
     return out;
   }
+  function subjectHex(text, encoding) {
+    text = bounded(text);
+    let bytes;
+    if (encoding === 'utf-8') {
+      bytes = new TextEncoder().encode(text);
+      if (new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes) !== text) {
+        throw new Error('UTF-8 cannot represent an unpaired surrogate.');
+      }
+    } else if (encoding === 'utf-16le' || encoding === 'utf-16be') {
+      bytes = new Uint8Array(text.length * 2);
+      const view = new DataView(bytes.buffer);
+      for (let i = 0; i < text.length; i++) view.setUint16(i * 2, text.charCodeAt(i), encoding === 'utf-16le');
+    } else throw new Error('Unknown text encoding.');
+    return Array.from(bytes, byte => byte.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+  }
+  function subjectFromHex(input, encoding) {
+    if (input.length > LIMITS.subject * 12) throw new RangeError('Hex input exceeds the size limit.');
+    const hex = input.replace(/\s/g, '');
+    if (hex.length % 2 || /[^0-9a-f]/i.test(hex)) throw new Error('Enter complete hexadecimal byte pairs.');
+    const bytes = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    if (encoding === 'utf-8') return bounded(new TextDecoder(encoding, { fatal: true, ignoreBOM: true }).decode(bytes));
+    if (encoding !== 'utf-16le' && encoding !== 'utf-16be') throw new Error('Unknown text encoding.');
+    if (bytes.length % 2) throw new Error('UTF-16 requires complete pairs of bytes.');
+    if (bytes.length / 2 > LIMITS.subject) throw new RangeError('Decoded subject exceeds the size limit.');
+    const view = new DataView(bytes.buffer);
+    const units = [];
+    for (let i = 0; i < bytes.length; i += 2) units.push(String.fromCharCode(view.getUint16(i, encoding === 'utf-16le')));
+    return units.join('');
+  }
   function lineEndings(text) {
     const crlf = (text.match(/\r\n/g) || []).length;
     const lf = (text.match(/\n/g) || []).length - crlf;
@@ -962,6 +1013,6 @@
     LIMITS, FLAG_INFO, FLAG_ORDER, LANGS, FLAVORS, MATRIX,
     normFlags, compile, validate, engineInfo, parse, explain, explainText, editExplanationNode, nodeAt, diagnose, riskOf,
     parseTemplate, expandTemplate, trace, escapeRegex, codeFor, compare, convert, convertReplacement,
-    features, paramNames, fillParams, validateImport, runJob, createRunner, codePoints, lineEndings, growthVerdict
+    features, paramNames, fillParams, validateImport, runJob, createRunner, codePoints, subjectHex, subjectFromHex, lineEndings, growthVerdict
   };
 });
