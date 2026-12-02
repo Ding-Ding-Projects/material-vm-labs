@@ -744,9 +744,19 @@ export function build() {
   fs.copyFileSync(path.join(SHARED, 'm3-tokens.css'), path.join(DIST, 'shared', 'm3-tokens.css'));
   for (const f of ['public-status.css','public-status-model.js','public-status-view.js','common.js', 'tabs.js', 'tabs.css', 'workspace-layout.js', 'workspace.js', 'workspace.css', 'vocab.js', 'i18n.js', 'i18n-zh-hk.js']) fs.copyFileSync(path.join(SHARED, f), path.join(DIST, 'shared', f));
   fs.mkdirSync(path.join(DIST, 'shared', 'tools'), { recursive: true });
-  for (const file of ['regex-core.js', 'regex-worker.js', 'regex-workbench.js', 'regex-workbench.css', 'regex-zh-hk.js']) {
+  for (const file of ['regex-core.js', 'regex-worker.js', 'regex-pcre2-worker.js', 'regex-workbench.js', 'regex-workbench.css', 'regex-zh-hk.js']) {
     fs.copyFileSync(path.join(SHARED, 'tools', file), path.join(DIST, 'shared', 'tools', file));
   }
+  const pcreRoot = path.join(SHARED, 'tools', 'vendor', 'pcre2-wasm');
+  const pcreTarget = path.join(DIST, 'shared', 'tools', 'vendor', 'pcre2-wasm');
+  const pcreProvenance = JSON.parse(fs.readFileSync(path.join(pcreRoot, 'provenance.json'), 'utf8'));
+  for (const [name, hash] of Object.entries(pcreProvenance.sha256)) {
+    const content = fs.readFileSync(path.join(pcreRoot, name));
+    if (createHash('sha256').update(content).digest('hex') !== hash) throw new Error('PCRE2 runtime integrity check failed for ' + name);
+    fs.mkdirSync(path.dirname(path.join(pcreTarget, name)), { recursive: true });
+    fs.writeFileSync(path.join(pcreTarget, name), content);
+  }
+  fs.copyFileSync(path.join(pcreRoot, 'provenance.json'), path.join(pcreTarget, 'provenance.json'));
   const vendor = path.join(SHARED, '..', 'vendor', 'dockview');
   fs.mkdirSync(path.join(DIST, 'shared', 'dockview'), { recursive: true });
   for (const file of ['dockview.js', 'dockview.css', 'LICENCE.md', 'provenance.json']) {

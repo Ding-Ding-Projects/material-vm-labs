@@ -95,7 +95,7 @@
    "title": "Atomic groups",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
    "status": "unavailable",
-   "reason": "The JavaScript engine has no atomic groups; the token is shown disabled with the emulation (?=(...))\\1.",
+   "reason": "The JavaScript editor does not execute atomic groups. The PCRE2 comparison can execute them.",
    "implementation": "companion/renderer/shared/tools/regex-workbench.js TOKENS",
    "evidence": "None: engine limitation"
   },
@@ -115,7 +115,7 @@
    "title": "Possessive quantifiers",
    "source": "https://www.regexbuddy.com/manual/inserttoken.html",
    "status": "unavailable",
-   "reason": "The JavaScript engine has no possessive quantifiers; shown disabled with the reason.",
+   "reason": "The JavaScript editor disables possessive quantifiers. PCRE2 comparison can execute them.",
    "implementation": "companion/renderer/shared/tools/regex-workbench.js TOKENS",
    "evidence": "None: engine limitation"
   },
@@ -275,7 +275,7 @@
    "title": "Application and flavour selection",
    "source": "https://www.regexbuddy.com/manual/compare.html",
    "status": "partial",
-   "reason": "The only executed flavour is this JavaScript engine (version shown). Other flavours are selectable as static notes and conversion targets only.",
+   "reason": "The primary editor runs JavaScript. In Compare, the original or converted pattern can also run on actual PCRE2 10.49 with independent flags. Other engine execution and full primary-editor selection remain incomplete.",
    "implementation": "companion/renderer/shared/tools/regex-core.js FLAVORS/engineInfo",
    "evidence": "Other engines are not bundled"
   },
@@ -285,7 +285,7 @@
    "title": "Compare flavours",
    "source": "https://www.regexbuddy.com/manual/compare.html",
    "status": "partial",
-   "reason": "Feature matrix for features the pattern uses across PCRE2, Python re, .NET, Java, Go and POSIX ERE, labelled static notes reviewed 2026-11-20; nothing is executed in those engines.",
+   "reason": "The matrix is static. The native comparison additionally executes both JavaScript and PCRE2 10.49 on one sample and reports first-match offsets or engine rejection. Other engines are not executed.",
    "implementation": "companion/renderer/shared/tools/regex-core.js compare",
    "evidence": "tests/regex.test.mjs compare marks only JavaScript as executed"
   },
@@ -295,7 +295,7 @@
    "title": "Convert to another flavour",
    "source": "https://www.regexbuddy.com/manual/convert.html",
    "status": "partial",
-   "reason": "Previewed conversion with change list and blockers; the original is kept; the result is not verified in the target engine.",
+   "reason": "Conversion preserves the original. Test PCRE2 conversion evaluates the converted pattern on the current sample using PCRE2 10.49. Other target previews are not executed.",
    "implementation": "companion/renderer/shared/tools/regex-core.js convert/convertReplacement",
    "evidence": "tests/regex.test.mjs conversion tests"
   },

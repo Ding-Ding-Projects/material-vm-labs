@@ -1,0 +1,64 @@
+{
+  "name": "pcre2-wasm",
+  "version": "10.49.3",
+  "description": "PCRE2 compiled to WebAssembly — full PCRE2 regex in browser and Node.js",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./lib/index.js",
+      "types": "./lib/index.d.ts"
+    },
+    "./react": {
+      "import": "./lib/react.js",
+      "types": "./lib/react.d.ts"
+    }
+  },
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "files": [
+    "dist/",
+    "lib/",
+    "js/",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "make build",
+    "test": "node --test 'test/*.test.js'",
+    "lint": "eslint js/ test/",
+    "format": "prettier --write js/ test/ lib/index.d.ts lib/react.d.ts README.md docs/api.md",
+    "format:check": "prettier --check js/ test/ lib/index.d.ts lib/react.d.ts README.md docs/api.md",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "pcre2",
+    "regex",
+    "regexp",
+    "wasm",
+    "webassembly",
+    "pcre"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gudoshnikovn/pcre2-wasm"
+  },
+  "peerDependencies": {
+    "react": ">=17.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=18.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.3.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.6.0",
+    "prettier": "^3.8.3",
+    "typescript": "^6.0.3"
+  }
+}
