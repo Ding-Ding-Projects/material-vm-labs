@@ -88,6 +88,44 @@ Check 'native stdin sends exact bytes and closes the pipe before waiting for exi
     }
 }
 
+Check 'Windows PowerShell 5.1 raw stdin suppresses the inherited UTF-8 BOM without changing the parent console' {
+    # Start the BOM-configured launcher without a console window. The test never sets the
+    # input code page of this test runner or any interactive console it was launched from.
+    $launcher = {
+        $ProgressPreference = 'SilentlyContinue'
+        $ErrorActionPreference = 'Stop'
+        [Console]::InputEncoding = [Text.UTF8Encoding]::new($true)
+        $module = Import-Module './src/MaterialVmLabs/MaterialVmLabs.psm1' -Force -PassThru -DisableNameChecking
+        & $module {
+            $child = '$ProgressPreference = "SilentlyContinue"; $data = New-Object IO.MemoryStream; [Console]::OpenStandardInput().CopyTo($data); if ([BitConverter]::ToString($data.ToArray()) -cne "E6-AD-A3-0A") { exit 17 }'
+            $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($child))
+            $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+            $result = Invoke-MvlNative -FilePath $ps -ArgumentList @('-NoProfile', '-NonInteractive', '-EncodedCommand', $encoded) `
+                -StandardInputBytes ([byte[]]@(0xE6, 0xAD, 0xA3, 0x0A)) -TimeoutSeconds 10 -AllowFailure
+            if ($result.ExitCode -ne 0) { exit $result.ExitCode }
+            if ($result.StdOut -or $result.StdErr -or [Console]::InputEncoding.GetPreamble().Length -ne 3) { exit 18 }
+            $sleeper = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('Start-Sleep -Seconds 30'))
+            $result = Invoke-MvlNative -FilePath $ps -ArgumentList @('-NoProfile', '-NonInteractive', '-EncodedCommand', $sleeper) `
+                -StandardInputBytes ([byte[]]@(0x41)) -TimeoutSeconds 1 -AllowFailure
+            if ($result.ExitCode -ne 124) { exit 19 }
+        }
+    }
+    $config = [Diagnostics.ProcessStartInfo]::new()
+    $config.FileName = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $config.Arguments = '-NoProfile -NonInteractive -EncodedCommand ' +
+        [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($launcher.ToString()))
+    $config.WorkingDirectory = $root
+    $config.UseShellExecute = $false
+    $config.CreateNoWindow = $true
+    $before = [Console]::InputEncoding.CodePage
+    $process = [Diagnostics.Process]::Start($config)
+    try {
+        if (!$process.WaitForExit(30000)) { $process.Kill(); throw 'The isolated stdin test timed out.' }
+        if ($process.ExitCode -ne 0) { throw "The isolated stdin test exited with $($process.ExitCode)." }
+        return ([Console]::InputEncoding.CodePage -eq $before)
+    } finally { $process.Dispose() }
+}
+
 Check 'VirtualBox screen recognition separates the live DVD prompt from expired EFI and Setup' {
     Add-Type -AssemblyName System.Drawing
     $path = Join-Path ([IO.Path]::GetTempPath()) ('mvl-optical-' + [guid]::NewGuid().ToString('N') + '.png')
