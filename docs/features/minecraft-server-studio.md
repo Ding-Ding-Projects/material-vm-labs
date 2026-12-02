@@ -2,6 +2,14 @@
 
 Open **Tools → Minecraft servers** in the desktop manager. Create a Vanilla Java or Paper instance using a version from the official catalogue. Download verification runs before the instance appears in the server list. Read the licence on **Overview** and record your own agreement for that instance before starting it.
 
+## Create a native Bedrock instance
+
+Choose **New server → Bedrock**, review the linked vendor terms, choose the stable or preview distribution and record consent for that instance. The studio rereads the official catalogue at creation, downloads the exact platform ZIP over HTTPS, checks its entries before extracting into a new directory, and records the archive SHA-256. The vendor link catalogue does not include an independent archive checksum. Older links, ARM binaries and unofficial mirrors are not inferred. The native target supports the official x86-64 Windows distribution and Ubuntu 22.04 or later. The studio keeps its own per-instance terms record. It does not write a Java EULA file for Bedrock.
+
+Open **Settings** to review UDP ports and LAN visibility, then **Overview → Start Bedrock**. Watch **Console**, stop the instance gracefully and back up its world while stopped. The Java world generator and Java appliance require a Java server. The Paper plugin controls operate on Paper only.
+
+Vendor references: [Bedrock server download](https://www.minecraft.net/en-us/download/server/bedrock), [dedicated server properties](https://learn.microsoft.com/en-us/minecraft/creator/documents/bedrockserver/server-properties).
+
 ## Run the selected instance
 
 | Target | Where to go | What it operates |
@@ -25,4 +33,4 @@ Open a stopped Paper instance, choose **Plugins → Import plugin JAR**, then se
 
 ## Current boundaries
 
-Bedrock provisioning, automatic remote service installation, plugin upgrades and rollback, and remote client-connectivity measurement are pending. Appliance export and host results are independent. A completed image export does not establish a successful guest boot.
+Native Bedrock runtime verification, automatic remote service installation, plugin upgrades and rollback, and remote client-connectivity measurement are pending. Appliance export and host results are independent. A completed image export does not establish a successful guest boot.

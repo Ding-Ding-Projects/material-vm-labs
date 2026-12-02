@@ -76,3 +76,41 @@ test('only hosting accepts loopback or an explicit private IPv4 selection', () =
     assert.throws(() => core.validateRequest('applianceHost', { id: 'demo', arch: 'amd64', bindAddress }));
   }
 });
+
+test('Bedrock catalogue binds versions to official platform and channel paths', async () => {
+  const bedrock = await import('../companion/src/shared/minecraft-bedrock.js');
+  const source = 'https://www.minecraft.net/bedrockdedicatedserver/bin-win/bedrock-server-1.26.66.1.zip';
+  const raw = JSON.stringify({ result: { links: [
+    { downloadType: 'serverBedrockWindows', downloadUrl: source },
+    { downloadType: 'serverBedrockWindows', downloadUrl: source.replace('www.minecraft.net', 'example.test') },
+    { downloadType: 'serverBedrockPreviewWindows', downloadUrl: source }
+  ] } });
+  assert.deepEqual(bedrock.parseCatalogue(raw,'win32','x64'), [{ channel:'stable',version:'1.26.66.1',platform:'win32',source }]);
+  assert.deepEqual(bedrock.parseCatalogue(raw,'win32','arm64'), []);
+  assert.throws(() => core.validateRequest('bedrockCreate', { name:'Example',version:'1.26.66.1',channel:'stable',personAccepted:false }));
+});
+
+test('Bedrock extraction requires a platform executable, verifies entries and confines paths', async t => {
+  const bedrock = await import('../companion/src/shared/minecraft-bedrock.js');
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'mvl-bedrock-'));
+  t.after(() => fs.rm(root, { recursive:true, force:true }));
+  const contents = [{name:'bedrock_server.exe',data:Buffer.from('inert fixture, never launched')},{name:'server.properties',data:Buffer.from('server-port=19132')}];
+  const result = await bedrock.unpack(core.createZip(contents),root,'win32');
+  assert.equal(result.binary,'bedrock_server.exe');
+  assert.match(result.sha256,/^[a-f0-9]{64}$/);
+  assert.equal(await fs.readFile(path.join(root,'server.properties'),'utf8'),'server-port=19132');
+  for (const name of ['../outside','folder/con.txt','mvl-server.json','server.properties','unsafe:ads']) {
+    await assert.rejects(bedrock.unpack(core.createZip([...contents,{name,data:Buffer.alloc(1)}]),root,'win32'),/unsupported path/);
+  }
+  await assert.rejects(bedrock.unpack(core.createZip(contents.slice(1)),root,'win32'),/missing/);
+});
+
+test('live operator actions produce edition-specific literal player commands', async () => {
+  const players = await import('../companion/src/shared/minecraft-players.js');
+  assert.equal(players.operatorCommand('bedrock','allow','Example Player'), 'allowlist add "Example Player"');
+  assert.equal(players.operatorCommand('paper','grantOperator','Player_1'),'op Player_1');
+  assert.equal(players.operatorCommand('vanilla','disallow','Player_1'),'whitelist remove Player_1');
+  for (const player of ['@a','Player\nstop','"Other"']) assert.throws(() => players.operatorCommand('bedrock','grantOperator',player));
+  assert.throws(() => players.operatorCommand('vanilla','removeOperator','Name with space'));
+  assert.throws(() => players.operatorCommand('bedrock','unknown','Example'));
+});

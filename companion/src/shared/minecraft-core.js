@@ -225,6 +225,10 @@ function validateApplianceRequest(request, needsArchitecture, allowBinding = fal
 }
 
 const ALLOWED = {
+  bedrockVersions: a => need(a == null, 'Unexpected options.'),
+  bedrockCreate: a => need(isObj(a) && validName(a.name) && ['stable', 'preview'].includes(a.channel) &&
+    typeof a.version === 'string' && /^[0-9]+(?:\.[0-9]+){2,4}$/.test(a.version) && a.personAccepted === true, 'Choose a listed version, name and accept the terms for this server.'),
+  openBedrockTerms: a => need(a == null, 'Unexpected options.'),
   listPlugins: id => need(validServerId(id), 'Select a managed Paper server.'),
   importPlugin: id => need(validServerId(id), 'Select a managed Paper server.'),
   applianceInspect: request => validateApplianceRequest(request, false),
@@ -244,6 +248,8 @@ const ALLOWED = {
   eula: (a) => need(validServerId(a), 'Unknown server.'),
   acceptEula: (a) => need(isObj(a) && validServerId(a.id) && a.personAccepted === true, 'The EULA is accepted only by the person ticking the box.'),
   setRuntime: (a) => { need(isObj(a) && validServerId(a.id), 'Bad request.'); need(a.javaPath == null || validAbsPath(a.javaPath), 'Pick a detected Java.'); need(Number.isInteger(a.memMb) && a.memMb >= 512 && a.memMb <= 262144, 'Memory must be 512 MB to 256 GB.'); },
+  operatorAction: a => need(isObj(a) && validServerId(a.id) && ['list','listAllowed','allow','disallow','grantOperator','removeOperator'].includes(a.action)
+    && (a.player == null || (typeof a.player === 'string' && a.player.length <= 64)), 'Invalid operator action.'),
   readPlayers: a => need(isObj(a) && validServerId(a.id) && Object.hasOwn(require('./minecraft-players').files, a.group), 'Unknown server or player list.'),
   changePlayer: a => { need(isObj(a) && validServerId(a.id), 'Unknown server.'); require('./minecraft-players').validatePlayerChange(a); },
   sshHosts: a => need(a == null, 'Unexpected options.'),
@@ -411,12 +417,12 @@ function listZip(buf) {
   }
   return out;
 }
-function readZipEntry(buf, entry) {
+function readZipEntry(buf, entry, maximum = undefined) {
   const o = entry.offset;
   if (buf.readUInt32LE(o) !== 0x04034b50) throw new Error('A ZIP entry header is damaged.');
   const start = o + 30 + buf.readUInt16LE(o + 26) + buf.readUInt16LE(o + 28);
   const raw = buf.subarray(start, start + entry.csize);
-  const data = entry.method === 0 ? Buffer.from(raw) : entry.method === 8 ? zlib.inflateRawSync(raw) : null;
+  const data = entry.method === 0 ? Buffer.from(raw) : entry.method === 8 ? zlib.inflateRawSync(raw, maximum ? { maxOutputLength: Math.max(1, Math.min(maximum, entry.size)) } : undefined) : null;
   if (!data) throw new Error(`ZIP method ${entry.method} is not supported.`);
   if (data.length !== entry.size || crc32(data) !== entry.crc) throw new Error(`ZIP entry ${entry.name} failed its CRC check.`);
   return data;

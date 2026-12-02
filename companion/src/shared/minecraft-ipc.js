@@ -13,13 +13,15 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 const core = require('./minecraft-core');
 
+const bedrock = require('./minecraft-bedrock');
+const BEDROCK_HOSTS = new Set(['net-secondary.web.minecraft-services.net','www.minecraft.net']);
 const ALLOWED_HOSTS = new Set([...core.META_HOSTS, ...core.SERVER_HOSTS, ...core.PAPER_HOSTS]);
 
-function get(url, { asStream, signal, maxBytes = 16 * 1024 * 1024, redirects = 0 } = {}) {
+function get(url, { asStream, signal, maxBytes = 16 * 1024 * 1024, redirects = 0, hosts = ALLOWED_HOSTS } = {}) {
   return new Promise((resolve, reject) => {
-    if (!core.hostIn(url, ALLOWED_HOSTS)) return reject(new Error('That address is not one of the official download hosts.'));
+    if (!core.hostIn(url, hosts)) return reject(new Error('That address is not one of the official download hosts.'));
     const req = https.get(url, { headers: { 'User-Agent': 'material-vm-labs', Accept: '*/*' }, timeout: 30000 }, (res) => {
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirects < 5) { res.resume(); return resolve(get(new URL(res.headers.location, url).href, { asStream, signal, maxBytes, redirects: redirects + 1 })); }
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirects < 5) { res.resume(); return resolve(get(new URL(res.headers.location, url).href, { asStream, signal, maxBytes, hosts, redirects: redirects + 1 })); }
       if (res.statusCode !== 200) { res.resume(); return reject(new Error(`${new URL(url).hostname} answered ${res.statusCode}.`)); }
       if (asStream) return resolve(res);
       const chunks = []; let size = 0;
@@ -33,7 +35,6 @@ function get(url, { asStream, signal, maxBytes = 16 * 1024 * 1024, redirects = 0
   });
 }
 
-async function sha256File(f) { const h = crypto.createHash('sha256'); for await (const c of fs.createReadStream(f)) h.update(c); return h.digest('hex'); }
 async function walk(dir, base = dir) {
   const out = [];
   for (const d of await fsp.readdir(dir, { withFileTypes: true })) {
@@ -153,7 +154,44 @@ function register(ipcMain, app) {
   }
 
   const h = {};
+  h.openBedrockTerms = async () => { if (!shell) throw new Error('No external browser is available.'); await shell.openExternal(bedrock.page); return { ok: true }; };
+  h.bedrockVersions = async () => {
+    if (process.platform === 'linux') {
+      const release = await fsp.readFile('/etc/os-release', 'utf8');
+      const distro = /^ID=["']?([^"'\s]+)["']?$/m.exec(release)?.[1];
+      const version = /^VERSION_ID=["']?(\d+)\.(\d+)/m.exec(release);
+      if (distro !== 'ubuntu' || !version || Number(version[1]) * 100 + Number(version[2]) < 2204) {
+        throw new Error('The official Linux Bedrock distribution requires Ubuntu 22.04 or newer.');
+      }
+    }
+    const body = await get(bedrock.links, { hosts: BEDROCK_HOSTS });
+    return { ok: true, versions: bedrock.parseCatalogue(body.toString('utf8')), source: bedrock.links };
+  };
+  h.bedrockCreate = async a => {
+    const offered = (await h.bedrockVersions()).versions.find(row => row.version === a.version && row.channel === a.channel);
+    if (!offered) throw new Error('The selected version is no longer offered for this platform. Refresh the catalogue.');
+    const id = 'bedrock-' + crypto.randomBytes(8).toString('hex');
+    const directory = sdir(id);
+    await fsp.mkdir(serversDir, { recursive: true });
+    await fsp.mkdir(directory);
+    try {
+      const bytes = await get(offered.source, { hosts: BEDROCK_HOSTS, maxBytes: bedrock.archiveLimit });
+      const distribution = await bedrock.unpack(bytes, directory);
+      const m = { id, name: a.name, flavour: 'bedrock', version: offered.version, channel: offered.channel,
+        target: 'local', createdAt: new Date().toISOString(), termsAcceptedAt: new Date().toISOString(),
+        distribution: { ...distribution, source: offered.source, platform: offered.platform } };
+      saveMeta(m);
+      return { ok: true, server: m };
+    } catch (error) { await fsp.rm(directory, { recursive: true, force: true }); throw error; }
+  };
   const players = require('./minecraft-players');
+  h.operatorAction = async a => {
+    const server = meta(a.id), active = running.get(a.id);
+    if (!active || !active.child.stdin.writable) throw new Error('Start this managed server first.');
+    const command = players.operatorCommand(server.flavour, a.action, a.player);
+    await new Promise((resolve, reject) => active.child.stdin.write(command + '\n', error => error ? reject(error) : resolve()));
+    return { ok: true, state: 'sent' };
+  };
   h.readPlayers = async a => { meta(a.id); return { ok: true, ...(await players.read(sdir(a.id), a.group)) }; };
   h.changePlayer = async a => {
     meta(a.id);
@@ -188,6 +226,7 @@ function register(ipcMain, app) {
   const applianceJobs = new Set();
   async function appliance(action, request, event) {
     const server = meta(request.id);
+    if (server.flavour === 'bedrock') throw new Error('This appliance requires a Java or Paper server.');
     if (server.id !== request.id) throw new Error('The server record does not match the selected instance.');
     const options = {
       id: server.id, arch: request.arch, version: server.version,
@@ -196,14 +235,18 @@ function register(ipcMain, app) {
     const modulePath = path.join(__dirname, 'minecraft-appliance.js');
     if (!fs.existsSync(modulePath)) throw new Error('The appliance component is unavailable in this build.');
     const service = require(modulePath);
-    async function inspect() {
-      const inspected = await service.inspectAppliance(options);
-      const interfaces = (Array.isArray(inspected.interfaces) ? inspected.interfaces : [])
-        .filter(item => item && typeof item.name === 'string' && item.name.length <= 200 && core.privateLanAddress(item.address))
+    async function interfaces() {
+      if (typeof service.listApplianceBindings !== 'function') return [];
+      const inventory = await service.listApplianceBindings();
+      if (!inventory.ok || !Array.isArray(inventory.bindings)) return [];
+      return inventory.bindings
+        .filter(item => item?.scope === 'lan' && typeof item.name === 'string' && item.name.length <= 200 && core.privateLanAddress(item.address))
         .map(({ name, address }) => ({ name, address }));
-      return { ...inspected, interfaces };
     }
-    if (action === 'inspect') return inspect();
+    if (action === 'inspect') {
+      const [inspected, available] = await Promise.all([service.inspectAppliance(options), interfaces()]);
+      return { ...inspected, interfaces: available };
+    }
     if (applianceJobs.has(server.id)) throw new Error('An appliance operation is already in progress for this server.');
     applianceJobs.add(server.id);
     try {
@@ -219,8 +262,8 @@ function register(ipcMain, app) {
       }
       options.bindAddress = request.bindAddress || '127.0.0.1';
       if (options.bindAddress !== '127.0.0.1') {
-        const checked = await inspect();
-        if (!checked.ok || !checked.interfaces.some(item => item.address === options.bindAddress)) {
+        const available = await interfaces();
+        if (!available.some(item => item.address === options.bindAddress)) {
           throw new Error('The selected LAN interface is no longer available. Check status and select it again.');
         }
       }
@@ -253,7 +296,7 @@ function register(ipcMain, app) {
   h.list = async () => {
     let ids = []; try { ids = await fsp.readdir(serversDir); } catch { /* none yet */ }
     const servers = [];
-    for (const id of ids) { const m = readJson(path.join(sdir(id), 'mvl-server.json')); if (m) servers.push({ ...m, running: running.has(id), eula: /^\s*eula\s*=\s*true\s*$/m.test(fs.existsSync(path.join(sdir(id), 'eula.txt')) ? fs.readFileSync(path.join(sdir(id), 'eula.txt'), 'utf8') : '') }); }
+    for (const id of ids) { const m = readJson(path.join(sdir(id), 'mvl-server.json')); if (m) servers.push({ ...m, running: running.has(id), eula: m.flavour === 'bedrock' ? !!m.termsAcceptedAt : /^\s*eula\s*=\s*true\s*$/m.test(fs.existsSync(path.join(sdir(id), 'eula.txt')) ? fs.readFileSync(path.join(sdir(id), 'eula.txt'), 'utf8') : '') }); }
     return { ok: true, servers, root: serversDir };
   };
   h.create = async (a, e) => {
@@ -287,7 +330,7 @@ function register(ipcMain, app) {
     const doc = core.parseProperties(exists ? await fsp.readFile(f, 'latin1') : '');
     const values = core.propsToObject(doc); if ('rcon.password' in values) values['rcon.password'] = values['rcon.password'] ? '(set)' : '';
     const ex = readJson(path.join(sdir(id), 'extracted.json'));
-    return { ok: true, exists, values, descriptors: core.PROPERTY_DESCRIPTORS, presets: ex ? ex.presets : null, version: m.version, running: running.has(id) };
+    return { ok: true, exists, values, descriptors: m.flavour === 'bedrock' ? bedrock.settings : core.PROPERTY_DESCRIPTORS, presets: ex ? ex.presets : null, version: m.version, running: running.has(id) };
   };
   h.writeProperties = async (a) => {
     meta(a.id); const f = path.join(sdir(a.id), 'server.properties');
@@ -298,8 +341,8 @@ function register(ipcMain, app) {
     await fsp.writeFile(f + '.tmp', core.serializeProperties(doc), 'latin1'); await fsp.rename(f + '.tmp', f);
     return { ok: true, changed: Object.keys(a.changes).length, appliesAfterRestart: running.has(a.id), backup: before ? 'server.properties.previous' : null };
   };
-  h.eula = async (id) => { meta(id); const f = path.join(sdir(id), 'eula.txt'); const t = fs.existsSync(f) ? await fsp.readFile(f, 'utf8') : ''; return { ok: true, accepted: /^\s*eula\s*=\s*true\s*$/m.test(t), url: core.EULA_URL }; };
-  h.acceptEula = async (a) => { meta(a.id); await fsp.writeFile(path.join(sdir(a.id), 'eula.txt'), `#Accepted by the person using this computer in Material VM Labs on ${new Date().toISOString()}\n#${core.EULA_URL}\neula=true\n`); return { ok: true, accepted: true }; };
+  h.eula = async (id) => { const m = meta(id); if (m.flavour === 'bedrock') return { ok: true, accepted: !!m.termsAcceptedAt, url: bedrock.page }; const f = path.join(sdir(id), 'eula.txt'); const t = fs.existsSync(f) ? await fsp.readFile(f, 'utf8') : ''; return { ok: true, accepted: /^\s*eula\s*=\s*true\s*$/m.test(t), url: core.EULA_URL }; };
+  h.acceptEula = async (a) => { const m = meta(a.id); if (m.flavour === 'bedrock') throw new Error('Bedrock terms are reviewed when creating the instance.'); await fsp.writeFile(path.join(sdir(a.id), 'eula.txt'), `#Accepted by the person using this computer in Material VM Labs on ${new Date().toISOString()}\n#${core.EULA_URL}\neula=true\n`); return { ok: true, accepted: true }; };
   h.setRuntime = async (a) => {
     const m = meta(a.id);
     if (a.javaPath) { const list = await javaList(false); if (!list.some((j) => j.path === a.javaPath)) throw new Error('Pick one of the detected Java runtimes.'); }
@@ -318,7 +361,12 @@ function register(ipcMain, app) {
     const m = meta(id);
     if (!(await h.eula(id)).accepted) throw new Error('Accept the Minecraft EULA on the Overview tab first.');
     let j, executable, args, address;
-    if (container) {
+    if (m.flavour === 'bedrock') {
+      if (container) throw new Error('The installed native Bedrock distribution cannot be started inside this Java runtime container.');
+      if (m.distribution.platform !== process.platform) throw new Error('The distribution is for a different operating system.');
+      executable = path.join(sdir(id), process.platform === 'win32' ? 'bedrock_server.exe' : 'bedrock_server');
+      args = [];
+    } else if (container) {
       const props = await h.readProperties(id);
       const { containerLaunch } = require('./minecraft-container');
       const spec = await containerLaunch({ server: m, directory: sdir(id), port: Number(props.values['server-port'] || 25565), run });
@@ -329,7 +377,7 @@ function register(ipcMain, app) {
       executable = j.path;
       args = [`-Xms${Math.min(1024, m.memMb)}M`, `-Xmx${m.memMb}M`, '-jar', 'server.jar', 'nogui'];
     }
-    const child = spawn(executable, args, { cwd: sdir(id), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(executable, args, { cwd: sdir(id), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: m.flavour === 'bedrock' && process.platform === 'linux' ? { ...process.env, LD_LIBRARY_PATH: sdir(id) } : process.env });
     const st = { child, startedAt: Date.now(), java: j, container, buf: '' };
     running.set(id, st);
     const line = (stream) => (d) => { st.buf += d.toString('utf8'); const parts = st.buf.split(/\r?\n/); st.buf = parts.pop(); for (const l of parts) send(e.sender, { kind: 'console', id, stream, line: l.slice(0, 4000) }); };
@@ -337,7 +385,7 @@ function register(ipcMain, app) {
     child.on('error', err => { running.delete(id); send(e.sender, { kind: 'state', id, state: 'failed', error: err.message }); });
     child.on('exit', (code, sig) => { running.delete(id); send(e.sender, { kind: 'state', id, state: 'stopped', code, signal: sig }); });
     send(e.sender, { kind: 'state', id, state: 'starting', pid: child.pid, java: j });
-    return { ok: true, pid: child.pid, java: j, address };
+    return { ok: true, pid: child.pid, java: j, address, native: m.flavour === 'bedrock' };
   }
   const waitExit = (st, ms) => new Promise((r) => { if (st.child.exitCode != null) return r(true); const t = setTimeout(() => r(false), ms); st.child.once('exit', () => { clearTimeout(t); r(true); }); });
   h.stop = async (id) => { const st = running.get(id); if (!st) return { ok: true, wasRunning: false }; st.child.stdin.write('stop\n'); const done = await waitExit(st, 60000); return { ok: done, stopped: done, error: done ? '' : 'The server did not stop within 60 seconds. You can force it to stop.' }; };
@@ -345,9 +393,11 @@ function register(ipcMain, app) {
   h.command = async (a) => { const st = running.get(a.id); if (!st) throw new Error('The server is not running.'); st.child.stdin.write(a.command.replace(/^\//, '') + '\n'); return { ok: true }; };
   h.backup = async (id) => {
     if (running.has(id)) throw new Error('Stop the server before making a backup, so the world files are complete.');
-    meta(id);
+    const record = meta(id);
     const props = core.propsToObject(core.parseProperties(fs.existsSync(path.join(sdir(id), 'server.properties')) ? fs.readFileSync(path.join(sdir(id), 'server.properties'), 'latin1') : ''));
-    const level = props['level-name'] || 'world'; const wdir = path.join(sdir(id), level);
+    const level = props['level-name'] || (record.flavour === 'bedrock' ? 'Bedrock level' : 'world');
+    if (!core.validName(level)) throw new Error('The configured world folder is not a single safe directory name.');
+    const wdir = record.flavour === 'bedrock' ? path.join(sdir(id), 'worlds', level) : path.join(sdir(id), level);
     if (!fs.existsSync(wdir)) throw new Error(`There is no world folder "${level}" yet. Start the server once to create it.`);
     const files = []; for (const rel of await walk(wdir)) files.push({ name: `${level}/${rel.split(path.sep).join('/')}`, data: await fsp.readFile(path.join(wdir, rel)) });
     const zip = core.createZip(files); const bdir = path.join(sdir(id), 'backups'); await fsp.mkdir(bdir, { recursive: true });
@@ -439,9 +489,25 @@ function register(ipcMain, app) {
         say({ type: 'step', step: 'Starting the staging server' });
         child = spawn(j.path, ['-Xms1024M', `-Xmx${m.memMb}M`, '-jar', 'server.jar', 'nogui'], { cwd: stage, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
         const waiters = []; let buf = '', exited = false;
+        child.on('error', error => { exited = true; for (const w of waiters.splice(0)) w.reject(error); });
         child.on('exit', () => { exited = true; for (const w of waiters.splice(0)) w.reject(new Error('The staging server stopped unexpectedly.')); });
         child.stdout.on('data', (d) => { buf += d; const parts = buf.split(/\r?\n/); buf = parts.pop(); for (const l of parts) { say({ type: 'console', line: l.slice(0, 2000) }); for (const w of waiters.slice()) if (w.rx.test(l)) { waiters.splice(waiters.indexOf(w), 1); w.resolve(l); } } });
-        const waitFor = (rx, ms) => new Promise((resolve, reject) => { const w = { rx, resolve, reject }; waiters.push(w); setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) { waiters.splice(i, 1); reject(new Error('The staging server did not answer in time.')); } }, ms); ac.signal.addEventListener('abort', () => reject(Object.assign(new Error('Cancelled.'), { cancelled: true })), { once: true }); });
+        const waitFor = (rx, ms) => new Promise((resolve, reject) => {
+          const abort = () => waiter.reject(Object.assign(new Error('Cancelled.'), { cancelled: true }));
+          const settle = (callback, result) => {
+            clearTimeout(timer);
+            ac.signal.removeEventListener('abort', abort);
+            const index = waiters.indexOf(waiter);
+            if (index >= 0) waiters.splice(index, 1);
+            callback(result);
+          };
+          const waiter = { rx, resolve: result => settle(resolve, result), reject: error => settle(reject, error) };
+          const timer = setTimeout(() => waiter.reject(new Error('The staging server did not answer in time.')), ms);
+          waiters.push(waiter);
+          ac.signal.addEventListener('abort', abort, { once: true });
+          if (ac.signal.aborted) abort();
+          else if (exited) waiter.reject(new Error('The staging server has already stopped.'));
+        });
         const cmd = (c) => { if (!exited) child.stdin.write(c + '\n'); };
         await waitFor(/Done \(/, 10 * 60 * 1000);
         for (const [k, v] of Object.entries(a.gamerules)) cmd(`gamerule ${k} ${v}`);
@@ -459,31 +525,29 @@ function register(ipcMain, app) {
           say({ type: 'progress', batch: i + 1, batches: batches.length, chunks: batches[i].chunks });
         }
         say({ type: 'step', step: 'Saving and stopping the staging server' });
-        cmd('save-all flush'); await waitFor(/Saved the game|saved/i, 5 * 60 * 1000).catch(() => {});
-        cmd('stop'); await new Promise((r) => { if (exited) return r(); const t = setTimeout(() => { child.kill(); r(); }, 120000); child.once('exit', () => { clearTimeout(t); r(); }); });
-
-        const regionDir = path.join(stage, 'world', 'region');
-        const missing = core.regionsForArea(a.area).filter((r) => !fs.existsSync(path.join(regionDir, r)));
-        say({ type: 'step', step: 'Writing and verifying the output' });
-        const wroot = path.join(stage, 'world'); const rels = await walk(wroot);
-        const digests = new Map(); for (const rel of rels) digests.set(rel, await sha256File(path.join(wroot, rel)));
-        let outPath;
-        if (a.output === 'folder') {
-          outPath = path.join(a.dest, freeName(a.dest, a.worldName, ''));
-          await fsp.mkdir(outPath, { recursive: false });
-          for (const rel of rels) { const t = path.join(outPath, rel); await fsp.mkdir(path.dirname(t), { recursive: true }); await fsp.copyFile(path.join(wroot, rel), t, fs.constants.COPYFILE_EXCL); }
-          for (const rel of rels) if (await sha256File(path.join(outPath, rel)) !== digests.get(rel)) throw new Error(`Verification failed for ${rel}; the folder was left for you to inspect.`);
-        } else {
-          const name = freeName(a.dest, a.worldName, '.zip'); outPath = path.join(a.dest, name);
-          const files = []; for (const rel of rels) files.push({ name: `${a.worldName}/${rel.split(path.sep).join('/')}`, data: await fsp.readFile(path.join(wroot, rel)) });
-          const tmp = outPath + '.partial'; await fsp.writeFile(tmp, core.createZip(files), { flag: 'wx' });
-          const back = await fsp.readFile(tmp); const byName = new Map(core.listZip(back).map((x) => [x.name, x]));
-          for (const rel of rels) { const en = byName.get(`${a.worldName}/${rel.split(path.sep).join('/')}`); if (!en || core.digestHex(core.readZipEntry(back, en), 'sha256') !== digests.get(rel)) { await fsp.rm(tmp, { force: true }); throw new Error(`Verification failed for ${rel}; the ZIP was not kept.`); } }
-          if (fs.existsSync(outPath)) throw new Error('A file with that name appeared while writing; nothing was overwritten.');
-          await fsp.rename(tmp, outPath);
-        }
+        const saved = waitFor(/Saved the game|Saved the world/i, 5 * 60 * 1000);
+        cmd('save-all flush');
+        await saved;
+        if (exited) throw new Error('The staging server exited before the stop request.');
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            child.kill();
+            reject(new Error('Staging server shutdown timed out. Its workspace has been kept.'));
+          }, 120000);
+          child.once('exit', (code, signal) => {
+            clearTimeout(timer);
+            if (code === 0 && !signal) resolve();
+            else reject(new Error('Staging server shutdown was unsuccessful. Its workspace has been kept.'));
+          });
+          cmd('stop');
+        });
+        if (ac.signal.aborted) throw Object.assign(new Error('Cancelled.'), { cancelled: true });
+        say({ type: 'step', step: 'Writing and verifying the world' });
+        const { exportWorld } = require('./minecraft-world-export');
+        const receipt = await exportWorld({ worldRoot: path.join(stage, 'world'), destination: a.dest,
+          worldName: a.worldName, format: a.output, area: a.area });
         await fsp.rm(stage, { recursive: true, force: true });
-        say({ type: 'done', path: outPath, files: rels.length, missingRegions: missing, levelType: pack.levelType, note: 'Vanilla servers do not report per-chunk completion; every region file the area touches was checked for presence.' });
+        say({ type: 'done', ...receipt, levelType: pack.levelType });
       } catch (err) {
         if (child && child.exitCode == null) { try { child.stdin.write('stop\n'); } catch { /* closed */ } setTimeout(() => { if (child.exitCode == null) child.kill(); }, 30000); }
         say({ type: err.cancelled ? 'cancelled' : 'error', error: err.message, staging: stage });

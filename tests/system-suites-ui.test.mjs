@@ -40,7 +40,7 @@ pull:(m)=>{const id='p'+Math.random();let n=0;const t=setInterval(()=>{n++;windo
 chat:()=>{const id='c'+Math.random();setTimeout(()=>{for(const w of ['Hello',' from',' the mock.'])window.mvlOllama.emit({id,kind:'chat',type:'token',content:w});window.mvlOllama.emit({id,kind:'chat',type:'stats',evalCount:3,evalDuration:1e8});window.mvlOllama.emit({id,kind:'chat',type:'done'})},60);return ok({ok:true,id})}};
 const mc=[];let eula=false;const ev=(d)=>mc.forEach((f)=>f(d));
 const props={motd:'A Minecraft Server','server-port':'25565',pvp:'true',difficulty:'easy','level-type':'minecraft:normal','custom-plugin.key':'kept'};
-window.mvlMinecraft={onEvent:(cb)=>{mc.push(cb);return()=>{}},
+window.mvlMinecraft={bedrockVersions:()=>ok({ok:true,versions:[{channel:'stable',version:'1.2.3.4'}]}),onEvent:(cb)=>{mc.push(cb);return()=>{}},
 targets:()=>ok({ok:true,targets:[{id:'local',label:'Local process',available:true,detail:'Java found: 21'},{id:'local-docker',label:'Local Docker',available:false,detail:'Docker is not installed or not on PATH.'},{id:'ssh',label:'SSH process',available:false,detail:'Not built yet.'},{id:'ssh-docker',label:'SSH Docker',available:false,detail:'Not built yet.'}]}),
 list:()=>ok({ok:true,servers:S.mcEmpty?[]:[{id:'survival-abc123',name:'Survival',flavour:'vanilla',version:'1.21.4',javaMajor:21,memMb:2048,jar:{algo:'sha1',digest:'a'.repeat(40),size:57e6},running:false,eula}]}),
 versions:()=>ok({ok:true,count:4,fetchedAt:Date.parse('2026-11-20T09:00:00Z'),stale:false,latest:{release:'1.21.4'},versions:[{id:'1.21.4',type:'release',releaseTime:'2024-12-03'},{id:'25w02a',type:'snapshot',releaseTime:'2025-01-08'},{id:'b1.7.3',type:'old_beta',releaseTime:'2011-07-08'},{id:'rd-132211',type:'old_alpha',releaseTime:'2009-05-13'}]}),
@@ -187,7 +187,7 @@ test('system tools in a browser with mocked bridges', { skip: !playwright, timeo
     await p.locator('dialog.tools-host').locator('[data-act="browse"]').click();
     await p.locator('dialog.tools-host').locator('[data-k="eulaGen"]').check();
     await p.locator('dialog.tools-host').locator('[data-act="generate"]').click();
-    await p.getByText('World written and verified file by file', { exact: false }).waitFor();
+    await p.getByText('World written and verified:', { exact: false }).waitFor();
     const req = await p.evaluate(() => window.__gen);
     assert.equal(req.output, 'zip'); assert.equal(req.personAcceptedEula, true); assert.equal(req.flat.layers.length, 4); assert.deepEqual(req.flat.structures, ['minecraft:villages']); assert.equal(req.area.w, 101); assert.equal(typeof req.gamerules.keepInventory, 'boolean');
     assert.deepEqual(await smallTargets(p), []);
@@ -202,7 +202,9 @@ test('system tools in a browser with mocked bridges', { skip: !playwright, timeo
     await p.locator('dialog.tools-host').locator('[data-fl]').first().waitFor({ state: 'detached' });
     await p.locator('dialog.tools-host').locator('[data-act="new"]').click();
     await p.locator('dialog.tools-host').locator('[data-fl="bedrock"]').click();
-    await p.getByText('Bedrock servers are not built yet').waitFor();
+    await p.locator('dialog.tools-host [data-k="channel"]').waitFor();
+    assert.equal(await p.locator('dialog.tools-host [data-k="channel"] option:checked').textContent(), 'stable · 1.2.3.4');
+    assert.equal(await p.locator('dialog.tools-host [data-download]').isDisabled(), true);
     await shot(p, 'minecraft-new');
     assert.deepEqual(realErrors(errors), []);
     await ctx.close();
