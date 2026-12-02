@@ -212,3 +212,30 @@ test('a second instance uses the stable scope lock before it can open the select
   assert.equal(locations.configure(second, 'docs', ['--workspace-folder', root]), false);
   assert.notEqual(second.getPath('userData'), next.profile);
 });
+test('each companion uses its own selected profile for storage and copies its export to the real save consumer', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-consumers-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const choice = path.join(root, 'choices');
+  fs.mkdirSync(choice);
+  for (const role of ['manager', 'docs', 'build']) {
+    const launch = () => {
+      const app = mockApp(root);
+      locations.configure(app, role, ['--workspace-folder', root]);
+      return app;
+    };
+    const first = launch();
+    locations.select(first, 'profile', choice);
+    locations.select(first, 'save', choice);
+    const reopened = launch();
+    let browserDownload;
+    locations.applyDownloads(reopened, {setDownloadPath: dir => { browserDownload = dir; }});
+    const appearance = { version: 1, theme: 'dark', reduceMotion: role === 'build' };
+    const written = locations.saveAppearance(reopened, 'profile', appearance);
+    const exported = locations.saveAppearance(reopened, 'save', appearance);
+    await Promise.all(['profile', 'save'].map(kind => locations.settled(reopened, kind)));
+    assert.equal(path.dirname(path.dirname(written)), reopened.getPath('userData'));
+    assert.equal(path.dirname(path.dirname(exported)), browserDownload);
+    assert.deepEqual(JSON.parse(fs.readFileSync(exported)), appearance);
+    assert.deepEqual(locations.readAppearance(launch()), appearance);
+  }
+});

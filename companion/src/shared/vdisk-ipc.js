@@ -26,7 +26,7 @@ function parse(r) {
 }
 const DENIED = /access is denied|0x80070005|requires elevation|administrator|privilege/i;
 
-function register(ipcMain) {
+function register(ipcMain, app) {
   let dialog = null, BrowserWindow = null;
   try { ({ dialog, BrowserWindow } = require('electron')); } catch { /* tests run without Electron */ }
   const isWin = process.platform === 'win32';
@@ -84,7 +84,7 @@ function register(ipcMain) {
     const exts = a.kind === 'iso' ? ['iso'] : a.kind === 'disk' ? ['vhdx', 'vhd', 'vhds', 'avhdx', 'avhd'] : ['vhdx', 'vhd', 'vhds', 'avhdx', 'avhd', 'iso'];
     const filters = [{ name: a.kind === 'iso' ? 'Disc images' : 'Virtual disks', extensions: exts }];
     const win = BrowserWindow.fromWebContents(e.sender);
-    const r = a.mode === 'open' ? await dialog.showOpenDialog(win, { properties: ['openFile'], filters }) : await dialog.showSaveDialog(win, { filters, properties: ['showOverwriteConfirmation'] });
+    const r = a.mode === 'open' ? await dialog.showOpenDialog(win, { properties: ['openFile'], filters }) : await dialog.showSaveDialog(win, { filters, ...(app ? { defaultPath: app.getPath('downloads') } : {}), properties: ['showOverwriteConfirmation'] });
     const p = a.mode === 'open' ? (r.canceled ? null : r.filePaths[0]) : (r.canceled ? null : r.filePath);
     return { ok: !!p, path: p };
   });

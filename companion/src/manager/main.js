@@ -4,8 +4,6 @@
 const { app, BrowserWindow, ipcMain, shell, clipboard, Tray, Menu, nativeImage, dialog } = require('electron');
 const fs = require('node:fs');
 const locations = require('../shared/data-locations');
-const primaryInstance = locations.configure(app, 'manager', process.argv.slice(1));
-if (primaryInstance) locations.register(require('electron').ipcMain, app);
 const path = require('node:path');
 const { root } = require('../shared/repo');
 // Squirrel.Windows runs the app with --squirrel-* during install, update and uninstall. Handle those
@@ -56,6 +54,9 @@ const { root } = require('../shared/repo');
   process.squirrelEvent = true;
   return true;
 })();
+
+const primaryInstance = !process.squirrelEvent && locations.configure(app, 'manager', process.argv.slice(1));
+if (primaryInstance) locations.register(ipcMain, app);
 
 // Data an uninstall of an older build moved out of the way comes back before anything reads it.
 if (!process.squirrelEvent && process.platform === 'win32' && process.env.LOCALAPPDATA) {
@@ -471,7 +472,7 @@ function createWindow() {
 }
 
 if (!primaryInstance) {
-  app.quit();
+  if (!process.squirrelEvent) app.quit();
 } else {
   // A second launch reopens the window; a second launch with --quit asks the running copy to quit
   // (the same confirmed path as Quit in the notification area).

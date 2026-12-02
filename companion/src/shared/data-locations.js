@@ -288,8 +288,14 @@ async function settled(app, kind) {
   if (session.historyError) throw new Error(session.historyError);
 }
 
+function applyDownloads(app, browserSession) {
+  const session = sessions.get(app);
+  if (active.has(app) || session.choice.save) browserSession.setDownloadPath(session.current.save);
+}
+
 function register(ipcMain, app) {
-  const { BrowserWindow, dialog } = require('electron');
+  const { BrowserWindow, dialog, session } = require('electron');
+  app.whenReady().then(() => applyDownloads(app, session.defaultSession));
   ipcMain.handle('locations:read', () => state(app));
   ipcMain.handle('locations:appearance-read', () => readAppearance(app));
   ipcMain.handle('locations:appearance-save', (_event, value) => saveAppearance(app, 'profile', value));
@@ -309,4 +315,4 @@ function register(ipcMain, app) {
   });
 }
 
-module.exports = { configure, register, select, settled, state, cancelPending, removePrevious, readAppearance, saveAppearance, sharedDirectory, workspaceArgument };
+module.exports = { configure, register, select, settled, state, applyDownloads, cancelPending, removePrevious, readAppearance, saveAppearance, sharedDirectory, workspaceArgument };
