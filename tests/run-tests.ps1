@@ -231,13 +231,46 @@ Check 'the host sends the recovery password only sealed to the guest key and cle
         ($sm -match 'parts\[0\] -ne \[string\]\$state\.jobId') -and ($sm -notmatch 'ConvertTo-SecureString[^\n]*RecoveryPassword')
 }
 
-Check 'domain passwords reach the guest only through the in-memory channel and are always cleared' {
-    $lab = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Private\DomainLab.ps1')
-    $join = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\join-domain.ps1')
-    $users = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Guest\domain-users.ps1')
-    ($lab -match "finally \{\s+Invoke-MvlBackend \`$State WriteVar @\{ Var = \`$name; Value = '' \}") -and
-        ($join -match 'info-get guestinfo\.mvl\.joinpassword') -and ($users -match 'info-get guestinfo\.mvl\.userpassword') -and
-        ($join -notmatch 'param\([^)]*Password') -and ($users -notmatch '\[string\]\$Password')
+Check 'domain passwords are sealed to the authenticated guest key and transient host files are removed' {
+    & $mod {
+        . (Join-Path $script:MvlModuleRoot 'Guest\ServerCredential.ps1')
+        $key = [Security.Cryptography.RSACng]::new(3072)
+        $fixture = 'Az1! With spaces " & ' + [char]0x751F + ('z' * 104) + ' '
+        $observed = @{ paths = @(); opened = $false; nonmatchingJobRejected = $false }
+        function Invoke-MvlBackend {
+            param($State, $Verb, $Params)
+            switch ($Verb) {
+                'Run' {
+                    if ($Params.ProgramArgs -ccontains $fixture -or $Params.ProgramArgs[4] -cne 'C:\MaterialVmLabs\join-domain.ps1') { throw 'Unexpected guest script arguments.' }
+                    $observed.job = [guid]$Params.ProgramArgs[-1]
+                    if ((& $Params.CredentialWatch) -ne 'alive') { throw 'Domain exchange callback failed.' }
+                    return [pscustomobject]@{ ExitCode = 0; StdOut = ''; StdErr = '' }
+                }
+                'GuestFile' { return $true }
+                'FromGuest' {
+                    $observed.paths += $Params.HostPath
+                    [IO.File]::WriteAllText($Params.HostPath, (Export-MvlServerCredentialKey $key -DomainOperation))
+                }
+                'ToGuest' {
+                    if ($Params.GuestPath -notlike '*.packet') { return }
+                    $observed.paths += $Params.HostPath
+                    $packet = [IO.File]::ReadAllText($Params.HostPath)
+                    if ($packet.Contains($fixture)) { throw 'The transfer contains the password in plaintext.' }
+                    try { Unprotect-MvlServerCredential ([guid]::NewGuid()) $key $packet -DomainOperation | Out-Null }
+                    catch { $observed.nonmatchingJobRejected = $_.Exception.Message -like '*another provisioning job*' }
+                    $value = Unprotect-MvlServerCredential $observed.job $key $packet -DomainOperation
+                    try { $observed.opened = [pscredential]::new('test', $value).GetNetworkCredential().Password -ceq $fixture }
+                    finally { $value.Dispose() }
+                }
+                default { throw 'Unexpected backend operation.' }
+            }
+        }
+        try {
+            $result = Invoke-MvlGuestWithSecret ([pscustomobject]@{ name = 'test-vm' }) -Secret $fixture -Script 'join-domain.ps1'
+            return ($result.ExitCode -eq 0 -and $observed.opened -and $observed.nonmatchingJobRejected -and
+                $observed.paths.Count -eq 2 -and !($observed.paths | Where-Object { Test-Path -LiteralPath $_ }))
+        } finally { $key.Dispose() }
+    }
 }
 Check 'a guest program exit code is read from vmrun text as well as from VBoxManage' {
     $a = & $mod { Get-MvlGuestExitCode ([pscustomobject]@{ StdOut = ''; StdErr = 'Error: Guest program exited with non-zero exit code: 2'; ExitCode = 255 }) }

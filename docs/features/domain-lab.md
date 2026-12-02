@@ -59,8 +59,10 @@ creating anything.
 - The Directory Services Restore Mode password is generated, sealed to a one-time RSA key that only
   the guest holds, handed over through the hypervisor's in-memory channel, and stored
   DPAPI-protected beside the machine.
-- Domain join and user passwords travel only through the hypervisor's in-memory guest variable,
-  which is cleared right after use. They never appear in an argument, a file or a log.
+- Domain join, domain-user add and reset, and Configuration Manager client share access use a
+  one-time RSA-OAEP credential exchange over the hypervisor's authenticated guest file-copy
+  channel. The guest holds the private key in memory. Temporary exchange files carry a public
+  key or ciphertext, are removed at exchange completion, and contain no plaintext password.
 
 ## Roles: what to expect
 

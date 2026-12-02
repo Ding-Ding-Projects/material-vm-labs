@@ -1,12 +1,12 @@
 ﻿# Runs inside a Windows 11 lab machine as its local administrator. Points DNS at the domain
-# controller and joins the domain with the domain Administrator password, which arrives only through
-# the hypervisor's in-memory guest variable (never an argument or a file). -Verify checks the join.
+# controller and joins the domain using the one-time protected credential exchange. -Verify checks the join.
 param(
     [Parameter(Mandatory)][string]$DomainName,
     [Parameter(Mandatory)][string]$NetbiosName,
     [Parameter(Mandatory)][string]$DnsServer,
     [Parameter(Mandatory)][ValidateSet('vmware', 'virtualbox')][string]$Hypervisor,
     [string]$RemoteUser = '',
+    [guid]$CredentialJob,
     [switch]$Verify
 )
 $ErrorActionPreference = 'Stop'
@@ -37,17 +37,6 @@ if ($Verify) {
     exit 0
 }
 
-if ($Hypervisor -eq 'vmware') {
-    $pw = "$(& 'C:\Program Files\VMware\VMware Tools\rpctool.exe' 'info-get guestinfo.mvl.joinpassword')".Trim()
-} else {
-    $vbc = @((Join-Path $env:SystemRoot 'System32\VBoxControl.exe'), (Join-Path $env:ProgramFiles 'Oracle\VirtualBox Guest Additions\VBoxControl.exe')) |
-        Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-    if (-not $vbc) { throw 'VBoxControl.exe was not found; are the VirtualBox Guest Additions installed?' }
-    $out = & $vbc --nologo guestproperty get /MVL/JoinPassword
-    $pw = if ("$out" -match 'Value:\s*(\S+)') { $Matches[1] } else { '' }
-}
-if (-not $pw) { throw 'No domain password arrived through the guest channel.' }
-
 $adapters = @(Get-NetAdapter | Where-Object { $_.Status -eq 'Up' })
 if (-not $adapters.Count) { throw 'The guest has no connected network adapter.' }
 foreach ($a in $adapters) { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses $DnsServer }
@@ -62,9 +51,12 @@ for ($i = 0; $i -lt 30 -and -not $found; $i++) {
 }
 if (-not $found) { Write-Log "cannot find $srv"; exit 2 }
 
-$cred = [pscredential]::new("$NetbiosName\Administrator", (ConvertTo-SecureString -String $pw -AsPlainText -Force))
-$pw = $null
-Add-Computer -DomainName $DomainName -Credential $cred -Force -ErrorAction Stop
+. (Join-Path $PSScriptRoot 'DomainCredential.ps1')
+$password = Receive-MvlDomainCredential -JobId $CredentialJob
+try {
+    $cred = [pscredential]::new("$NetbiosName\Administrator", $password)
+    Add-Computer -DomainName $DomainName -Credential $cred -Force -ErrorAction Stop
+} finally { $password.Dispose() }
 Write-Log "joined $DomainName; restart pending"
 if ($RemoteUser) {
     # The chosen domain user may sign in at the console and over Remote Desktop.

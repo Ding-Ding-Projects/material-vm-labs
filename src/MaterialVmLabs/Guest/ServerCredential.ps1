@@ -3,10 +3,11 @@
 # The caller must obtain the public key directly from the hypervisor channel for
 # the owned guest. The private key is ephemeral and stays inside that guest.
 function Export-MvlServerCredentialKey {
-    param([Parameter(Mandatory)][Security.Cryptography.RSA]$Key)
+    param([Parameter(Mandatory)][Security.Cryptography.RSA]$Key, [switch]$DomainOperation)
     $public = $Key.ExportParameters($false)
-    if ($public.Modulus.Length -ne 256 -or [Convert]::ToBase64String($public.Exponent) -cne 'AQAB') {
-        throw 'The Server credential exchange requires a 2048-bit RSA key with exponent 65537.'
+    $keyBytes = if ($DomainOperation) { 384 } else { 256 }
+    if ($public.Modulus.Length -ne $keyBytes -or [Convert]::ToBase64String($public.Exponent) -cne 'AQAB') {
+        throw 'Invalid guest credential public key size or exponent.'
     }
     return [Convert]::ToBase64String($public.Modulus)
 }
@@ -15,15 +16,19 @@ function Protect-MvlServerCredential {
     param(
         [Parameter(Mandatory)][guid]$JobId,
         [Parameter(Mandatory)][string]$PublicModulus,
-        [Parameter(Mandatory)][securestring]$Credential
+        [Parameter(Mandatory)][securestring]$Credential,
+        [switch]$DomainOperation
     )
-    if ($Credential.Length -lt 15 -or $Credential.Length -gt 80) {
-        throw 'The DSRM password must contain 15 to 80 UTF-16 code units.'
+    $minimum = if ($DomainOperation) { 8 } else { 15 }
+    $maximum = if ($DomainOperation) { 127 } else { 80 }
+    $keyBytes = if ($DomainOperation) { 384 } else { 256 }
+    if ($Credential.Length -lt $minimum -or $Credential.Length -gt $maximum) {
+        throw "The guest credential must contain $minimum to $maximum UTF-16 code units."
     }
-    if ($PublicModulus.Length -ne 344) { throw 'Invalid Server guest public key length.' }
+    if ($PublicModulus.Length -ne 4 * [Math]::Ceiling($keyBytes / 3)) { throw 'Invalid guest public key length.' }
     $parameters = [Security.Cryptography.RSAParameters]::new()
     $parameters.Modulus = [Convert]::FromBase64String($PublicModulus)
-    if ($parameters.Modulus.Length -ne 256) { throw 'Invalid Server guest public key.' }
+    if ($parameters.Modulus.Length -ne $keyBytes) { throw 'Invalid guest public key.' }
     $parameters.Exponent = [byte[]](1, 0, 1)
 
     $key = [Security.Cryptography.RSACng]::new()
@@ -47,15 +52,19 @@ function Unprotect-MvlServerCredential {
     param(
         [Parameter(Mandatory)][guid]$JobId,
         [Parameter(Mandatory)][Security.Cryptography.RSA]$Key,
-        [Parameter(Mandatory)][string]$Packet
+        [Parameter(Mandatory)][string]$Packet,
+        [switch]$DomainOperation
     )
-    if ($Packet.Length -ne 344) { throw 'Invalid Server credential packet length.' }
+    $minimum = if ($DomainOperation) { 32 } else { 46 }
+    $maximum = if ($DomainOperation) { 270 } else { 176 }
+    $keyBytes = if ($DomainOperation) { 384 } else { 256 }
+    if ($Packet.Length -ne 4 * [Math]::Ceiling($keyBytes / 3)) { throw 'Invalid guest credential packet length.' }
     $ciphertext = [Convert]::FromBase64String($Packet)
-    if ($ciphertext.Length -ne 256) { throw 'Invalid Server credential packet.' }
+    if ($ciphertext.Length -ne $keyBytes) { throw 'Invalid guest credential packet.' }
     $buffer = $Key.Decrypt($ciphertext, [Security.Cryptography.RSAEncryptionPadding]::OaepSHA256)
     $credential = [Security.SecureString]::new()
     try {
-        if ($buffer.Length -lt 46 -or $buffer.Length -gt 176 -or $buffer.Length % 2) {
+        if ($buffer.Length -lt $minimum -or $buffer.Length -gt $maximum -or $buffer.Length % 2) {
             throw 'The Server credential packet contains an invalid password length.'
         }
         $receivedJob = [guid]::new([byte[]]($buffer[0..15]))

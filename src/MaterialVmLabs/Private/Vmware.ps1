@@ -10,7 +10,7 @@ function Invoke-MvlVmrun {
 }
 
 function Invoke-MvlVmrunGuest {
-    param([Parameter(Mandatory)]$State, [string[]]$Arguments, [switch]$AllowFailure, [int]$TimeoutSeconds = 0, [scriptblock]$Watch)
+    param([Parameter(Mandatory)]$State, [string[]]$Arguments, [switch]$AllowFailure, [int]$TimeoutSeconds = 0, [scriptblock]$Watch, [int]$WatchSeconds = 60, [switch]$SingleAuthAttempt)
     $hv = Get-MvlHypervisorForState $State
     $pw = Unprotect-MvlSecret $State.name
     $user = Get-MvlGuestSignIn $State
@@ -18,8 +18,8 @@ function Invoke-MvlVmrunGuest {
     # (seen 2026-12-01). Nothing ran in the guest in that case, so asking again is safe.
     $isDc = $State.PSObject.Properties['profile'] -and $State.profile -eq 'server-forest'
     for ($try = 1; ; $try++) {
-        $r = Invoke-MvlNative -FilePath $hv.Vmrun -ArgumentList (@('-T', 'ws', '-gu', $user.qualified, '-gp', $pw) + $Arguments) -AllowFailure -Display 'vmrun guest operation' -TimeoutSeconds $TimeoutSeconds -Watch $Watch
-        if (-not $isDc -or $try -ge 20 -or $r.ExitCode -eq 0 -or "$($r.StdOut) $($r.StdErr)" -notmatch 'Invalid user name or password') { break }
+        $r = Invoke-MvlNative -FilePath $hv.Vmrun -ArgumentList (@('-T', 'ws', '-gu', $user.qualified, '-gp', $pw) + $Arguments) -AllowFailure -Display 'vmrun guest operation' -TimeoutSeconds $TimeoutSeconds -Watch $Watch -WatchSeconds $WatchSeconds
+        if ($SingleAuthAttempt -or -not $isDc -or $try -ge 20 -or $r.ExitCode -eq 0 -or "$($r.StdOut) $($r.StdErr)" -notmatch 'Invalid user name or password') { break }
         Start-Sleep -Seconds 15
     }
     if (-not $AllowFailure -and $r.ExitCode -ne 0) { throw "vmrun guest operation failed with exit code $($r.ExitCode): $(($r.StdErr + [Environment]::NewLine + $r.StdOut).Trim())" }
@@ -158,8 +158,8 @@ function Save-MvlVmwareScreenshot {
     return ($r.ExitCode -eq 0 -and (Test-Path -LiteralPath $Path))
 }
 
-function Copy-MvlVmwareToGuest { param($State, [string]$HostPath, [string]$GuestPath) Invoke-MvlVmrunGuest $State @('CopyFileFromHostToGuest', $State.vmPath, $HostPath, $GuestPath) | Out-Null }
-function Copy-MvlVmwareFromGuest { param($State, [string]$GuestPath, [string]$HostPath) Invoke-MvlVmrunGuest $State @('CopyFileFromGuestToHost', $State.vmPath, $GuestPath, $HostPath) | Out-Null }
+function Copy-MvlVmwareToGuest { param($State, [string]$HostPath, [string]$GuestPath, [int]$TimeoutSeconds = 0) Invoke-MvlVmrunGuest $State @('CopyFileFromHostToGuest', $State.vmPath, $HostPath, $GuestPath) -TimeoutSeconds $TimeoutSeconds -SingleAuthAttempt:($TimeoutSeconds -gt 0) | Out-Null }
+function Copy-MvlVmwareFromGuest { param($State, [string]$GuestPath, [string]$HostPath, [int]$TimeoutSeconds = 0) Invoke-MvlVmrunGuest $State @('CopyFileFromGuestToHost', $State.vmPath, $GuestPath, $HostPath) -TimeoutSeconds $TimeoutSeconds -SingleAuthAttempt:($TimeoutSeconds -gt 0) | Out-Null }
 function Set-MvlVmwareNetwork {
     # Powered off only: rewrites ethernet0.connectionType in the vmx.
     param($State, [string]$Mode)
@@ -186,12 +186,12 @@ function New-MvlVmwareGuestDir {
     Invoke-MvlVmrunGuest $State @('createDirectoryInGuest', $State.vmPath, $GuestPath) | Out-Null
 }
 function Test-MvlVmwareGuestFile {
-    param($State, [string]$GuestPath)
-    $r = Invoke-MvlVmrunGuest $State @('fileExistsInGuest', $State.vmPath, $GuestPath) -AllowFailure -TimeoutSeconds 120
+    param($State, [string]$GuestPath, [int]$TimeoutSeconds = 120)
+    $r = Invoke-MvlVmrunGuest $State @('fileExistsInGuest', $State.vmPath, $GuestPath) -AllowFailure -TimeoutSeconds $TimeoutSeconds -SingleAuthAttempt:($PSBoundParameters.ContainsKey('TimeoutSeconds'))
     return ($r.ExitCode -eq 0 -and $r.StdOut -match 'exists' -and $r.StdOut -notmatch 'does not exist')
 }
 function Start-MvlVmwareGuestProgram {
-    param($State, [string]$Program, [string[]]$ProgramArgs, [switch]$NoWait, [switch]$Interactive)
+    param($State, [string]$Program, [string[]]$ProgramArgs, [switch]$NoWait, [switch]$Interactive, [scriptblock]$CredentialWatch)
     $a = @('runProgramInGuest', $State.vmPath)
     if ($NoWait) { $a += '-noWait' }
     if ($Interactive) { $a += '-interactive' }
@@ -201,6 +201,18 @@ function Start-MvlVmwareGuestProgram {
     # vmrun waits forever for a program that went away because Windows restarted by itself (seen 2026-12-01:
     # an update's second restart left a role hanging for 87 minutes), so keep an eye on the program too.
     $watch = { Get-MvlVmwareGuestProgramState -State $State -Program $Program }
+    if ($CredentialWatch) {
+        $nextCheck = @{ value = [datetime]::UtcNow.AddMinutes(1) }
+        $watch = {
+            $exchangeStatus = & $CredentialWatch
+            if ($exchangeStatus -eq 'gone') { return 'gone' }
+            if ([datetime]::UtcNow -lt $nextCheck.value) { return 'alive' }
+            $stateCheck = Get-MvlVmwareGuestProgramState -State $State -Program $Program
+            if ($stateCheck -ne 'gone') { $nextCheck.value = [datetime]::UtcNow.AddMinutes(1) }
+            return $stateCheck
+        }
+        return Invoke-MvlVmrunGuest $State $a -AllowFailure -Watch $watch -WatchSeconds 2
+    }
     return Invoke-MvlVmrunGuest $State $a -AllowFailure -Watch $watch
 }
 function Test-MvlVmwareGuestReady {

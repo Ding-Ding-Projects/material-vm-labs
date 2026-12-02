@@ -1,8 +1,7 @@
 ﻿Set-StrictMode -Version 2.0
 
 # Domain lab: Windows 11 member machines created under a domain controller and joined to its domain,
-# and the domain's users and passwords. Every password travels through the hypervisor's in-memory
-# guest variable, is cleared right after use, and never appears in an argument, a file or a log.
+# and the domain's users and passwords. Operation passwords travel as one-use, encrypted packets.
 
 function Get-MvlDomainController {
     param([Parameter(Mandatory)][string]$Name)
@@ -21,15 +20,45 @@ function Get-MvlGuestExitCode {
 }
 
 function Invoke-MvlGuestWithSecret {
-    # Writes a secret to a guest variable, runs one program in the guest, and always clears the variable.
-    param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][string]$Var, [Parameter(Mandatory)][string]$Secret,
-        [Parameter(Mandatory)][string]$Program, [string[]]$ProgramArgs)
-    $name = if ($State.hypervisor -eq 'vmware') { "mvl.$($Var.ToLowerInvariant())" } else { $Var }
+    param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][string]$Secret,
+        [Parameter(Mandatory)][ValidateSet('join-domain.ps1', 'domain-users.ps1', 'configmgr-client.ps1')][string]$Script,
+        [string[]]$ProgramArgs)
+    . (Join-Path $script:MvlModuleRoot 'Guest\ServerCredential.ps1')
+    $guestFolder = if ($Script -eq 'domain-users.ps1') { 'C:\ProgramData\MaterialVmLabs' } else { 'C:\MaterialVmLabs' }
+    foreach ($helper in @('ServerCredential.ps1', 'DomainCredential.ps1')) {
+        Invoke-MvlBackend $State ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot "Guest\$helper"); GuestPath = "$guestFolder\$helper" }
+    }
+    $jobId = [guid]::NewGuid()
+    $guestRoot = "C:\Windows\System32\config\mvl-domain-$($jobId.ToString('N'))"
+    $hostRoot = Join-Path ([IO.Path]::GetTempPath()) "mvl-domain-$($jobId.ToString('N'))"
+    $credential = ConvertTo-SecureString -String $Secret -AsPlainText -Force
+    $exchange = @{ sent = $false; failed = $false; deadline = [datetime]::UtcNow.AddMinutes(5) }
+    $watch = {
+        if ($exchange.sent) { return 'alive' }
+        if ($exchange.failed -or [datetime]::UtcNow -ge $exchange.deadline) { return 'gone' }
+        try {
+            if (!(Invoke-MvlBackend $State GuestFile @{ GuestPath = "$guestRoot.key"; TimeoutSeconds = 10 })) { return 'alive' }
+            Invoke-MvlBackend $State FromGuest @{ GuestPath = "$guestRoot.key"; HostPath = "$hostRoot.key"; TimeoutSeconds = 10 }
+            if ((Get-Item -LiteralPath "$hostRoot.key").Length -ne 512) { return 'alive' }
+            $publicKey = [IO.File]::ReadAllText("$hostRoot.key")
+            $packet = Protect-MvlServerCredential -JobId $jobId -PublicModulus $publicKey -Credential $credential -DomainOperation
+            [IO.File]::WriteAllText("$hostRoot.packet", $packet, [Text.Encoding]::ASCII)
+            Invoke-MvlBackend $State ToGuest @{ HostPath = "$hostRoot.packet"; GuestPath = "$guestRoot.packet"; TimeoutSeconds = 10 }
+            $exchange.sent = $true
+        } catch { $exchange.failed = $true; return 'gone' }
+        return 'alive'
+    }
     try {
-        Invoke-MvlBackend $State WriteVar @{ Var = $name; Value = $Secret }
-        return (Invoke-MvlBackend $State Run @{ Program = $Program; ProgramArgs = $ProgramArgs })
+        $program = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$guestFolder\$Script") + $ProgramArgs + @('-CredentialJob', $jobId.ToString())
+        $result = Invoke-MvlBackend $State Run @{ Program = $program; ProgramArgs = $arguments; CredentialWatch = $watch }
+        if ($exchange.failed -or (!$exchange.sent -and (Get-MvlGuestExitCode $result) -eq 74)) {
+            throw 'The protected domain credential exchange could not complete on the guest file-copy channel.'
+        }
+        return $result
     } finally {
-        Invoke-MvlBackend $State WriteVar @{ Var = $name; Value = '' }
+        $credential.Dispose()
+        Remove-Item -LiteralPath @("$hostRoot.key", "$hostRoot.packet") -Force -ErrorAction SilentlyContinue
     }
 }
 
@@ -95,11 +124,11 @@ function New-MvlDomainMember {
         $script = 'C:\MaterialVmLabs\join-domain.ps1'
         Invoke-MvlBackend $s ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\join-domain.ps1'); GuestPath = $script }
         $ps = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
-        $common = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script, '-DomainName', $dc.domainName, '-NetbiosName', $dc.netbiosName,
+        $common = @('-DomainName', $dc.domainName, '-NetbiosName', $dc.netbiosName,
             '-DnsServer', $dc.address, '-Hypervisor', $s.hypervisor)
         Write-MvlPhase "Step 3 of 5: pointing DNS at $($dc.address) and joining $($dc.domainName)."
         $joinArgs = $common + $(if ($SignInUser) { @('-RemoteUser', $SignInUser) } else { @() })
-        $r = Invoke-MvlGuestWithSecret -State $s -Var 'JoinPassword' -Secret (Unprotect-MvlSecret $Parent) -Program $ps -ProgramArgs $joinArgs
+        $r = Invoke-MvlGuestWithSecret -State $s -Script 'join-domain.ps1' -Secret (Unprotect-MvlSecret $Parent) -ProgramArgs $joinArgs
         $code = Get-MvlGuestExitCode $r
         if ($code -eq 2) { throw "The new machine cannot find the domain controller for $($dc.domainName) through DNS at $($dc.address). Is the controller running on the same host-only network?" }
         if ($code -ne 0) { throw "Joining $($dc.domainName) failed inside the guest (exit $code). The guest log is C:\MaterialVmLabs\join-domain.log." }
@@ -107,7 +136,7 @@ function New-MvlDomainMember {
         Write-MvlPhase 'Step 4 of 5: restarting to finish the join, then checking the secure channel to the domain controller.'
         Restart-MvlGuest $Name
         $s = Get-MvlState $Name
-        $v = Invoke-MvlBackend $s Run @{ Program = $ps; ProgramArgs = ($common + @('-Verify')) }
+        $v = Invoke-MvlBackend $s Run @{ Program = $ps; ProgramArgs = (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script) + $common + @('-Verify')) }
         if ((Get-MvlGuestExitCode $v) -ne 0) { throw "The machine restarted but the domain check failed (exit $(Get-MvlGuestExitCode $v)). The guest log is C:\MaterialVmLabs\join-domain.log." }
         Write-MvlPhase "Joined $($dc.domainName) with a working secure channel." ok
 
@@ -153,14 +182,14 @@ function Invoke-MvlDomainUsers {
     $script = 'C:\ProgramData\MaterialVmLabs\domain-users.ps1'
     Invoke-MvlBackend $dc ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\domain-users.ps1'); GuestPath = $script }
     $ps = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
-    $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script, '-Action', $Action, '-Hypervisor', $dc.hypervisor)
+    $a = @('-Action', $Action, '-Hypervisor', $dc.hypervisor)
     if ($Sam) { $a += @('-Sam', $Sam) }
     if ($First) { $a += @('-First', $First) }
     if ($Last) { $a += @('-Last', $Last) }
     if ($Groups.Count) { $a += @('-Groups', ($Groups -join ',')) }
     if ($MustChange) { $a += '-MustChange' }
-    $r = if ($Password) { Invoke-MvlGuestWithSecret -State $dc -Var 'UserPassword' -Secret $Password -Program $ps -ProgramArgs $a }
-         else { Invoke-MvlBackend $dc Run @{ Program = $ps; ProgramArgs = $a } }
+    $r = if ($Password) { Invoke-MvlGuestWithSecret -State $dc -Script 'domain-users.ps1' -Secret $Password -ProgramArgs $a }
+         else { Invoke-MvlBackend $dc Run @{ Program = $ps; ProgramArgs = (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script) + $a) } }
     $local = Join-Path (Get-MvlVmDir $Name) 'users-result.json'
     $guestResult = 'C:\ProgramData\MaterialVmLabs\users-result.json'
     if (-not (Invoke-MvlBackend $dc GuestFile @{ GuestPath = $guestResult })) {
@@ -185,8 +214,7 @@ function Install-MvlConfigMgrClient {
     if ($s.hypervisor -ne 'vmware') { throw 'Installing the Configuration Manager client is supported on VMware machines first; VirtualBox is not wired yet.' }
     $script = 'C:\MaterialVmLabs\configmgr-client.ps1'
     Invoke-MvlBackend $s ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\configmgr-client.ps1'); GuestPath = $script }
-    $ps = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
-    $r = Invoke-MvlGuestWithSecret -State $s -Var 'JoinPassword' -Secret (Unprotect-MvlSecret $Parent) -Program $ps -ProgramArgs @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script,
+    $r = Invoke-MvlGuestWithSecret -State $s -Script 'configmgr-client.ps1' -Secret (Unprotect-MvlSecret $Parent) -ProgramArgs @(
         '-SiteServer', "$($dc.computerName).$($dc.domainName)", '-SiteCode', $dc.configMgr.siteCode, '-NetbiosName', $dc.netbiosName)
     $code = Get-MvlGuestExitCode $r
     $guestLog = 'C:\MaterialVmLabs\configmgr-client.log'

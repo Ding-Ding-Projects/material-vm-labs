@@ -1,12 +1,13 @@
 ﻿# Runs inside a joined Windows 11 lab machine as its local administrator. Copies the Configuration Manager
 # client from the site server, installs it, and only succeeds when the client is really managed: assigned to
 # the site, registered, holding policy from the management point, with Software Center on the machine.
-# The domain password arrives only through the hypervisor's in-memory guest variable.
+# The domain password arrives as a one-time encrypted packet.
 # Exit codes: 2 no client files from the site server, 3 the installer failed, 4 not managed in time.
 param(
     [Parameter(Mandatory)][string]$SiteServer,
     [Parameter(Mandatory)][ValidatePattern('\A[A-Z0-9]{3}\z')][string]$SiteCode,
     [Parameter(Mandatory)][string]$NetbiosName,
+    [guid]$CredentialJob,
     [int]$WaitMinutes = 60
 )
 $ErrorActionPreference = 'Stop'
@@ -48,25 +49,26 @@ Write-Log (Set-LabGateway $dcAddress.IPAddressToString)
 
 if (-not (Test-Managed (Get-ClientState))) {
     $source = 'C:\MaterialVmLabs\ccm'
-    $pw = "$(& 'C:\Program Files\VMware\VMware Tools\rpctool.exe' 'info-get guestinfo.mvl.joinpassword')".Trim()
-    if (-not $pw) { throw 'No domain password arrived through the guest channel.' }
-    $cred = [pscredential]::new("$NetbiosName\Administrator", (ConvertTo-SecureString -String $pw -AsPlainText -Force))
-    $pw = $null
+    . (Join-Path $PSScriptRoot 'DomainCredential.ps1')
+    $password = Receive-MvlDomainCredential -JobId $CredentialJob
+    $cred = [pscredential]::new("$NetbiosName\Administrator", $password)
     $share = "\\$SiteServer\SMS_$SiteCode"
     $ok = $false
-    for ($i = 1; $i -le 60 -and -not $ok; $i++) {
-        # The site server may still be starting; its share appears a few minutes after Windows does.
-        try {
-            New-PSDrive -Name S -PSProvider FileSystem -Root $share -Credential $cred -ErrorAction Stop | Out-Null
-            if (-not (Test-Path 'S:\Client\ccmsetup.exe')) { throw 'ccmsetup.exe is not in the Client folder.' }
-            Copy-Item 'S:\Client' $source -Recurse -Force -ErrorAction Stop
-            if (Test-Path "$source\Client\ccmsetup.exe") { $source = "$source\Client" }
-            $ok = $true
-        } catch {
-            if ($i -in 1, 20, 40) { Write-Log "waiting for $share`: $($_.Exception.Message)" }
-            Start-Sleep -Seconds 10
-        } finally { Remove-PSDrive -Name S -ErrorAction SilentlyContinue }
-    }
+    try {
+        for ($i = 1; $i -le 60 -and -not $ok; $i++) {
+            # The site server may still be starting; its share appears a few minutes after Windows does.
+            try {
+                New-PSDrive -Name S -PSProvider FileSystem -Root $share -Credential $cred -ErrorAction Stop | Out-Null
+                if (-not (Test-Path 'S:\Client\ccmsetup.exe')) { throw 'ccmsetup.exe is not in the Client folder.' }
+                Copy-Item 'S:\Client' $source -Recurse -Force -ErrorAction Stop
+                if (Test-Path "$source\Client\ccmsetup.exe") { $source = "$source\Client" }
+                $ok = $true
+            } catch {
+                if ($i -in 1, 20, 40) { Write-Log "waiting for $share`: $($_.Exception.Message)" }
+                Start-Sleep -Seconds 10
+            } finally { Remove-PSDrive -Name S -ErrorAction SilentlyContinue }
+        }
+    } finally { $password.Dispose() }
     if (-not $ok) { Write-Log "no client files from $share"; exit 2 }
     Write-Log "installing the client from $source"
     # /source takes every file from the copied folder, so nothing depends on the internet.

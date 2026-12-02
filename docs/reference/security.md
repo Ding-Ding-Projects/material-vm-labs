@@ -18,8 +18,12 @@ answered by the person at the keyboard. `install-cli` writes one shim file; no P
   seed image, and the seed image is deleted once the baseline is taken.
 - A self-hosted runner registration token comes on standard input and reaches the guest only through the
   hypervisor's in-memory guest variable, cleared straight after use.
-- Hypervisor guest operations receive the throwaway guest password as a process argument on the
-  host. It opens only that disposable guest.
+- VirtualBox guest operations receive the guest sign-in password on standard input. VMware's
+  `vmrun` still receives the guest sign-in password as a host process argument. That account opens
+  its corresponding lab guest.
+- Domain-operation credentials are sealed to a per-job key delivered through authenticated guest
+  file copies. The key is generated in the guest, and the private half stays in memory. Abrupt
+  interruption can leave a public-key or ciphertext file with no private key to open the packet.
 
 **Inside the guest:** no you credentials and no real data. Clipboard, drag-and-drop and shared
 folders are off. Networking is NAT (or host-only). Self-hosted runners only for private repositories.

@@ -1,6 +1,6 @@
 ﻿# Runs on the domain controller as the domain Administrator. Lists, adds, resets, disables and enables
-# domain users. A new or reset password arrives only through the hypervisor's in-memory guest
-# variable. Results go to C:\ProgramData\MaterialVmLabs\users-result.json for the host to read.
+# domain users. A new or reset password arrives as a one-time encrypted packet.
+# Results go to C:\ProgramData\MaterialVmLabs\users-result.json for the host to read.
 param(
     [Parameter(Mandatory)][ValidateSet('list', 'add', 'reset', 'disable', 'enable')][string]$Action,
     [Parameter(Mandatory)][ValidateSet('vmware', 'virtualbox')][string]$Hypervisor,
@@ -8,6 +8,7 @@ param(
     [string]$First = '',
     [string]$Last = '',
     [string]$Groups = '',
+    [guid]$CredentialJob,
     [switch]$MustChange
 )
 $ErrorActionPreference = 'Stop'
@@ -16,20 +17,12 @@ New-Item -ItemType Directory -Path (Split-Path $out) -Force | Out-Null
 if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Force }
 function Save-Result($obj) { $obj | ConvertTo-Json -Depth 5 -Compress | Set-Content -LiteralPath $out -Encoding UTF8 }
 
-function Read-ChannelPassword {
-    if ($Hypervisor -eq 'vmware') {
-        $pw = "$(& 'C:\Program Files\VMware\VMware Tools\rpctool.exe' 'info-get guestinfo.mvl.userpassword')".Trim()
-    } else {
-        $vbc = @((Join-Path $env:SystemRoot 'System32\VBoxControl.exe'), (Join-Path $env:ProgramFiles 'Oracle\VirtualBox Guest Additions\VBoxControl.exe')) |
-            Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-        $o = if ($vbc) { & $vbc --nologo guestproperty get /MVL/UserPassword } else { '' }
-        $pw = if ("$o" -match 'Value:\s*(\S+)') { $Matches[1] } else { '' }
-    }
-    if (-not $pw) { throw 'No password arrived through the guest channel.' }
-    return (ConvertTo-SecureString -String $pw -AsPlainText -Force)
-}
-
+$password = $null
 try {
+    if ($Action -in @('add', 'reset')) {
+        . (Join-Path $PSScriptRoot 'DomainCredential.ps1')
+        $password = Receive-MvlDomainCredential -JobId $CredentialJob
+    }
     Import-Module ActiveDirectory
     # Right after start-up, Active Directory Web Services may not answer yet (seen 2026-11-30).
     $domain = $null
@@ -53,12 +46,12 @@ try {
             if (-not $Sam) { throw 'A sign-in name is required.' }
             $display = ("$First $Last").Trim(); if (-not $display) { $display = $Sam }
             New-ADUser -Name $display -SamAccountName $Sam -UserPrincipalName "$Sam@$($domain.DNSRoot)" -GivenName $First -Surname $Last `
-                -DisplayName $display -AccountPassword (Read-ChannelPassword) -Enabled $true -ChangePasswordAtLogon ([bool]$MustChange)
+                -DisplayName $display -AccountPassword $password -Enabled $true -ChangePasswordAtLogon ([bool]$MustChange)
             foreach ($g in @($Groups -split ',' | Where-Object { $_ })) { Add-ADGroupMember -Identity $g -Members $Sam }
             Save-Result @{ ok = $true; sam = $Sam; signIn = "$($domain.NetBIOSName)\$Sam" }
         }
         'reset' {
-            Set-ADAccountPassword -Identity $Sam -Reset -NewPassword (Read-ChannelPassword)
+            Set-ADAccountPassword -Identity $Sam -Reset -NewPassword $password
             if ($MustChange) { Set-ADUser -Identity $Sam -ChangePasswordAtLogon $true }
             Unlock-ADAccount -Identity $Sam
             Save-Result @{ ok = $true; sam = $Sam }
@@ -70,4 +63,6 @@ try {
 } catch {
     Save-Result @{ ok = $false; error = $_.Exception.Message }
     exit 1
+} finally {
+    if ($password) { $password.Dispose() }
 }

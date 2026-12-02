@@ -4,9 +4,9 @@
 # Secure Boot with Microsoft keys, so no setup requirement waiver is ever needed here.
 
 function Invoke-MvlVbox {
-    param([string[]]$Arguments, [switch]$AllowFailure, [byte[]]$StandardInputBytes)
+    param([string[]]$Arguments, [switch]$AllowFailure, [byte[]]$StandardInputBytes, [scriptblock]$Watch, [int]$TimeoutSeconds = 0)
     $hv = Find-MvlVirtualBox
-    return Invoke-MvlNative -FilePath $hv.VBoxManage -ArgumentList $Arguments -AllowFailure:$AllowFailure -Display 'VBoxManage' -StandardInputBytes $StandardInputBytes
+    return Invoke-MvlNative -FilePath $hv.VBoxManage -ArgumentList $Arguments -AllowFailure:$AllowFailure -Display 'VBoxManage' -StandardInputBytes $StandardInputBytes -Watch $Watch -WatchSeconds 2 -TimeoutSeconds $TimeoutSeconds
 }
 function Get-MvlVboxName { param($State) return "mvl-$($State.name)" }
 
@@ -89,7 +89,7 @@ function Save-MvlVboxScreenshot {
     return ($r.ExitCode -eq 0)
 }
 function Invoke-MvlVboxGuest {
-    param($State, [string[]]$Arguments, [switch]$AllowFailure)
+    param($State, [string[]]$Arguments, [switch]$AllowFailure, [scriptblock]$Watch, [int]$TimeoutSeconds = 0)
     $pw = Unprotect-MvlSecret $State.name
     # VBoxManage reads at most 511 bytes and stops at the first ASCII control character.
     $utf8 = [Text.UTF8Encoding]::new($false, $true)
@@ -103,11 +103,11 @@ function Invoke-MvlVboxGuest {
     if ($Arguments.Length -gt 1) { $rest = @($Arguments[1..($Arguments.Length - 1)]) }
     $all = @('guestcontrol', (Get-MvlVboxName $State), $Arguments[0]) + $cred + $rest
     $passwordInput = $utf8.GetBytes("$pw`n")
-    try { return Invoke-MvlVbox $all -AllowFailure:$AllowFailure -StandardInputBytes $passwordInput }
+    try { return Invoke-MvlVbox $all -AllowFailure:$AllowFailure -StandardInputBytes $passwordInput -Watch $Watch -TimeoutSeconds $TimeoutSeconds }
     finally { [Array]::Clear($passwordInput, 0, $passwordInput.Length) }
 }
-function Copy-MvlVboxToGuest { param($State, [string]$HostPath, [string]$GuestPath) Invoke-MvlVboxGuest $State @('copyto', $HostPath, $GuestPath) | Out-Null }
-function Copy-MvlVboxFromGuest { param($State, [string]$GuestPath, [string]$HostPath) Invoke-MvlVboxGuest $State @('copyfrom', $GuestPath, $HostPath) | Out-Null }
+function Copy-MvlVboxToGuest { param($State, [string]$HostPath, [string]$GuestPath, [int]$TimeoutSeconds = 0) Invoke-MvlVboxGuest $State @('copyto', $HostPath, $GuestPath) -TimeoutSeconds $TimeoutSeconds | Out-Null }
+function Copy-MvlVboxFromGuest { param($State, [string]$GuestPath, [string]$HostPath, [int]$TimeoutSeconds = 0) Invoke-MvlVboxGuest $State @('copyfrom', $GuestPath, $HostPath) -TimeoutSeconds $TimeoutSeconds | Out-Null }
 function Get-MvlVboxNicArgs {
     param([string]$Mode)
     switch ($Mode) {
@@ -137,16 +137,16 @@ function Get-MvlVboxIp {
 }
 function New-MvlVboxGuestDir { param($State, [string]$GuestPath) Invoke-MvlVboxGuest $State @('mkdir', '--parents', $GuestPath) | Out-Null }
 function Test-MvlVboxGuestFile {
-    param($State, [string]$GuestPath)
-    $r = Invoke-MvlVboxGuest $State @('stat', $GuestPath) -AllowFailure
+    param($State, [string]$GuestPath, [int]$TimeoutSeconds = 0)
+    $r = Invoke-MvlVboxGuest $State @('stat', $GuestPath) -AllowFailure -TimeoutSeconds $TimeoutSeconds
     return ($r.ExitCode -eq 0)
 }
 function Start-MvlVboxGuestProgram {
-    param($State, [string]$Program, [string[]]$ProgramArgs, [switch]$NoWait, [switch]$Interactive)
+    param($State, [string]$Program, [string[]]$ProgramArgs, [switch]$NoWait, [switch]$Interactive, [scriptblock]$CredentialWatch)
     # guestcontrol runs in the guest user's context; $Interactive is accepted for parity.
     $a = @('start')
     if (-not $NoWait) { $a = @('run', '--wait-stdout', '--wait-stderr') }
-    return Invoke-MvlVboxGuest $State ($a + @('--exe', $Program, '--') + @($Program) + $ProgramArgs) -AllowFailure
+    return Invoke-MvlVboxGuest $State ($a + @('--exe', $Program, '--') + @($Program) + $ProgramArgs) -AllowFailure -Watch $CredentialWatch
 }
 function Test-MvlVboxGuestReady {
     param($State)
