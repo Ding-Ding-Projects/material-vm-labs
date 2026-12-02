@@ -32,7 +32,7 @@ jobs:
       - name: Install distribution tools
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y libguestfs-tools qemu-system-x86 ovmf xz-utils
+          sudo apt-get install --no-install-recommends -y cloud-guest-utils libguestfs-tools qemu-system-x86 qemu-system-arm ovmf xz-utils
 
       - name: Build from pinned Raspberry Pi or PC release
         run: |
@@ -41,6 +41,11 @@ jobs:
       - name: Boot a private copy of the PC disk without accepting server terms
         if: matrix.arch == 'amd64'
         run: bash appliance/boot-smoke.sh output/server.img
+      - name: Boot the Raspberry Pi kernel and root on an emulated Pi board
+        if: matrix.arch == 'arm64'
+        id: pi_boot
+        continue-on-error: true
+        run: sudo env LIBGUESTFS_BACKEND=direct python3 appliance/boot-pi-smoke.py output/server.img
       - name: Compress and verify transport
         run: |
           xz --threads=2 -3 output/server.img
@@ -51,3 +56,6 @@ jobs:
           path: output/
           compression-level: 0
           if-no-files-found: error
+      - name: Require the Raspberry Pi boot verdict
+        if: matrix.arch == 'arm64' && steps.pi_boot.outcome != 'success'
+        run: exit 1

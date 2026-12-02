@@ -77,3 +77,19 @@ test('hosting requires a managed server and its own explicit EULA decision', asy
   assert.match(result.error, /Accept the Minecraft EULA/);
   await assert.rejects(fs.stat(path.join(input.userData, 'minecraft-appliance-instances')), { code: 'ENOENT' });
 });
+
+test('ambiguous EULA and unselected host addresses cannot launch', async t => {
+  const { input } = await fixture(t);
+  const serverDirectory = path.join(input.userData, 'minecraft', 'servers', input.id);
+  await fs.mkdir(serverDirectory, { recursive: true });
+  await fs.writeFile(path.join(serverDirectory, 'mvl-server.json'), JSON.stringify({
+    id: input.id, version: input.version, flavour: 'vanilla', javaMajor: 21
+  }));
+  await fs.writeFile(path.join(serverDirectory, 'eula.txt'), 'eula=true\neula=false\n');
+  assert.match((await hostAppliance({ ...input, serverDirectory })).error, /Accept the Minecraft EULA/);
+  await fs.writeFile(path.join(serverDirectory, 'eula.txt'), 'eula=true\n');
+  const result = await hostAppliance({ ...input, serverDirectory, bindAddress: '0.0.0.0' });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /available private IPv4/);
+  await assert.rejects(fs.stat(path.join(input.userData, 'minecraft-appliance-instances')), { code: 'ENOENT' });
+});

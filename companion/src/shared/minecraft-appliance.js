@@ -150,11 +150,57 @@ async function vbox(args, timeout = 30000) {
   return stdout;
 }
 
-function freePort() {
+function privateV4(address) {
+  return net.isIPv4(address) && (/^10\./.test(address) || /^192\.168\./.test(address) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(address));
+}
+
+async function listApplianceBindings() {
+  const bindings = [{ address: '127.0.0.1', name: 'This computer only', scope: 'loopback' }];
+  try {
+    const interfaces = require('node:os').networkInterfaces();
+    let physical;
+    if (process.platform === 'win32') {
+      // HardwareInterface excludes VPN and host-only adapters. Require a private network profile.
+      const script = [
+        '$ErrorActionPreference="Stop"',
+        '@(Get-NetAdapter -Physical | Where-Object { $_.Status -eq "Up" -and $_.HardwareInterface } | ForEach-Object {',
+        '$nic=$_; $profiles=@(Get-NetConnectionProfile -InterfaceIndex $nic.ifIndex -ErrorAction SilentlyContinue);',
+        'if ($profiles.NetworkCategory -contains "Private") { $nic.Name }',
+        '}) | ConvertTo-Json -Compress'
+      ].join('\n');
+      const binary = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+      const result = await execFile(binary, ['-NoProfile', '-NonInteractive', '-Command', script],
+        { timeout: 20000, maxBuffer: 65536, windowsHide: true });
+      const names = JSON.parse(result.stdout.trim() || '[]');
+      physical = new Set(Array.isArray(names) ? names : [names]);
+    } else if (process.platform === 'linux') {
+      physical = new Set();
+      for (const name of Object.keys(interfaces)) {
+        const device = path.join('/sys/class/net', name, 'device');
+        if (await fs.realpath(device).catch(() => null)) physical.add(name);
+      }
+    } else {
+      return { ok: true, bindings };
+    }
+    for (const name of physical) {
+      for (const entry of interfaces[name] || []) {
+        if (!entry.internal && privateV4(entry.address) && !bindings.some(b => b.address === entry.address)) {
+          bindings.push({ address: entry.address, name, scope: 'lan' });
+        }
+      }
+    }
+    return { ok: true, bindings };
+  } catch {
+    return { ok: true, bindings, warning: 'Physical private network interfaces could not be enumerated.' };
+  }
+}
+
+function freePort(address) {
   return new Promise((resolve, reject) => {
     const server = net.createServer();
     server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => {
+    server.listen(0, address, () => {
       const port = server.address().port;
       server.close(() => resolve(port));
     });
@@ -172,9 +218,9 @@ function varint(bytes, at) {
   throw Error('Invalid server status frame');
 }
 
-function serverHealth(port, version) {
+function serverHealth(address, port, version) {
   return new Promise(resolve => {
-    const socket = net.connect(port, '127.0.0.1');
+    const socket = net.connect(port, address);
     const timer = setTimeout(() => finish(false), 1800);
     const chunks = [];
     let length = 0;
@@ -182,7 +228,7 @@ function serverHealth(port, version) {
     socket.once('error', () => finish(false));
     socket.once('end', () => finish(false));
     socket.once('connect', () => {
-      const host = Buffer.from('localhost');
+      const host = Buffer.from(address);
       const info = Buffer.from([0, 0xff, 0xff, 0xff, 0xff, 0x0f, host.length]);
       const handshake = Buffer.concat([info, host, Buffer.from([port >> 8, port & 255, 1])]);
       socket.write(Buffer.concat([Buffer.from([handshake.length]), handshake, Buffer.from([1, 0])]));
@@ -208,8 +254,10 @@ function serverHealth(port, version) {
 async function healthResult(instance, version, reportProgress, waitMs) {
   const end = Date.now() + waitMs;
   do {
-    if (await serverHealth(instance.port, version)) {
-      return { ok: true, state: 'running', address: '127.0.0.1:' + instance.port,
+    const bindAddress = instance.bindAddress || '127.0.0.1';
+    if (await serverHealth(bindAddress, instance.port, version)) {
+      return { ok: true, state: 'running', address: bindAddress + ':' + instance.port, bindAddress,
+        verificationOrigin: 'hosting-computer', lanPeerVerified: false,
         health: 'minecraft-status-verified', instanceId: instance.uuid };
     }
     if (Date.now() >= end) break;
@@ -234,7 +282,15 @@ async function launch(input) {
     throw Error('This appliance requires a managed vanilla server whose metadata specifies Java 21.');
   }
   const eula = await fs.readFile(path.join(expected, 'eula.txt'), 'utf8').catch(() => '');
-  if (!/^\s*eula\s*=\s*true\s*$/im.test(eula)) throw Error('Accept the Minecraft EULA for this server before hosting it.');
+  const decisions = eula.split(/\r?\n/).filter(line => /^\s*eula\s*=/i.test(line));
+  if (decisions.length !== 1 || !/^\s*eula\s*=\s*true\s*$/i.test(decisions[0])) throw Error('Accept the Minecraft EULA for this server before hosting it.');
+  const bindAddress = input.bindAddress || '127.0.0.1';
+  if (bindAddress !== '127.0.0.1') {
+    const { bindings } = await listApplianceBindings();
+    if (!bindings.some(item => item.address === bindAddress && item.scope === 'lan')) {
+      throw Error('Select an available private IPv4 address on a physical LAN interface.');
+    }
+  }
   await vbox(['--version']);
   const inventory = await inspectAppliance(input);
   if (!inventory.ok) return inventory;
@@ -249,7 +305,18 @@ async function launch(input) {
     const previous = JSON.parse(await fs.readFile(receipt, 'utf8').catch(() => {
       throw Error('A previous setup is incomplete. Inspect its retained instance directory.');
     }));
+    if (previous.id !== id || !/^[a-f0-9-]{36}$/.test(previous.uuid) ||
+        !Number.isInteger(previous.port) || previous.port < 1 || previous.port > 65535) {
+      throw Error('The saved instance receipt is invalid.');
+    }
     const info = await vbox(['showvminfo', previous.uuid, '--machinereadable']);
+    const lines = info.split(/\r?\n/);
+    if (!lines.includes('UUID="' + previous.uuid + '"') || !lines.includes('name="mvl-minecraft-' + previous.uuid + '"') ||
+        !lines.some(line => /^Forwarding\(\d+\)=/.test(line) &&
+          line.endsWith('"minecraft,tcp,' + bindAddress + ',' + previous.port + ',,25565"'))) {
+      throw Error('The retained VM identity or forwarding rule changed. Inspect it in VirtualBox.');
+    }
+    if ((previous.bindAddress || '127.0.0.1') !== bindAddress) throw Error('The existing instance uses another interface. Select its original address.');
     if (previous.version !== version || !info.includes('VMState="running"')) {
       throw Error('The retained instance is stopped, changed or incomplete. Inspect it in VirtualBox before retrying.');
     }
@@ -261,8 +328,8 @@ async function launch(input) {
   const osDrive = path.join(dir, 'system.vdi');
   const seed = path.join(dir, 'setup.img');
   const setupDrive = path.join(dir, 'setup.vdi');
-  const port = await freePort();
-  const instance = { uuid, version, id, port };
+  const port = await freePort(bindAddress);
+  const instance = { uuid, version, id, port, bindAddress };
   await fs.writeFile(receipt, JSON.stringify(instance), { flag: 'wx', mode: 0o600 });
   reportProgress?.({ state: 'preparing', message: 'Verifying the private instance disk.' });
   const exported = await exportAppliance({ ...input, outputPath: disk });
@@ -275,7 +342,7 @@ async function launch(input) {
   await vbox(['createvm', '--name', 'mvl-minecraft-' + uuid, '--uuid', uuid, '--ostype', 'Ubuntu_64',
     '--basefolder', dir, '--register']);
   await vbox(['modifyvm', uuid, '--memory', '4096', '--cpus', '2', '--firmware', 'efi', '--nic1', 'nat',
-    '--natpf1', 'minecraft,tcp,127.0.0.1,' + port + ',,25565']);
+    '--natpf1', 'minecraft,tcp,' + bindAddress + ',' + port + ',,25565']);
   await vbox(['storagectl', uuid, '--name', 'Appliance SATA', '--add', 'sata', '--controller', 'IntelAhci']);
   for (const [slot, medium] of [[0, osDrive], [1, setupDrive]]) {
     await vbox(['storageattach', uuid, '--storagectl', 'Appliance SATA', '--port', String(slot), '--device', '0',
@@ -287,10 +354,15 @@ async function launch(input) {
 
 async function hostAppliance(input) {
   const key = JSON.stringify([input?.userData, input?.id]);
-  if (active.has(key)) return active.get(key);
+  const existing = active.get(key);
+  const address = input?.bindAddress || '127.0.0.1';
+  if (existing) {
+    if (existing.address === address && existing.version === input?.version) return existing.job;
+    return { ok: false, state: 'busy', health: 'unverified', error: 'This server already has an active host request with different settings.' };
+  }
   const job = launch(input).catch(error => ({ ok: false, error: error.message, state: 'unavailable', health: 'unverified' }));
-  active.set(key, job);
+  active.set(key, { job, address, version: input?.version });
   try { return await job; } finally { active.delete(key); }
 }
 
-module.exports = { inspectAppliance, exportAppliance, hostAppliance };
+module.exports = { inspectAppliance, exportAppliance, hostAppliance, listApplianceBindings };

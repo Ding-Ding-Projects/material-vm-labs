@@ -27,6 +27,55 @@ def digest(file):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def grow_root(disk, root, common):
+    number = int(re.search(r"(\d+)$", root).group(1))
+    table = json.loads(run("sfdisk", "--json", disk, capture_output=True).stdout)["partitiontable"]
+    partitions = table["partitions"]
+    last = max(partitions, key=lambda partition: partition["start"] + partition["size"])
+    if not str(last["node"]).endswith("img" + str(number)):
+        raise ValueError("Refusing to resize an image whose Linux root is not the final partition")
+    # Modify only the newly staged regular file. Keep boot partitions, PARTUUIDs and offsets.
+    run("qemu-img", "resize", "-f", "raw", str(disk), "+3G")
+    run("growpart", str(disk), str(number))
+    run(*common, "run", ":", "e2fsck-f", root, ":", "resize2fs", root)
+
+
+def offline_packages(arch, stage, guest):
+    # Resolve against the target's installed package state, never against the runner's packages.
+    # Explicit Ubuntu sources exclude third-party repositories configured on the hosted runner.
+    apt = stage / "apt"
+    packages = apt / "archives"
+    for directory in (apt / "lists" / "partial", packages / "partial"):
+        directory.mkdir(parents=True)
+    status = apt / "status"
+    guest("download", "/var/lib/dpkg/status", str(status))
+    sources = apt / "ubuntu.sources"
+    mirror = ("https://archive.ubuntu.com/ubuntu" if arch == "amd64"
+              else "https://ports.ubuntu.com/ubuntu-ports")
+    security = "https://security.ubuntu.com/ubuntu" if arch == "amd64" else mirror
+    keyring = "/usr/share/keyrings/ubuntu-archive-keyring.gpg"
+    sources.write_text(
+        f"Types: deb\nURIs: {mirror}\nSuites: noble noble-updates\n"
+        f"Components: main universe restricted multiverse\nArchitectures: {arch}\nSigned-By: {keyring}\n\n"
+        f"Types: deb\nURIs: {security}\nSuites: noble-security\n"
+        f"Components: main universe restricted multiverse\nArchitectures: {arch}\nSigned-By: {keyring}\n")
+    options = []
+    for key, value in {
+            "APT::Architecture": arch, "Dir::State::status": status, "Dir::State::lists": apt / "lists",
+            "Dir::Cache::archives": packages, "Dir::Etc::sourcelist": sources, "Dir::Etc::sourceparts": "-",
+            "Dir::Etc::preferencesparts": "-", "Dir::Cache::pkgcache": "", "Dir::Cache::srcpkgcache": "",
+            "APT::Get::AllowUnauthenticated": "false", "Acquire::AllowInsecureRepositories": "false",
+            "APT::Update::Error-Mode": "any"}.items():
+        options.extend(["-o", f"{key}={value}"])
+    run("apt-get", *options, "update")
+    run("apt-get", *options, "--download-only", "--no-install-recommends", "--no-remove",
+        "--assume-yes", "install", "docker.io", "docker-compose-v2")
+    bundle = stage / "appliance-debs"
+    bundle.mkdir()
+    for package in sorted(packages.glob("*.deb")):
+        os.link(package, bundle / package.name)
+    return bundle
+
 def build(arch, version, out, cached=None):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}", version):
         raise ValueError("Invalid appliance version")
@@ -57,6 +106,7 @@ def build(arch, version, out, cached=None):
         roots = re.findall(r"^(/dev/[a-z0-9]+): ext4$", listing, re.MULTILINE)
         if len(roots) != 1:
             raise ValueError(f"Expected one Linux root filesystem: {listing}")
+        grow_root(disk, roots[0], common)
         def guest(*commands):
             run(*common, "-m", roots[0], *commands)
         guest("mkdir-p", "/opt/material-vm-labs", ":", "mkdir-p", "/var/lib/cloud/seed/nocloud")
@@ -64,6 +114,7 @@ def build(arch, version, out, cached=None):
             ("compose.yaml", "/opt/material-vm-labs/compose.yaml"),
             ("start-server.sh", "/opt/material-vm-labs/start-server.sh"),
             ("material-minecraft.service", "/etc/systemd/system/material-minecraft.service"),
+            ("material-appliance-ready.service", "/etc/systemd/system/material-appliance-ready.service"),
             ("user-data", "/var/lib/cloud/seed/nocloud/user-data"),
         ]:
             guest("upload", str(ROOT / local), target)
@@ -76,10 +127,21 @@ def build(arch, version, out, cached=None):
             if run(*common, "-m", fat, "is-file", "/user-data", capture_output=True).stdout.strip() == "true":
                 run(*common, "-m", fat, "upload", str(ROOT / "user-data"), "/user-data", ":",
                     "upload", str(meta), "/meta-data")
-        run("virt-customize", "--format", "raw", "-a", str(disk), "--network",
-            "--install", "docker.io,docker-compose-v2",
+        bundle = offline_packages(arch, stage, guest)
+        console = []
+        if arch == "amd64":
+            console = ["--run-command",
+                       "mkdir -p /etc/default/grub.d && "
+                       "printf '%s\n' 'GRUB_CMDLINE_LINUX=\"console=tty0 console=ttyS0,115200n8\"' "
+                       "> /etc/default/grub.d/99-appliance-console.cfg && update-grub"]
+        run("virt-customize", "--format", "raw", "-a", str(disk), "--no-network",
+            "--copy-in", str(bundle) + ":/var/tmp",
+            "--run-command", "if ls /var/tmp/appliance-debs/*.deb >/dev/null 2>&1; then "
+                             "DEBIAN_FRONTEND=noninteractive apt-get --assume-yes --no-download --no-remove "
+                             "--no-install-recommends install /var/tmp/appliance-debs/*.deb; fi",
+            "--run-command", "rm -r /var/tmp/appliance-debs", *console,
             "--run-command", "docker --version && docker compose version",
-            "--run-command", "systemctl enable docker.service material-minecraft.service")
+            "--run-command", "systemctl enable docker.service material-minecraft.service material-appliance-ready.service")
         receipt = dict(arch=arch, version=version, format="raw", bytes=disk.stat().st_size,
                        sha256=digest(disk), base=name, baseSha256=checksum)
         (product / "image.json").write_text(json.dumps(receipt, indent=2) + "\n")
