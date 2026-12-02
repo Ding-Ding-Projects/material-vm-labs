@@ -1,0 +1,39 @@
+name: Select runner
+
+on:
+  workflow_call:
+    inputs:
+      platform:
+        required: true
+        type: string
+    secrets:
+      MVL_RUNNER_INVENTORY_READ_TOKEN:
+        required: false
+    outputs:
+      target:
+        value: ${{ jobs.select.outputs.target }}
+
+permissions:
+  contents: read
+
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      target: ${{ steps.selection.outputs.target }}
+    steps:
+      - name: Require a GitHub-hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Inspect runner inventory and select a target
+        id: selection
+        env:
+          GH_TOKEN: ${{ secrets.MVL_RUNNER_INVENTORY_READ_TOKEN || github.token }}
+          MVL_PUBLIC_RUNNER_GROUP_ID: ${{ vars.MVL_PUBLIC_RUNNER_GROUP_ID }}
+          MVL_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          MVL_RUNNER_PLATFORM: ${{ inputs.platform }}
+        run: node scripts/select-runner.mjs "$MVL_RUNNER_PLATFORM"

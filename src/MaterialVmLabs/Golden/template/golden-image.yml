@@ -60,12 +60,16 @@ jobs:
     env:
       KIND: ${{ inputs.kind }}
     steps:
+      - name: Require a disposable GitHub-hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 1
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
       - name: Prepare workspace
         run: |
           case "$KIND" in test|configmgr|exchange) ;; *) echo "::error::Unknown image kind."; exit 1 ;; esac
+          echo 'Runner selection: ubuntu-24.04 (GitHub-hosted). Golden image jobs require a disposable runner.' >> "$GITHUB_STEP_SUMMARY"
           mkdir -m 700 -p "$WORK/out"
           chmod 700 "$WORK"
       - name: Owner key
@@ -97,7 +101,7 @@ jobs:
 
       # ---------- Windows Server images ----------
       - name: Free disk space
-        if: inputs.kind != 'test'
+        if: inputs.kind != 'test' && runner.environment == 'github-hosted'
         run: |
           exec > >(tee -a "$WORK/runner.log") 2>&1
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/share/swift /usr/local/.ghcup \
@@ -228,7 +232,7 @@ jobs:
           if ! wait "$qpid"; then echo "::error::The virtualization process did not exit successfully."; exit 1; fi
           echo "The image was generalized and shut down."
       - name: Collect the last screen for the encrypted report
-        if: always() && inputs.kind != 'test' && !inputs.verify_only
+        if: always() && inputs.kind != 'test' && !inputs.verify_only && runner.environment == 'github-hosted'
         run: |
           if [ ! -d "$WORK" ]; then exit 0; fi
           cd "$WORK"
@@ -245,7 +249,7 @@ jobs:
         if: inputs.verify_only
         run: bash golden/verify-image.sh
       - name: Remove verification files
-        if: always() && inputs.verify_only
+        if: always() && inputs.verify_only && runner.environment == 'github-hosted'
         run: |
           # This fixed workspace belongs exclusively to the current hosted job.
           rm -rf -- /home/runner/golden
@@ -291,7 +295,7 @@ jobs:
 
       # ---------- the report, made for every build, also a failed one ----------
       - name: Report details
-        if: always() && !inputs.verify_only
+        if: always() && !inputs.verify_only && runner.environment == 'github-hosted'
         env:
           GH_TOKEN: ${{ github.token }}
           JOB_STATUS: ${{ job.status }}
@@ -305,7 +309,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" > "$WORK/jobs.json"
           node golden/golden-report.mjs meta "$WORK/meta.json" --jobs "$WORK/jobs.json" --image "$WORK/out" --owner "$WORK/owner.pem"
       - name: Report as a web page, a container image and a desktop app
-        if: always() && !inputs.verify_only
+        if: always() && !inputs.verify_only && runner.environment == 'github-hosted'
         env:
           GOLDEN_REDACT: ${{ secrets.MVL_GOLDEN_ADMIN_PASSWORD }}
           GOLDEN_VOCABULARY_1: ${{ secrets.MVL_GOLDEN_VOCABULARY_1 }}
@@ -336,7 +340,7 @@ jobs:
           tar -cf report.tar -C bundle .
           ls -l bundle
       - name: Encrypt and publish the report
-        if: always() && !inputs.verify_only
+        if: always() && !inputs.verify_only && runner.environment == 'github-hosted'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
