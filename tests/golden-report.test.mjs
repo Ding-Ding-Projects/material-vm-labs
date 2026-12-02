@@ -180,7 +180,9 @@ test('the workflow routes guest diagnostics only through encrypted report public
   assert.doesNotMatch(details, /golden-report\.mjs meta[^\r\n]*--logs|cat "\$WORK\/meta\.json"/);
   assert.doesNotMatch(workflow, /actions\/upload-artifact@/);
   assert.match(workflow, /golden-report\.mjs" site bundle\/site --meta meta\.json --logs logs[\s\S]*tar -cf report\.tar -C bundle \./);
-  assert.match(publish, /encrypt report\.tar out-report[\s\S]*\(cd out-report && oras push/);
+  assert.match(publish, /encrypt report\.tar out-report[\s\S]*cd out-report\s+[\s\S]*oras push[^\n]* -- "\$\{files\[@\]\}"/);
+  assert.match(publish, /for file in \.\/\*; do files\+=\("\$\{file#\.\/\}:application\/octet-stream"\); done/);
+  assert.doesNotMatch(publish, /\$\(ls\b/);
 });
 
 test('verify-only receives read permissions and no publishing credentials or output steps', () => {

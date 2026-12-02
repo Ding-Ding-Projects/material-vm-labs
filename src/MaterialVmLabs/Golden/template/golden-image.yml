@@ -52,8 +52,9 @@ jobs:
         run: |
           case "$KIND" in test|configmgr|exchange) ;; *) echo "::error::Unknown image kind."; exit 1 ;; esac
           echo 'Runner selection: ubuntu-24.04 (GitHub-hosted). Golden image jobs require a disposable runner.' >> "$GITHUB_STEP_SUMMARY"
-          mkdir -m 700 -p "$WORK/out"
-          chmod 700 "$WORK"
+          umask 077
+          mkdir -p "$WORK/out"
+          chmod 700 "$WORK" "$WORK/out"
       - name: Owner key
         if: "!inputs.verify_only"
         env:
@@ -159,7 +160,9 @@ jobs:
           cd "$WORK"
           touch serial.log
           sqldisc=()
-          if [ -f sql.iso ]; then sqldisc=(-drive file=sql.iso,media=cdrom,readonly=on,if=none,id=cd2 -device ide-cd,drive=cd2,bus=ide.2); fi
+          if [ -f sql.iso ]; then
+            sqldisc=(-drive 'file=sql.iso,media=cdrom,readonly=on,if=none,id=cd2' -device 'ide-cd,drive=cd2,bus=ide.2')
+          fi
           qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 10G -display none \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
             -drive if=pflash,format=raw,file=vars.fd \
@@ -172,7 +175,7 @@ jobs:
             -serial file:serial.log -monitor unix:mon.sock,server,nowait > qemu.log 2>&1 &
           qpid=$!
           # The Windows disc asks for a key press before it boots; answer it for the first minute.
-          for i in $(seq 1 60); do sleep 1; echo 'sendkey ret' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true; done
+          for ((second=0; second<60; second++)); do sleep 1; echo 'sendkey ret' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true; done
           shown=0; start=$(date +%s); moved=$start; size=0; why=''
           while kill -0 "$qpid" 2>/dev/null; do
             sleep 30
@@ -261,8 +264,10 @@ jobs:
           ref="ghcr.io/${repo}/golden-$KIND"
           echo "$GH_TOKEN" | oras login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
           cd "$WORK/out"
-          files=$(ls | sort | sed 's/$/:application\/octet-stream/' | tr '\n' ' ')
-          oras push "${ref}:run-${GITHUB_RUN_ID}" --artifact-type application/vnd.materialvmlabs.golden.v1 $files
+          shopt -s failglob
+          files=()
+          for file in ./*; do files+=("${file#./}:application/octet-stream"); done
+          oras push "${ref}:run-${GITHUB_RUN_ID}" --artifact-type application/vnd.materialvmlabs.golden.v1 -- "${files[@]}"
           oras tag "${ref}:run-${GITHUB_RUN_ID}" latest
           echo "Published ${ref}:run-${GITHUB_RUN_ID} and :latest" >> "$GITHUB_STEP_SUMMARY"
 
@@ -315,8 +320,13 @@ jobs:
           repo=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
           ref="ghcr.io/${repo}/golden-report-$KIND"
           echo "$GH_TOKEN" | oras login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
-          (cd out-report && oras push "${ref}:run-${GITHUB_RUN_ID}" --artifact-type application/vnd.materialvmlabs.golden.v1 $(ls | sort | sed 's/$/:application\/octet-stream/' | tr '\n' ' ') && oras tag "${ref}:run-${GITHUB_RUN_ID}" latest)
-          (cd out-report && zip -q -0 "../golden-report-$KIND.zip" *)
+          cd out-report
+          shopt -s failglob
+          files=()
+          for file in ./*; do files+=("${file#./}:application/octet-stream"); done
+          oras push "${ref}:run-${GITHUB_RUN_ID}" --artifact-type application/vnd.materialvmlabs.golden.v1 -- "${files[@]}"
+          oras tag "${ref}:run-${GITHUB_RUN_ID}" latest
+          zip -q -0 "../golden-report-$KIND.zip" ./*
       - name: Release for manual download
         if: success() && !inputs.verify_only
         env:
