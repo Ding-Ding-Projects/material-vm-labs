@@ -107,6 +107,17 @@ def build(arch, version, out, cached=None):
         if len(roots) != 1:
             raise ValueError(f"Expected one Linux root filesystem: {listing}")
         grow_root(disk, roots[0], common)
+
+        def free_space(minimum):
+            report = run(*common, "-m", roots[0], "statvfs", "/", capture_output=True).stdout
+            fields = dict(re.findall(r"^(\w+):\s+(\d+)$", report, re.M))
+            free = int(fields["frsize"]) * int(fields["bavail"])
+            if free < minimum:
+                raise ValueError(f"Guest root has {free} free bytes; it needs {minimum}")
+            return free
+
+        free_space(2 * 1024**3)
+
         def guest(*commands):
             run(*common, "-m", roots[0], *commands)
         guest("mkdir-p", "/opt/material-vm-labs", ":", "mkdir-p", "/var/lib/cloud/seed/nocloud")
@@ -142,7 +153,8 @@ def build(arch, version, out, cached=None):
             "--run-command", "rm -r /var/tmp/appliance-debs", *console,
             "--run-command", "docker --version && docker compose version",
             "--run-command", "systemctl enable docker.service material-minecraft.service material-appliance-ready.service")
-        receipt = dict(arch=arch, version=version, format="raw", bytes=disk.stat().st_size,
+        free_after_install = free_space(512 * 1024**2)
+        receipt = dict(rootFreeBytes=free_after_install, arch=arch, version=version, format="raw", bytes=disk.stat().st_size,
                        sha256=digest(disk), base=name, baseSha256=checksum)
         (product / "image.json").write_text(json.dumps(receipt, indent=2) + "\n")
         # An existing destination, including an empty one, belongs to its owner.
