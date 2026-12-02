@@ -2,6 +2,37 @@
 // Server-specific operator and deployment panels. The generator owns its own view and state.
 window.MVLMinecraftStudioViews = function ({ api, ctx, consoles, S }) {
   const { esc, fmtBytes } = S;
+  function drawActivity(server, panel) {
+    panel.innerHTML = `<h4>Process activity</h4><p>Read a fresh measurement for this managed process. Scheduled restarts apply once while this manager and the same server process stay running.</p>
+      <div data-metrics role="status"></div>
+      ${S.num('minutes','Restart after',30,1,1440,1,'Choose a delay for this server.','minutes')}
+      <div class="sys-row"><button class="btn" type="button" data-activity="inspect">Refresh measurements</button>
+      <button class="btn" type="button" data-activity="restart">Restart now</button><button class="btn" type="button" data-activity="schedule">Schedule restart</button>
+      <button class="btn" type="button" data-activity="cancel">Cancel scheduled restart</button></div>`;
+    S.wireSteppers(panel);
+    const metrics = panel.querySelector('[data-metrics]');
+    async function inspect() {
+      const r = await api.processStatus(server.id);
+      if (!r.ok) { metrics.textContent = r.error; return; }
+      const lines = [r.state];
+      if (r.pid) lines.push('PID ' + r.pid, 'Started ' + new Date(r.startedAt).toLocaleString());
+      if (r.memoryBytes != null) lines.push('Resident memory ' + fmtBytes(r.memoryBytes));
+      if (r.cpuMs != null) lines.push('Total processor time ' + (r.cpuMs / 1000).toFixed(2) + ' s');
+      if (r.scheduledAt) lines.push('Restart at ' + new Date(r.scheduledAt).toLocaleString());
+      if (r.note) lines.push(r.note);
+      metrics.textContent = lines.join(' · ');
+    }
+    panel.onclick = async event => {
+      const button = event.target.closest('[data-activity]'); if (!button) return;
+      const action = button.dataset.activity;
+      if (action === 'inspect') return inspect();
+      if (action !== 'cancel' && !(await ctx.confirm({ action: button.textContent, affected: server.name + '. Players will be disconnected during restart.' }))) return;
+      const r = action === 'restart' ? await api.restartServer(server.id)
+        : await api.setRestart({ id: server.id, minutes: action === 'cancel' ? 0 : Number(S.value(panel, 'minutes')) });
+      if (!r.ok) metrics.textContent = r.error; else await inspect();
+    };
+    inspect();
+  }
   function drawOperator(server, panel) {
     panel.innerHTML = `<h4>Live operator</h4><p>These actions go to this running server. Its console reports the result.</p>
       <div class="sys-row"><button type="button" class="btn" data-operator="list">List online players</button><button type="button" class="btn" data-operator="listAllowed">List allowed players</button></div>
@@ -158,5 +189,5 @@ window.MVLMinecraftStudioViews = function ({ api, ctx, consoles, S }) {
     };
     operate('inspect');
   }
-  return { operator: drawOperator, players: drawPlayers, remote: drawRemote, plugins: drawPlugins, appliance: drawAppliance };
+  return { activity: drawActivity, operator: drawOperator, players: drawPlayers, remote: drawRemote, plugins: drawPlugins, appliance: drawAppliance };
 };

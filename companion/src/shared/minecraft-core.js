@@ -248,6 +248,9 @@ const ALLOWED = {
   eula: (a) => need(validServerId(a), 'Unknown server.'),
   acceptEula: (a) => need(isObj(a) && validServerId(a.id) && a.personAccepted === true, 'The EULA is accepted only by the person ticking the box.'),
   setRuntime: (a) => { need(isObj(a) && validServerId(a.id), 'Bad request.'); need(a.javaPath == null || validAbsPath(a.javaPath), 'Pick a detected Java.'); need(Number.isInteger(a.memMb) && a.memMb >= 512 && a.memMb <= 262144, 'Memory must be 512 MB to 256 GB.'); },
+  processStatus: id => need(validServerId(id), 'Select a managed server.'),
+  setRestart: a => need(isObj(a) && validServerId(a.id) && Number.isInteger(a.minutes) && a.minutes >= 0 && a.minutes <= 1440, 'Choose a delay from 1 to 1440 minutes, or cancel.'),
+  restartServer: id => need(validServerId(id), 'Select a managed server.'),
   operatorAction: a => need(isObj(a) && validServerId(a.id) && ['list','listAllowed','allow','disallow','grantOperator','removeOperator'].includes(a.action)
     && (a.player == null || (typeof a.player === 'string' && a.player.length <= 64)), 'Invalid operator action.'),
   readPlayers: a => need(isObj(a) && validServerId(a.id) && Object.hasOwn(require('./minecraft-players').files, a.group), 'Unknown server or player list.'),
