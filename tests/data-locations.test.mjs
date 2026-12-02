@@ -338,7 +338,7 @@ test('an unavailable save destination returns to the default only after an expli
   const selected = locations.select(first, 'save',dest);
   fs.renameSync(selected.next.save, selected.next.save+'.disconnected');
   const retry = () => locations.configure(mockApp(root),'build',['--workspace-folder',root], ()=>'quit');
-  assert.throws(retry,/unavailable/);
+  assert.equal(retry(),false);
   const second = mockApp(root);
   locations.configure(second,'build',['--workspace-folder',root], choice => {
     assert.equal(choice.kind,'save');
