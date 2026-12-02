@@ -32,7 +32,42 @@ that disk instead of installing Windows. No installation disc is attached, so no
 Configuration Manager role then skips what the image already has. VMware only for now. Set
 `MVL_GOLDEN_DIR` to keep images on a drive with more room.
 
+The **Exchange image** is the same Windows Server with every Windows update, the Windows features and
+runtimes Exchange needs, and the Exchange media. Build it with **Build the Exchange image**, download it with
+**Download the Exchange image**, and the wizard offers **From the Exchange image**. A golden image only
+shortens the role it was built for.
+
 The build stops at the first failure, or when nothing happens inside the virtual machine for an hour.
+
+## The download page
+
+Every build also updates a public download page on the build repository's GitHub Pages site (its address is
+the repository's website link). It shows each image with its date, build time, size, disk SHA-256, key and
+every file, and says so when the last build failed. It has no logs and no personal wording. Successful
+builds are also a normal GitHub release holding the encrypted parts, for downloading by hand: put every
+file in one folder and choose **Open downloaded files** on the Media page (`mvl golden open <kind> --from
+<folder>`). The app checks every part and the finished disk exactly as it does for its own download.
+
+## The build report
+
+Every build, failed ones included, leaves a full report encrypted to the same key: the details, a timeline
+of every step on the runner and inside the machine, every log in full with search, every problem found in
+the logs, and the machine's last screen when it stopped. The Administrator password is removed from every
+log before the report is made. Under **Build reports** on the Media page:
+
+- **Host the report here** downloads and decrypts the newest report, loads it into Docker and runs it in its
+  own read-only container with no extra privileges, then shows its address on the local network with
+  **Open**, **Copy link** and **Stop**. The address is checked before it is shown. The address of a real
+  network adapter is used, not one a VPN owns.
+- **Open the desktop report** opens the same report as a small desktop app.
+- **Download the newest report** only downloads and decrypts it.
+
+From the command line: `mvl golden report <kind> get | host | stop | desktop | status`.
+
+**Your own wording.** **Use a vocabulary file** stores a personal vocabulary file as an encrypted repository
+secret (`MVL_GOLDEN_VOCABULARY`, packed to fit). From the next build the report uses its words for the report's
+own text; logs, commands, paths and numbers keep their real wording, and the public page never uses it.
+**Remove it** deletes the secret.
 
 ## How the encryption works
 
@@ -82,7 +117,9 @@ minutes. Only a real answer, such as an unknown image or a refused request, stop
 | Set up, build and download from the app | Proven on 2026-12-01 from the app's Golden images card: set up reused an existing public repository and set the secret; the test build finished green on a GitHub-hosted runner; the 300 MiB test image came down as three parts with SHA-256 checked, decrypted with this PC's key and matched its seed byte for byte. Creating a brand-new repository and a download with Check download hashes off have not been run yet |
 | Configuration Manager image | Built on GitHub's runner, 2026-12-01, in 1 hour 40 minutes (the first try failed and is fixed); downloaded and decrypted on this PC with every part checked, and the 18.3 GB disk matched the SHA-256 its build recorded |
 | Domain controller from the image | Proven on VMware Workstation 26, 2026-12-01: created, promoted and self-verified in 11.6 minutes, against 20.5 from the installation disc |
-| Configuration Manager role on that machine | Written, not yet run |
+| Configuration Manager role on that machine | Proven on 2026-12-01: installed at the first try in 32.5 minutes through the app; a new sub machine then joined and got its client by itself |
+| Exchange image | Building on GitHub's runner since 2026-12-01; not finished |
+| Download page, release and report | Proven on 2026-12-01 with the test image: the build published the encrypted parts as a normal release, updated the live download page, and published the encrypted report; the app downloaded and decrypted the report, hosted it in its container and showed a checked local network link, and the desktop report opened. A full image's report, a failed build's report and the vocabulary secret in a real build have not been run yet |
 
 ## Suggested articles
 

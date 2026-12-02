@@ -15,6 +15,8 @@ First public release of Material VM Labs.
   earlier build from inside the app before uninstalling it, and do not run an earlier Setup again.
 - A role install continues by itself when the app opens again after this PC restarted, suspended machines
   are woken before their settings change, and a machine that restarts by itself under a step is noticed.
+- Golden images: an Exchange image, a public download page, normal releases of the encrypted parts, and a full
+  encrypted build report for every build that the app hosts in a container or opens as a desktop app.
 - Setup puts the `mvl` command on the user PATH; uninstalling removes it.
 - Unattended installs from official Microsoft evaluation media with hash verification, guest tools and
   a clean baseline snapshot.
