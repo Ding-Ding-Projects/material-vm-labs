@@ -1,7 +1,9 @@
 'use strict';
 // documentation site reader: Electron main process (the standalone Docs exe). Everything is bundled, no network is ever used.
 const { app, BrowserWindow, shell } = require('electron');
-require('../shared/data-locations').configure(app, 'docs', process.argv.slice(1));
+const locations = require('../shared/data-locations');
+locations.configure(app, 'docs', process.argv.slice(1));
+locations.register(require('electron').ipcMain, app);
 const path = require('node:path');
 const { root } = require('../shared/repo');
 const { registerDocs } = require('../shared/docs-ipc');

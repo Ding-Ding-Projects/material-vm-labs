@@ -1,10 +1,12 @@
 'use strict';
 
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const path = require('node:path');
 
 const roles = new Set(['manager', 'build', 'docs']);
 const active = new WeakMap();
+const sessions = new WeakMap();
 const sharedName = 'Material VM Labs Shared';
 
 function workspaceArgument(argv) {
@@ -46,23 +48,115 @@ function ownedDirectory(parent, name) {
   return real;
 }
 
+function requireSwitchable(profile) {
+  // Existence checks only. Changing locations never opens protected state.
+  for (const name of ['safety-vault.json', 'safety-lockouts.json']) {
+    try { fs.lstatSync(path.join(profile, name)); }
+    catch (error) { if (error.code === 'ENOENT') continue; throw error; }
+    throw new Error('This profile contains protected state. Keep using its current location.');
+  }
+}
+
 function configure(app, role, argv) {
   if (!roles.has(role)) throw new Error('Unknown companion.');
   const selected = workspaceArgument(argv);
-  if (!selected) {
-    if (role !== 'manager') app.setPath('userData', path.join(app.getPath('appData'), 'Material VM Labs ' + (role === 'docs' ? 'Docs' : 'Build')));
-    return;
+  let parent = app.getPath('appData');
+  let profile = app.getPath('userData');
+  let save = app.getPath('downloads');
+  if (role !== 'manager') profile = path.join(parent, 'Material VM Labs ' + (role === 'docs' ? 'Docs' : 'Build'));
+  if (selected) {
+    requireSwitchable(profile);
+    parent = ownedDirectory(selected, 'Material VM Labs Workspace');
+    profile = ownedDirectory(parent, role);
+    save = ownedDirectory(parent, role + '-exports');
+    active.set(app, ownedDirectory(parent, 'shared'));
   }
-  const root = ownedDirectory(selected, 'Material VM Labs Workspace');
-  const profile = ownedDirectory(root, role);
-  const shared = ownedDirectory(root, 'shared');
-  app.setPath('userData', profile);
-  app.setPath('sessionData', profile);
-  active.set(app, shared);
+  const controlName = 'Material VM Labs Locations-' + role;
+  const session = { role, parent, controlName, defaults: { profile, save }, choice: {}, current: { profile, save } };
+  sessions.set(app, session);
+  const controlPath = path.join(parent, controlName);
+  if (fs.existsSync(controlPath)) {
+    const control = ownedDirectory(parent, controlName);
+    const file = path.join(control, 'selection.json');
+    if (fs.existsSync(file)) {
+      const stat = fs.lstatSync(file);
+      if (!stat.isFile() || stat.nlink !== 1 || stat.size > 16384) throw new Error('Invalid location selection.');
+      const choice = JSON.parse(fs.readFileSync(file, 'utf8'));
+      for (const kind of ['profile', 'save']) {
+        if (!Object.hasOwn(choice, kind)) continue;
+        if (typeof choice[kind] !== 'string' || !path.isAbsolute(choice[kind])) throw new Error('Invalid selected location.');
+        const name = childName(session, kind);
+        if (!fs.existsSync(path.join(choice[kind], name))) throw new Error('Selected folder is unavailable.');
+        session.current[kind] = ownedDirectory(choice[kind], name);
+        session.choice[kind] = choice[kind];
+      }
+    }
+  }
+  if (session.choice.profile && session.current.profile !== profile) requireSwitchable(profile);
+  if (selected || role !== 'manager' || session.choice.profile) app.setPath('userData', session.current.profile);
+  if (selected || session.choice.profile) app.setPath('sessionData', session.current.profile);
+  if (selected || session.choice.save) app.setPath('downloads', session.current.save);
 }
 
 function sharedDirectory(app) {
   return active.get(app) || path.join(app.getPath('appData'), sharedName);
 }
 
-module.exports = { configure, sharedDirectory, workspaceArgument };
+function childName(session, kind) {
+  const scope = crypto.createHash('sha256').update(session.parent).digest('hex').slice(0, 20);
+  return 'Material VM Labs-' + session.role + '-' + kind + '-' + scope;
+}
+
+function state(app) {
+  const { current, defaults, choice } = sessions.get(app);
+  const next = { ...defaults };
+  for (const kind of Object.keys(choice)) next[kind] = path.join(choice[kind], childName(sessions.get(app), kind));
+  return { current: { ...current }, defaults: { ...defaults }, next };
+}
+
+function contains(base, target) {
+  const relative = path.relative(base, target);
+  return relative === '' || (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative));
+}
+
+// Persist only the selection. All current writers keep their old handles until a normal restart.
+function select(app, kind, parent) {
+  if (!['profile', 'save'].includes(kind)) throw new Error('Invalid location type.');
+  const session = sessions.get(app);
+  if (kind === 'profile') requireSwitchable(session.current.profile);
+  const next = { ...session.choice };
+  if (parent === null) delete next[kind];
+  else {
+    const dir = checkedDirectory(parent);
+    if (dir === path.parse(dir).root) throw new Error('Choose a user-owned folder.');
+    const reserved = [session.parent, session.current.profile, session.current.save,
+      path.dirname(process.execPath), process.env.SystemRoot, process.env.ProgramFiles];
+    const target = path.join(dir, childName(session, kind));
+    for (const other of reserved.filter(Boolean)) {
+      if (contains(other, target) || contains(target, other)) throw new Error('Choose a separate folder outside application and system locations.');
+    }
+    ownedDirectory(dir, childName(session, kind));
+    next[kind] = dir;
+  }
+  const control = ownedDirectory(session.parent, session.controlName);
+  const temp = path.join(control, 'selection-' + crypto.randomUUID() + '.tmp');
+  fs.writeFileSync(temp, JSON.stringify(next), { flag: 'wx', mode: 0o600 });
+  try { fs.renameSync(temp, path.join(control, 'selection.json')); }
+  finally { fs.rmSync(temp, { force: true }); }
+  session.choice = next;
+  return state(app);
+}
+
+function register(ipcMain, app) {
+  const { BrowserWindow, dialog } = require('electron');
+  ipcMain.handle('locations:read', () => state(app));
+  ipcMain.handle('locations:choose', async (event, kind) => {
+    if (!['profile', 'save'].includes(kind)) throw new Error('Invalid location type.');
+    const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { properties: ['openDirectory'] });
+    if (result.canceled || result.filePaths.length !== 1) return { canceled: true };
+    return { selection: select(app, kind, result.filePaths[0]) };
+  });
+  ipcMain.handle('locations:reset', (_event, kind) => select(app, kind, null));
+}
+
+module.exports = { configure, register, select, state, sharedDirectory, workspaceArgument };

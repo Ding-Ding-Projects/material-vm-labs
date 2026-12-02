@@ -100,3 +100,9 @@ contextBridge.exposeInMainWorld('mvlEditor', {
   downloadVsCode: () => ipcRenderer.invoke('editor:download-vscode')
 });
 contextBridge.exposeInMainWorld('mvlGuidance', { provenance: () => ipcRenderer.invoke('guidance:provenance') });
+
+contextBridge.exposeInMainWorld('mvlLocations', {
+  read: () => ipcRenderer.invoke('locations:read'),
+  choose: kind => ipcRenderer.invoke('locations:choose', kind),
+  reset: kind => ipcRenderer.invoke('locations:reset', kind)
+});

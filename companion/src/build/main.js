@@ -1,7 +1,9 @@
 'use strict';
 // lab machine build GUI: Electron main process (the standalone Build exe).
 const { app, BrowserWindow } = require('electron');
-require('../shared/data-locations').configure(app, 'build', process.argv.slice(1));
+const locations = require('../shared/data-locations');
+locations.configure(app, 'build', process.argv.slice(1));
+locations.register(require('electron').ipcMain, app);
 const path = require('node:path');
 const { root } = require('../shared/repo');
 const { registerBuild } = require('../shared/build-ipc');

@@ -43,3 +43,9 @@ contextBridge.exposeInMainWorld('mvlOllama', { status: () => ipcRenderer.invoke(
 const MC = ['versions', 'versionInfo', 'paperVersions', 'paperBuilds', 'java', 'targets', 'list', 'create', 'remove', 'readProperties', 'writeProperties', 'eula', 'acceptEula', 'setRuntime', 'start', 'stop', 'kill', 'command', 'backup', 'openFolder', 'openEula', 'extract', 'browse', 'generate', 'cancel'];
 contextBridge.exposeInMainWorld('mvlMinecraft', Object.assign(Object.fromEntries(MC.map((a) => [a, (x) => ipcRenderer.invoke('minecraft:' + a, x)])), { onEvent: sub('minecraft:event') }));
 contextBridge.exposeInMainWorld('mvlVdisk', { probe: () => ipcRenderer.invoke('vdisk:probe'), run: (a) => ipcRenderer.invoke('vdisk:run', a), preview: (a) => ipcRenderer.invoke('vdisk:preview', a), browse: (a) => ipcRenderer.invoke('vdisk:browse', a), pathFor: (file) => { try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } } });
+
+contextBridge.exposeInMainWorld('mvlLocations', {
+  read: () => ipcRenderer.invoke('locations:read'),
+  choose: kind => ipcRenderer.invoke('locations:choose', kind),
+  reset: kind => ipcRenderer.invoke('locations:reset', kind)
+});

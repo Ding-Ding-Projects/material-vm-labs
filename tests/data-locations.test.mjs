@@ -47,3 +47,62 @@ test('unknown existing workspace contents and ambiguous selections are refused',
   assert.throws(() => locations.workspaceArgument(['--workspace-folder', root, '--workspace-folder', root]));
   assert.throws(() => locations.workspaceArgument(['--workspace-folder', 'relative']));
 });
+test('settings keep profile and export locations separate across restart, rollback and companions', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-selection-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const [scope, profiles, exports] = ['scope', 'profiles', 'exports'].map(name => {
+    const dir = path.join(root, name);
+    fs.mkdirSync(dir);
+    return dir;
+  });
+  function launch(role) {
+    const app = mockApp(scope);
+    locations.configure(app, role, ['--workspace-folder', scope]);
+    return app;
+  }
+  const original = launch('docs');
+  const originalState = locations.state(original);
+  const chosen = locations.select(original, 'profile', profiles);
+  const pending = locations.select(original, 'save', exports);
+  assert.deepEqual(pending.current, originalState.current);
+  const reopened = launch('docs');
+  assert.equal(reopened.getPath('userData'), chosen.next.profile);
+  assert.equal(reopened.getPath('downloads'), pending.next.save);
+  assert.notEqual(launch('manager').getPath('downloads'), pending.next.save);
+  locations.select(reopened, 'profile', null);
+  assert.equal(launch('docs').getPath('userData'), originalState.current.profile);
+  assert.equal(launch('docs').getPath('downloads'), pending.next.save);
+  assert.ok(fs.existsSync(chosen.next.profile));
+});
+
+test('a new workspace still observes the installation School mode through the normal IPC reader', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-scope-policy-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const workspace = path.join(root, 'chosen');
+  fs.mkdirSync(workspace);
+  const app = mockApp(root);
+  const { default: school } = await import('../companion/src/shared/personal-ipc.js');
+  const authoritative = path.join(root, school.SHARED_DIR_NAME);
+  fs.mkdirSync(authoritative);
+  fs.writeFileSync(path.join(authoritative, school.FILE_NAME), JSON.stringify({ v: 1, on: true, name: 'Synthetic', cred: { kind: 'pin', alg: 'PBKDF2-SHA-256', iterations: 100000, salt: 'AA==', hash: 'AA==' } }));
+  const handlers = new Map();
+  let close;
+  app.once = (_event, callback) => { close = callback; };
+  locations.configure(app, 'docs', ['--workspace-folder', workspace]);
+  school.register({ removeHandler() {}, handle: (key, fn) => handlers.set(key, fn) }, app, () => []);
+  try {
+    assert.equal(handlers.get('personal:school-read')().record.on, true);
+    assert.equal(fs.existsSync(path.join(locations.sharedDirectory(app), school.FILE_NAME)), false);
+  } finally { close(); }
+});
+
+test('switching away from a profile with protected state is refused without opening it', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-lock-check-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const app = mockApp(root);
+  const original = app.getPath('userData');
+  fs.mkdirSync(original);
+  fs.mkdirSync(path.join(original, 'safety-vault.json'));
+  assert.throws(() => locations.configure(app, 'manager', ['--workspace-folder', root]), /protected state/);
+  assert.equal(fs.existsSync(path.join(root, 'Material VM Labs Workspace')), false);
+});
