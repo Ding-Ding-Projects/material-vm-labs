@@ -1,12 +1,12 @@
 # Squirrel 安裝程式，冇簽署
 
-啲 app 用 Squirrel.Windows 安裝：`MaterialVmLabsSetup.exe`、`RELEASES` 同完整套件。
+啲 app 用 Squirrel.Windows 安裝：`MaterialVmLabsSetup.exe`、`RELEASES` 同完整套件。如果更新清單列有差異更新套件，就會一併附上。
 
 狀態：**已推出**。
 
 ## 佢做啲咩
 
-`build-installer.bat` 會喺 `dist\installer` 整出嗰三個 Squirrel.Windows 檔案，每個 release 都會連埋佢哋嘅 SHA-256 附上。
+`build-installer.bat` 會將 Squirrel.Windows 檔案整理到 `dist\installer`。封裝同發佈都要有當前版本嘅完整套件，仲會逐一核對 `RELEASES` 列出嘅完整同差異更新套件嘅位元組數同 SHA-1。版本說明亦會列出所有附件嘅 SHA-256。
 
 行 `MaterialVmLabsSetup.exe` 會將管理程式裝落 `%LOCALAPPDATA%\MaterialVmLabs`，加開始功能表同桌面捷徑，跟住打開管理程式。Squirrel 會先用 `--squirrel-install` 開個 app（整好捷徑就退出），再用 `--squirrel-firstrun` 開，呢次會正常打開視窗。解除安裝會刪走啲捷徑。
 

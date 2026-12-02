@@ -185,13 +185,13 @@
       svg.setAttribute('width', W); svg.setAttribute('height', H);
       const now = Date.now();
       const dx = domainX(now);
-      const hasData = !!dx;
+      const ext = dx && extent(visible().map((s) => s.points), dx[0], dx[1]);
+      const hasData = !!ext;
       overlay.hidden = hasData && status.state !== 'error';
       if (!hasData || status.state === 'error') {
         overlay.textContent = status.state === 'loading' ? 'Loading' : status.state === 'error' ? status.text : o.emptyText;
-        if (!hasData) { svg.innerHTML = ''; return; }
+        if (!hasData) { if (dx && status.state !== 'error') overlay.textContent = 'No readings in this time window.'; svg.innerHTML = ''; tip.hidden = true; readout.textContent = ''; return; }
       }
-      const ext = extent(visible().map((s) => s.points), dx[0], dx[1]) || { min: 0, max: 1 };
       const nt = niceTicks(Math.min(ext.min, o.zero ? 0 : ext.min), ext.max, 5, { integer: o.integer, zero: o.zero });
       const target = { ymin: nt.min, ymax: nt.max };
       const instant = snap || reduced() || !disp;
@@ -220,7 +220,7 @@
         // Keep the point just before the window so the line enters from the edge.
         const before = s.points.filter((p) => p.t < dx[0]).pop();
         const use = before ? [before].concat(pts) : pts;
-        if (!use.length) return;
+        if (!pts.length) return;
         const last = use[use.length - 1];
         if (s.shownLast == null || instant) s.shownLast = last.v;
         else s.shownLast = lerp(s.shownLast, last.v, easeFactor(dt || 16.7));
@@ -264,17 +264,19 @@
     }
 
     function summarize() {
-      const vis = visible();
+      const dx = domainX(Date.now());
+      const vis = visible().map(s => ({ ...s, points: s.points.filter(p => dx && p.t >= dx[0] && p.t <= dx[1]) }));
       const all = vis.flatMap((s) => s.points);
-      if (!all.length) { sumEl.textContent = status.state === 'loading' ? 'Loading.' : status.state === 'error' ? status.text : o.emptyText; tableWrap.innerHTML = ''; return; }
+      if (!all.length) { sumEl.textContent = status.state === 'loading' ? 'Loading.' : status.state === 'error' ? status.text : dx ? 'No readings in this time window.' : o.emptyText; tableWrap.innerHTML = ''; return; }
       const t0 = Math.min(...all.map((p) => p.t)), t1 = Math.max(...all.map((p) => p.t));
       const latest = vis.filter((s) => s.points.length).map((s) => { const p = s.points[s.points.length - 1]; const mo = momentum(s.points); return `${s.label} ${fmt(p.v)}${s.points.length > 1 ? ` (${mo === 'flat' ? 'unchanged' : mo === 'up' ? 'up' : 'down'})` : ''}`; });
-      const n = Math.max(...vis.map((s) => s.points.length));
+      const timestamps = [...new Set(all.map(p => p.t))].sort((a, b) => b - a);
+      const n = timestamps.length;
       const span = t1 > t0 ? ` from ${multiDayText(t0, t1)}` : '';
       sumEl.textContent = `Latest, ${timeOrDate(t1, t1 - t0)}: ${latest.join(', ')}. ${n} ${n === 1 ? 'point' : 'points'}${span}.`;
       // Data table for the visible window.
-      const times = [...new Set(all.map((p) => p.t))].sort((a, b) => b - a).slice(0, 200);
-      tableWrap.innerHTML = `<table class="mvlc-tbl"><thead><tr><th scope="col">Time</th>${vis.map((s) => `<th scope="col">${esc(s.label)}</th>`).join('')}</tr></thead><tbody>${times.map((t) => `<tr><th scope="row">${esc(timeOrDate(t, t1 - t0))}</th>${vis.map((s) => { const p = s.points.find((q) => q.t === t); return `<td>${p ? esc(fmt(p.v)) : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>${all.length > 200 ? '<p class="small">The newest 200 rows are shown.</p>' : ''}`;
+      const times = timestamps.slice(0, 200);
+      tableWrap.innerHTML = `<table class="mvlc-tbl"><thead><tr><th scope="col">Time</th>${vis.map((s) => `<th scope="col">${esc(s.label)}</th>`).join('')}</tr></thead><tbody>${times.map((t) => `<tr><th scope="row">${esc(timeOrDate(t, t1 - t0))}</th>${vis.map((s) => { const p = s.points.find((q) => q.t === t); return `<td>${p ? esc(fmt(p.v)) : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>${n > 200 ? '<p class="small">The newest 200 rows are shown.</p>' : ''}`;
     }
     const timeOrDate = (t, span) => (span > 36 * 3600e3 ? dateFmt(t) + ' ' + timeFmt(t) : timeFmt(t, true));
     const multiDayText = (t0, t1) => `${timeOrDate(t0, t1 - t0)} to ${timeOrDate(t1, t1 - t0)}`;
@@ -338,11 +340,11 @@
       el,
       setSeries(sid, points) {
         const s = series.find((x) => x.id === sid); if (!s) return;
-        s.points = (points || []).filter((p) => p && Number.isFinite(p.t) && Number.isFinite(p.v)).slice().sort((a, b) => a.t - b.t);
+        s.points = (points || []).filter((p) => p && Number.isFinite(p.t) && Number.isFinite(p.v)).sort((a, b) => a.t - b.t).slice(-2880);
         renderChips(); summarize(); kick();
       },
       setStatus,
-      setWindow(ms) { windowMs = ms; draw(true); },
+      setWindow(ms) { windowMs = ms; scrub = -1; draw(true); summarize(); },
       redraw() { draw(true); },
       destroy() { if (raf) cancelAnimationFrame(raf); clearInterval(ticker); if (ro) ro.disconnect(); el.remove(); }
     };

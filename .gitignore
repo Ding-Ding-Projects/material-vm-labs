@@ -17,3 +17,6 @@
 /companion/generated/
 /node_modules/
 /site/dist/
+# Python cache generated when running documentation samples.
+__pycache__/
+*.py[cod]

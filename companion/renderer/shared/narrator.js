@@ -35,6 +35,7 @@
   // Entries that the table already has are left alone. Dynamic lines use rules.
   const ZH = {
     'Read messages aloud': '讀出訊息',
+    'Narration is paused while assistive technology is active.': '輔助技術啟用期間，旁白會暫停。',
     'Narrator': '旁白',
     "Off unless you switch it on. Reads notifications, errors, confirmations and status lines with your system's voices.": '預設關閉，要你自己開。開咗之後會用系統嘅聲音讀出通知、錯誤、確認同狀態。',
     'Narrated language': '旁白語言',
@@ -81,7 +82,7 @@
   function resolve(lang) {
     const all = allVoices(), list = voicesFor(lang, all), want = prefs.voices[lang];
     if (want) {
-      const v = all.find((x) => x.voiceURI === want);
+      const v = list.find((x) => x.voiceURI === want);
       if (v) return { voice: v, state: 'chosen', saved: want };
       return { voice: auto(list), state: 'missing', saved: want };
     }
@@ -90,6 +91,7 @@
   }
   function describe(lang) {
     if (!available()) return 'Speech is not available, so nothing is read aloud.';
+    if (assistiveSpeech) return 'Narration is paused while assistive technology is active.';
     const r = resolve(lang), L = NAMES[lang];
     const who = (v) => `${v.name} (${v.lang})`;
     const net = (v) => (v && v.localService === false ? ' This voice is network-backed and may go quiet when the device is offline.' : '');
@@ -119,7 +121,7 @@
 
   function say(category, text, opts) {
     const force = opts && opts.force;
-    if (!available() || (!prefs.on && !force) || text == null || !String(text).trim()) return false;
+    if (assistiveSpeech || !available() || (!prefs.on && !force) || text == null || !String(text).trim()) return false;
     const cat = String(category || 'info'), err = isError(cat), now = Date.now(), group = ++seq;
     const langs = prefs.lang === 'both' ? ['en', 'yue'] : [prefs.lang];
     const items = langs.map((lang) => ({ cat, lang, text: narrated(cat, String(text), lang), group, err, at: now }));
@@ -187,6 +189,21 @@
     try { if (synth) synth.cancel(); } catch { /* nothing to cancel */ }
   }
 
+  // Start quiet until the host reports its current accessibility state.
+  let assistiveSpeech = !!window.mvlSpeechAccess;
+  if (window.mvlSpeechAccess) {
+    let receivedChange = false;
+    const applyAccess = (active) => {
+      assistiveSpeech = active === true;
+      if (assistiveSpeech && (current || queue.length)) stop();
+      changed(false);
+    };
+    window.mvlSpeechAccess.onChange((active) => { receivedChange = true; applyAccess(active); });
+    window.mvlSpeechAccess.active().then((active) => {
+      if (!receivedChange) applyAccess(active);
+    }).catch(() => { /* Remain quiet until a host notification arrives. */ });
+  }
+
   // ---------- settings ----------
   function setOn(on) { prefs.on = !!on; if (!prefs.on) stop(); changed(); return prefs.on; }
   function setLang(l) { if (['en', 'yue', 'both'].includes(l)) { prefs.lang = l; changed(); } return prefs.lang; }
@@ -235,7 +252,7 @@ ${slider('pitch', 'Pitch', PITCH)}
       const tr = (x) => (m === 'en' ? x : m === 'yue' ? ZH[x] : x + ' · ' + ZH[x]);
       let h = `<option value="">${esc(tr('Choose automatically'))}</option>`;
       for (const v of list) h += `<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})${v.localService === false ? ' · ' + esc(tr('network')) : ''}</option>`;
-      if (want && !all.some((v) => v.voiceURI === want)) h += `<option value="${esc(want)}">${esc(tr('Not installed'))}: ${esc(want)}</option>`;
+      if (want && !list.some((v) => v.voiceURI === want)) h += `<option value="${esc(want)}">${esc(tr('Not installed'))}: ${esc(want)}</option>`;
       if (sel.dataset.sig !== h) { sel.innerHTML = h; sel.dataset.sig = h; }
       sel.value = want;
       box.querySelector(`[data-effect="${lang}"]`).textContent = describe(lang);

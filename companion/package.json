@@ -9,6 +9,7 @@
   "main": "src/manager/main.js",
   "scripts": {
     "prepare-assets": "node tools/prepare.mjs",
+    "test:package": "node --test tools/inspect-package.test.mjs",
     "start": "node tools/prepare.mjs && electron .",
     "start:docs": "node tools/prepare.mjs && electron src/docs/main.js",
     "start:build": "node tools/prepare.mjs && electron src/build/main.js",
@@ -19,8 +20,10 @@
     "marked": "18.2.1"
   },
   "devDependencies": {
+    "@electron/asar": "3.4.1",
     "electron": "45.3.4",
     "electron-builder": "26.18.0",
-    "electron-builder-squirrel-windows": "26.18.0"
+    "electron-builder-squirrel-windows": "26.18.0",
+    "unzipper": "0.12.5"
   }
 }

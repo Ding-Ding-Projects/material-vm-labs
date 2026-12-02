@@ -19,7 +19,8 @@
           const list = body.querySelector('[data-list]'), err = body.querySelector('[data-err]');
           const draw = (d) => {
             if (!list.isConnected) return;
-            if (!d.docs.length) {
+            const docs = d.docs.filter((x) => x.categoryKey !== '_root');
+            if (!docs.length) {
               list.innerHTML = '';
               err.hidden = false; err.textContent = d.error ? 'Could not load the bundled documentation: ' + d.error : 'No documentation is bundled in this build.';
               body.querySelector('[data-retryrow]').hidden = false;
@@ -27,7 +28,6 @@
               return;
             }
             err.hidden = true; body.querySelector('[data-retryrow]').hidden = true;
-            const docs = d.docs.filter((x) => x.categoryKey !== '_root');
             let group = null, h = '';
             for (const x of docs) {
               if (x.category !== group) { group = x.category; h += `<div class="onb-group">${esc(group)}</div>`; }

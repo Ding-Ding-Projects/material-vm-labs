@@ -1,0 +1,1144 @@
+{
+  "version": 1,
+  "features": [
+    {
+      "id": "job-experience-document-label",
+      "audiences": [
+        "desktop"
+      ],
+      "exclude": {
+        "condition": "employment-workflows",
+        "reason": "This product provisions and verifies lab machines and has no employment or document-writing workflow."
+      }
+    },
+    {
+      "id": "language",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ],
+      "evidence": {
+        "manager": {
+          "implementation": [
+            "companion/renderer/shared/i18n.js"
+          ],
+          "localization": [
+            "companion/renderer/shared/i18n-zh-hk.js"
+          ]
+        },
+        "docs": {
+          "implementation": [
+            "companion/renderer/docs/app.js"
+          ]
+        },
+        "build": {
+          "implementation": [
+            "companion/renderer/build/app.js"
+          ]
+        },
+        "website": {
+          "implementation": [
+            "site/assets/app.js"
+          ]
+        }
+      }
+    },
+    {
+      "id": "humor-and-dialog-emoji",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "personal-vocabulary",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "vocabulary-drop-apply",
+      "audiences": [
+        "desktop",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "school-mode",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "narration",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "action-sound-effects",
+      "audiences": [
+        "desktop",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "scheduled-settings",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "display-name",
+      "audiences": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "adhd-modes",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "dim-sum-surprise",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "dim-sum-photo-source",
+      "audiences": [
+        "desktop",
+        "website",
+        "repository"
+      ]
+    },
+    {
+      "id": "material-design",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "workflow-navigation",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "motion",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "live-charts",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "clean-mess-reminder",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "update-coming-soon",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "appearance-editor",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "color-picker",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "logo-customization",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "overlay-panels",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "collapse-filters",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "accessibility-sizing",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "functional-ui",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "onboarding-wizard",
+      "audiences": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "extension-support",
+      "audiences": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "tabs",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "regex-search",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ],
+      "evidence": {
+        "manager": {
+          "implementation": [
+            "companion/renderer/shared/tools/regex-workbench.js"
+          ],
+          "tests": [
+            "tests/regex.test.mjs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "command-palette",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "context-menus",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "menu-shortcuts",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "rich-controls",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "guided-forms",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "info-icon-guidance",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "settings-explanations",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "settings-quick-add",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "data-folder-choice",
+      "audiences": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "blank-editors",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "super-confirmation",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "element-locks",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "support-tickets",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "unlock-ladder",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "authenticator",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "qr-pairing",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "honest-monetization",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "first-account-owner",
+      "audiences": [
+        "desktop",
+        "repository"
+      ]
+    },
+    {
+      "id": "local-history",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "exports",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "bulk-actions",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "changelog",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "offline-docs",
+      "audiences": [
+        "desktop"
+      ],
+      "evidence": {
+        "manager": {
+          "implementation": [
+            "companion/renderer/shared/docs-reader.js"
+          ],
+          "documentation": [
+            "docs/features/offline-documentation.md"
+          ],
+          "localization": [
+            "docs/features/offline-documentation.yue.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "rendered-provider-text",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "notifications",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "dockview-workspace",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "rich-text-editor",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "file-converter",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "base64-tools",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "quicktype-studio",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "virtual-disk-manager",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "minecraft-server-manager",
+      "audiences": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "minecraft-world-generator",
+      "audiences": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "ollama-suite",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "external-editor",
+      "audiences": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "download-handoff",
+      "audiences": [
+        "browser-extension",
+        "desktop"
+      ]
+    },
+    {
+      "id": "forge-publishing",
+      "audiences": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "progress-recovery",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "drawesome-drawing",
+      "audiences": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "completeness-parity",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension",
+        "repository"
+      ],
+      "evidence": {
+        "repository": {
+          "implementation": [
+            "scripts/check-feature-inventory.mjs"
+          ],
+          "documentation": [
+            "docs/features/feature-coverage.md"
+          ],
+          "localization": [
+            "docs/features/feature-coverage.yue.md"
+          ],
+          "tests": [
+            "tests/feature-inventory.test.mjs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "front-provenance",
+      "audiences": [
+        "desktop",
+        "website",
+        "browser-extension"
+      ],
+      "evidence": {
+        "manager": {
+          "implementation": [
+            "companion/renderer/shared/tools/records-provenance.js"
+          ],
+          "documentation": [
+            "docs/features/version-on-first-screen.md"
+          ],
+          "localization": [
+            "docs/features/version-on-first-screen.yue.md"
+          ],
+          "tests": [
+            "tests/records.test.mjs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "product-evidence",
+      "audiences": [
+        "repository",
+        "website",
+        "desktop"
+      ]
+    },
+    {
+      "id": "screen-recording",
+      "audiences": [
+        "desktop",
+        "repository"
+      ]
+    },
+    {
+      "id": "design-reference-parity",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "design-folder",
+      "audiences": [
+        "repository"
+      ],
+      "evidence": {
+        "repository": {
+          "implementation": [
+            "design/canvases"
+          ]
+        }
+      }
+    },
+    {
+      "id": "layout-capture-matrix",
+      "audiences": [
+        "desktop",
+        "website"
+      ]
+    },
+    {
+      "id": "public-screenshot-gallery",
+      "audiences": [
+        "repository",
+        "website"
+      ]
+    },
+    {
+      "id": "landing-site",
+      "audiences": [
+        "website"
+      ],
+      "evidence": {
+        "website": {
+          "implementation": [
+            "site/pages/home.html",
+            "scripts/build-site.mjs"
+          ],
+          "documentation": [
+            "docs/README.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "mobile-documentation",
+      "audiences": [
+        "website"
+      ]
+    },
+    {
+      "id": "installer-download-button",
+      "audiences": [
+        "website"
+      ]
+    },
+    {
+      "id": "feature-articles",
+      "audiences": [
+        "website"
+      ]
+    },
+    {
+      "id": "vendored-fonts",
+      "audiences": [
+        "website",
+        "desktop",
+        "repository"
+      ]
+    },
+    {
+      "id": "shared-link-embed",
+      "audiences": [
+        "repository",
+        "website"
+      ],
+      "evidence": {
+        "website": {
+          "implementation": [
+            "social-preview.png",
+            "scripts/make-social-preview.mjs"
+          ],
+          "documentation": [
+            "docs/features/link-previews.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "homepage-link",
+      "audiences": [
+        "repository",
+        "website"
+      ]
+    },
+    {
+      "id": "private-wording-authentication",
+      "audiences": [
+        "website",
+        "desktop"
+      ],
+      "exclude": {
+        "condition": "private-hosting",
+        "reason": "The site and its source are public. Local personal wording and public content are assessed separately under personal-vocabulary."
+      }
+    },
+    {
+      "id": "offline-documentation-package",
+      "audiences": [
+        "website",
+        "repository"
+      ],
+      "exclude": {
+        "condition": "private-hosting",
+        "reason": "This project publishes its documentation from a public repository."
+      }
+    },
+    {
+      "id": "documentation-pdf",
+      "audiences": [
+        "website",
+        "repository"
+      ],
+      "evidence": {
+        "website": {
+          "implementation": [
+            "scripts/build-docs-pdf.mjs"
+          ],
+          "documentation": [
+            "docs/features/pdf-edition.md"
+          ],
+          "localization": [
+            "docs/features/pdf-edition.yue.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "status-hub",
+      "audiences": [
+        "desktop",
+        "website",
+        "repository"
+      ]
+    },
+    {
+      "id": "discord-status-bridge",
+      "audiences": [
+        "desktop"
+      ],
+      "exclude": {
+        "condition": "status-service",
+        "reason": "This project is a lab manager and does not operate the shared status service."
+      }
+    },
+    {
+      "id": "panic-webhooks",
+      "audiences": [
+        "desktop"
+      ],
+      "exclude": {
+        "condition": "status-service",
+        "reason": "This project is a lab manager and does not operate the shared status service."
+      }
+    },
+    {
+      "id": "tidbyt-displays",
+      "audiences": [
+        "desktop"
+      ],
+      "exclude": {
+        "condition": "status-service",
+        "reason": "This project is a lab manager and does not operate the shared status service."
+      }
+    },
+    {
+      "id": "build-entrypoints",
+      "audiences": [
+        "repository"
+      ],
+      "evidence": {
+        "repository": {
+          "implementation": [
+            "build.bat",
+            "build-installer.bat"
+          ],
+          "documentation": [
+            "docs/features/build-entry-points.md"
+          ],
+          "localization": [
+            "docs/features/build-entry-points.yue.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "fresh-build-run-command",
+      "audiences": [
+        "repository"
+      ],
+      "evidence": {
+        "repository": {
+          "implementation": [
+            "build.bat",
+            "scripts/run-after-build.ps1"
+          ],
+          "documentation": [
+            "docs/features/fresh-build-and-run.md"
+          ],
+          "localization": [
+            "docs/features/fresh-build-and-run.yue.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "interactive-setup",
+      "audiences": [
+        "desktop",
+        "repository",
+        "website"
+      ]
+    },
+    {
+      "id": "dependency-fetcher",
+      "audiences": [
+        "repository"
+      ],
+      "evidence": {
+        "repository": {
+          "implementation": [
+            "download-dependencies.bat",
+            "download-dependencies.sh",
+            "dependencies.json"
+          ],
+          "documentation": [
+            "docs/features/dependency-fetcher.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bundled-dependencies",
+      "audiences": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "squirrel-installer",
+      "audiences": [
+        "desktop",
+        "repository"
+      ]
+    },
+    {
+      "id": "install-on-path",
+      "audiences": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "self-signing",
+      "audiences": [
+        "repository",
+        "browser-extension"
+      ]
+    },
+    {
+      "id": "auto-updates",
+      "audiences": [
+        "desktop"
+      ],
+      "evidence": {
+        "manager": {
+          "implementation": [
+            "companion/src/shared/updates-ipc.js"
+          ],
+          "documentation": [
+            "docs/features/automatic-updates.md"
+          ],
+          "localization": [
+            "docs/features/automatic-updates.yue.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "app-icon",
+      "audiences": [
+        "desktop",
+        "repository"
+      ]
+    },
+    {
+      "id": "release-workflow",
+      "audiences": [
+        "repository"
+      ],
+      "evidence": {
+        "repository": {
+          "implementation": [
+            ".github/workflows/release.yml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "release-timing",
+      "audiences": [
+        "repository"
+      ]
+    },
+    {
+      "id": "release-line-counts",
+      "audiences": [
+        "repository"
+      ],
+      "evidence": {
+        "repository": {
+          "implementation": [
+            "scripts/count-lines.mjs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "release-dim-sum-photo",
+      "audiences": [
+        "repository"
+      ]
+    },
+    {
+      "id": "dim-sum-code-names",
+      "audiences": [
+        "desktop",
+        "website",
+        "repository"
+      ]
+    },
+    {
+      "id": "ci-bootstrap",
+      "audiences": [
+        "repository"
+      ]
+    },
+    {
+      "id": "runner-selection",
+      "audiences": [
+        "repository"
+      ]
+    },
+    {
+      "id": "encrypted-public-builder",
+      "audiences": [
+        "repository"
+      ],
+      "exclude": {
+        "condition": "private-source",
+        "reason": "This project builds from a public source repository."
+      }
+    },
+    {
+      "id": "tabbed-readme",
+      "audiences": [
+        "repository"
+      ]
+    },
+    {
+      "id": "human-time-estimate",
+      "audiences": [
+        "repository"
+      ],
+      "evidence": {
+        "repository": {
+          "implementation": [
+            "scripts/human-time-estimate.mjs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sanitized-instruction-copy",
+      "audiences": [
+        "repository"
+      ]
+    },
+    {
+      "id": "agents-md-vocabulary-block",
+      "audiences": [
+        "repository"
+      ]
+    },
+    {
+      "id": "vocabulary-hash-lock",
+      "audiences": [
+        "repository"
+      ]
+    },
+    {
+      "id": "roadmap-checklist",
+      "audiences": [
+        "repository"
+      ],
+      "evidence": {
+        "repository": {
+          "implementation": [
+            "ROADMAP.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "feature-docs",
+      "audiences": [
+        "repository"
+      ]
+    },
+    {
+      "id": "postman-collections",
+      "audiences": [
+        "repository"
+      ],
+      "exclude": {
+        "condition": "http-api",
+        "reason": "The project ships a desktop IPC interface, local CLI and static documentation. It does not provide an HTTP API."
+      }
+    },
+    {
+      "id": "wiki-and-documentation-sync",
+      "audiences": [
+        "repository",
+        "website"
+      ]
+    },
+    {
+      "id": "handoff-record",
+      "audiences": [
+        "repository"
+      ],
+      "evidence": {
+        "repository": {
+          "implementation": [
+            "HANDOFF.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "closeout-prompt",
+      "audiences": [
+        "repository"
+      ],
+      "evidence": {
+        "repository": {
+          "implementation": [
+            "CLOSEOUT_PROMPT.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "discussion-records",
+      "audiences": [
+        "repository"
+      ]
+    },
+    {
+      "id": "project-board",
+      "audiences": [
+        "repository"
+      ]
+    },
+    {
+      "id": "operational-skill",
+      "audiences": [
+        "repository"
+      ]
+    },
+    {
+      "id": "readme-prompt-banner",
+      "audiences": [
+        "instruction-maintenance"
+      ]
+    },
+    {
+      "id": "portable-instruction-editions",
+      "audiences": [
+        "instruction-maintenance"
+      ]
+    },
+    {
+      "id": "project-profile",
+      "audiences": [
+        "instruction-maintenance"
+      ]
+    },
+    {
+      "id": "roblox-model-catalogue",
+      "audiences": [
+        "video-game"
+      ]
+    },
+    {
+      "id": "roblox-visual-realism",
+      "audiences": [
+        "video-game"
+      ]
+    }
+  ]
+}

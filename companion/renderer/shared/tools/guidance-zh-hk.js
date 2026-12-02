@@ -4,6 +4,11 @@
 (function () {
   if (!window.MVLI18nZhHK || !window.MVLI18nZhHK.phrases) return;
   Object.assign(window.MVLI18nZhHK.phrases, {
+    'Drawing starters': '繪圖起點',
+    'Add strokes using the original ink colour and size. Existing strokes, the background and tool settings are preserved. Undo removes the added strokes.': '用預設墨色同粗幼加筆劃。原有筆劃、背景同工具設定會保留，撳復原可以移除新增筆劃。',
+    'Add one default pen stroke': '加一劃預設鋼筆筆劃',
+    'Add one stroke for each of the seven pens': '用七款筆各畫一劃',
+
     // Guide panels
     'Guided steps': '引導步驟',
     'Worked example': '示範例子',

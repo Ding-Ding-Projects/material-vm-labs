@@ -8,6 +8,18 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const api = () => window.mvlEditor;
 
+  async function openDownloadPage(toast) {
+    try {
+      const result = await api().downloadVsCode();
+      if (!result || !result.ok) throw new Error('The browser did not accept the link.');
+      toast('Opened the official Visual Studio Code download page in your browser.');
+      return true;
+    } catch (error) {
+      toast('Could not open the download page: ' + error.message, 'error');
+      return false;
+    }
+  }
+
   // Shared result handling: the no-editor path offers the download, every other failure says why.
   async function report(r, toast) {
     if (r.cancelled) return;
@@ -21,7 +33,7 @@
       const done = () => { box.close(); box.remove(); if (back && back.focus) back.focus(); };
       box.addEventListener('cancel', (e) => { e.preventDefault(); done(); });
       box.querySelector('[data-no]').addEventListener('click', done);
-      box.querySelector('[data-dl]').addEventListener('click', async () => { await api().downloadVsCode(); done(); });
+      box.querySelector('[data-dl]').addEventListener('click', async () => { if (await openDownloadPage(toast)) done(); });
       box.showModal(); box.querySelector('[data-dl]').focus();
       return;
     }
@@ -77,7 +89,7 @@
     });
     el.addEventListener('click', async (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.hasAttribute('data-dl')) { await api().downloadVsCode(); return; }
+      if (b.hasAttribute('data-dl')) { await openDownloadPage(toast); return; }
       if (b.hasAttribute('data-add')) { const r = await api().add(); if (r.cancelled) return; if (!r.ok) { toast(r.error, 'error'); return; } toast(`${r.editor.name} added and chosen.`); await loadEditors(); return; }
       if (b.hasAttribute('data-forget')) { await api().forgetCustom(); await loadEditors(); toast('The added program was forgotten.'); return; }
       if (b.dataset.open) {

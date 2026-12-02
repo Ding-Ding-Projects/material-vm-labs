@@ -9,10 +9,14 @@
 // it is not a page of its own, but is rendered beside the English body and shown by language mode.
 import { Marked, Parser } from 'marked';
 import fs from 'node:fs';
+import { checkVocabulary } from './check-vocabulary.mjs';
+import { loadBoundDish } from './dim-sum-code-name.mjs';
+import { publishedInstaller } from './published-installer.mjs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { verifyVendoredFonts } from './vendor-fonts.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -34,8 +38,8 @@ function pngSize(buf) {
 }
 // Version, commit and commit time of the source the site is built from, for the home page.
 function provenance(version) {
-  let commit = process.env.GITHUB_SHA || '', when = '';
-  try { if (!commit) commit = execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { commit = ''; }
+  let commit = '', when = '';
+  try { commit = execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { commit = ''; }
   try { if (commit) when = execFileSync('git', ['-C', ROOT, 'show', '-s', '--format=%cI', commit], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { when = ''; }
   const iso = when ? new Date(when).toISOString() : '';
   const shown = iso ? iso.replace('T', ' ').replace(/\.\d+Z$/, ' UTC') : '';
@@ -44,7 +48,7 @@ function provenance(version) {
   parts.push(iso ? `updated <time datetime="${iso}" data-local-time>${shown}</time>` : 'update time unavailable');
   return `<p class="cta-note site-provenance" data-provenance>${parts.join(' · ')}</p>`;
 }
-const CATEGORY_ORDER = ['getting-started', 'building', 'runners', 'reference', 'features'];
+const CATEGORY_ORDER = ['getting-started', 'building', 'runners', 'reference', 'features', 'wiki'];
 const ARTICLE_ORDER = {
   'getting-started': ['create-a-lab-machine', 'manage', 'set-up-for-you', 'linux'],
   building: ['fresh-build', 'receipts', 'installer-tests'],
@@ -57,6 +61,7 @@ const HAND_PAGES = [
   { out: 'index.html', file: 'home.html', title: 'Home', description: 'Throwaway Windows 11, Ubuntu and Debian lab machines for fresh-host build and installer testing.' },
   { out: 'guides.html', file: 'guides.html', title: 'Guided tasks', description: 'Interactive walkthroughs: fresh builds, installer tests, self-hosted runners and Linux lab machines.' },
   { out: 'changelog.html', file: null, title: 'Changelog', description: 'What changed in each version of Material VM Labs.' },
+  { out: 'json-studio.html', file: 'json-studio.html', title: 'JSON studio', description: 'Edit, validate and generate models locally from JSON documents.' },
   { out: 'settings.html', file: 'settings.html', title: 'Settings', description: 'Theme, motion, text size, tabs and personal vocabulary for this site.' },
 ];
 
@@ -87,10 +92,10 @@ function outFor(src) {
   return src.replace(/\.md$/, '.html');
 }
 function orderKey(src) {
-  const [cat, file] = src.includes('/') ? src.split('/') : ['', src];
-  const c = cat ? CATEGORY_ORDER.indexOf(cat) : -1;
-  const a = file === 'README.md' ? -1 : (ARTICLE_ORDER[cat] || []).indexOf(file.replace(/\.md$/, ''));
-  return [c < 0 && cat ? 99 : c, a < 0 && file !== 'README.md' ? 99 : a, src];
+  const [category, file] = src.includes('/') ? src.split('/') : ['', src];
+  const c = category ? CATEGORY_ORDER.indexOf(category) : -1;
+  const a = file === 'README.md' ? -1 : (ARTICLE_ORDER[category] || []).indexOf(file.replace(/\.md$/, ''));
+  return [c < 0 && category ? 99 : c, a < 0 && file !== 'README.md' ? 99 : a, src];
 }
 
 // Loads and renders every markdown document. mode 'site' links between pages; mode 'pdf' links
@@ -163,10 +168,9 @@ export function loadDocs({ mode = 'site' } = {}) {
     d.cards = d.isCategory && d.category ? categoryCards(md, tokens) : null;
     md.walkTokens(tokens, (t) => { if (t.type === 'link') t.href = resolve(t.href); });
     d.html = wrapTables(md.parser(tokens));
-    if (!d.cards && d.isCategory && d.category) throw new Error(`${d.src}: expected a list of articles`);
   }
-  // Cantonese twins (site only): links resolve and are checked like the English body's.
-  for (const d of mode === 'site' ? docs : []) {
+  // Include the same reviewed translations in the hosted and print editions.
+  for (const d of docs) {
     const file = path.join(DOCS, d.src.replace(/\.md$/, YUE));
     if (!fs.existsSync(file)) continue;
     current = d; d.yueHeads = [];
@@ -178,7 +182,7 @@ export function loadDocs({ mode = 'site' } = {}) {
   }
   // A category's README lists its articles; that list is shown as cards instead.
   for (const d of docs.filter((x) => x.cards)) {
-    d.html = d.html.replace(/<ul>[\s\S]*?<\/ul>/, '<!--cards-->');
+    if (mode === 'site') d.html = d.html.replace(/<ul>[\s\S]*?<\/ul>/, '<!--cards-->');
     d.summary = `${d.cards.length} article${d.cards.length === 1 ? '' : 's'}: ${d.cards.map((c) => c.text).join(', ')}.`;
   }
 
@@ -194,15 +198,16 @@ export function loadDocs({ mode = 'site' } = {}) {
 function categoryCards(md, tokens) {
   const list = tokens.find((t) => t.type === 'list');
   if (!list) return null;
-  return list.items.map((item) => {
+  const cards = list.items.map((item) => {
     const para = item.tokens.find((t) => t.type === 'text' || t.type === 'paragraph');
     const inline = para && para.tokens ? para.tokens : [];
     const link = inline.find((t) => t.type === 'link');
-    if (!link) return null;
+    if (!link || !/^[^:#?]+\.md$/i.test(link.href)) return null;
     const rest = inline.slice(inline.indexOf(link) + 1);
     const desc = Parser.parseInline(rest, md.defaults).replace(/^\s*:\s*/, '').replace(/^(<code>)?([a-z])/, (m, c, l) => (c || '') + (c ? l : l.toUpperCase()));
     return { text: link.text, rawHref: link.href, desc };
-  }).filter(Boolean);
+  });
+  return cards.length && cards.every(Boolean) ? cards : null;
 }
 
 // ---------- page shell ----------
@@ -225,19 +230,23 @@ const ICONS = {
 };
 export const icon = (name, cls = '') => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
+// loadDocs already sorts the preferred sections first and new sections by path.
+function sectionIndexes(docs) {
+  return docs.filter((doc) => doc.category && doc.src === doc.category + '/README.md');
+}
+
 function rail(docs, currentOut, root, links) {
   const cur = (o) => (o === currentOut ? ' aria-current="page"' : '');
   const a = (o, label, cls = '') => `<a href="${root}${o}"${cur(o)}${cls ? ` class="${cls}"` : ''}>${esc(label)}</a>`;
-  let h = `<div class="rail-site"><p class="rail-label">Material VM Labs</p><ul class="rail-list"><li>${a('index.html', 'Home')}</li><li><a href="${root}index.html#features">Features</a></li><li><a href="${root}index.html#how">How it works</a></li><li>${a('changelog.html', 'Changelog')}</li><li><a href="${esc(links.repo)}">GitHub</a></li></ul><a class="m3-btn filled large rail-dl" href="${esc(links.download)}">${icon('download')}Download for Windows</a></div>`;
+  let h = `<div class="rail-site"><button type="button" class="m3-btn rail-close">Close menu</button><p class="rail-label">Material VM Labs</p><ul class="rail-list"><li>${a('index.html', 'Home')}</li><li><a href="${root}index.html#features">Features</a></li><li><a href="${root}index.html#download">Download options</a></li><li><a href="${root}index.html#how">How it works</a></li><li>${a('changelog.html', 'Changelog')}</li><li><a href="${esc(links.repo)}">GitHub</a></li></ul><a class="m3-btn filled large rail-dl" href="${esc(links.download)}">${icon('download')}Browse releases</a></div>`;
   h += `<p class="rail-label">Documentation</p><ul class="rail-list"><li>${a('guides.html', 'Guided tasks')}</li><li>${a('overview.html', 'All documentation')}</li>`;
-  for (const cat of CATEGORY_ORDER) {
-    const index = docs.find((d) => d.src === `${cat}/README.md`);
-    if (!index) continue;
-    const kids = docs.filter((d) => d.category === cat && !d.isCategory);
-    const open = currentOut.startsWith(cat + '/');
-    h += `<li class="rail-cat${open ? ' open' : ''}">${a(index.out, index.title, 'rail-cat-link')}${kids.length ? `<ul>${kids.map((k) => `<li>${a(k.out, k.title)}</li>`).join('')}</ul>` : ''}</li>`;
+  for (const index of sectionIndexes(docs)) {
+    const category = index.category;
+    const kids = docs.filter((d) => d.category === category && !d.isCategory);
+    const open = currentOut.startsWith(category + '/');
+    h += `<li class="rail-category${open ? ' open' : ''}">${a(index.out, index.title, 'rail-category-link')}${kids.length ? `<ul>${kids.map((k) => `<li>${a(k.out, k.title)}</li>`).join('')}</ul>` : ''}</li>`;
   }
-  h += `<li>${a('settings.html', 'Settings')}</li></ul>`;
+  h += `<li>${a('json-studio.html', 'JSON studio')}</li><li>${a('settings.html', 'Settings')}</li></ul>`;
   return h;
 }
 
@@ -275,17 +284,21 @@ function shell({ out, title, description, body, docs, tops, kind, version, links
 <meta name="twitter:image" content="${esc(links.siteUrl + links.preview.path)}">
 <meta name="twitter:image:alt" content="${esc(PREVIEW_ALT)}">
 <link rel="canonical" href="${esc(links.siteUrl + (out === 'index.html' ? '' : out))}">
-<link rel="icon" href="${root}assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="${root}assets/favicon.ico" type="image/x-icon">
 <script>${PREPAINT}</script>
 <link rel="stylesheet" href="${root}shared/m3-tokens.css">
+<link rel="stylesheet" href="${root}shared/personal.css">
+<link rel="stylesheet" href="${root}shared/attention.css">
 <link rel="stylesheet" href="${root}assets/site.css">
+${out === 'changelog.html' ? '<link rel="stylesheet" href="shared/tools/manager-p1.css">' : ''}
+${out === 'json-studio.html' ? '<link rel="stylesheet" href="shared/tools/dev-tools.css">' : ''}
 ${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n` : ''}${out === 'index.html' ? `<script src="${root}assets/provenance.js" defer></script>\n` : ''}</head>
 <body data-page="${out}" data-root="${root}" data-kind="${kind}" data-layout="${layout}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <div class="topbar-row">
     <button type="button" class="icon-btn menu-btn" aria-expanded="false" aria-controls="rail" aria-label="Menu">${icon('menu')}</button>
-    <a class="brand" href="${root}index.html">${SITE_NAME}</a>
+    <a class="brand" href="${root}index.html"><span class="brand-emblem" aria-hidden="true" data-app-logo="28"></span>${SITE_NAME}</a>
     <nav class="sitenav" aria-label="Site">
       <a href="${root}index.html#features">Features</a>
       <a href="${root}overview.html"${navCur('docs')}>Docs</a>
@@ -301,6 +314,7 @@ ${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n` : ''}${
       </div>
       <div id="regex-builder" class="regex-builder" hidden>
         <div class="regex-head"><span class="label">Regex builder</span><span class="regex-status" role="status" aria-live="polite"></span></div>
+        <button type="button" data-doc-workbench>Open full regex workbench</button>
         <div class="regex-flags" role="group" aria-label="Flags">
           <button type="button" class="chip" data-flag="i" aria-pressed="true">i <span>ignore case</span></button>
           <button type="button" class="chip" data-flag="m" aria-pressed="false">m <span>multiline</span></button>
@@ -327,7 +341,7 @@ ${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n` : ''}${
     <button type="button" class="icon-btn search-btn" aria-expanded="false" aria-label="Search the docs">${icon('search')}</button>
     <button type="button" class="palette-btn" aria-label="Commands and settings (Ctrl+Shift+F)" title="Commands and settings (Ctrl+Shift+F)">${icon('keyboard')}<span class="palette-label">Commands</span><kbd>Ctrl+Shift+F</kbd></button>
     <button type="button" class="icon-btn theme-btn" aria-label="Theme" title="Theme">${icon('theme')}</button>
-    <a class="m3-btn filled dl-btn" href="${esc(links.download)}">${icon('download')}Download</a>
+    <a class="m3-btn filled dl-btn" href="${esc(links.download)}">${icon('download')}Browse releases</a>
   </div>
   <nav class="tabstrip" aria-label="Open pages">
     <ul class="tabs">${tabs}</ul>
@@ -347,24 +361,40 @@ ${landing
   <p class="foot-note">Documentation for version ${esc(version)}. Static site: nothing on it is fetched from the network, and settings stay in this browser. Releases are not code-signed.</p>
 </footer>
 <dialog class="palette" aria-label="Command palette">
-  <div class="palette-field">${icon('search', 'palette-icon')}<input type="text" class="palette-input" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="Search pages, headings and settings" placeholder="Search pages, headings and settings" autocomplete="off" spellcheck="false"><button type="button" class="icon-btn palette-close" aria-label="Close the command palette">${icon('close')}</button></div>
+  <div class="palette-field">${icon('search', 'palette-icon')}<input type="text" class="palette-input" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="Search pages, headings and settings" placeholder="Search pages, headings and settings" autocomplete="off" spellcheck="false"><button type="button" data-palette-workbench>Regex workbench</button><button type="button" data-palette-mode data-palette-regex aria-pressed="false">Regex mode</button><button type="button" class="icon-btn" data-palette-expand aria-label="Full window" title="Full window">⛶</button><button type="button" class="icon-btn palette-close" aria-label="Close the command palette">${icon('close')}</button></div>
+  <div class="palette-modes"><label hidden data-palette-flags><input type="checkbox" checked> Ignore case</label><span data-palette-status role="status"></span></div>
   <ul id="palette-list" class="palette-list" role="listbox" aria-label="Results"></ul>
   <p class="palette-hint"><kbd>Up</kbd> <kbd>Down</kbd> to move, <kbd>Enter</kbd> to open or apply, <kbd>Esc</kbd> to close</p>
 </dialog>
 <div class="toast" role="status" aria-live="polite"></div>
 <script src="${root}shared/i18n-zh-hk.js"></script>
+${out === 'json-studio.html' ? '<script src="shared/tools/dev-tools-zh-hk.js"></script>' : ''}
 <script src="${root}shared/i18n.js"></script>
 <script src="${root}shared/vocab.js"></script>
+<dialog id="site-regex-workbench" aria-label="Regex workbench"><button type="button" data-dismiss>Close workbench</button><div data-tool></div><p role="status" data-feedback></p></dialog>
+<link rel="stylesheet" href="${root}assets/regex-workbench.css">
+<script src="${root}assets/regex-core.js"></script>
+<script src="${root}assets/regex-host.js"></script>
+<script src="${root}assets/regex-workbench.js"></script>
 <script src="${root}assets/search-index.js"></script>
+<script src="${root}shared/palette-size.js"></script>
+<script src="${root}shared/personal-core.js"></script>
+<script src="${root}shared/personal-zh-hk.js"></script>
+<script src="${root}shared/personal-adhd.js"></script>
+<script src="${root}shared/personal-logo.js"></script>
+<script src="${root}assets/household-reminder.js"></script>
 <script src="${root}assets/app.js"></script>
+<script src="${root}shared/personal-schedule.js"></script>
 <script src="${root}assets/demos.js"></script>
+${out === 'changelog.html' ? ['shared/common.js', 'shared/tools/manager-p1-dates.js', 'shared/tools/manager-p1-export.js', 'shared/tools/manager-p1-changelog.js', 'assets/changelog.js'].map(file => `<script src="${root}${file}"></script>`).join('\n') : ''}
+${out === 'json-studio.html' ? ['shared/common.js', 'assets/json-studio.js', 'shared/tools/dev-tools-typegen.js', 'shared/tools/dev-tools-studio.js'].map((file) => `<script src="${file}"></script>`).join('\n') : ''}
 ${landing ? `<script src="${root}assets/landing.js"></script>\n` : ''}</body>
 </html>
 `;
 }
 
 // Applied before first paint so the saved theme, motion and text size never flash.
-const PREPAINT = `(function(){try{var s=JSON.parse(localStorage.getItem('mvl-site-settings')||'{}');var d=document.documentElement;var l=localStorage.getItem('mvl-lang');if(l==='yue'||l==='bi')d.setAttribute('data-lang',l);var t=s.theme||'system';if(t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t);if(s.motion==='reduced')d.setAttribute('data-reduce-motion','true');else if(s.motion==='full')d.setAttribute('data-reduce-motion','false');if(s.textSize)d.style.fontSize=s.textSize+'%';var r=d.getAttribute('data-reduce-motion');if(!(r==='true'||(r!=='false'&&matchMedia('(prefers-reduced-motion: reduce)').matches)))d.classList.add('motion-ok');}catch(e){}})();`;
+const PREPAINT = `(function(){try{var s=JSON.parse(localStorage.getItem('mvl-site-settings')||'{}');var d=document.documentElement;var l=localStorage.getItem('mvl-lang');if(l==='yue'||l==='bi')d.setAttribute('data-lang',l);var t=s.theme||'system';if(t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t);if(s.motion==='reduced')d.setAttribute('data-reduce-motion','true');else if(s.motion==='full')d.setAttribute('data-reduce-motion','false');if(s.textSize)d.style.fontSize=s.textSize+'%';var r=d.getAttribute('data-reduce-motion');if(!(r==='true'||(matchMedia('(prefers-reduced-motion: reduce)').matches)))d.classList.add('motion-ok');}catch(e){}})();`;
 
 // ---------- task-led article layout ----------
 // Facts for the task articles, each taken from the article's own text. `cmd: '@first'` uses the
@@ -467,10 +497,10 @@ const tocList = (html, extra = []) => {
 };
 
 function articleBody(d, docs, root) {
-  const cat = docs.find((x) => x.src === `${d.category}/README.md`);
+  const category = docs.find((x) => x.src === `${d.category}/README.md`);
   const meta = ARTICLE_META[d.src];
   const crumbs = [`<li><a href="${root}overview.html">Docs</a></li>`];
-  if (cat && cat !== d) crumbs.push(`<li><a href="${relHref(d.out, cat.out)}">${esc(cat.title)}</a></li>`);
+  if (category && category !== d) crumbs.push(`<li><a href="${relHref(d.out, category.out)}">${esc(category.title)}</a></li>`);
   crumbs.push(`<li><span aria-current="page">${esc(d.title)}</span></li>`);
   let html = d.html;
   const h1m = html.match(/^<h1 id="([^"]+)">([\s\S]*?)<\/h1>\n?/);
@@ -508,7 +538,7 @@ function articleBody(d, docs, root) {
   const siblings = docs.filter((x) => x.category === d.category && !x.isCategory);
   const i = siblings.indexOf(d);
   const pn = [siblings[i - 1], siblings[i + 1]];
-  const nav = pn.some(Boolean) ? `<nav class="prevnext" aria-label="More in ${esc(cat ? cat.title : 'this section')}">${pn[0] ? `<a class="pn prev" href="${relHref(d.out, pn[0].out)}"><span>Previous</span>${esc(pn[0].title)}</a>` : '<span></span>'}${pn[1] ? `<a class="pn next" href="${relHref(d.out, pn[1].out)}"><span>Next</span>${esc(pn[1].title)}</a>` : ''}</nav>` : '';
+  const nav = pn.some(Boolean) ? `<nav class="prevnext" aria-label="More in ${esc(category ? category.title : 'this section')}">${pn[0] ? `<a class="pn prev" href="${relHref(d.out, pn[0].out)}"><span>Previous</span>${esc(pn[0].title)}</a>` : '<span></span>'}${pn[1] ? `<a class="pn next" href="${relHref(d.out, pn[1].out)}"><span>Next</span>${esc(pn[1].title)}</a>` : ''}</nav>` : '';
   const useful = `<div class="useful" data-useful="${esc(d.out)}"><p class="useful-q" id="useful-q">Was this page useful?</p><div class="row" role="group" aria-labelledby="useful-q"><button type="button" class="m3-btn tonal" data-useful-answer="yes" aria-pressed="false">Yes</button><button type="button" class="m3-btn tonal" data-useful-answer="no" aria-pressed="false">Not yet</button></div><p class="useful-note small">Your answer stays in this browser. Nothing is sent.</p></div>`;
   const en = `<h1 id="${h1id}">${esc(d.title)}</h1>
 ${lede ? `<p class="lede">${lede}</p>` : ''}
@@ -537,18 +567,18 @@ ${nav}
 }
 
 // The changelog page is rendered from CHANGELOG.md at the repository root.
-function changelogBody() {
+function changelogBody(version) {
   const file = path.join(ROOT, 'CHANGELOG.md');
   const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '# Changelog\n\nNo changes are recorded yet.\n';
   const md = new Marked();
   md.use({ gfm: true, renderer: { heading({ tokens, depth }) { const inner = this.parser.parseInline(tokens); if (depth === 1) return ''; const id = slugify(inner); return `<h${depth} id="${id}">${inner}</h${depth}>\n`; } } });
   const html = md.parse(text);
-  return `<header class="page-head"><p class="eyebrow">Releases</p><h1 id="changelog">Changelog</h1><p class="lede">What changed in each version. Releases are published on GitHub and are not code-signed; each release lists the SHA-256 of every file.</p></header><article class="article changelog">${html}</article>`;
+  return `<header class="page-head"><p class="eyebrow">Releases</p><h1 id="changelog">Changelog</h1><p class="lede">What changed in each version. Releases are published on GitHub and are not code-signed; each release lists the SHA-256 of every file.</p></header><article class="article changelog" data-version="${esc(version)}">${html}</article>`;
 }
 
 // Category cards for the landing page's documentation section.
 function landingDocCards(docs) {
-  return '<ul class="land-docs">' + CATEGORY_ORDER.map((c) => docs.find((d) => d.src === `${c}/README.md`)).filter(Boolean).map((c, i) => {
+  return '<ul class="land-docs">' + sectionIndexes(docs).map((c, i) => {
     const kids = docs.filter((x) => x.category === c.category && !x.isCategory);
     const sub = kids.length ? kids.slice(0, 4).map((k) => esc(k.title)).join(', ') : esc(c.summary);
     return `<li class="reveal" style="--i:${i}"><a href="${c.out}"><span class="land-docs-num">${String(i + 1).padStart(2, '0')}</span><span class="land-docs-title">${esc(c.title)}</span><span class="land-docs-sub">${sub}</span>${icon('arrow')}</a></li>`;
@@ -563,15 +593,42 @@ function categoryBody(d, docs, root) {
     return `<li class="doc-card" style="--i:${i}"><a class="doc-card-main" href="${relHref(d.out, target.out)}"><span class="doc-card-num">${String(i + 1).padStart(2, '0')}</span><h2>${esc(target.title)}</h2><p>${c.desc}</p></a>${heads ? `<ul class="doc-card-heads" aria-label="Sections in ${esc(target.title)}">${heads}</ul>` : ''}</li>`;
   }).join('');
   const html = d.html.replace('<!--cards-->', `<ul class="doc-cards">${cards}</ul>`);
-  return `<article class="article category"><p class="crumbs"><a href="${root}overview.html">Documentation</a></p>${d.yueHtml ? langPair(html, d.yueHtml, YUE_SEP) : html}</article>`;
+  let english = html;
+  let cantonese = d.yueHtml;
+  if (d.src === 'features/README.md') {
+    // Discover articles from the published source tree, including new articles whose editorial
+    // summaries have yet to be added to the category introduction.
+    const articles = docs.filter((item) => item.category === 'features' && !item.isCategory);
+    function directory(language) {
+      const label = language === 'en' ? 'Browse all feature articles' : '瀏覽全部功能文章';
+      const entries = articles.map((item) => {
+        const translated = language === 'yue' && item.yueHtml;
+        const title = translated ? stripTags(translated.match(/<h1 [^>]*>([\s\S]*?)<\/h1>/)?.[1] || '') : item.title;
+        const fallback = language === 'yue' && !translated ? '（英文）' : '';
+        return `<li><a href="${esc(relHref(d.out, item.out))}">${esc(title)}${fallback}</a></li>`;
+      });
+      return `<details><summary>${label} (${entries.length})</summary><nav aria-label="${label}"><ul>${entries.join('')}</ul></nav></details>`;
+    }
+    english = english.replace('</h1>', () => '</h1>' + directory('en'));
+    if (cantonese) cantonese = cantonese.replace('</h1>', () => '</h1>' + directory('yue'));
+  }
+  return `<article class="article category"><p class="crumbs"><a href="${root}overview.html">Documentation</a></p>${cantonese ? langPair(english, cantonese, YUE_SEP) : english}</article>`;
 }
 
 function overviewBody(d, docs) {
-  const groups = CATEGORY_ORDER.map((cat) => docs.find((x) => x.src === `${cat}/README.md`)).filter(Boolean).map((c, i) => {
+  const walkthroughs = [
+    ['fresh-build', 'Reproduce a build', 'Choose the repository, commit and entrypoints to generate an example command.', '重現一次建置', '揀選儲存庫、提交版本同建置入口，產生範例指令。'],
+    ['receipt-flow', 'Understand a build result', 'Follow a sample receipt through each stage and compare a passing run with a failed run.', '睇明建置結果', '逐步睇範例收據，比較成功同失敗嘅執行結果。'],
+    ['installer', 'Check an installer', 'Choose the installer type and see which command and evidence to expect.', '檢查安裝程式', '揀選安裝程式類型，睇吓會用邊條指令同留下咩記錄。'],
+  ];
+  const choices = (yue) => walkthroughs.map(([id, title, description, yueTitle, yueDescription]) =>
+    `<details><summary>${esc(yue ? yueTitle : title)}</summary><p>${esc(yue ? yueDescription : description)} <a href="guides.html#${id}">${esc(yue ? '開啟示範' : 'Open demonstration')}</a></p></details>`).join('');
+  const guide = langPair('<h2>Choose a guided task</h2>' + choices(false), '<h2>揀一個示範任務</h2>' + choices(true));
+  const groups = sectionIndexes(docs).map((c, i) => {
     const kids = docs.filter((x) => x.category === c.category && !x.isCategory);
-    return `<li class="doc-card" style="--i:${i}"><a class="doc-card-main" href="${relHref(d.out, c.out)}"><span class="doc-card-num">${String(i + 1).padStart(2, '0')}</span><h2>${esc(c.title)}</h2><p>${kids.length} article${kids.length === 1 ? '' : 's'}</p></a><ul class="doc-card-heads">${kids.map((k) => `<li><a href="${relHref(d.out, k.out)}">${esc(k.title)}</a></li>`).join('')}</ul></li>`;
+    return `<li class="doc-card" style="--i:${i}"><a class="doc-card-main" href="${relHref(d.out, c.out)}"><span class="doc-card-num">${String(i + 1).padStart(2, '0')}</span><h2>${esc(c.title)}</h2><p>${kids.length ? `${kids.length} article${kids.length === 1 ? '' : 's'}` : esc(c.summary)}</p></a><ul class="doc-card-heads">${kids.map((k) => `<li><a href="${relHref(d.out, k.out)}">${esc(k.title)}</a></li>`).join('')}</ul></li>`;
   }).join('');
-  return `<article class="article category">${d.html}<h2 id="every-section">Every section<a class="anchor" href="#every-section" aria-label="Link to this section: Every section">#</a></h2><ul class="doc-cards">${groups}</ul><p class="pdf-note">Prefer to read offline? The <a href="${PDF_FILE}">PDF edition</a> holds every article, sized for a phone screen, with a tappable table of contents.</p></article>`;
+  return `<article class="article category">${d.html}${guide}<h2 id="every-section">Every section<a class="anchor" href="#every-section" aria-label="Link to this section: Every section">#</a></h2><ul class="doc-cards">${groups}</ul><p class="pdf-note">Prefer to read offline? The <a href="${PDF_FILE}">PDF edition</a> holds every article, sized for a phone screen, with a tappable table of contents.</p></article>`;
 }
 
 // Splits rendered HTML into searchable sections at each h2/h3.
@@ -601,7 +658,22 @@ function copyDir(from, to) {
   }
 }
 
+function releasePresentation() {
+  try {
+    const file = process.env.MVL_LATEST_RELEASE_FILE;
+    const source = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const { releaseDish: dish } = loadBoundDish(file, source.version, source.commit);
+    if (!dish) return '';
+    const caption = `<span lang="en">${esc(dish.en)}</span> · <span lang="zh-Hant">${esc(dish.zhHant)}</span>`;
+    return `<p class="cta-note" data-i18n-skip data-vocab-skip><strong>${esc(dish.version)}</strong> · <a href="${esc(dish.photoUrl)}" aria-label="${esc('Photo of ' + dish.codeName + ' · 點心相片')}">${caption}</a></p>`;
+  } catch {
+    return '';
+  }
+}
+
 export function build() {
+  checkVocabulary();
+  verifyVendoredFonts();
   const docs = loadDocs({ mode: 'site' });
   const version = fs.existsSync(path.join(ROOT, 'VERSION')) ? fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim() : '';
   const repoName = /^[\w.-]+\/[\w.-]+$/.test(process.env.GITHUB_REPOSITORY || '') ? process.env.GITHUB_REPOSITORY : DEFAULT_REPO;
@@ -611,6 +683,10 @@ export function build() {
   const previewHash = createHash('sha256').update(previewBytes).digest('hex');
   const preview = { path: `assets/social-preview-${previewHash.slice(0, 12)}.png`, hash: previewHash, ...pngSize(previewBytes) };
   const links = { repoName, repo: `https://github.com/${repoName}`, download: `https://github.com/${repoName}/releases/latest`, siteUrl, preview };
+  const installer = publishedInstaller(repoName);
+  const installerButton = css => installer.state === 'verified'
+    ? `<a class="m3-btn ${css}" href="${esc(installer.url)}">${icon('download')}Download Windows installer (${esc(installer.tag)})</a>`
+    : `<span>${installer.state === 'missing' ? 'No published Windows installer is available.' : 'Windows installer availability could not be verified.'}</span>`;
   fs.rmSync(DIST, { recursive: true, force: true });
   fs.mkdirSync(DIST, { recursive: true });
 
@@ -619,8 +695,9 @@ export function build() {
     { out: 'index.html', title: 'Home' },
     { out: 'guides.html', title: 'Guided tasks' },
     overview && { out: overview.out, title: 'All documentation' },
-    ...CATEGORY_ORDER.map((c) => docs.find((d) => d.src === `${c}/README.md`)).filter(Boolean).map((d) => ({ out: d.out, title: d.title })),
+    ...sectionIndexes(docs).map((d) => ({ out: d.out, title: d.title })),
     { out: 'changelog.html', title: 'Changelog' },
+    { out: 'json-studio.html', title: 'JSON studio' },
     { out: 'settings.html', title: 'Settings' },
   ].filter(Boolean);
 
@@ -629,9 +706,13 @@ export function build() {
   const hrefs = new Map();
 
   for (const p of HAND_PAGES) {
-    const body = p.out === 'changelog.html' ? changelogBody() : fs.readFileSync(path.join(SITE, 'pages', p.file), 'utf8')
+    const body = p.out === 'changelog.html' ? changelogBody(version) : fs.readFileSync(path.join(SITE, 'pages', p.file), 'utf8')
       .replaceAll('{{pdf}}', PDF_FILE).replaceAll('{{version}}', esc(version))
       .replaceAll('{{download}}', esc(links.download)).replaceAll('{{repo}}', esc(links.repo))
+      .replace('{{installer-hero}}', installerButton('filled xl')).replace('{{installer-band}}', installerButton('xl on-band filled'))
+      .replace('{{installer-checksum}}', installer.state === 'verified' ? `SHA-256: <code style="overflow-wrap:anywhere">${esc(installer.digest.slice(7))}</code>.` : '')
+      .replaceAll('{{download}}', esc(links.download)).replaceAll('{{repo}}', esc(links.repo))
+      .replace('{{release-code-name}}', releasePresentation)
       .replace('{{doc-cards}}', () => landingDocCards(docs)).replace('{{provenance}}', () => provenance(version));
     write(p.out, shell({ out: p.out, title: p.title, description: p.description, body, docs, tops, kind: 'page', version, links, layout: p.out === 'index.html' ? 'landing' : 'docs' }));
     index.pages.push({ url: p.out, title: p.title, kind: 'page', summary: p.description });
@@ -643,9 +724,10 @@ export function build() {
     const body = d === overview ? overviewBody(d, docs) : d.cards ? categoryBody(d, docs, root) : articleBody(d, docs, root);
     const title = d === overview ? 'All documentation' : d.title;
     write(d.out, shell({ out: d.out, title, description: d.summary || title, body, docs, tops, kind: d.cards || d === overview ? 'category' : 'article', version, links }));
-    const cat = docs.find((x) => x.src === `${d.category}/README.md`);
-    index.pages.push({ url: d.out, title, kind: d.cards ? 'category' : d === overview ? 'category' : 'article', crumb: cat && cat !== d ? cat.title : 'Documentation', summary: d.summary });
+    const category = docs.find((x) => x.src === `${d.category}/README.md`);
+    index.pages.push({ url: d.out, title, kind: d.cards ? 'category' : d === overview ? 'category' : 'article', crumb: category && category !== d ? category.title : 'Documentation', summary: d.summary });
     index.sections.push(...sections(d.html, d.out, title));
+    if (d.yueHtml) index.sections.push(...sections(d.yueHtml, d.out, title));
     hrefs.set(d.out, body);
   }
 
@@ -668,16 +750,33 @@ export function build() {
   // Assets: Material 3 tokens, bundled fonts and the vocabulary script come from the companion.
   fs.mkdirSync(path.join(DIST, 'shared'), { recursive: true });
   fs.copyFileSync(path.join(SHARED, 'm3-tokens.css'), path.join(DIST, 'shared', 'm3-tokens.css'));
-  for (const f of ['vocab.js', 'i18n.js', 'i18n-zh-hk.js']) fs.copyFileSync(path.join(SHARED, f), path.join(DIST, 'shared', f));
+  for (const f of ['personal-core.js', 'personal-schedule.js', 'personal-adhd.js', 'personal-zh-hk.js', 'attention.css', 'personal.css', 'personal-logo.js', 'logo-decoder.js']) fs.copyFileSync(path.join(SHARED, 'tools', f), path.join(DIST, 'shared', f));
+  for (const f of ['vocab.js', 'i18n.js', 'i18n-zh-hk.js', 'palette-size.js']) fs.copyFileSync(path.join(SHARED, f), path.join(DIST, 'shared', f));
+  fs.copyFileSync(path.join(SHARED, 'common.js'), path.join(DIST, 'shared', 'common.js'));
+  fs.mkdirSync(path.join(DIST, 'shared', 'tools'), { recursive: true });
+  for (const name of ['dev-tools.css', 'dev-tools-studio.js', 'dev-tools-typegen.js', 'dev-tools-typegen-worker.js', 'dev-tools-zh-hk.js', 'regex-core.js', 'manager-p1-dates.js', 'manager-p1-export.js', 'manager-p1-changelog.js', 'manager-p1.css']) {
+    fs.copyFileSync(path.join(SHARED, 'tools', name), path.join(DIST, 'shared', 'tools', name));
+  }
   copyDir(path.join(SHARED, 'fonts'), path.join(DIST, 'shared', 'fonts'));
   copyDir(path.join(SITE, 'assets'), path.join(DIST, 'assets'));
+  fs.copyFileSync(path.join(ROOT, 'companion/icon.ico'), path.join(DIST, 'assets/favicon.ico'));
+  fs.copyFileSync(path.join(SHARED, 'household-reminder.js'), path.join(DIST, 'assets/household-reminder.js'));
+  for (const f of ['regex-core.js', 'regex-worker.js']) fs.copyFileSync(path.join(SHARED, 'tools', f), path.join(DIST, 'shared', f));
+  for (const file of ['regex-core.js', 'regex-workbench.js', 'regex-worker.js', 'regex-workbench.css']) {
+    fs.copyFileSync(path.join(SHARED, 'tools', file), path.join(DIST, 'assets', file));
+  }
   // Images and other non-Markdown files under docs/ keep their relative paths, so an article's
   // relative image links work unchanged (pages mirror the docs/ folder layout).
   (function copyDocFiles(dir) {
     for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, d.name);
-      if (d.isDirectory()) copyDocFiles(p);
-      else if (!d.name.endsWith('.md')) { const to = path.join(DIST, path.relative(DOCS, p)); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(p, to); }
+      if (d.isDirectory()) {
+        if (d.name !== '__pycache__') copyDocFiles(p);
+      } else if (d.isFile() && !/\.(?:md|py[co])$/iu.test(d.name)) {
+        const to = path.join(DIST, path.relative(DOCS, p));
+        fs.mkdirSync(path.dirname(to), { recursive: true });
+        fs.copyFileSync(p, to);
+      }
     }
   })(DOCS);
   // The served link-preview picture is a copy of the root master; prove the copy is byte-identical.

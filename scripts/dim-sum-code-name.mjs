@@ -1,51 +1,97 @@
 #!/usr/bin/env node
-// dim-sum-code-name.mjs: picks the release code name. Reads the public dim-sum catalogue and its
-// published catalog-v1* release assets, skips every dish an earlier release of this repository
-// already used (read from those releases' notes), and prints the next unused dish whose photo is
-// published, as JSON: { codeName, en, zhHant, id, photoUrl, alt } or { codeName: null, reason }.
-// It never blocks a release: any failure prints a null code name with the reason.
-//   GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/name node scripts/dim-sum-code-name.mjs
-//   node scripts/dim-sum-code-name.mjs --catalog file.json --assets assets.json --used used.json   (offline test)
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
-const CATALOG_URL = 'https://raw.githubusercontent.com/Ding-Ding-Projects/dim-sum-photos/main/catalog/index.json';
-const PHOTO_REPO = 'Ding-Ding-Projects/dim-sum-photos';
-const arg = (n) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : null; };
-const headers = { 'User-Agent': 'material-vm-labs-release', Accept: 'application/vnd.github+json', ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) };
+const catalogUrl = 'https://raw.githubusercontent.com/Ding-Ding-Projects/dim-sum-photos/main/catalog/index.json';
+const source = 'Ding-Ding-Projects/dim-sum-photos';
+const sourceUrl = 'https://github.com/' + source;
+const arg = name => process.argv[process.argv.indexOf('--' + name) + 1];
+const fallback = reason => ({ codeName: null, reason });
 
-async function json(url) { const r = await fetch(url, { headers }); if (!r.ok) throw new Error(`${url} answered ${r.status}`); return r.json(); }
-async function pages(url) { const all = []; for (let p = 1; p <= 20; p++) { const page = await json(`${url}${url.includes('?') ? '&' : '?'}per_page=100&page=${p}`); all.push(...page); if (page.length < 100) break; } return all; }
-
-async function main() {
-  const catalog = arg('catalog') ? JSON.parse(readFileSync(arg('catalog'), 'utf8')) : await json(CATALOG_URL);
-  // Published photos: assets of the photo repository's catalog-v1* releases, by file name.
-  let assets;
-  if (arg('assets')) assets = JSON.parse(readFileSync(arg('assets'), 'utf8'));
-  else {
-    assets = [];
-    for (const rel of await pages(`https://api.github.com/repos/${PHOTO_REPO}/releases`)) {
-      if (!/^catalog-v1/.test(rel.tag_name || '')) continue;
-      for (const a of rel.assets || []) assets.push({ name: a.name, url: a.browser_download_url });
-    }
-  }
-  const byName = new Map(assets.map((a) => [a.name, a.url]));
-  // Dishes already used by this repository's earlier releases.
-  let used = [];
-  if (arg('used')) used = JSON.parse(readFileSync(arg('used'), 'utf8'));
-  else if (process.env.GITHUB_REPOSITORY) {
-    for (const rel of await pages(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases`)) {
-      const m = String(rel.body || '').match(/Code name dish id: `([^`]+)`/); if (m) used.push(m[1]);
-    }
-  }
-  const usedSet = new Set(used);
-  for (const dish of catalog.dishes || []) {
-    if (usedSet.has(dish.id) || !dish.image || !dish.image.path) continue;
-    const file = dish.image.path.split('/').pop();
-    const url = byName.get(file);
-    if (!url) continue; // photo not published yet: not available as a code name
-    return { codeName: `${dish.name.en} · ${dish.name.zhHant}`, en: dish.name.en, zhHant: dish.name.zhHant, id: dish.id, photoUrl: url, alt: (dish.image.alt && dish.image.alt.en) || `Photo of ${dish.name.en}` };
-  }
-  return { codeName: null, reason: 'no unused dish with a published photo was found' };
+function releases(repository, signal) {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '')) throw new Error('Invalid release repository');
+  signal.throwIfAborted();
+  const pages = JSON.parse(execFileSync('gh', ['api', '--paginate', '--slurp', 'repos/' + repository + '/releases?per_page=100'], {
+    encoding: 'utf8', timeout: 7000, maxBuffer: 32 * 1024 * 1024, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
+  }));
+  if (!Array.isArray(pages) || pages.some(page => !Array.isArray(page))) throw new Error('Invalid release history');
+  return pages.flat();
 }
 
-main().then((r) => console.log(JSON.stringify(r)), (e) => console.log(JSON.stringify({ codeName: null, reason: 'the public dim-sum catalogue could not be read: ' + e.message })));
+export function publishedPhotos(releases) {
+  return releases.flatMap(release => {
+    const tag = release.tag_name;
+    if (release.draft !== false || release.prerelease !== false || !/^catalog-v1[\w.-]*$/.test(tag || '')) return [];
+    return (release.assets || []).flatMap(asset => {
+      if (asset.state !== 'uploaded' || !/^[\w.-]+\.(png|jpe?g|webp)$/i.test(asset.name || '') ||
+          !/^image\/(png|jpeg|webp)$/i.test(asset.content_type || '') || !/^sha256:[a-f0-9]{64}$/i.test(asset.digest || '')) return [];
+      const url = sourceUrl + '/releases/download/' + tag + '/' + asset.name;
+      if (url !== asset.browser_download_url) return [];
+      return [{ name: asset.name, url, tag, sha256: asset.digest.slice(7).toLowerCase() }];
+    });
+  });
+}
+
+export function usedDishIds(history) {
+  return new Set(history.flatMap(({ body }) => Array.from(String(body || '').matchAll(
+    /^(?:Code name dish id|Catalog record): `?([\w-]+)`?\s*$/gm), match => match[1],
+  )));
+}
+
+function safeName(value) {
+  return typeof value === 'string' && value.trim().length > 0 && !/[\u0000-\u001f<>\[\]()*`\\]/.test(value);
+}
+
+export async function selectDish(catalog, assets, used, available) {
+  const byName = Map.groupBy(assets, asset => asset.name);
+  let checks = 0;
+  for (const dish of catalog.dishes || []) {
+    if (!/^[\w-]+$/.test(dish.id || '') || used.has(dish.id) ||
+        !safeName(dish.name?.en) || !safeName(dish.name?.zhHant)) continue;
+    const file = typeof dish.image?.path === 'string' ? dish.image.path.split('/').pop() : '';
+    for (const asset of byName.get(file) || []) {
+      if (checks >= 4) return fallback('no unused dish with a verified public photo was found');
+      checks += 1;
+      if (!await available(asset.url)) continue;
+      const { en, zhHant } = dish.name;
+      return { codeName: en + ' · ' + zhHant, en, zhHant, id: dish.id, photoUrl: asset.url,
+        catalogUrl, releaseUrl: sourceUrl + '/releases/tag/' + asset.tag,
+        sha256: asset.sha256, alt: 'Photo of ' + en + ' · ' + zhHant };
+    }
+  }
+  return fallback('no unused dish with a verified public photo was found');
+}
+
+async function main() {
+  if (['--catalog', '--assets', '--used'].every(flag => process.argv.includes(flag))) {
+    return selectDish(JSON.parse(readFileSync(arg('catalog'), 'utf8')),
+      publishedPhotos(JSON.parse(readFileSync(arg('assets'), 'utf8'))),
+      new Set(JSON.parse(readFileSync(arg('used'), 'utf8'))), async () => true);
+  }
+  const target = process.env.GITHUB_REPOSITORY;
+  if (!target) return fallback('the release repository is unavailable');
+  const signal = AbortSignal.timeout(15000);
+  const response = await fetch(catalogUrl, { signal });
+  if (!response.ok) throw new Error('Public catalog HTTP ' + response.status);
+  const catalog = await response.json();
+  const assets = publishedPhotos(releases(source, signal));
+  const used = usedDishIds(releases(target, signal));
+  return selectDish(catalog, assets, used, async url => {
+    try {
+      const response = await fetch(url, { method: 'HEAD', signal: AbortSignal.any([signal, AbortSignal.timeout(2500)]) });
+      const finalUrl = new URL(response.url);
+      const contentType = response.headers.get('content-type') || '';
+      // GitHub's attachment storage serves these catalog images as binary downloads.
+      return response.ok && finalUrl.origin === 'https://release-assets.githubusercontent.com' &&
+        (/^image\//i.test(contentType) || contentType === 'application/octet-stream');
+    } catch {
+      return false;
+    }
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().then(result => console.log(JSON.stringify(result)),
+    () => console.log(JSON.stringify(fallback('public catalog metadata or release history is unavailable'))));
+}

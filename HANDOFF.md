@@ -1,5 +1,43 @@
 # Handoff
 
+## 2026-12-01: Product feature implementation and verification
+
+The integration candidate starts from `f82c09787201c1207cf848c3938f57f4e756b8db` on
+`ai/feature/20261201-product-features`. Use the candidate diff to review the changes and
+[ROADMAP.md](ROADMAP.md) to track implementation and acceptance. The entries below this update are
+historical records.
+
+### Changes in the candidate
+
+| Area | Where to review |
+| --- | --- |
+| Desktop manager, documentation reader and build companion | `companion/renderer/` and `companion/src/` cover navigation, accessible controls, language and appearance settings, progress and notifications, storage, command discovery, and desktop tool integrations. |
+| Hosted and offline documentation | `docs/`, `site/`, `scripts/build-site.mjs`, `scripts/build-docs-pdf.mjs` and `companion/tools/article-inventory.mjs` cover article discovery, navigation, documentation settings, offline content and the phone-size PDF. |
+| Build, install and update paths | `build.bat`, `build-installer.bat`, `scripts/build*.ps1`, `companion/src/shared/build-ipc.js`, `companion/src/shared/cli-path.js`, `companion/src/shared/updates-ipc.js` and `.github/workflows/` cover source-bound builds, packaging, command discovery after installation, update status and publication. |
+| CLI and guest setup | `src/mvl.ps1` and `guest-setup/` cover CLI changes and the guest setup interface. Focused source regressions are in `tests/`. |
+
+### Verification and remaining work
+
+- The first combined source check passed all 12 tests. It covered wording import and migration,
+  language switching, tab behavior, display names and the offline article inventory. Checks
+  against the full candidate, including the publication scan and packaged build, are pending.
+- The existing `ai/fix/20261130-handsfree-roles` branch was 51 commits ahead of public `main`
+  at readback. Its work was kept outside this candidate.
+
+- Full candidate acceptance is pending. Review the integration result and run the source tests,
+  documentation build and PDF inventory/link checks against that exact revision. Keep local
+  check results tied to the revision and list any checks that could not run.
+- Desktop acceptance still needs evidence from the actual candidate, including settings persistence,
+  keyboard access, narrow layouts and reduced motion. VM provisioning, real service integrations,
+  and the supported install, update and uninstall paths need their own runtime evidence.
+- Release, hosted documentation and wiki delivery remain pending readback. Verify the default branch,
+  workflow runs, release downloads, live home page and wiki content before recording publication.
+  Check the matching installed app separately if the release is accepted on its update channel.
+- The integration owner should reconcile the candidate with the roadmap and record the exact source
+  revision, check results, any remaining external blockers and the GitHub issue handoff link here.
+  Issue publication and readback are pending.
+
+
 ## 2026-11-30: Windows domain lab (unfinished, merged so nothing is lost)
 
 Merged into `main` from `ai/feature/20261130-domain-controller` while work was still in progress.

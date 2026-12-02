@@ -78,17 +78,32 @@
     for (const el of document.querySelectorAll('[data-mvl-locked]')) if (!want.has(el)) unmark(el);
     for (const [el, l] of want) mark(el, l);
   }
+  const originalAttributes = new WeakMap();
   function mark(el, l) {
-    if (el.dataset.mvlLocked === l.id) return;
-    if (!el.hasAttribute('data-mvl-prev-aria')) el.setAttribute('data-mvl-prev-aria', el.getAttribute('aria-disabled') == null ? '' : el.getAttribute('aria-disabled'));
+    if (!originalAttributes.has(el)) {
+      const original = new Map();
+      for (const name of ['aria-disabled', 'aria-description']) original.set(name, el.getAttribute(name));
+      if (el.tabIndex < 0) original.set('tabindex', el.getAttribute('tabindex'));
+      originalAttributes.set(el, original);
+    }
+    if (el.dataset.mvlLocked === l.id && el.getAttribute('aria-disabled') === 'true') return;
     el.dataset.mvlLocked = l.id;
     el.setAttribute('aria-disabled', 'true');
-    el.setAttribute('aria-description', 'Locked with a toy lock. Activate to unlock.');
+    if (originalAttributes.get(el).has('tabindex')) el.setAttribute('tabindex', '0');
+    const hint = 'Locked with a toy lock. Activate to unlock.';
+    const description = originalAttributes.get(el).get('aria-description');
+    el.setAttribute('aria-description', description ? description + ' ' + hint : hint);
   }
   function unmark(el) {
-    const prev = el.getAttribute('data-mvl-prev-aria');
-    if (prev) el.setAttribute('aria-disabled', prev); else el.removeAttribute('aria-disabled');
-    el.removeAttribute('data-mvl-prev-aria'); el.removeAttribute('aria-description'); delete el.dataset.mvlLocked;
+    const original = originalAttributes.get(el);
+    if (original) {
+      for (const [name, value] of original) {
+        if (value === null) el.removeAttribute(name);
+        else el.setAttribute(name, value);
+      }
+      originalAttributes.delete(el);
+    }
+    delete el.dataset.mvlLocked;
   }
   const queue = () => { if (!applyQueued) { applyQueued = true; requestAnimationFrame(apply); } };
   new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true });
@@ -569,7 +584,7 @@ ${pol.steps.includes('pin') ? `<label class="switch-row"><span>Shuffle the keypa
 <div class="row sf-wide"><button type="submit" class="btn primary">Submit ticket</button></div></form></section>
 <div data-search></div>
 <div class="row sf-bar"><button type="button" class="btn sm" data-all>Select all shown</button><span class="small" data-n>0 selected</span><span class="grow"></span><button type="button" class="btn sm" data-adv>Check for updates</button><button type="button" class="btn sm" data-exp>Export</button><button type="button" class="btn sm danger" data-del>Delete selected</button></div>
-<ul class="sf-list" data-list aria-label="Tickets"></ul></div>`;
+<p class="small" role="status" data-ticket-status></p><ul class="sf-list" data-list aria-label="Tickets"></ul></div>`;
     let path = null;
     S.appData().then((a) => {
       path = a.ok ? a.path : null;
@@ -594,7 +609,7 @@ ${pol.steps.includes('pin') ? `<label class="switch-row"><span>Shuffle the keypa
       root.querySelector('[data-n]').textContent = sel.size + ' selected';
       if (!all.length) { list.innerHTML = '<li class="empty-note">No tickets yet.</li>'; return; }
       if (!items.length) { list.innerHTML = '<li class="empty-note">Nothing matches that search.</li>'; return; }
-      list.innerHTML = items.map((t) => `<li class="sf-entry" data-id="${esc(t.id)}"><input type="checkbox" class="sf-check" data-sel aria-label="Select ticket ${esc(t.number)}"${sel.has(t.id) ? ' checked' : ''}>
+      list.innerHTML = items.map((t) => `<li class="sf-entry" tabindex="-1" data-id="${esc(t.id)}"><input type="checkbox" class="sf-check" data-sel aria-label="Select ticket ${esc(t.number)}"${sel.has(t.id) ? ' checked' : ''}>
 <div class="sf-entry-main"><div class="sf-entry-name"><strong class="mono" data-i18n-skip>${esc(t.number)}</strong><span class="chip">${esc(t.category)}</span><span class="chip">Severity: ${esc(t.severity)}</span><span class="chipst ${t.status >= 3 ? 'lime' : 'amber'}">${esc(STATUSES[t.status])}</span></div>
 ${t.description ? `<p class="small">${esc(t.description)}</p>` : ''}<ol class="lk-replies">${t.replies.map((r) => `<li><span class="small">${esc(new Date(r.at).toLocaleString())}</span> ${window.MVLFunny ? window.MVLFunny.html('info', r.text) : esc(r.text)}</li>`).join('')}</ol></div>
 <div class="sf-entry-actions">${t.status < 3 ? '<button type="button" class="btn sm" data-adv1>Check for updates</button>' : ''}</div></li>`).join('');
@@ -614,7 +629,18 @@ ${t.description ? `<p class="small">${esc(t.description)}</p>` : ''}<ol class="l
       draw(); ctx.toast(`Ticket ${t.number} opened. It stays on this computer.`, 'success');
     });
     root.querySelector('[data-list]').addEventListener('change', (e) => { if (e.target.matches('[data-sel]')) { const id = e.target.closest('[data-id]').dataset.id; if (e.target.checked) sel.add(id); else sel.delete(id); root.querySelector('[data-n]').textContent = sel.size + ' selected'; } });
-    root.querySelector('[data-list]').addEventListener('click', (e) => { const b = e.target.closest('[data-adv1]'); if (b) advance([b.closest('[data-id]').dataset.id]); });
+    root.querySelector('[data-list]').addEventListener('click', (e) => {
+      const button = e.target.closest('[data-adv1]');
+      if (!button) return;
+      const id = button.closest('[data-id]').dataset.id;
+      if (!advance([id])) return;
+      const record = tickets().find((ticket) => ticket.id === id);
+      root.querySelector('[data-ticket-status]').textContent = record.number + ': ' + STATUSES[record.status];
+      const row = Array.from(root.querySelectorAll('[data-list] [data-id]')).find((item) => item.dataset.id === id);
+      // A status-based search can remove the updated ticket from the current results.
+      const focus = row ? (row.querySelector('[data-adv1]') || row) : root.querySelector('[data-all]');
+      focus.focus();
+    });
     root.querySelector('[data-all]').addEventListener('click', () => { for (const t of shown()) sel.add(t.id); draw(); });
     root.querySelector('[data-adv]').addEventListener('click', () => { const ids = sel.size ? [...sel] : tickets().map((t) => t.id); const n = advance(ids); ctx.toast(n ? `Updated ${n} ${n === 1 ? 'ticket' : 'tickets'}.` : 'No open tickets to update.', 'info'); });
     root.querySelector('[data-exp]').addEventListener('click', () => {

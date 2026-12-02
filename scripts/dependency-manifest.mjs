@@ -36,7 +36,7 @@ export function verifyManifest(m) {
     if (typeof d.source !== 'string' || !d.source.startsWith('https://')) errors.push(`${at}: source must be an https URL`);
     if (!HEX64.test(String(d.sha256))) errors.push(`${at}: sha256 must be 64 lower-case hex characters`);
     if (!['zip', 'tar.xz', 'tar.gz'].includes(d.archive)) errors.push(`${at}: archive must be zip, tar.xz or tar.gz`);
-    if (!d.root || !SAFE.test(d.root) || d.root.includes('..')) errors.push(`${at}: root must be a plain folder name`);
+    if (d.root !== '.' && !/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(d.root || '')) errors.push(`${at}: root must be "." or a plain folder name`);
     if (!Array.isArray(d.provides) || !d.provides.length || d.provides.some((p) => !SAFE.test(p) || p.includes('..'))) errors.push(`${at}: provides must list the files the archive must contain`);
     if (d.source && d.version && !d.source.includes(d.version)) errors.push(`${at}: the source URL does not name version ${d.version}`);
   });

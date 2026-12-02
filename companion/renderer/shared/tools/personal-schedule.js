@@ -9,12 +9,16 @@
 (function () {
   const C = window.MVLPersonalCore;
   const { esc, store, history } = C;
-  const KEY = 'mvl-schedule';
+  const site = window.MVLSiteSchedule;
+  const KEY = site ? 'mvl-site-schedule' : 'mvl-schedule';
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const SOURCES = { local: 'This device', api: 'HTTPS API (unavailable)', homeassistant: 'Home Assistant entity (unavailable)' };
   const UNAVAILABLE = 'External sources need a main-process fetcher and the operating-system credential vault, which this build does not include. The rule is kept but skipped, so your base setting stays in effect.';
   const listeners = new Set();
-  let schedule = C.migrateSchedule(store.get(KEY, null));
+  let schedule;
+  try { schedule = C.importSchedule(store.get(KEY, { v: C.SCHEDULE_VERSION, rules: [] }), seedsAtStartup()); }
+  catch { schedule = { v: C.SCHEDULE_VERSION, rules: [] }; }
+  function seedsAtStartup() { return window.MVL_SCHEMES && Object.keys(window.MVL_SCHEMES); }
   let applied = {}, lastReport = { values: {}, skipped: [] }, timer = null, started = false;
   const warned = new Set();
 
@@ -27,6 +31,14 @@
 
   // ---------- applying overrides ----------
   const appliers = {
+    density: {
+      on: (v) => { document.documentElement.dataset.scheduleDensity = v; },
+      off: () => { delete document.documentElement.dataset.scheduleDensity; }
+    },
+    typeface: {
+      on: (v) => { document.documentElement.dataset.scheduleTypeface = v; },
+      off: () => { delete document.documentElement.dataset.scheduleTypeface; }
+    },
     theme: { on: (v) => window.MVL && window.MVL.applyTheme(v), off: () => window.MVL && window.MVL.applyTheme(saved('mvl-theme', 'system')) },
     lang: {
       on: (v) => { if (window.MVLSchool && window.MVLSchool.active()) return; C.setLangQuiet(v); },
@@ -41,12 +53,14 @@
   };
   for (const k of ['lowStimulation', 'focus', 'timeAwareness']) appliers['adhd.' + k] = { on: (v) => window.MVLPersonal.adhd && window.MVLPersonal.adhd.setOverride(k, v), off: () => window.MVLPersonal.adhd && window.MVLPersonal.adhd.setOverride(k, null) };
 
+  const consumers = site ? site.consumers : appliers;
+
   function evaluate() {
     const report = C.resolve(schedule, new Date(), () => false);
-    for (const k of Object.keys(appliers)) {
+    for (const k of Object.keys(consumers)) {
       const want = report.values[k], had = applied[k];
-      if (want && (!had || had.value !== want.value)) { try { appliers[k].on(want.value); } catch { /* the base setting stays */ } }
-      else if (!want && had) { try { appliers[k].off(); } catch { /* ignore */ } }
+      if (want && (!had || had.value !== want.value)) { try { consumers[k].on(want.value); } catch { /* the base setting stays */ } }
+      else if (!want && had) { try { consumers[k].off(); } catch { /* ignore */ } }
     }
     applied = report.values;
     for (const id of report.skipped) if (!warned.has(id)) {
@@ -110,18 +124,25 @@
       $('[data-psc-tz]').textContent = 'Times are wall-clock times in ' + tz() + '. When clocks go forward, a window that starts in the skipped hour begins once the clock passes its start; when clocks go back, the repeated hour counts as inside the window both times. A window whose end is earlier than its start crosses midnight and belongs to the day it started; equal start and end means all day. When two rules set the same thing, the one higher in this list wins.';
       const rules = schedule.rules.filter((r) => !(school() && r.setting === 'lang')).filter((r) => !search || !search.active() || search.test(r.label + ' ' + describe(r)));
       $('[data-psc-empty]').hidden = schedule.rules.length > 0;
+      const focused = list.contains(document.activeElement) ? document.activeElement : null;
+      const focusedRule = focused?.closest('[data-rule-id]')?.dataset.ruleId;
+      const focusedAction = focused?.dataset.act;
       list.innerHTML = rules.map((r) => {
         const i = schedule.rules.indexOf(r), active = lastReport.values[r.setting] && lastReport.values[r.setting].ruleId === r.id;
         const skipped = lastReport.skipped.includes(r.id), errs = C.validateRule(r, seeds());
         const st = errs.length ? 'Invalid: ' + errs[0] : skipped ? 'Skipped: source unavailable' : active ? 'Applying now' : r.enabled === false ? 'Disabled' : 'Waiting';
-        return `<li class="personal-rule${active ? ' is-active' : ''}"><div><strong>${esc(r.label || 'Untitled rule')}</strong><span class="small">${esc(describe(r))}</span><span class="chipst ${active ? 'lime' : skipped || errs.length ? 'amber' : ''}">${esc(st)}</span></div>
-<div class="row"><button type="button" class="btn sm" data-act="edit" data-i="${i}" aria-label="Edit ${esc(r.label || 'rule')}">Edit</button><button type="button" class="btn sm" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move ${esc(r.label || 'rule')} up">Up</button><button type="button" class="btn sm" data-act="down" data-i="${i}" ${i === schedule.rules.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(r.label || 'rule')} down">Down</button><button type="button" class="btn sm danger" data-act="del" data-i="${i}" aria-label="Delete ${esc(r.label || 'rule')}">Delete</button></div></li>`;
+        return `<li data-rule-id="${esc(r.id)}" class="personal-rule${active ? ' is-active' : ''}"><div><strong id="${id}-name-${i}">${esc(r.label || 'Untitled rule')}</strong><span class="small">${esc(describe(r))}</span><span class="chipst ${active ? 'lime' : skipped || errs.length ? 'amber' : ''}">${esc(st)}</span></div>
+<div class="row"><label class="switch-row"><span id="${id}-enabled-${i}">Rule enabled</span><input type="checkbox" role="switch" data-act="enabled" data-i="${i}" aria-labelledby="${id}-enabled-${i} ${id}-name-${i}" ${r.enabled !== false ? 'checked' : ''}></label><button type="button" class="btn sm" data-act="edit" data-i="${i}" aria-label="Edit ${esc(r.label || 'rule')}">Edit</button><button type="button" class="btn sm" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move ${esc(r.label || 'rule')} up">Up</button><button type="button" class="btn sm" data-act="down" data-i="${i}" ${i === schedule.rules.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(r.label || 'rule')} down">Down</button><button type="button" class="btn sm danger" data-act="del" data-i="${i}" aria-label="Delete ${esc(r.label || 'rule')}">Delete</button></div></li>`;
       }).join('');
+      if (focusedRule && focusedAction) {
+        const row = [...list.children].find((el) => el.dataset.ruleId === focusedRule);
+        row?.querySelector('[data-act="' + focusedAction + '"]')?.focus({ preventScroll: true });
+      }
       if (search) search.setStatus(rules.length + ' of ' + schedule.rules.length + ' rules');
     }
     function fill(r) {
       editing = r;
-      form.querySelector('[data-f="setting"]').innerHTML = Object.entries(C.SETTINGS).filter(([k]) => !(school() && k === 'lang')).map(([k, d]) => `<option value="${k}">${esc(d.label)}</option>`).join('');
+      form.querySelector('[data-f="setting"]').innerHTML = Object.entries(C.SETTINGS).filter(([k]) => Object.hasOwn(consumers, k)).filter(([k]) => !(school() && k === 'lang')).map(([k, d]) => `<option value="${k}">${esc(d.label)}</option>`).join('');
       for (const el of form.querySelectorAll('[data-f]')) {
         const k = el.dataset.f; if (k === 'value') continue;
         if (el.type === 'checkbox') el.checked = k === 'enabled' ? r.enabled !== false : !!r[k]; else el.value = r[k] || (k === 'source' ? 'local' : '');
@@ -151,6 +172,22 @@
     });
     $('[data-psc-cancel]').addEventListener('click', () => { form.hidden = true; $('[data-psc-add]').focus(); });
     $('[data-psc-add]').addEventListener('click', () => fill({ id: newId(), label: '', enabled: true, every: true, days: [], start: '22:00', end: '07:00', startDate: '', endDate: '', setting: 'theme', value: 'dark', source: 'local' }));
+    list.addEventListener('change', (event) => {
+      const input = event.target;
+      if (input.dataset.act !== 'enabled') return;
+      const rule = schedule.rules.find((item) => item.id === input.closest('[data-rule-id]').dataset.ruleId);
+      if (!rule) return;
+      const changed = { ...rule, enabled: input.checked };
+      const errors = C.validateRule(changed, seeds());
+      if (errors.length) {
+        input.checked = rule.enabled !== false;
+        status.textContent = errors.join(' ');
+        return;
+      }
+      rule.enabled = changed.enabled;
+      if (!form.hidden && editing?.id === rule.id) form.querySelector('[data-f="enabled"]').checked = rule.enabled;
+      persist('edit', 'Rule edited: ' + (rule.label || describe(rule)));
+    });
     list.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-act]'); if (!b) return;
       const i = Number(b.dataset.i), r = schedule.rules[i]; if (!r) return;
@@ -158,7 +195,7 @@
       if (b.dataset.act === 'up' && i > 0) { schedule.rules.splice(i - 1, 0, schedule.rules.splice(i, 1)[0]); persist('reorder', 'Rule moved up'); renderList(); }
       if (b.dataset.act === 'down' && i < schedule.rules.length - 1) { schedule.rules.splice(i + 1, 0, schedule.rules.splice(i, 1)[0]); persist('reorder', 'Rule moved down'); renderList(); }
       if (b.dataset.act === 'del') {
-        const ok = window.MVLSuperConfirm ? await C.confirm({ action: 'Delete the rule "' + (r.label || describe(r)) + '"', affected: 'This schedule rule. Your base settings are not changed.' }) : true;
+        const ok = await C.confirm({ action: 'Delete the rule "' + (r.label || describe(r)) + '"', affected: 'This schedule rule. Your base settings are not changed.' });
         if (ok) { schedule.rules.splice(i, 1); persist('delete', 'Rule deleted'); status.textContent = 'Rule deleted.'; renderList(); }
       }
     });
@@ -166,10 +203,8 @@
     $('[data-psc-import]').addEventListener('change', async (e) => {
       const f = e.target.files[0]; e.target.value = '';
       try {
-        const data = C.migrateSchedule(JSON.parse(await C.readTextFile(f)));
-        const bad = data.rules.map((r) => C.validateRule(r, seeds())).findIndex((x) => x.length);
-        if (bad >= 0) throw new Error('Rule ' + (bad + 1) + ' is invalid: ' + C.validateRule(data.rules[bad], seeds())[0]);
-        if (new Set(data.rules.map((r) => r.id)).size !== data.rules.length) throw new Error('Two rules share an id.');
+        const data = C.importSchedule(JSON.parse(await C.readTextFile(f)), seeds());
+        if (data.rules.some((r) => !Object.hasOwn(consumers, r.setting))) throw new Error('This edition does not support one of the settings in the file.');
         schedule = data; persist('import', 'Imported ' + data.rules.length + ' rules'); status.textContent = 'Imported ' + data.rules.length + ' rules.'; renderList();
       } catch (ex) { status.textContent = 'Nothing was imported: ' + ex.message; }
     });
@@ -180,6 +215,8 @@
 
   function init() {
     if (started) return; started = true;
+    const mount = document.getElementById('site-schedule');
+    if (site && mount) mount.append(control());
     const go = () => { evaluate(); timer = setInterval(evaluate, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) evaluate(); }); };
     if (document.readyState === 'complete') setTimeout(go); else window.addEventListener('load', () => setTimeout(go), { once: true });
     if (window.MVLTools) window.MVLTools.register({ id: 'personal-schedule', title: 'Scheduled settings', group: 'Personal', summary: 'Change theme, language and more on a weekly schedule.', mount(el) { const c = control(); c.classList.add('in-tool'); el.append(c); } });

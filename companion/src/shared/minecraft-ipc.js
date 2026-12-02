@@ -12,6 +12,7 @@ const https = require('https');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const core = require('./minecraft-core');
+const { verifyChunkLocations } = require('./minecraft-chunk-locations');
 
 const ALLOWED_HOSTS = new Set([...core.META_HOSTS, ...core.SERVER_HOSTS, ...core.PAPER_HOSTS]);
 
@@ -360,11 +361,20 @@ function register(ipcMain, app) {
           say({ type: 'progress', batch: i + 1, batches: batches.length, chunks: batches[i].chunks });
         }
         say({ type: 'step', step: 'Saving and stopping the staging server' });
-        cmd('save-all flush'); await waitFor(/Saved the game|saved/i, 5 * 60 * 1000).catch(() => {});
-        cmd('stop'); await new Promise((r) => { if (exited) return r(); const t = setTimeout(() => { child.kill(); r(); }, 120000); child.once('exit', () => { clearTimeout(t); r(); }); });
+        cmd('save-all flush'); await waitFor(/Saved the game/i, 5 * 60 * 1000);
+        const stopped = new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error('The staging server did not stop in time.')), 120000);
+          child.once('exit', (code) => {
+            clearTimeout(timer);
+            if (code === 0) resolve();
+            else reject(new Error('The staging server stopped without a successful exit.'));
+          });
+        });
+        cmd('stop');
+        await stopped;
+        if (ac.signal.aborted) throw Object.assign(new Error('Cancelled.'), { cancelled: true });
 
-        const regionDir = path.join(stage, 'world', 'region');
-        const missing = core.regionsForArea(a.area).filter((r) => !fs.existsSync(path.join(regionDir, r)));
+        const chunks = await verifyChunkLocations(path.join(stage, 'world'), a.area);
         say({ type: 'step', step: 'Writing and verifying the output' });
         const wroot = path.join(stage, 'world'); const rels = await walk(wroot);
         const digests = new Map(); for (const rel of rels) digests.set(rel, await sha256File(path.join(wroot, rel)));
@@ -381,10 +391,11 @@ function register(ipcMain, app) {
           const back = await fsp.readFile(tmp); const byName = new Map(core.listZip(back).map((x) => [x.name, x]));
           for (const rel of rels) { const en = byName.get(`${a.worldName}/${rel.split(path.sep).join('/')}`); if (!en || core.digestHex(core.readZipEntry(back, en), 'sha256') !== digests.get(rel)) { await fsp.rm(tmp, { force: true }); throw new Error(`Verification failed for ${rel}; the ZIP was not kept.`); } }
           if (fs.existsSync(outPath)) throw new Error('A file with that name appeared while writing; nothing was overwritten.');
-          await fsp.rename(tmp, outPath);
+          await fsp.link(tmp, outPath);
+          await fsp.unlink(tmp);
         }
         await fsp.rm(stage, { recursive: true, force: true });
-        say({ type: 'done', path: outPath, files: rels.length, missingRegions: missing, levelType: pack.levelType, note: 'Vanilla servers do not report per-chunk completion; every region file the area touches was checked for presence.' });
+        say({ type: 'done', path: outPath, files: rels.length, missingRegions: [], levelType: pack.levelType, note: `Checked allocated region extents for ${chunks} requested chunks.` });
       } catch (err) {
         if (child && child.exitCode == null) { try { child.stdin.write('stop\n'); } catch { /* closed */ } setTimeout(() => { if (child.exitCode == null) child.kill(); }, 30000); }
         say({ type: err.cancelled ? 'cancelled' : 'error', error: err.message, staging: stage });

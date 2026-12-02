@@ -94,9 +94,8 @@
   function one(category, plain, lang) {
     if (window.MVLSchool && window.MVLSchool.active()) return plain; // School mode: funny levels behave as not installed
     const level = prefs[lang];
-    // Level 1 is the plain text exactly; translating it stays the language switch's job.
-    if (level <= 1 || !plain.trim()) return { text: plain, localized: false };
     const base = lang === 'yue' ? toYue(plain) : plain;
+    if (level <= 1 || !plain.trim()) return { text: base, localized: lang === 'yue' };
     if (LEADS[lang].some((l) => base.startsWith(l))) return { text: base, localized: lang === 'yue' };
     const c = cat(category), pool = POOLS[c][lang], h = hash(c + '|' + plain);
     const lead = pool.lead[Math.min(level, 4) - 2][h % 2];
@@ -112,8 +111,6 @@
     const lang = resolveLang(opts && opts.lang);
     if (lang === 'en') return { en: one(category, plain, 'en').text, yue: null, localized: false };
     if (lang === 'yue') { const r = one(category, plain, 'yue'); return { en: null, yue: r.text, localized: r.localized }; }
-    // Bilingual: both levels at 1 leaves the plain text for the language switch to handle.
-    if (prefs.en <= 1 && prefs.yue <= 1) return { en: plain, yue: null, localized: false };
     const y = prefs.yue <= 1 ? toYue(plain) : one(category, plain, 'yue').text;
     return { en: one(category, plain, 'en').text, yue: y !== plain ? y : null, localized: true };
   }
@@ -130,6 +127,7 @@
     const p = parts(category, plainText, opts);
     if (p.localized) el.setAttribute('data-i18n-skip', ''); else el.removeAttribute('data-i18n-skip');
     if (p.en != null && p.yue != null) {
+      el.removeAttribute('lang');
       el.textContent = '';
       const a = document.createElement('span'); a.lang = 'en'; a.textContent = p.en;
       const b = document.createElement('span'); b.lang = 'zh-HK'; b.className = 'mvl-funny-yue'; b.textContent = p.yue;

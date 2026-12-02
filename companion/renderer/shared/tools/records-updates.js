@@ -42,13 +42,13 @@
 
   // ---------- unsaved work ----------
   function unsavedWork() {
-    const out = [];
+    const out = Array.from(document.querySelectorAll('[data-unsaved-work]'), (el) => el.dataset.unsavedWork);
     for (const fn of unsavedChecks) { try { const r = fn(); if (r) out.push(String(r)); } catch { /* a broken check never blocks the person */ } }
     return out;
   }
   async function confirm(action, affected) {
     if (window.MVLSuperConfirm) return window.MVLSuperConfirm.ask({ action, affected });
-    return window.confirm(`${action}\n${affected}`);
+    return false;
   }
 
   async function restart() {
@@ -74,7 +74,7 @@
     const o = s.offer;
     switch (s.status) {
       case 'idle': return { title: 'Not checked yet', body: s.auto ? 'The first check runs shortly after the app starts.' : 'Automatic checks are off. Use Check for updates.' };
-      case 'checking': return { title: 'Checking for updates…', body: 'Reading the latest release from GitHub.' };
+      case 'checking': return { title: 'Checking for updatesÃ¢â‚¬Â¦', body: 'Reading the latest release from GitHub.' };
       case 'none': return { title: 'You have the latest version', body: s.note || '' };
       case 'available': return { title: `Version ${versionLabel(o)} is available`, body: s.auto ? 'It downloads in the background and is checked before it is offered.' : 'Automatic downloads are off. Download it when you are ready.' };
       case 'downloading': return { title: `Downloading version ${versionLabel(o)}`, body: s.total ? `${mb(s.received || 0)} of ${mb(s.total)} MB. You can keep working.` : 'Starting the download.' };
@@ -120,13 +120,13 @@
     }[c.phase] || '';
     const doneN = c.stages.filter((x) => x.state === 'done' || x.state === 'skipped').length;
     const total = c.stages.length;
-    const est = c.estimate ? `<p class="ru-est"><strong>Estimate:</strong> about ${esc(duration(c.estimate.leftMs))} left, from the median of the last ${esc(c.estimate.from)} successful builds (${esc(duration(c.estimate.typicalMs))}). It is an estimate, not a promise.</p>` : (c.phase === 'building' ? '<p class="ru-est"><strong>Estimate:</strong> not available yet: there are no earlier successful builds to compare with.</p>' : '');
+    const est = c.estimate ? `<p class="ru-est"><strong>Estimate:</strong> about ${esc(duration(c.estimate.leftMs))} left, from the median of the last ${esc(c.estimate.from)} successful builds (${esc(duration(c.estimate.typicalMs))}). It is an estimate, not a promise.</p>` : (c.phase === 'building' ? '<p class="ru-est"><strong>Estimate:</strong> unavailable until a start time and usable historical durations are available.</p>' : '');
     const stages = c.stages.map((x) => `<li class="ru-stage" data-state="${esc(x.state)}"><span class="ru-dot" aria-hidden="true"></span><span class="ru-sname">${esc(x.name)}</span><span class="ru-sstate">${esc(STATE_WORD[x.state] || x.state)}</span></li>`).join('');
-    const contains = (c.contains || []).length ? `<details class="ru-contains"><summary>What it will contain (${c.contains.length})</summary><ul>${c.contains.map((m) => `<li data-i18n-skip>${esc(m)}</li>`).join('')}</ul></details>` : '';
+    const contains = (c.contains || []).length ? `<details class="ru-contains" data-ru-section="upcoming-messages"><summary>Recent changes in this build (${c.contains.length})</summary><ul>${c.contains.map((m) => `<li data-ru-upcoming-message data-i18n-skip>${esc(m)}</li>`).join('')}</ul></details>` : '';
     return `<section class="ru-coming" aria-labelledby="ruComingT" data-phase="${esc(c.phase)}">
       <h3 id="ruComingT">Update coming soon: build ${esc(c.build)}</h3>
       <p class="ru-phase">${esc(phase)}${c.replacedFrom ? ` It replaced build ${esc(c.replacedFrom)}.` : ''}</p>
-      <dl class="kv ru-kv"><dt>Started</dt><dd data-i18n-skip>${esc(stamp(c.startedAt) || 'not started yet')}</dd><dt>Running for</dt><dd data-i18n-skip data-ru-elapsed="${esc(c.startedAt || '')}">${esc(c.elapsedMs != null ? duration(c.elapsedMs) : '')}</dd></dl>
+      <dl class="kv ru-kv"><dt>Started</dt><dd data-i18n-skip>${esc(stamp(c.startedAt) || 'not started yet')}</dd><dt>Running for</dt><dd data-i18n-skip data-ru-elapsed="${c.phase === 'building' ? esc(c.startedAt || '') : ''}">${esc(c.elapsedMs != null ? duration(c.elapsedMs) : '')}</dd></dl>
       ${est}
       <div class="ru-bar" role="progressbar" aria-label="Build stages finished" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${doneN}" aria-valuetext="${doneN} of ${total} stages finished"><span style="--ru-p:${total ? doneN / total : 0}"></span></div>
       <ol class="ru-stages" aria-label="Build stages">${stages}</ol>
@@ -141,7 +141,7 @@
   function toolHtml(s) {
     const d = describe(s);
     const pct = s.status === 'downloading' && s.total ? Math.min(100, Math.round(((s.received || 0) / s.total) * 100)) : null;
-    const contains = s.offer && Array.isArray(s.offer.commits) && s.offer.commits.length ? `<details class="ru-contains"><summary>What changed (${s.offer.commits.length})</summary><ul>${s.offer.commits.map((m) => `<li data-i18n-skip>${esc(m)}</li>`).join('')}</ul></details>` : '';
+    const contains = s.offer && Array.isArray(s.offer.commits) && s.offer.commits.length ? `<details class="ru-contains" data-ru-section="messages"><summary>What changed (${s.offer.commits.length})</summary><ul>${s.offer.commits.map(() => '<li data-ru-message data-i18n-skip></li>').join('')}</ul></details>` : '';
     return `
       <p class="mvl-provenance-host" data-ru-prov></p>
       <section class="card ru-card" aria-labelledby="ruStateT" data-status="${esc(s.status)}">
@@ -149,6 +149,7 @@
         ${d.body ? `<p>${esc(d.body)}</p>` : ''}
         ${pct !== null ? `<div class="ru-bar" role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="--ru-p:${pct / 100}"></span></div>` : ''}
         ${s.status === 'ready' || s.offer ? '<p class="warn ru-unsigned">Unsigned update: the files are not code-signed, so Windows cannot confirm who published them and may show an unknown-publisher warning. Integrity is checked with HTTPS and the published SHA-256 and SHA-1 hashes.</p>' : ''}
+        ${s.offer ? '<details data-ru-section="notes"><summary>Release notes</summary><div data-ru-notes data-i18n-skip></div></details>' : ''}
         ${contains}
         ${s.checkedAt ? `<p class="ru-muted">Last checked ${esc(stamp(s.checkedAt))}.</p>` : ''}
         <div class="ru-actions">${actions(s).map(([k, label, cls]) => `<button type="button" class="btn ${cls}" data-ru="${k}">${esc(label)}</button>`).join('')}</div>
@@ -165,7 +166,22 @@
     const focusKey = document.activeElement && mounted.contains(document.activeElement) ? (document.activeElement.dataset.ru || document.activeElement.id) : null;
     const live = mounted.querySelector('[data-ru-live]');
     const liveText = live ? live.textContent : '';
+    const openSections = new Set(Array.from(mounted.querySelectorAll('details[data-ru-section][open]'), el => el.dataset.ruSection));
     mounted.innerHTML = api && state ? toolHtml(state) : unavailableHtml();
+    for (const section of mounted.querySelectorAll('details[data-ru-section]')) section.open = openSections.has(section.dataset.ruSection);
+    const notes = mounted.querySelector('[data-ru-notes]');
+    if (notes && state.offer && window.MVLRender) {
+      const offer = state.offer;
+      window.MVLRender.render(notes, offer.notes, { label: 'Release notes', base: offer.contentBase });
+      mounted.querySelectorAll('[data-ru-message]').forEach((item, index) => {
+        window.MVLRender.render(item, offer.commits[index], { label: 'Commit message ' + (index + 1), base: offer.contentBase });
+      });
+    }
+    if (state && state.coming && window.MVLRender) {
+      mounted.querySelectorAll('[data-ru-upcoming-message]').forEach((item, index) => {
+        window.MVLRender.render(item, state.coming.contains[index], { label: 'Upcoming change ' + (index + 1), base: state.coming.contentBase });
+      });
+    }
     const prov = mounted.querySelector('[data-ru-prov]');
     if (prov && window.MVLProvenance) window.MVLProvenance.render(prov);
     const nl = mounted.querySelector('[data-ru-live]'); if (nl) nl.textContent = liveText;
@@ -217,7 +233,7 @@
       <div class="ru-banner-actions">
         <button type="button" class="btn" data-ru="notes">Release notes</button>
         <button type="button" class="btn" data-ru="later" ${busy ? 'disabled' : ''}>Later</button>
-        <button type="button" class="btn primary" data-ru="restart" ${busy ? 'disabled aria-busy="true"' : ''}>${busy ? 'Installing…' : 'Restart to install update'}</button>
+        <button type="button" class="btn primary" data-ru="restart" ${busy ? 'disabled aria-busy="true"' : ''}>${busy ? 'InstallingÃ¢â‚¬Â¦' : 'Restart to install update'}</button>
       </div>`;
     if (first) announce(`Update ready: version ${versionLabel(s.offer)}. Restart to install update, or Later.`);
   }

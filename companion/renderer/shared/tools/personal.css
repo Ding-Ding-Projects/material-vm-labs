@@ -1,3 +1,4 @@
+@import url("./attention.css");
 /* Personal tools: School mode, app name, ADHD modes, scheduled settings, appearance editor,
    colour picker and logo. Material 3 tokens only, so light, dark and seed changes apply. */
 
@@ -68,7 +69,7 @@
 @keyframes mvl-rainbow-turn { from { --mvl-rainbow-hue: 0; } to { --mvl-rainbow-hue: 360; } }
 :root[data-mvl-rainbow="on"] { animation: mvl-rainbow-turn var(--mvl-rainbow-duration, 10s) linear infinite; }
 :root[data-reduce-motion="true"][data-mvl-rainbow="on"] { animation: none; --mvl-rainbow-hue: var(--mvl-rainbow-settled, 285); }
-@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion="false"])[data-mvl-rainbow="on"] { animation: none; --mvl-rainbow-hue: var(--mvl-rainbow-settled, 285); } }
+@media (prefers-reduced-motion: reduce) { :root[data-mvl-rainbow="on"] { animation: none; --mvl-rainbow-hue: var(--mvl-rainbow-settled, 285); } }
 :root[data-adhd-low-stimulation="on"][data-mvl-rainbow="on"] { animation: none; --mvl-rainbow-hue: var(--mvl-rainbow-settled, 285); }
 .mvl-rainbow-bg i, .mvl-rainbow-bg { background: hsl(var(--mvl-rainbow-hue) 80% 55%); }
 
@@ -84,23 +85,6 @@
 .ae-row > .field { flex: 1 1 200px; }
 .ae-matrix { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .ae-picktip { position: fixed; z-index: 2147483001; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 14px 20px; border-radius: 16px; background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface); font: 600 14px/20px var(--body); }
-
-/* ---------- ADHD modes ---------- */
-.adhd-bar { position: fixed; z-index: 900; right: 16px; bottom: 16px; max-width: min(420px, calc(100vw - 32px)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
-.adhd-bar[hidden], .adhd-bar [hidden] { display: none !important; }
-.adhd-bar > * { pointer-events: auto; }
-.adhd-chip { margin: 0; padding: 10px 16px; min-height: 40px; border-radius: 20px; background: var(--md-sys-color-surface-container-highest); color: var(--ink); font: 600 14px/20px var(--body); box-shadow: 0 1px 3px rgb(0 0 0 / .2); overflow-wrap: anywhere; }
-.adhd-next { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
-.adhd-momentum { padding: 14px 16px; border-radius: 20px; background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); display: flex; flex-direction: column; gap: 8px; }
-.adhd-momentum p { margin: 0; font: 600 14px/20px var(--body); }
-@media (max-width: 720px) { .adhd-bar { bottom: 96px; right: 8px; } }
-
-/* Focus: dim, never hide. Hover or keyboard focus brings anything back to full strength. */
-:root[data-adhd-focus="on"] .stage :is(.card, .mcard, .activity, article, section):not([data-adhd-current]):not(:has([data-adhd-current])):not(:hover):not(:focus-within) { opacity: .45; filter: saturate(.5); transition: opacity calc(200ms * var(--mvl-motion-scale, 1)); }
-/* Low stimulation: no non-essential motion, quieter colour. Adds to the system preference. */
-:root[data-adhd-low-stimulation="on"] *, :root[data-adhd-low-stimulation="on"] *::before, :root[data-adhd-low-stimulation="on"] *::after { animation: none !important; transition: none !important; }
-:root[data-adhd-low-stimulation="on"] { --mvl-motion-scale: 0; }
-:root[data-adhd-low-stimulation="on"] .shell { filter: saturate(.6); }
 
 /* ---------- logo ---------- */
 .pl-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -119,3 +103,14 @@
 .app-logo { display: inline-grid; place-items: center; color: var(--md-sys-color-primary); }
 .app-logo-img { display: block; border-radius: 6px; }
 @media (max-width: 420px) { .pl-prev:last-child .pl-box { width: 100% !important; height: auto !important; aspect-ratio: 1; } }
+
+/* Temporary selectors leave the user's stored customizations intact. */
+:root[data-schedule-typeface="system"] { --body: system-ui, sans-serif; }
+:root[data-schedule-typeface="serif"] { --body: Georgia, serif; }
+:root[data-schedule-typeface="monospace"] { --body: ui-monospace, monospace; }
+:root[data-schedule-density="compact"] :is(.panel, .personal-card) { padding-block: 12px; }
+:root[data-schedule-density="spacious"] :is(.panel, .personal-card) { padding-block: 28px; }
+
+.brand-emblem { display: inline-flex; width: 28px; height: 28px; vertical-align: middle; flex: none; }
+.brand-emblem > svg, .mark[data-app-logo] > svg { width: 28px; height: 28px; }
+.brand > .brand-emblem { margin-inline-end: .4em; }

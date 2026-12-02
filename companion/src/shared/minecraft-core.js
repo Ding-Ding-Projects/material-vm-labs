@@ -22,10 +22,13 @@ function parseVersionManifest(json) {
   const j = typeof json === 'string' ? JSON.parse(json) : json;
   if (!j || !Array.isArray(j.versions)) throw new Error('The version manifest has no versions list.');
   const versions = [];
+  const seen = new Set();
   for (const v of j.versions) {
     if (!v || typeof v.id !== 'string' || !validVersionId(v.id)) throw new Error('The version manifest has an entry without a usable id.');
     if (!hostIn(v.url, META_HOSTS)) throw new Error(`Version ${v.id} points outside Mojang's metadata hosts.`);
     if (!/^[0-9a-f]{40}$/.test(String(v.sha1 || ''))) throw new Error(`Version ${v.id} has no SHA-1 for its metadata.`);
+    if (seen.has(v.id)) throw new Error(`Duplicate version id in manifest: ${v.id}`);
+    seen.add(v.id);
     versions.push({ id: v.id, type: String(v.type || 'unknown'), url: v.url, sha1: v.sha1, time: String(v.time || ''), releaseTime: String(v.releaseTime || ''), complianceLevel: Number(v.complianceLevel) || 0 });
   }
   return { latest: { release: String((j.latest && j.latest.release) || ''), snapshot: String((j.latest && j.latest.snapshot) || '') }, versions };
@@ -34,10 +37,11 @@ function parseVersionManifest(json) {
 // A version's own metadata: is there a dedicated server download, and which Java does it ask for.
 function parseVersionMeta(json, id) {
   const j = typeof json === 'string' ? JSON.parse(json) : json;
+  if (id && (!j || j.id !== id)) throw new Error('The metadata does not match the selected version.');
   const s = j && j.downloads && j.downloads.server;
   let server = null, reason = '';
   if (!s) reason = 'This version\'s official metadata lists no dedicated server download.';
-  else if (!hostIn(s.url, SERVER_HOSTS) || !/^[0-9a-f]{40}$/.test(String(s.sha1 || '')) || !(Number(s.size) > 0)) reason = 'The server download entry is incomplete or points outside Mojang\'s download hosts.';
+  else if (!hostIn(s.url, SERVER_HOSTS) || !/^[0-9a-f]{40}$/.test(String(s.sha1 || '')) || (!Number.isSafeInteger(s.size) || s.size <= 0)) reason = 'The server download entry is incomplete or points outside Mojang\'s download hosts.';
   else server = { url: s.url, sha1: s.sha1, size: Number(s.size) };
   const javaMajor = j && j.javaVersion && Number.isInteger(j.javaVersion.majorVersion) ? j.javaVersion.majorVersion : null;
   return { id: id || String((j && j.id) || ''), server, reason, javaMajor, javaReason: javaMajor ? '' : 'This version\'s metadata does not say which Java it needs.' };
@@ -120,7 +124,7 @@ function parseProperties(text) {
 function propsToObject(doc) { const o = {}; for (const e of doc.entries) if (e.type === 'kv') o[e.key] = e.value; return o; }
 function setProperty(doc, key, value) {
   const v = String(value);
-  const e = doc.entries.find((x) => x.type === 'kv' && x.key === key);
+  const e = doc.entries.findLast((x) => x.type === 'kv' && x.key === key);
   if (e) { if (e.value !== v) { e.value = v; e.raw = null; } } else doc.entries.push({ type: 'kv', key, value: v, raw: null });
   return doc;
 }

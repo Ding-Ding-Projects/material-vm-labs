@@ -170,6 +170,8 @@ fieldset.who legend { padding: 0; margin-bottom: 8px; font: var(--md-sys-typesca
 .mcard .mc-top .mname { font: 650 20px/26px var(--display); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mcard .iconbtn { width: 40px; height: 40px; flex: none; }
 .pill { height: 24px; padding: 0 10px; border-radius: 12px; }
+.pill.idle { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface-variant); }
+.pill.pending { background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
 .ipbox { min-height: 48px; padding: 4px 4px 4px 14px; border-radius: 14px; background: var(--md-sys-color-surface-container); }
 .ipbox .ip { font: 600 18px/24px var(--mono); letter-spacing: 0; }
 .ipbox .ip.off { font: 500 14px/20px var(--body); }

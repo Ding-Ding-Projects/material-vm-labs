@@ -35,7 +35,16 @@
     if (!v) { if (el) el.remove(); syncRainbow(); return; }
     let primary, on;
     if (C.isRainbow(v)) { primary = 'hsl(var(--mvl-rainbow-hue) 72% 42%)'; on = '#ffffff'; }
-    else { const p = C.parse(v); if (!p) { store.del(ACCENT_KEY); if (el) el.remove(); return; } const c = C.clip(p.color); primary = C.format(c, 'hex'); on = C.contrast(c, { r: 1, g: 1, b: 1, a: 1 }) >= C.contrast(c, { r: 0, g: 0, b: 0, a: 1 }) ? '#ffffff' : '#000000'; }
+    else {
+      const p = C.parse(v);
+      if (!p) { store.del(ACCENT_KEY); if (el) el.remove(); return; }
+      const c = C.clip(p.color);
+      primary = C.format(c, c.a < 1 ? 'hex8' : 'hex');
+      const surface = C.parse(getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-surface').trim());
+      const white = { r: 1, g: 1, b: 1, a: 1 }, black = { r: 0, g: 0, b: 0, a: 1 };
+      const visible = C.composite(c, surface ? surface.color : white);
+      on = C.contrast(visible, white) >= C.contrast(visible, black) ? '#ffffff' : '#000000';
+    }
     if (!el) { el = document.createElement('style'); el.id = 'mvl-accent-style'; document.head.append(el); }
     el.textContent = `:root{--md-sys-color-primary:${primary} !important;--md-sys-color-on-primary:${on} !important;}`;
     syncRainbow();
@@ -78,7 +87,7 @@
       hue.value = String(Math.round(hsv.h)); alpha.value = String(Math.round(a * 100));
       hue.setAttribute('aria-valuetext', Math.round(hsv.h) + ' degrees'); alpha.setAttribute('aria-valuetext', Math.round(a * 100) + ' percent');
       const sw = $('[data-cp-swatch]'); sw.classList.toggle('mvl-rainbow-bg', rainbow); sw.querySelector('i').style.background = rainbow ? '' : C.format(c, 'hex8');
-      if (!fromEntry) entry.value = rainbow ? 'Animated rainbow' : (C.format(c, shownSpace) || C.format(c, 'hex'));
+      if (!fromEntry) entry.value = rainbow ? 'Animated rainbow' : (shownSpace === 'hex' && a < 1 ? C.format(c, 'hex8') : C.format(c, shownSpace) || C.format(c, 'hex8'));
       entry.disabled = rainbow; field.setAttribute('aria-disabled', String(rainbow)); hue.disabled = rainbow; alpha.disabled = rainbow;
       $('[data-cp-rainbow]').checked = rainbow;
       syncRainbow();
@@ -91,13 +100,15 @@
       const W = { r: 1, g: 1, b: 1, a: 1 }, K = { r: 0, g: 0, b: 0, a: 1 };
       const surf = C.parse(getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-surface').trim());
       const grade = (x) => (x >= 7 ? 'AAA' : x >= 4.5 ? 'AA' : x >= 3 ? 'AA large text only' : 'fails');
-      const cw = C.contrast(c, W), ck = C.contrast(c, K), cs = surf ? C.contrast(c, surf.color) : null;
-      $('[data-cp-contrast]').textContent = rainbow ? 'Contrast changes as the hue turns; check text over it at every hue.' : `Contrast with white ${cw.toFixed(2)}:1 (${grade(cw)}), with black ${ck.toFixed(2)}:1 (${grade(ck)})` + (cs ? `, with this surface ${cs.toFixed(2)}:1 (${grade(cs)}).` : '.') + (a < 1 ? ' Contrast ignores opacity.' : '');
-      $('[data-cp-list]').innerHTML = rainbow ? '<li class="small">The rainbow has no single value to translate.</li>' : SPACES.map((s) => { const v = C.format(c, s); return `<li><span class="cp-lab">${esc(C.FORMATS[s].label)}</span><code>${esc(v || 'no name')}</code>${v ? `<button type="button" class="btn sm" data-copy="${esc(v)}" aria-label="Copy ${esc(C.FORMATS[s].label)} ${esc(v)}">Copy</button>` : ''}</li>`; }).join('');
+      const cw = C.contrast(C.composite(c, W), W), ck = C.contrast(C.composite(c, K), K), cs = surf ? C.contrast(C.composite(c, surf.color), surf.color) : null;
+      $('[data-cp-contrast]').textContent = rainbow ? 'Contrast changes as the hue turns; check text over it at every hue.' : `Contrast with white ${cw.toFixed(2)}:1 (${grade(cw)}), with black ${ck.toFixed(2)}:1 (${grade(ck)})` + (cs ? `, with this surface ${cs.toFixed(2)}:1 (${grade(cs)}).` : '.') + (a < 1 ? ' Ratios include opacity.' : '');
+      $('[data-cp-list]').innerHTML = rainbow ? '<li class="small">The rainbow has no single value to translate.</li>' : SPACES.map((s) => { const v = s === 'hex' && a < 1 ? '' : C.format(c, s); return `<li><span class="cp-lab">${esc(C.FORMATS[s].label)}</span><code>${esc(v || (s === 'hex' ? 'Use HEX8 to keep opacity' : 'no name'))}</code>${v ? `<button type="button" class="btn sm" data-copy="${esc(v)}" aria-label="Copy ${esc(C.FORMATS[s].label)} ${esc(v)}">Copy</button>` : ''}</li>`; }).join('');
     }
-    function emit() { render(); if (opts.onChange) opts.onChange(value()); }
+    function clearPending() { pending = null; $('[data-cp-gamut]').hidden = true; }
+    function emit() { clearPending(); render(); if (opts.onChange) opts.onChange(value()); }
     function setFromColor(c) { const k = C.clip(c), h = C.rgbToHsv(k); hsv = { h: h.s < 0.01 ? hsv.h : h.h, s: h.s, v: h.v }; a = k.a; }
     function set(v) {
+      clearPending();
       if (C.isRainbow(v)) { rainbow = true; render(); return; }
       const p = C.parse(v); if (!p) return false;
       rainbow = false; setFromColor(p.color); render(); return true;
@@ -116,7 +127,9 @@
     alpha.addEventListener('input', () => { a = Number(alpha.value) / 100; emit(); });
     space.value = shownSpace;
     space.addEventListener('change', () => { shownSpace = space.value; render(); });
+    entry.addEventListener('input', clearPending);
     entry.addEventListener('change', () => {
+      clearPending();
       const p = C.parse(entry.value); const g = $('[data-cp-gamut]');
       if (!p) { $('[data-cp-info]').textContent = 'That is not a colour this picker can read. Your text is kept; nothing changed.'; return; }
       if (!C.inGamut(p.color)) {
@@ -162,7 +175,7 @@
       if (e.target.closest('[data-cps-save]')) { const v = getValue(); if (C.isRainbow(v)) { status('The animated rainbow is a special choice and is not saved into your colours list.'); return; } store.set(PALETTE_KEY, C.addToPalette(palette(), v)); history.add('color-picker', 'save', 'Colour saved'); draw(); status('Saved ' + v + '.'); }
       if (e.target.closest('[data-cps-export]')) { C.download('mvl-colours.json', JSON.stringify({ v: 1, kind: 'mvl-colour-presets', colours: palette() }, null, 2)); status('Exported ' + palette().length + ' colours.'); }
       if (e.target.closest('[data-cps-clear]')) {
-        const ok = window.MVLSuperConfirm ? await C.confirm({ action: 'Clear every saved colour', affected: palette().length + ' saved colours in this app. Colours already applied stay applied.' }) : true;
+        const ok = await C.confirm({ action: 'Clear every saved colour', affected: palette().length + ' saved colours in this app. Colours already applied stay applied.' });
         if (ok) { store.set(PALETTE_KEY, []); history.add('color-picker', 'clear', 'Saved colours cleared'); draw(); status('Saved colours cleared.'); }
       }
     });

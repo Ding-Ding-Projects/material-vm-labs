@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Destructive confirmation interaction checks</title>
+<button id="origin">Review the example record</button>
+<output id="result">Pending</output>
+<script src="../../companion/renderer/shared/superconfirm.js"></script>
+<script>
+(async () => {
+  const origin = document.querySelector('#origin');
+  const assert = (condition, message) => { if (!condition) throw new Error(message); };
+  const open = () => window.MVLSuperConfirm.ask({action: 'Remove example', affected: 'One example record.', anchor: origin});
+  const keys = () => [...document.querySelectorAll('.sc-key')];
+  const slider = () => document.querySelector('.sc-slide input');
+  const change = value => {
+    slider().value = String(value);
+    slider().dispatchEvent(new Event('input'));
+    slider().dispatchEvent(new Event('change'));
+  };
+  window.MVLMotion = { reduced: () => true };
+  const approval = open();
+  assert(slider().disabled, 'Initially locked');
+  keys()[0].click();
+  assert(slider().disabled, 'One key stays locked');
+  keys()[1].click();
+  change(30);
+  assert(slider().value === '30', 'Partial keyboard increments accumulate');
+  keys()[0].click();
+  assert(slider().disabled && slider().value === '0', 'Disarming resets the slider');
+  keys()[0].click();
+  change(100);
+  assert(await approval, 'Both keys and a full slide authorize');
+  assert(document.activeElement === origin, 'Focus returns after approval');
+  for (const exit of ['button', 'escape', 'outside']) {
+    const decision = open();
+    if (exit === 'button') document.querySelector('[data-sc-exit]').click();
+    if (exit === 'escape') keys()[0].dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+    if (exit === 'outside') document.querySelector('.superconfirm').dispatchEvent(new MouseEvent('mousedown'));
+    assert(await decision === false, exit + ' cancels');
+    assert(document.activeElement === origin, 'Focus returns after ' + exit);
+  }
+  document.querySelector('#result').textContent = 'Passed';
+})().catch(err => { document.querySelector('#result').textContent = 'Failed: ' + err.message; });
+</script>

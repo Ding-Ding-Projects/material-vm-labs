@@ -59,6 +59,7 @@ function validateCustom(exe, platform = process.platform) {
   if (!isFile(exe)) return { ok: false, error: 'That program file does not exist.' };
   if (platform === 'win32' && !/\.exe$/i.test(exe)) return { ok: false, error: 'On Windows choose the editor\'s .exe file.' };
   const base = path.basename(exe).toLowerCase();
+  if (!/^(code( - insiders)?|code-insiders|codium|notepad|notepad\+\+|sublime_text|subl|gedit)(\.exe)?$/i.test(base)) return { ok: false, error: 'Choose a supported editor: Visual Studio Code, Insiders, VSCodium, Sublime Text, Notepad++, Notepad or gedit.' };
   const vscode = /^code( - insiders)?(\.exe)?$|^codium(\.exe)?$/.test(base);
   const portable = vscode && isDir(path.join(path.dirname(exe), 'data'));
   return { ok: true, editor: { id: 'custom', name: vscode ? (portable ? 'Visual Studio Code (portable)' : 'Visual Studio Code') : path.basename(exe), exe, kind: vscode ? 'vscode' : 'other', folders: true, source: portable ? 'portable copy you added' : 'added by you' } };
@@ -71,8 +72,10 @@ function checkTarget(p, roots) {
   if (typeof p !== 'string' || !p || p.length > 1000 || /[\0\r\n]/.test(p) || !path.isAbsolute(p)) return { ok: false, error: 'That is not a full path.' };
   const dir = isDir(p), file = !dir && isFile(p);
   if (!dir && !file) return { ok: false, error: 'That file or folder does not exist (yet).' };
-  if (!(roots || []).some((r) => within(r, p))) return { ok: false, error: 'Only files and folders inside the manager\'s own folders open from here. Use Choose a file or folder for anything else.' };
-  return { ok: true, isDir: dir };
+  let actual;
+  try { actual = fs.realpathSync.native(p); } catch { return { ok: false, error: 'That file or folder is no longer available.' }; }
+  if (!(roots || []).some((r) => { try { return within(r, p) && within(fs.realpathSync.native(r), actual); } catch { return false; } })) return { ok: false, error: 'Only files and folders inside the manager\'s own folders open from here. Use Choose a file or folder for anything else.' };
+  return { ok: true, isDir: dir, target: actual };
 }
 
 // Child environment without the manager's own Electron variables, so an Electron-based editor starts cleanly.
@@ -99,17 +102,25 @@ function register(ipcMain, app, opts = {}) {
     const s = read();
     const list = candidates();
     if (s.custom) { const c = validateCustom(s.custom); if (c.ok) list.push(c.editor); }
-    list.push({ id: 'system', name: 'System default app', exe: '', kind: 'system', folders: true, source: 'opens files with their default app and folders in the file manager' });
+    list.push({ id: 'system', name: 'System default app', exe: '', kind: 'system', folders: true, source: 'opens folders in the file manager' });
     const keyOf = (e) => e.id === 'custom' ? 'custom' : e.id + '|' + e.exe;
-    const chosen = list.find((e) => keyOf(e) === s.choice) || list.find((e) => e.id === s.choice) || null;
-    return { s, list: list.map((e) => Object.assign({ key: keyOf(e) }, e)), chosen };
+    const keyed = list.map((e) => Object.assign({ key: keyOf(e) }, e));
+    const chosen = keyed.find((e) => keyOf(e) === s.choice) || keyed.find((e) => e.id === s.choice) || null;
+    return { s, list: keyed, chosen };
   }
   const pub = (e) => e && { key: e.key, id: e.id, name: e.name, kind: e.kind, folders: e.folders, source: e.source, exe: e.exe };
-  async function open(target, isFolder, editorKey) {
-    const { list, chosen } = listAll();
+  async function open(target, isFolder, editorKey, event) {
+    const { list, chosen, s } = listAll();
     let ed = editorKey === 'vscode' ? list.find((e) => e.kind === 'vscode') : editorKey ? list.find((e) => e.key === editorKey) : chosen;
     if (editorKey === 'vscode' && !ed) return { ok: false, noVsCode: true, error: 'Visual Studio Code was not found: not on PATH, not in the per-user or machine-wide folders, and no portable copy was added.', download: VSCODE_DOWNLOAD };
-    if (!ed) ed = list.find((e) => e.kind === 'vscode') || list.find((e) => e.id === 'system');
+    if (!ed && !editorKey && !s.choice) ed = list.find((e) => e.kind === 'vscode');
+    if (!ed) return { ok: false, error: 'Choose an available editor in Tools, External editor, then retry.' };
+    if (ed.kind === 'system' && !isFolder) return { ok: false, error: 'Choose a text editor for files. The system file manager opens folders only.' };
+    const preview = await dialog.showMessageBox(BrowserWindow.fromWebContents(event.sender), {
+      type: 'question', buttons: ['Cancel', 'Open'], defaultId: 0, cancelId: 0,
+      message: 'Open in ' + ed.name + '?', detail: target
+    });
+    if (preview.response !== 1) return { ok: false, cancelled: true };
     if (ed.kind === 'system') { const err = await shell.openPath(target); return err ? { ok: false, error: err } : { ok: true, editor: pub(ed), target, asWorkspace: false }; }
     const a = argsFor(ed, target, isFolder); if (!a.ok) return a;
     try {
@@ -136,16 +147,28 @@ function register(ipcMain, app, opts = {}) {
   });
   handle('editor:forget-custom', () => { const s = read(); write({ choice: s.choice === 'custom' ? '' : s.choice, custom: '' }); return { ok: true }; });
   // Opens a file or folder the manager owns. editorKey: omitted = your choice, 'vscode' = VS Code only.
-  handle('editor:open', async (_e, target, editorKey) => {
+  handle('editor:open', async (event, target, editorKey) => {
     const t = checkTarget(target, roots()); if (!t.ok) return t;
     if (editorKey != null && (typeof editorKey !== 'string' || editorKey.length > 1100)) return { ok: false, error: 'invalid request' };
-    return open(path.resolve(target), t.isDir, editorKey || null);
+    return open(t.target, t.isDir, editorKey || null, event);
   });
   // Opens whatever you pick in the system dialog (file or folder).
   handle('editor:pick-and-open', async (event, folder, editorKey) => {
     const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { title: folder ? 'Choose a folder to open' : 'Choose a file to open', properties: [folder ? 'openDirectory' : 'openFile'] });
     if (r.canceled || !r.filePaths[0]) return { ok: false, cancelled: true };
-    return open(r.filePaths[0], !!folder, typeof editorKey === 'string' ? editorKey : null);
+    return open(r.filePaths[0], !!folder, typeof editorKey === 'string' ? editorKey : null, event);
+  });
+  handle('editor:save-export', async (event, name, contents) => {
+    if (typeof name !== 'string' || !/^[a-z0-9_-][a-z0-9_.-]{0,99}\.(json|jsonl|ndjson|yaml|yml|toml|xml|csv|tsv|md|html|txt|sql|js|ts|py|go|rs|proto)$/i.test(name) ||
+        typeof contents !== 'string' || Buffer.byteLength(contents) > 8 * 1024 * 1024) {
+      return { ok: false, error: 'Use Save file for this format or size.' };
+    }
+    const pick = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { title: 'Save a new export for Visual Studio Code', defaultPath: name });
+    if (pick.canceled || !pick.filePath) return { ok: false, cancelled: true };
+    try { await fs.promises.writeFile(pick.filePath, contents, { flag: 'wx', mode: 0o600 }); }
+    catch (e) { return { ok: false, error: e.code === 'EEXIST' ? 'Choose a new filename to preserve the existing file.' : 'The export could not be written: ' + e.message }; }
+    const result = await open(pick.filePath, false, 'vscode', event);
+    return { ...result, savedPath: pick.filePath };
   });
   handle('editor:download-vscode', async () => { await shell.openExternal(VSCODE_DOWNLOAD); return { ok: true }; });
 }

@@ -73,7 +73,7 @@
   const alphaPart = (a, sep) => (a < 1 ? sep + round(a, 3) : '');
 
   const FORMATS = {
-    named: { label: 'Named', fmt: (c) => { if (c.a < 1) return ''; const h = hex2(c.r) + hex2(c.g) + hex2(c.b); for (const n in NAMED) if (NAMED[n] === h) return n; return ''; } },
+    named: { label: 'Named', fmt: (c) => { if (!c.a && !c.r && !c.g && !c.b) return 'transparent'; if (c.a < 1) return ''; const h = hex2(c.r) + hex2(c.g) + hex2(c.b); for (const n in NAMED) if (NAMED[n] === h) return n; return ''; } },
     hex: { label: 'HEX', fmt: (c) => '#' + hex2(c.r) + hex2(c.g) + hex2(c.b) },
     hex8: { label: 'HEX8', fmt: (c) => '#' + hex2(c.r) + hex2(c.g) + hex2(c.b) + hex2(c.a) },
     rgb: { label: 'RGB', fmt: (c) => (c.a < 1 ? 'rgba(' : 'rgb(') + [c.r, c.g, c.b].map((v) => round(clamp01(v) * 255, 1)).join(', ') + alphaPart(c.a, ', ') + ')' },
@@ -93,7 +93,7 @@
   function parse(input) {
     const s = String(input == null ? '' : input).trim().toLowerCase();
     if (!s || s.length > 120) return null;
-    if (NAMED[s]) return { color: parse('#' + NAMED[s]).color, space: 'named' };
+    if (Object.hasOwn(NAMED, s)) return { color: parse('#' + NAMED[s]).color, space: 'named' };
     if (s === 'transparent') return { color: { r: 0, g: 0, b: 0, a: 0 }, space: 'named' };
     let m = /^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(s);
     if (m) {
@@ -104,7 +104,9 @@
     m = /^([a-z]+)\(\s*([^)]*)\)$/.exec(s);
     if (!m) return null;
     const fn = m[1], parts = m[2].split(/[\s,/]+/).filter(Boolean);
-    const num = (t, pctScale) => { if (t == null) return NaN; const p = /^(-?[\d.]+(?:e-?\d+)?)(%|deg|turn|rad)?$/.exec(t); if (!p) return NaN; const v = parseFloat(p[1]); if (p[2] === '%') return pctScale == null ? v : v / 100 * pctScale; if (p[2] === 'turn') return v * 360; if (p[2] === 'rad') return v * 180 / Math.PI; return v; };
+    const channels = fn === 'cmyk' ? 4 : 3;
+    if (parts.length < channels || parts.length > channels + 1) return null;
+    const num = (t, pctScale) => { if (t == null) return NaN; const p = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)(%|deg|turn|rad)?$/.exec(t); if (!p) return NaN; const v = parseFloat(p[1]); if (p[2] === '%') return pctScale == null ? v : v / 100 * pctScale; if (p[2] === 'turn') return v * 360; if (p[2] === 'rad') return v * 180 / Math.PI; return v; };
     const alpha = (t) => (t == null ? 1 : (/%$/.test(t) ? num(t, 1) : num(t)));
     const ok = (...v) => v.every(Number.isFinite);
     let c = null, space = fn;
@@ -124,6 +126,12 @@
   }
   function luminance(c) { const k = clip(c); return 0.2126 * toLin(k.r) + 0.7152 * toLin(k.g) + 0.0722 * toLin(k.b); }
   function contrast(a, b) { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+
+  // The picker compares translucent foregrounds against an opaque page surface.
+  function composite(fg, bg) {
+    const mix = (channel) => fg[channel] * fg.a + bg[channel] * (1 - fg.a);
+    return { r: mix('r'), g: mix('g'), b: mix('b'), a: 1 };
+  }
 
   // The animated rainbow is a sentinel value, never a colour string and never a palette entry.
   const RAINBOW = 'mvl:rainbow';
@@ -145,6 +153,10 @@
   const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
   const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
   const SETTINGS = {
+    density: { label: 'Content density', values: ['comfortable', 'compact', 'spacious'] },
+    typeface: { label: 'Reading font', values: ['default', 'system', 'serif', 'monospace'] },
+    textSize: { label: 'Text size (%)', values: ['90', '100', '115', '130'] },
+    motion: { label: 'Motion', values: ['system', 'full', 'reduced'] },
     theme: { label: 'Theme', values: ['system', 'light', 'dark'] },
     lang: { label: 'Language', values: ['en', 'yue', 'bi'] },
     seed: { label: 'Seed colour', values: null },
@@ -168,7 +180,7 @@
     if (r.startDate && !DATE.test(r.startDate)) errs.push('The start date is not a valid date.');
     if (r.endDate && !DATE.test(r.endDate)) errs.push('The end date is not a valid date.');
     if (r.startDate && r.endDate && r.endDate < r.startDate) errs.push('The end date is before the start date.');
-    const def = SETTINGS[r.setting];
+    const def = Object.hasOwn(SETTINGS, r.setting) && SETTINGS[r.setting];
     if (!def) errs.push('Pick a setting to schedule.');
     else if (def.values && !def.values.includes(r.value)) errs.push('That value is not allowed for ' + def.label + '.');
     else if (r.setting === 'seed' && (typeof r.value !== 'string' || (seeds && !seeds.includes(r.value)))) errs.push('Pick one of the seed colours.');
@@ -180,6 +192,21 @@
     if (Array.isArray(raw)) raw = { v: 0, rules: raw };
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.rules)) return { v: SCHEDULE_VERSION, rules: [] };
     return { v: SCHEDULE_VERSION, rules: raw.rules.slice(0, MAX_RULES) };
+  }
+  // Validate the complete document before replacing an existing schedule.
+  function importSchedule(raw, seeds) {
+    const document = Array.isArray(raw) ? { v: 0, rules: raw } : raw;
+    if (!document || ![0, SCHEDULE_VERSION].includes(document.v) || !Array.isArray(document.rules))
+      throw new Error('Unsupported schedule file or version.');
+    if (document.rules.length > MAX_RULES) throw new Error('Too many schedule rules.');
+    const ids = new Set();
+    for (const [index, rule] of document.rules.entries()) {
+      const errors = validateRule(rule, seeds);
+      if (errors.length) throw new Error('Rule ' + (index + 1) + ': ' + errors[0]);
+      if (ids.has(rule.id)) throw new Error('Two rules share an id.');
+      ids.add(rule.id);
+    }
+    return migrateSchedule(document);
   }
   // Which calendar day does an active window belong to? A window from 22:00 to 06:00 that started on
   // Friday is Friday's window, so at 01:00 on Saturday it counts as Friday. Equal start and end means
@@ -210,7 +237,7 @@
   function resolve(schedule, now, availableSource) {
     const out = {}, skipped = [];
     for (const r of migrateSchedule(schedule).rules) {
-      if (out[r.setting] || validateRule(r).length || !matches(r, now)) continue;
+      if (validateRule(r).length || out[r.setting] || !matches(r, now)) continue;
       const src = r.source || 'local';
       if (src !== 'local' && !(availableSource && availableSource(src, r))) { skipped.push(r.id); continue; }
       out[r.setting] = { value: r.value, ruleId: r.id };
@@ -357,9 +384,9 @@
   }
 
   const api = {
-    NAMED, parse, format, FORMATS, contrast, luminance, inGamut, clip, rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb, rgbToOklab, oklabToRgb, rgbToLab, labToRgb, toPolar, fromPolar,
+    NAMED, parse, format, FORMATS, contrast, composite, luminance, inGamut, clip, rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb, rgbToOklab, oklabToRgb, rgbToLab, labToRgb, toPolar, fromPolar,
     RAINBOW, RAINBOW_LEVELS, RAINBOW_SETTLED_HUE, rainbowSeconds, isRainbow, addToPalette,
-    SCHEDULE_VERSION, MAX_RULES, SETTINGS, validateRule, migrateSchedule, occurrence, matches, resolve, ymd,
+    SCHEDULE_VERSION, MAX_RULES, SETTINGS, validateRule, migrateSchedule, importSchedule, occurrence, matches, resolve, ymd,
     PBKDF2_ITERATIONS, checkSecret, hashSecret, verifySecret,
     LOGO_LIMITS, sniffImage, claimedType,
     esc, store, history, download, readTextFile, setLangQuiet, confirm

@@ -62,7 +62,7 @@ function compareVersions(a, b) {
 // Squirrel.Windows RELEASES: one "SHA1 filename size" entry per line. Strict: any malformed line
 // fails the whole file, because a half-understood feed is not a feed to install from.
 function parseReleases(text) {
-  const s = String(text || '').replace(/^﻿/, '');
+  const s = String(text || '').replace(/^ÃƒÂ¯Ã‚Â»Ã‚Â¿/, '');
   if (!s.trim()) throw new Error('RELEASES is empty');
   const out = [];
   for (const raw of s.split(/\r?\n/)) {
@@ -114,8 +114,18 @@ function verifyPackage(buf, expect) {
   return { ok: true };
 }
 
+// Authenticate the feed bytes exactly as published, including line endings and BOM.
+function verifiedFeedText(bytes, release, asset) {
+  const expected = parseNotesHashes(release.body).RELEASES;
+  if (!expected) throw new Error('The release notes give no SHA-256 for RELEASES.');
+  if (bytes.length !== asset.size) throw new Error('RELEASES does not match its published size.');
+  if (crypto.createHash('sha256').update(bytes).digest('hex') !== expected)
+    throw new Error('RELEASES does not match its published SHA-256.');
+  return bytes.toString('utf8');
+}
+
 // Turns a GitHub release object plus its RELEASES text into the offer, or throws a reason.
-function readOffer(release, releasesText) {
+function readOffer(release, releasesText, repo = REPO) {
   if (!release || typeof release !== 'object' || typeof release.tag_name !== 'string') throw new Error('The release feed did not return a release.');
   if (release.draft || release.prerelease) throw new Error('The latest release is a draft or a prerelease.');
   const entries = parseReleases(releasesText);
@@ -129,6 +139,8 @@ function readOffer(release, releasesText) {
   return {
     tag: release.tag_name, build: buildNumber(release.tag_name), commit: notesCommit(release.body),
     version: pkg.version, packageId: pkg.id, file: pkg.file, size: pkg.size, sha1: pkg.sha1, sha256: hashes[pkg.file],
+    notes: String(release.body || ''),
+    contentBase: `https://github.com/${repo}/blob/${encodeURIComponent(release.tag_name)}/`,
     url: asset.browser_download_url, notesUrl: release.html_url, publishedAt: release.published_at || null
   };
 }
@@ -212,17 +224,18 @@ function median(xs) {
 //   commit exists; now: ms.
 function comingSoon({ runs, jobs, installedCommit, published, now, previous }) {
   const list = Array.isArray(runs) ? runs : [];
-  const relevant = list.filter((r) => r && r.head_sha !== installedCommit);
-  const run = relevant[0];
+  const run = list[0];
+  if (run && run.head_sha === installedCommit) return null;
   if (!run) return null;
   const durations = list.filter((r) => r.status === 'completed' && r.conclusion === 'success' && r.run_started_at && r.updated_at)
     .slice(0, 8).map((r) => Date.parse(r.updated_at) - Date.parse(r.run_started_at));
   const typical = median(durations);
-  const started = Date.parse(run.run_started_at || run.created_at);
-  const elapsed = Number.isFinite(started) ? Math.max(0, now - started) : null;
+  const started = Date.parse(run.run_started_at);
+  const elapsed = Number.isFinite(started) ? Math.max(0, (run.status === 'completed' ? Date.parse(run.updated_at) : now) - started) : null;
   let phase;
-  if (ACTIVE.has(run.status)) phase = 'building';
-  else if (run.status === 'completed' && run.conclusion === 'success') phase = published ? 'published' : 'publishing';
+  if (published) phase = 'published';
+  else if (ACTIVE.has(run.status)) phase = 'building';
+  else if (run.status === 'completed' && run.conclusion === 'success') phase = 'publishing';
   else if (run.status === 'completed' && run.conclusion === 'cancelled') phase = list.some((r) => r !== run && ACTIVE.has(r.status) && Date.parse(r.created_at) > Date.parse(run.created_at)) ? 'replaced' : 'failed';
   else if (run.status === 'completed') phase = 'failed';
   else phase = 'unknown';
@@ -236,7 +249,7 @@ function comingSoon({ runs, jobs, installedCommit, published, now, previous }) {
   const stages = [{ name: 'Source received', state: 'done' }];
   const queued = run.status === 'queued' || run.status === 'waiting' || run.status === 'requested' || run.status === 'pending' || (job && job.status === 'queued');
   stages.push({ name: 'Waiting its turn', state: queued ? 'running' : 'done' });
-  for (const st of (job && job.steps) || []) {
+  for (const st of (jobs || []).flatMap((entry) => entry.steps || [])) {
     if (/^(Set up job|Complete job)$/i.test(st.name) || /^Post /i.test(st.name)) continue;
     stages.push({ name: st.name, state: stepState(st), startedAt: st.started_at || null, completedAt: st.completed_at || null });
   }
@@ -309,17 +322,20 @@ function register(ipcMain, app, opts = {}) {
     if (etag) etags.set(url, { etag, body });
     return body;
   }
-  async function getBytes(url, limit, onProgress, signal) {
+  async function getBytes(url, limit, onProgress, cancellation) {
+    if (new URL(url).protocol !== 'https:') throw new Error('Downloads require HTTPS.');
+    const timeout = AbortSignal.timeout(onProgress ? 10 * 60 * 1000 : 20000);
+    const signal = cancellation ? AbortSignal.any([timeout, cancellation]) : timeout;
     let res;
     try { res = await doFetch(url, { headers: { 'User-Agent': 'material-vm-labs-updater' }, signal }); }
-    catch (e) { if (signal && signal.aborted) throw Object.assign(new Error('cancelled'), { cancelled: true }); const err = new Error(`No connection (${e.message || e}).`); err.offline = true; throw err; }
+    catch (e) { if (cancellation && cancellation.aborted) throw Object.assign(new Error('cancelled'), { cancelled: true }); const err = new Error(`No connection (${e.message || e}).`); err.offline = true; throw err; }
     if (!res.ok) throw new Error(`Download answered HTTP ${res.status}.`);
     if (!/^https:/.test(res.url || url)) throw new Error('The download left HTTPS.');
     const chunks = []; let n = 0; let last = Date.now();
     const reader = res.body.getReader();
     for (;;) {
       let r;
-      try { r = await reader.read(); } catch (e) { if (signal && signal.aborted) throw Object.assign(new Error('cancelled'), { cancelled: true }); const err = new Error(`The download stopped (${e.message || e}).`); err.offline = true; throw err; }
+      try { r = await reader.read(); } catch (e) { if (cancellation && cancellation.aborted) throw Object.assign(new Error('cancelled'), { cancelled: true }); const err = new Error(`The download stopped (${e.message || e}).`); err.offline = true; throw err; }
       if (r.done) break;
       n += r.value.length;
       if (n > limit) throw Object.assign(new Error(`The download passed its ${limit} byte limit.`), { corrupt: true });
@@ -330,7 +346,7 @@ function register(ipcMain, app, opts = {}) {
     return Buffer.concat(chunks);
   }
 
-  async function check(manual) {
+  async function check(manual, allowDownload = true) {
     if (state.status === 'checking' || state.status === 'downloading' || state.status === 'restarting') return snapshot();
     if (state.status === 'ready') return snapshot(); // already staged; a new check waits until it is installed or replaced
     apply({ type: 'CHECK', manual });
@@ -345,8 +361,9 @@ function register(ipcMain, app, opts = {}) {
     try {
       const rel = (release.assets || []).find((a) => a && a.name === 'RELEASES');
       if (!rel) throw new Error('The latest release has no RELEASES file, so it carries no installer update.');
-      const text = (await getBytes(rel.browser_download_url, MAX_METADATA_BYTES)).toString('utf8');
-      offer = readOffer(release, text);
+      const bytes = await getBytes(rel.browser_download_url, MAX_METADATA_BYTES);
+      const text = verifiedFeedText(bytes, release, rel);
+      offer = readOffer(release, text, repo);
     } catch (e) {
       if (e.offline) return apply({ type: 'OFFLINE', reason: e.message, at: now() }), snapshot();
       return apply({ type: 'INVALID', reason: `Feed metadata is not valid: ${e.message}` }), snapshot();
@@ -358,7 +375,7 @@ function register(ipcMain, app, opts = {}) {
       try {
         const cmp = await getJson(`${API}/repos/${repo}/compare/${installed.commit}...${offer.commit}`);
         if (cmp.status === 'behind' || cmp.status === 'identical') return apply({ type: 'NO_UPDATE', at: now(), note: 'This copy is the same as or newer than the latest release.' }), snapshot();
-        offer.commits = Array.isArray(cmp.commits) ? cmp.commits.slice(-20).map((c) => String((c.commit && c.commit.message) || '').split('\n')[0]).filter(Boolean) : [];
+        offer.commits = Array.isArray(cmp.commits) ? cmp.commits.slice(-20).map((c) => String((c.commit && c.commit.message) || '').slice(0, 65536)).filter(Boolean) : [];
       } catch (e) { if (e.offline) return apply({ type: 'OFFLINE', reason: e.message, at: now() }), snapshot(); }
     }
     let same = false;
@@ -370,14 +387,14 @@ function register(ipcMain, app, opts = {}) {
       return apply({ type: 'UNSUPPORTED', offer, at: now(), reason: 'This copy was not installed with the Squirrel.Windows installer (portable or development copy), so it cannot update itself. Download the new version from the release page.' }), snapshot();
     }
     apply({ type: 'FOUND', offer, at: now() });
-    if (prefs.auto) download();
+    if (prefs.auto && allowDownload) download();
     return snapshot();
   }
 
   async function download() {
     if (!squirrel) return snapshot();
     const offer = state.offer;
-    if (!offer) return snapshot();
+    if (!offer || !ALLOWED.DOWNLOAD.includes(state.status)) return snapshot();
     apply({ type: 'DOWNLOAD' });
     if (state.status !== 'downloading') return snapshot();
     abort = new AbortController();
@@ -453,28 +470,45 @@ function register(ipcMain, app, opts = {}) {
 
   // ---- update coming soon ----
   let comingTimer = null;
-  async function refreshComing() {
+  let comingRequest = null;
+  function refreshComing() {
+    if (!comingRequest) comingRequest = readComing().finally(() => { comingRequest = null; });
+    return comingRequest;
+  }
+  async function readComing() {
     comingInfo = { ...comingInfo, status: 'checking' };
     try {
-      const runs = (await getJson(`${API}/repos/${repo}/actions/workflows/${WORKFLOW}/runs?per_page=12&branch=main`)).workflow_runs || [];
-      const candidate = runs.find((r) => r.head_sha !== installed.commit);
-      let jobs = [];
-      let published = false;
-      if (candidate && ACTIVE.has(candidate.status)) jobs = (await getJson(`${API}/repos/${repo}/actions/runs/${candidate.id}/jobs?per_page=10`)).jobs || [];
-      if (candidate && candidate.status === 'completed' && candidate.conclusion === 'success') {
-        try { const rel = await getJson(`${API}/repos/${repo}/releases/latest`); published = notesCommit(rel.body) === candidate.head_sha; } catch { published = false; }
+      const runs = (await getJson(`${API}/repos/${repo}/actions/workflows/${WORKFLOW}/runs?per_page=12&branch=main`)).workflow_runs;
+      if (!Array.isArray(runs)) throw new Error('Release workflow records are unavailable.');
+      const candidate = runs[0];
+      let view = null;
+      if (candidate && candidate.head_sha !== installed.commit) {
+        if (!installed.commit) throw new Error('Installed source revision is unavailable.');
+        const cmp = await getJson(`${API}/repos/${repo}/compare/${installed.commit}...${candidate.head_sha}`);
+        if (cmp.status === 'diverged') throw new Error('The installed and upcoming builds have diverged.');
+        if (!['identical', 'behind', 'ahead'].includes(cmp.status)) throw new Error('Build ancestry is unavailable.');
+        if (cmp.status === 'ahead') {
+          let release = null;
+          try { release = await getJson(`${API}/repos/${repo}/releases/latest`); }
+          catch (e) { if (!e.notFound) throw e; }
+          const published = release && !release.draft && !release.prerelease &&
+            notesCommit(release.body) === candidate.head_sha && buildNumber(release.tag_name) === candidate.run_number;
+          if (published) {
+            coming = null;
+            await check(false, false);
+          } else {
+            const record = await getJson(`${API}/repos/${repo}/actions/runs/${candidate.id}/jobs?per_page=100`);
+            if (!Array.isArray(record.jobs) || record.total_count > record.jobs.length) throw new Error('The full build stage record is unavailable.');
+            view = comingSoon({ runs, jobs: record.jobs, installedCommit: installed.commit, published: false, now: Date.now(), previous: coming });
+            if (view) view.contentBase = `https://github.com/${repo}/blob/${candidate.head_sha}/`;
+            if (view) view.contains = (cmp.commits || []).slice(-20).map((c) => String((c.commit && c.commit.message) || '').slice(0, 65536)).filter(Boolean);
+          }
+        }
       }
-      const view = comingSoon({ runs, jobs, installedCommit: installed.commit, published, now: Date.now(), previous: coming });
-      if (view && view.phase !== 'published' && installed.commit && candidate) {
-        try {
-          const cmp = await getJson(`${API}/repos/${repo}/compare/${installed.commit}...${candidate.head_sha}`);
-          view.contains = (cmp.commits || []).slice(-20).map((c) => String((c.commit && c.commit.message) || '').split('\n')[0]).filter(Boolean);
-        } catch { view.contains = []; }
-      } else if (view && candidate && candidate.head_commit) view.contains = [String(candidate.head_commit.message || '').split('\n')[0]];
-      if (view && view.phase === 'published') { coming = null; check(false); }
-      else coming = view;
+      coming = view;
       comingInfo = { status: 'ok', checkedAt: now(), reason: null };
     } catch (e) {
+      coming = null;
       comingInfo = { status: e.offline ? 'offline' : 'unknown', checkedAt: now(), reason: e.message };
     }
     broadcast();
@@ -523,5 +557,5 @@ function register(ipcMain, app, opts = {}) {
 
 module.exports = {
   register, parseVersion, compareVersions, parseReleases, newestFull, parseNotesHashes, notesCommit, buildNumber,
-  verifyPackage, readOffer, reduce, STATES, comingSoon, median
+  verifyPackage, verifiedFeedText, readOffer, reduce, STATES, comingSoon, median
 };

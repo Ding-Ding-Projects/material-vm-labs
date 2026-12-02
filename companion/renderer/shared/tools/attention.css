@@ -1,0 +1,18 @@
+/* ---------- ADHD modes ---------- */
+.adhd-bar { position: fixed; z-index: 900; right: 16px; bottom: 16px; max-width: min(420px, calc(100vw - 32px)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.adhd-bar[hidden], .adhd-bar [hidden] { display: none !important; }
+.adhd-bar > * { pointer-events: auto; }
+.adhd-chip { margin: 0; padding: 10px 16px; min-height: 40px; border-radius: 20px; background: var(--md-sys-color-surface-container-highest); color: var(--ink); font: 600 14px/20px var(--body); box-shadow: 0 1px 3px rgb(0 0 0 / .2); overflow-wrap: anywhere; }
+.adhd-next { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.adhd-momentum { padding: 14px 16px; border-radius: 20px; background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); display: flex; flex-direction: column; gap: 8px; }
+.adhd-momentum p { margin: 0; font: 600 14px/20px var(--body); }
+@media (max-width: 720px) { .adhd-bar { bottom: 96px; right: 8px; } }
+
+/* Focus: dim, never hide. Hover or keyboard focus brings anything back to full strength. */
+:root[data-adhd-focus="on"] :is(.stage, main) :is(.card, .mcard, .activity, article, section):not([data-adhd-current]):not(:has([data-adhd-current])):not(:hover):not(:focus-within) { opacity: .45; filter: saturate(.5); transition: opacity calc(200ms * var(--mvl-motion-scale, 1)); }
+/* Low stimulation: no non-essential motion, quieter colour. Adds to the system preference. */
+:root[data-adhd-low-stimulation="on"] *, :root[data-adhd-low-stimulation="on"] *::before, :root[data-adhd-low-stimulation="on"] *::after { animation: none !important; transition: none !important; }
+:root[data-adhd-low-stimulation="on"] { --mvl-motion-scale: 0; }
+:root[data-adhd-low-stimulation="on"] :is(.shell, main) { filter: saturate(.6); }
+
+@media (prefers-reduced-motion: reduce) { :root[data-adhd-focus="on"] :is(.stage, main) * { transition: none !important; } }

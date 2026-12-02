@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    runs-on: windows-latest
+    runs-on: windows-2025
     timeout-minutes: 75
     env:
       MVL_RELEASE_BUILD: '1'
@@ -62,34 +62,34 @@ jobs:
       - name: Line count and code name
         shell: pwsh
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node scripts/count-lines.mjs | Out-File -Encoding utf8 lines.md
-          # The human time estimate reads the same counter at the same commit in this same job.
-          node scripts/count-lines.mjs --json | Out-File -Encoding utf8 lines.json
-          node scripts/human-time-estimate.mjs lines.json | Out-File -Encoding utf8 estimate.md
+          $count = node scripts/count-lines.mjs --json --revision $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'The release line counter failed.' }
+          if (($count | Out-String | ConvertFrom-Json).commit -cne $env:GITHUB_SHA) { throw 'The line count does not match the release source commit.' }
+          $count | Set-Content -Encoding utf8 lines.json
+          node scripts/count-lines.mjs --from-json lines.json | Set-Content -Encoding utf8 lines.md
+          if ($LASTEXITCODE -ne 0) { throw 'The release line table could not be rendered.' }
+          node scripts/human-time-estimate.mjs lines.json | Set-Content -Encoding utf8 estimate.md
+          if ($LASTEXITCODE -ne 0) { throw 'The human effort estimate could not be rendered.' }
           node scripts/dim-sum-code-name.mjs | Out-File -Encoding utf8 codename.json
           Get-Content codename.json
       - name: Publish the release
+        id: publish
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = (Get-Content VERSION -Raw).Trim()
           $tag = "v$version-build.${{ github.run_number }}"
-          $files = @(Get-ChildItem dist -File | Where-Object { $_.Extension -in '.zip', '.exe', '.pdf' }) +
-                   @(Get-ChildItem dist/installer -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.exe', '.nupkg' -or $_.Name -eq 'RELEASES' })
-          if (-not ($files | Where-Object { $_.Name -eq 'RELEASES' })) { throw 'The Squirrel installer (Setup exe, nupkg, RELEASES) is missing from dist/installer.' }
+          $installerFiles = @(./scripts/validate-squirrel-output.ps1 -Directory dist/installer -Version $version)
+          $files = @(Get-ChildItem dist -File | Where-Object { $_.Extension -in '.zip', '.exe', '.pdf' }) + $installerFiles
           $hashes = ($files | ForEach-Object { "| $($_.Name) | $((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()) |" }) -join "`n"
+          $sizes = ($files | ForEach-Object { "| $($_.Name) | $($_.Length) |" }) -join "`n"
           $cn = Get-Content codename.json -Raw | ConvertFrom-Json
           if ($cn.codeName) {
-            $codeLines = "Code name: **$($cn.codeName)**, from the public dim sum catalogue. [Photo of $($cn.en)]($($cn.photoUrl)) ($($cn.alt)).`nCode name dish id: ``$($cn.id)``"
+            $codeLines = "Code name: **$($cn.codeName)**, from the public dim sum catalogue. [Photo of $($cn.codeName)]($($cn.photoUrl)) ([catalog record]($($cn.catalogUrl)), [photo release]($($cn.releaseUrl))). Photo SHA-256: $($cn.sha256).`nCode name dish id: ``$($cn.id)``"
           } else { $codeLines = "No code name for this build: $($cn.reason). Released with the version alone." }
-          # Timing runs from the first job's startedAt to this final publication step.
-          $jobs = gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs" | ConvertFrom-Json
-          $start = ($jobs.jobs | ForEach-Object { ([datetime]$_.started_at).ToUniversalTime() } | Sort-Object | Select-Object -First 1)
-          $end = (Get-Date).ToUniversalTime()
-          $dur = $end - $start
           $lines = Get-Content lines.md -Raw
           $estimate = Get-Content estimate.md -Raw
           $notes = @(
@@ -103,15 +103,74 @@ jobs:
             '',
             '| File | SHA-256 |', '| --- | --- |', $hashes,
             '',
+            '## Download sizes', '', '| File | Bytes |', '| --- | ---: |', $sizes,
+            '',
             '## Lines of code', '', $lines,
             '',
             '## How long a person would take (estimate)', '', $estimate,
             'Reproduce: `node scripts/count-lines.mjs --json > lines.json` then `node scripts/human-time-estimate.mjs lines.json`.',
             '',
-            "Workflow started: $($start.ToString('yyyy-MM-ddTHH:mm:ssZ'))",
-            "Workflow completed: $($end.ToString('yyyy-MM-ddTHH:mm:ssZ'))",
-            "Workflow duration: $('{0:00}:{1:00}:{2:00}' -f [math]::Floor($dur.TotalHours), $dur.Minutes, $dur.Seconds)"
+            'Workflow timing unavailable: the completed publication step has not been verified.'
           ) -join "`n"
           Set-Content -Path notes.md -Value $notes -Encoding utf8
           gh release create $tag --target "${{ github.sha }}" --title "Material VM Labs $version build ${{ github.run_number }}" --notes-file notes.md $files.FullName
-          gh release view $tag --json tagName,isDraft,assets --jq '{tag: .tagName, draft: .isDraft, assets: [.assets[].name]}'
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed.' }
+          $published = gh release view $tag --json tagName,isDraft,isPrerelease,assets | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $published.tagName -cne $tag -or
+              $published.isDraft -ne $false -or $published.isPrerelease -ne $false) {
+            throw 'The published release could not be verified as a normal release.'
+          }
+          $missing = @($files | Where-Object { $_.Name -cnotin $published.assets.name })
+          if ($missing.Count) { throw "The published release is missing: $($missing.Name -join ', ')." }
+          "tag=$tag" | Out-File -Append $env:GITHUB_OUTPUT
+      - name: Record completed publication timing
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHED_TAG: ${{ steps.publish.outputs.tag }}
+        run: |
+          . ./scripts/release-timing.ps1
+          $tag = $env:PUBLISHED_TAG
+          if (-not $tag) { throw 'Workflow timing unavailable: the publication step did not report a tag.' }
+          $ref = gh api "repos/$env:GITHUB_REPOSITORY/commits/$tag" --jq .sha
+          if ($LASTEXITCODE -ne 0 -or $ref -cne $env:GITHUB_SHA) {
+            throw 'Workflow timing unavailable: the published tag could not be bound to this commit.'
+          }
+
+          $endpoint = "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID/attempts/$env:GITHUB_RUN_ATTEMPT/jobs?per_page=100"
+          $timing = $null
+          foreach ($delay in 0, 2, 4, 8, 16) {
+            if ($delay) { Start-Sleep -Seconds $delay }
+            $json = gh api --paginate --slurp $endpoint
+            if ($LASTEXITCODE -ne 0) { continue }
+            try {
+              $pages = ConvertFrom-Json -InputObject ($json -join '') -AsHashtable
+              $jobs = @($pages | ForEach-Object { $_.jobs })
+              $timing = Get-ReleaseTiming -Jobs $jobs -SourceSha $env:GITHUB_SHA -PublicationStep 'Publish the release'
+              break
+            } catch {
+              Write-Warning $_.Exception.Message
+            }
+          }
+          if (-not $timing) {
+            throw 'Workflow timing unavailable: the run attempt never supplied verifiable publication timestamps.'
+          }
+
+          $run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID/attempts/$env:GITHUB_RUN_ATTEMPT"
+          $timing += "Workflow run: <$run>"
+          $marker = 'Workflow timing unavailable: the completed publication step has not been verified.'
+          $body = gh release view $tag --repo $env:GITHUB_REPOSITORY --json body,isDraft,isPrerelease | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $body.isDraft -ne $false -or $body.isPrerelease -ne $false -or
+              -not $body.body.TrimEnd().EndsWith($marker, [StringComparison]::Ordinal)) {
+            throw 'Workflow timing unavailable: the published release could not be verified for annotation.'
+          }
+
+          $updated = $body.body.TrimEnd()
+          $updated = $updated.Substring(0, $updated.Length - $marker.Length) + ($timing -join "`n")
+          Set-Content -LiteralPath notes.md -Value $updated -Encoding utf8
+          gh release edit $tag --repo $env:GITHUB_REPOSITORY --notes-file notes.md
+          if ($LASTEXITCODE -ne 0) { throw 'Could not add verified workflow timing to the published release.' }
+          $stored = gh release view $tag --repo $env:GITHUB_REPOSITORY --json body | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or -not $stored.body.TrimEnd().EndsWith(($timing -join "`n"), [StringComparison]::Ordinal)) {
+            throw 'The published release did not return its verified workflow timing.'
+          }

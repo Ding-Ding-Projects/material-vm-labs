@@ -160,7 +160,7 @@
   }
   function toValue(n) {
     switch (n.t) {
-      case 'object': { const o = {}; for (const e of n.entries) o[e.k] = toValue(e.v); return o; }
+      case 'object': { return Object.fromEntries(n.entries.map((e) => [e.k, toValue(e.v)])); }
       case 'array': return n.items.map(toValue);
       case 'null': return null;
       default: return n.v;
@@ -889,6 +889,29 @@
       return head.concat(body, structs).join('\n');
     },
 
+    javascript(ir, o) {
+      const schema = GENERATORS.jsonschema(ir, o);
+      // Keep the schema as data. Using an object literal would give __proto__ special semantics.
+      return [
+        '// JSON model and lossless field-name serializers (ES module).',
+        'export const schema = JSON.parse(' + JSON.stringify(schema) + ');',
+        'const formats = {' + Object.entries(RX).map(([key, rx]) => JSON.stringify(key) + ': ' + rx.toString()).join(', ') + '};',
+        checkShape.toString(),
+        'export function validate(value) { return checkShape(value, schema, formats); }',
+        'export function fromJSON(text) {',
+        '  const value = JSON.parse(text);',
+        '  const [problem] = validate(value);',
+        '  if (problem) throw new TypeError(JSON.stringify(problem.path) + ": " + problem.message);',
+        '  return value;',
+        '}',
+        'export function toJSON(value) {',
+        '  const text = JSON.stringify(value);',
+        '  fromJSON(text);',
+        '  return text;',
+        '}'
+      ].join('\n');
+    },
+
     jsonschema(ir, o) {
       const s = (x) => {
         let r;
@@ -913,7 +936,7 @@
       const defs = {};
       for (const e of ir.enums) defs[e.name] = { type: 'string', enum: e.values };
       for (const c of ir.classes) {
-        const d = { type: 'object', properties: {}, required: [], additionalProperties: true };
+        const d = { type: 'object', properties: Object.create(null), required: [], additionalProperties: true };
         for (const p of c.props) {
           let ps = s(p.type);
           if (p.optional && o.optionalAs === 'nullable') ps = s(Object.assign({}, p.type, { nullable: true }));
@@ -939,11 +962,16 @@
     { id: 'java', label: 'Java (Jackson)', ext: 'java' },
     { id: 'kotlin', label: 'Kotlin (kotlinx.serialization)', ext: 'kt' },
     { id: 'swift', label: 'Swift (Codable)', ext: 'swift' },
+    { id: 'javascript', label: 'JavaScript (ES module)', ext: 'mjs' },
     { id: 'jsonschema', label: 'JSON Schema', ext: 'schema.json' }
   ];
 
   // One call for the worker and the interface: parse every sample, infer, generate.
   function run(req) {
+    if (!Array.isArray(req.samples) || req.samples.length > 32 || req.samples.some((s) => typeof s !== 'string') ||
+        req.samples.reduce((total, s) => total + s.length, 0) > 2_000_000) {
+      return { ok: false, errors: [], fatal: 'Use up to 32 samples and 2 million characters in total.' };
+    }
     const samples = [], errors = [];
     (req.samples || []).forEach((text, idx) => {
       if (!String(text).trim()) return;
@@ -961,45 +989,101 @@
   // Validation against the JSON Schema subset this module generates (type, properties, required,
   // items, additionalProperties, enum, anyOf, $ref into $defs, format).
   // ---------------------------------------------------------------------------------------------
-  function validate(node, schema) {
+  // This function is also emitted into standalone JavaScript models. Keep it self-contained.
+  function checkShape(value, schema, formats) {
     const problems = [];
-    const kindOf = (n) => (n.t === 'number' ? (Number.isInteger(n.v) && !/[.eE]/.test(n.raw || '') ? 'integer' : 'number') : n.t);
-    const typeOk = (n, ty) => { const k = kindOf(n); return ty === k || (ty === 'number' && k === 'integer'); };
-    const rec = (n, sc, path) => {
-      if (!sc || typeof sc !== 'object') return true;
-      if (sc.$ref) { const name = sc.$ref.replace('#/$defs/', ''); return rec(n, schema.$defs && schema.$defs[name], path); }
-      if (sc.anyOf) {
-        const ok = sc.anyOf.some((alt) => { const before = problems.length; const r = rec(n, alt, path); problems.length = before; return r; });
-        if (!ok) problems.push({ path, message: 'Does not match any allowed shape' });
-        return ok;
+    let work = 0;
+    const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+    function visit(v, rule, path, depth) {
+      if (++work > 100000 || depth > 128) throw new Error('Schema validation limit exceeded');
+      const reject = (message) => { problems.push({path, message}); return false; };
+      if (typeof rule === 'boolean') return rule || reject('Value is excluded by the schema');
+      if (!rule || typeof rule !== 'object' || Array.isArray(rule)) throw new Error('Expected a schema object or boolean');
+      let valid = true;
+      if (own(rule, '$ref')) {
+        const match = /^#\/\$defs\/([^/]+)$/.exec(rule.$ref);
+        const name = match && match[1].replace(/~1/g, '/').replace(/~0/g, '~');
+        if (!match || !schema.$defs || !own(schema.$defs, name)) throw new Error('Unresolved local schema reference');
+        valid = visit(v, schema.$defs[name], path, depth + 1);
       }
-      if (sc.type) {
-        const types = Array.isArray(sc.type) ? sc.type : [sc.type];
-        if (!types.some((ty) => typeOk(n, ty))) { problems.push({ path, message: `Expected ${types.join(' or ')} but found ${kindOf(n)}` }); return false; }
+      if (rule.anyOf && !rule.anyOf.some((option) => {
+        const before = problems.length;
+        const result = visit(v, option, path, depth + 1);
+        problems.length = before;
+        return result;
+      })) valid = reject('Does not match any allowed shape');
+      const kind = v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v;
+      if (rule.type) {
+        const types = [].concat(rule.type);
+        if (!types.some((t) => t === kind || (t === 'integer' && Number.isInteger(v)))) return reject('Expected ' + types.join(' or ') + ' but found ' + (Number.isInteger(v) ? 'integer' : kind));
       }
-      let ok = true;
-      if (sc.enum && n.t === 'string' && !sc.enum.includes(n.v)) { problems.push({ path, message: `"${n.v}" is not one of ${sc.enum.map((x) => JSON.stringify(x)).join(', ')}` }); ok = false; }
-      if (sc.format && n.t === 'string' && RX[sc.format] && !RX[sc.format].test(n.v)) { problems.push({ path, message: `Expected ${sc.format} text` }); ok = false; }
-      if (n.t === 'object') {
-        for (const r of sc.required || []) if (!n.entries.some((e) => e.k === r)) { problems.push({ path, message: `Missing required property "${r}"` }); ok = false; }
-        for (const e of n.entries) {
-          const sub = sc.properties && sc.properties[e.k];
-          if (sub) ok = rec(e.v, sub, path.concat([e.k])) && ok;
-          else if (sc.additionalProperties && typeof sc.additionalProperties === 'object') ok = rec(e.v, sc.additionalProperties, path.concat([e.k])) && ok;
-          else if (sc.additionalProperties === false) { problems.push({ path: path.concat([e.k]), message: `Unexpected property "${e.k}"` }); ok = false; }
+      function equal(a, b) {
+        if (++work > 100000) throw new Error('Schema validation limit exceeded');
+        if (a === b) return true;
+        if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+        return Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => own(b,k) && equal(a[k],b[k]));
+      }
+      if (rule.enum && !rule.enum.some((candidate) => equal(candidate, v))) valid = reject(JSON.stringify(v) + ' is not one of ' + rule.enum.map((x) => JSON.stringify(x)).join(', '));
+      if (rule.format && kind === 'string' && own(formats, rule.format) && !formats[rule.format].test(v)) valid = reject('Expected ' + rule.format + ' text');
+      if (kind === 'object') {
+        for (const key of rule.required || []) if (!own(v,key)) valid = reject('Missing required property "' + key + '"');
+        for (const key of Object.keys(v)) {
+          const sub = rule.properties && own(rule.properties,key) ? rule.properties[key] : rule.additionalProperties;
+          if (sub !== undefined && !visit(v[key], sub, path.concat(key), depth + 1)) valid = false;
         }
       }
-      if (n.t === 'array' && sc.items) n.items.forEach((it, j) => { ok = rec(it, sc.items, path.concat([j])) && ok; });
-      return ok;
-    };
-    rec(node, schema, []);
+      if (kind === 'array' && own(rule,'items')) for (let i = 0; i < v.length; i++) if (!visit(v[i], rule.items, path.concat(i), depth + 1)) valid = false;
+      return valid;
+    }
+    visit(value, schema, [], 0);
     return problems;
+  }
+
+  // Inspect the complete imported schema, including branches the current document never visits.
+  function inspectSchema(schema) {
+    const allowed = new Set(['$schema', '$defs', '$ref', 'title', 'description', 'readOnly', 'default',
+      'type', 'properties', 'required', 'additionalProperties', 'items', 'enum', 'anyOf', 'format']);
+    const types = new Set(['null', 'boolean', 'number', 'integer', 'string', 'object', 'array']);
+    const record = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+    let count = 0;
+    function inspect(rule, depth) {
+      if (++count > 20000 || depth > 100) throw new Error('Schema exceeds the supported size or nesting limit');
+      if (typeof rule === 'boolean') return;
+      if (!record(rule)) throw new Error('Expected a schema object or boolean');
+      for (const key of Object.keys(rule)) {
+        if (!allowed.has(key)) throw new Error('Unsupported schema keyword: ' + key);
+        const v = rule[key];
+        if (key === 'type' && ![].concat(v).every((type) => types.has(type))) throw new Error('Unknown schema type');
+        if (key === 'format' && !Object.hasOwn(RX,v)) throw new Error('Unsupported format: ' + v);
+        if (key === '$ref') {
+          const match = typeof v === 'string' && /^#\/\$defs\/([^/]+)$/.exec(v);
+          if (!match || !schema.$defs || !Object.hasOwn(schema.$defs,match[1].replace(/~1/g,'/').replace(/~0/g,'~'))) throw new Error('Unresolved local schema reference');
+        }
+        if (key === 'properties' || key === '$defs') {
+          if (!record(v)) throw new Error(key + ' requires an object');
+          for (const child of Object.values(v)) inspect(child, depth + 1);
+        }
+        if (key === 'items' || key === 'additionalProperties') inspect(v, depth + 1);
+        if (key === 'anyOf') {
+          if (!Array.isArray(v) || !v.length) throw new Error('anyOf requires schemas');
+          for (const child of v) inspect(child, depth + 1);
+        }
+        if (key === 'required' && (!Array.isArray(v) || !v.every((x) => typeof x === 'string'))) throw new Error('required must list property names');
+        if (key === 'enum' && (!Array.isArray(v) || !v.length)) throw new Error('enum requires at least one value');
+      }
+    }
+    inspect(schema, 0);
+  }
+
+  function validate(node, schema) {
+    try { return checkShape(toValue(node), schema, RX); }
+    catch (err) { return [{path: [], message: String(err.message || err)}]; }
   }
 
   return {
     parse, stringify, fromValue, toValue, clone, getAt, stats, sortKeys, removeNulls,
     pathToJsonPath, pathToPointer, parseJsonPath, queryJsonPath,
-    infer, describeType, generate, run, validate, LANGUAGES, detectFormat,
+    infer, describeType, generate, run, validate, inspectSchema, LANGUAGES, detectFormat,
     naming: { words, pascal, camel, snake, singular, propName }
   };
 });

@@ -1,5 +1,9 @@
 'use strict';
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
+contextBridge.exposeInMainWorld('mvlSpeechAccess', {
+  active: () => ipcRenderer.invoke('speech:accessibility-active'),
+  onChange: (listener) => { ipcRenderer.on('speech:accessibility-changed', (_event, active) => listener(active)); }
+});
 contextBridge.exposeInMainWorld('mvlBuild', {
   info: () => ipcRenderer.invoke('build:info'),
   start: (action) => ipcRenderer.invoke('build:start', action),
@@ -35,6 +39,7 @@ contextBridge.exposeInMainWorld('mvlBase64', {
   showInFolder: (p) => ipcRenderer.invoke('base64:show', p),
   onProgress: (cb) => ipcRenderer.on('base64:progress', (_e, d) => cb(d))
 });
+contextBridge.exposeInMainWorld('mvlWordingSound', { read: (success) => ipcRenderer.invoke('wording:cue', success) });
 contextBridge.exposeInMainWorld('mvlDocs', { load: () => ipcRenderer.invoke('docs:data'), openExternal: (url) => ipcRenderer.invoke('docs:open-external', url) });
 
 const sub = (ch) => (cb) => { const f = (_e, d) => cb(d); ipcRenderer.on(ch, f); return () => ipcRenderer.removeListener(ch, f); };
@@ -42,3 +47,5 @@ contextBridge.exposeInMainWorld('mvlOllama', { status: () => ipcRenderer.invoke(
 const MC = ['versions', 'versionInfo', 'paperVersions', 'paperBuilds', 'java', 'targets', 'list', 'create', 'remove', 'readProperties', 'writeProperties', 'eula', 'acceptEula', 'setRuntime', 'start', 'stop', 'kill', 'command', 'backup', 'openFolder', 'openEula', 'extract', 'browse', 'generate', 'cancel'];
 contextBridge.exposeInMainWorld('mvlMinecraft', Object.assign(Object.fromEntries(MC.map((a) => [a, (x) => ipcRenderer.invoke('minecraft:' + a, x)])), { onEvent: sub('minecraft:event') }));
 contextBridge.exposeInMainWorld('mvlVdisk', { probe: () => ipcRenderer.invoke('vdisk:probe'), run: (a) => ipcRenderer.invoke('vdisk:run', a), preview: (a) => ipcRenderer.invoke('vdisk:preview', a), browse: (a) => ipcRenderer.invoke('vdisk:browse', a), pathFor: (file) => { try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } } });
+
+contextBridge.exposeInMainWorld('mvlStatus', { snapshot: () => ipcRenderer.invoke('mvl-status:snapshot') });

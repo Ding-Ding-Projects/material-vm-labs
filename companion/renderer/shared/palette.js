@@ -67,15 +67,13 @@
 
   const PAGE_SEL = 'h1, h2, h3, button, a[href], input:not([type=hidden]), select, textarea, [role=switch]';
   function pageItems() {
-    const out = [], seen = new Set(), names = new Set();
+    const out = [], seen = new Set();
     const add = (el, page) => {
       if (inPalette(el) || el.closest('.skip, [aria-hidden="true"], [role=tab]') || el.matches('.skip, [role=tab]') || el.disabled) return;
       const title = nameOf(el); if (!title) return;
-      const kind = kindOf(el), key = kind + '|' + title;
-      if (page && names.has(key)) return; // already reachable on the current page
-      if (!page) names.add(key);
-      const k = key + '|' + (page ? page.name : '');
-      if (seen.has(k)) return; seen.add(k);
+      const kind = kindOf(el);
+      if (seen.has(el)) return;
+      seen.add(el);
       out.push({ group: 'On this page', title, hint: (KIND[kind] || 'Control') + (page ? ' on the ' + page.name + ' page' : ''), keywords: kind, other: !!page, run: () => teleport(el, page, title, kind) });
     };
     for (const el of document.querySelectorAll(PAGE_SEL)) if (visible(el)) add(el, null);
@@ -132,7 +130,8 @@
     requestAnimationFrame(() => {
       let t = el;
       if (!t.isConnected) { // the page re-rendered; find the same control again by its name
-        t = [...document.querySelectorAll(PAGE_SEL)].find((x) => visible(x) && kindOf(x) === kind && nameOf(x) === title) || null;
+        const scope = page && page.panel.id ? document.getElementById(page.panel.id) : document;
+        t = [...(scope || document).querySelectorAll(PAGE_SEL)].find((x) => visible(x) && kindOf(x) === kind && nameOf(x) === title) || null;
       }
       if (!t) { if (window.MVL && window.MVL.toast) window.MVL.toast('That item is no longer on the page.'); return; }
       t.scrollIntoView({ block: 'center', inline: 'nearest', behavior: motionOff() ? 'auto' : 'smooth' });
@@ -206,8 +205,9 @@
     dlg = document.createElement('dialog');
     dlg.className = 'pal'; dlg.id = 'mvl-palette';
     dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'pal-title');
-    dlg.innerHTML = `<div class="pal-body"><div class="pal-head"><h2 id="pal-title">Command palette</h2><span class="pal-keys" aria-hidden="true"><kbd>&uarr;</kbd><kbd>&darr;</kbd> move <kbd>Enter</kbd> choose <kbd>Esc</kbd> close</span><button type="button" class="pal-close" aria-label="Close the command palette" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div><div class="pal-search"></div><ul class="pal-list" id="pal-list" role="listbox" aria-label="Results"></ul><div class="sr" aria-live="polite" role="status" data-pal-live></div></div>`;
+    dlg.innerHTML = `<div class="pal-body"><div class="pal-head"><h2 id="pal-title">Command palette</h2><span class="pal-keys" aria-hidden="true"><kbd>&uarr;</kbd><kbd>&darr;</kbd> move <kbd>Enter</kbd> choose <kbd>Esc</kbd> close</span><button type="button" data-palette-expand aria-label="Full window" title="Full window">⛶</button><button type="button" class="pal-close" aria-label="Close the command palette" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div><div class="pal-search"></div><ul class="pal-list" id="pal-list" role="listbox" aria-label="Results"></ul><div class="sr" aria-live="polite" role="status" data-pal-live></div></div>`;
     search = window.MVL.makeSearch({ placeholder: 'Type a page, setting, command or control', label: 'Search commands, pages, settings and controls', onChange: () => { if (dlg.open) render(false); } });
+    window.MVLPaletteSize.attach(dlg);
     dlg.querySelector('.pal-search').append(search.el);
     list = dlg.querySelector('.pal-list'); live = dlg.querySelector('[data-pal-live]');
     const input = search.input;

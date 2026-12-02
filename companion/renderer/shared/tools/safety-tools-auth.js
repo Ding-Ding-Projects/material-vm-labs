@@ -64,6 +64,14 @@
     el.className = 'sf-pair';
     let p = { type: 'totp', issuer: o.issuer || 'Material VM Labs', account: o.account || '', secret: '', algorithm: 'SHA1', digits: 6, period: 30 };
     let ok = false;
+    let attempt = 0;
+    function invalidate() {
+      attempt++;
+      ok = false;
+      q('[data-check]').disabled = true;
+      q('[data-confirm]').value = '';
+      if (o.onChange) o.onChange(false);
+    }
     el.innerHTML = `<div class="sf-grid">
   <label class="field">Issuer<input data-p="issuer" autocomplete="off" maxlength="120"></label>
   <label class="field">Account<input data-p="account" autocomplete="off" maxlength="200"></label>
@@ -93,10 +101,12 @@
       const uri = C.buildOtpauth(p);
       q('[data-qr]').innerHTML = qrBlock(uri, `QR code that pairs an authenticator with ${p.issuer || 'this app'}${p.account ? ', account ' + p.account : ''}. It contains the secret.`);
       for (const k of ['issuer', 'account', 'algorithm', 'digits', 'period']) q(`[data-v="${k}"]`).textContent = k === 'period' ? p.period + ' seconds' : k === 'algorithm' ? p.algorithm.replace('SHA', 'SHA-') : String(p[k] || 'none');
-      q('[data-secret] p').textContent = C.groupBase32(p.secret);
+      q('[data-secret] p').textContent = q('[data-secret]').hidden ? '' : C.groupBase32(p.secret);
+      q('[data-check]').disabled = false;
       q('[data-out]').hidden = false;
     }
     q('[data-gen]').addEventListener('click', () => {
+      invalidate();
       try { read(); } catch (e) { q('[data-pair-msg]').textContent = e.message; q('[data-out]').hidden = false; return; }
       p.secret = C.newSecret(20); ok = false;
       q('[data-secret]').hidden = true; q('[data-reveal]').setAttribute('aria-expanded', 'false'); q('[data-reveal]').textContent = 'Show the secret as text';
@@ -105,14 +115,18 @@
     });
     el.addEventListener('change', (e) => {
       if (!e.target.matches('[data-p]') || !p.secret) return;
-      try { read(); ok = false; draw(); q('[data-pair-msg]').textContent = 'Settings changed. Scan the new QR, then type its code.'; if (o.onChange) o.onChange(false); } catch (err) { q('[data-pair-msg]').textContent = err.message; }
+      invalidate();
+      try { read(); draw(); q('[data-pair-msg]').textContent = 'Settings changed. Scan the new QR, then type its code.'; if (o.onChange) o.onChange(false); } catch (err) { q('[data-pair-msg]').textContent = err.message; }
     });
-    q('[data-reveal]').addEventListener('click', (e) => { const sec = q('[data-secret]'); sec.hidden = !sec.hidden; e.currentTarget.setAttribute('aria-expanded', String(!sec.hidden)); e.currentTarget.textContent = sec.hidden ? 'Show the secret as text' : 'Hide the secret'; });
+    q('[data-reveal]').addEventListener('click', (e) => { const sec = q('[data-secret]'); sec.hidden = !sec.hidden; q('[data-secret] p').textContent = sec.hidden ? '' : C.groupBase32(p.secret); e.currentTarget.setAttribute('aria-expanded', String(!sec.hidden)); e.currentTarget.textContent = sec.hidden ? 'Show the secret as text' : 'Hide the secret'; });
     q('[data-copy-secret]').addEventListener('click', () => S.copy(C.cleanBase32(p.secret), 'Secret copied'));
     q('[data-copy-uri]').addEventListener('click', () => S.copy(C.buildOtpauth(p), 'Link copied'));
     async function check() {
       const code = q('[data-confirm]').value.replace(/\s/g, '');
-      const m = await C.verifyTotp(p.secret, code, p, Date.now(), 1);
+      if (!p.secret || q('[data-check]').disabled) return;
+      const current = ++attempt;
+      const m = await C.verifyTotp(p.secret, code, p, Date.now(), 0);
+      if (current !== attempt) return;
       const msg = q('[data-pair-msg]');
       if (m == null) { ok = false; msg.textContent = 'That code did not match. Check that you scanned this QR and that both clocks are right, then try the next code.'; msg.className = 'small sf-bad'; if (o.onChange) o.onChange(false); return; }
       ok = true; msg.textContent = 'Paired: the code matched.'; msg.className = 'small sf-good';

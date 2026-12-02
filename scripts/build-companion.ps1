@@ -1,4 +1,4 @@
-﻿# build-companion.ps1: builds the lab machine companions (Electron).
+# build-companion.ps1: builds the lab machine companions (Electron).
 #   -Mode portable  -> MaterialVmLabs-<ver>.exe (the manager), MaterialVmLabs-Docs-<ver>.exe and MaterialVmLabs-Build-<ver>.exe (single portable exes) in dist\
 #   -Mode installer -> unsigned Squirrel.Windows installer of the manager (it contains the docs reader and the build bay) in dist\installer\
 # Node.js is installed with Chocolatey when missing. Nothing is ever signed or published.
@@ -40,11 +40,30 @@ function Install-ChocoDependency([string]$Command, [string]$Package) {
 }
 
 try {
+    . (Join-Path $PSScriptRoot 'build-identity.ps1')
     Phase 'Checking dependencies: Node.js and Git.'
     Install-ChocoDependency 'node' 'nodejs-lts'
     # Git embeds the exact commit's source into the build GUI; a fresh host has none (seen on the self-hosted runner 2026-11-17).
     Install-ChocoDependency 'git' 'git'
     Done ("Node.js {0}, npm {1}, {2}." -f (& node -v), (& npm -v), (& git --version))
+
+    $manifest = Read-BuildManifest
+    $source = Get-BuildSource
+    New-Item -ItemType Directory -Path $dist -Force | Out-Null
+    $lock = [IO.File]::Open((Get-BuildPath 'dist/package.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+    $targets = @()
+    if ($Mode -eq 'portable') {
+        $receiptPath = Get-BuildPath $manifest.build.receipt
+        Remove-Item -LiteralPath $receiptPath -Force -ErrorAction SilentlyContinue
+        foreach ($target in $manifest.build.targets) {
+            $paths = Get-PortableTargetPaths $target $source.version
+            foreach ($path in @($paths.packagedExe, $paths.asar)) {
+                $fullPath = Get-BuildPath $path
+                if (Test-Path -LiteralPath $fullPath) { Remove-Item -LiteralPath $fullPath -Force }
+            }
+            $targets += [pscustomobject]@{ name = $target.name; paths = $paths }
+        }
+    }
 
     Push-Location $companion
     try {
@@ -57,34 +76,35 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "npm run $script failed (exit $LASTEXITCODE)." }
     } finally { Pop-Location }
 
-    New-Item -ItemType Directory -Path $dist -Force | Out-Null
+    Assert-BuildSource $source (Get-BuildSource)
+    $packagedSource = Get-Content -LiteralPath (Get-BuildPath 'companion/generated/source-manifest.json') -Raw | ConvertFrom-Json
+    if ($packagedSource.commit -cne $source.commit -or $packagedSource.version -cne $source.version) {
+        throw 'The embedded source does not match the package inputs.'
+    }
     $outputs = @()
     if ($Mode -eq 'portable') {
-        # Exact versioned names: a wildcard picked a stale older exe left in out\ (seen 2026-11-17).
-        $ver = (Get-Content -LiteralPath (Join-Path (Split-Path -Parent $companion) 'VERSION') -Raw).Trim()
-        foreach ($pair in @(@('manager', "MaterialVmLabs-$ver.exe"), @('docs', "MaterialVmLabs-Docs-$ver.exe"), @('build', "MaterialVmLabs-Build-$ver.exe"))) {
-            $p = Join-Path $companion "out\$($pair[0])\$($pair[1])"
-            if (-not (Test-Path -LiteralPath $p)) { throw "Expected output $($pair[1]) was not produced." }
-            $f = Get-Item -LiteralPath $p
-            Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $dist $f.Name) -Force
-            $outputs += (Join-Path $dist $f.Name)
+        $records = foreach ($target in $targets) {
+            $paths = $target.paths
+            $expectedExe = Get-BuildFileHash $paths.packagedExe
+            $asarHash = Get-BuildFileHash $paths.asar
+            $output = Get-BuildPath $paths.output
+            Copy-Item -LiteralPath (Get-BuildPath $paths.packagedExe) -Destination $output -Force
+            if ((Get-BuildFileHash $paths.output) -cne $expectedExe) { throw "Copy verification failed: $output" }
+            $outputs += $output
+            [pscustomobject]@{ name = $target.name; output = $paths.output; asar = $paths.asar
+                exeSha256 = $expectedExe; asarSha256 = $asarHash }
         }
     } else {
         $inst = Join-Path $dist 'installer'
+        $src = Join-Path $companion 'out\installer\squirrel-windows'
+        $version = (Get-Content -LiteralPath (Join-Path $root 'VERSION') -Raw).Trim()
+        $installerFiles = & (Join-Path $PSScriptRoot 'validate-squirrel-output.ps1') -Directory $src -Version $version
         if (Test-Path -LiteralPath $inst) { Remove-Item -LiteralPath $inst -Recurse -Force }
         New-Item -ItemType Directory -Path $inst -Force | Out-Null
-        $src = Join-Path $companion 'out\installer\squirrel-windows'
-        $setup = Get-ChildItem -LiteralPath $src -Filter '*Setup*.exe' -File -ErrorAction SilentlyContinue | Select-Object -First 1
-        $rel = Get-ChildItem -LiteralPath $src -Filter 'RELEASES' -File -ErrorAction SilentlyContinue | Select-Object -First 1
-        # Only the packages this build's RELEASES lists; older ones linger in out\ for deltas.
-        $listed = @()
-        if ($rel) { $listed = @(Get-Content -LiteralPath $rel.FullName | ForEach-Object { ($_ -split '\s+')[1] } | Where-Object { $_ }) }
-        $nupkgs = @(Get-ChildItem -LiteralPath $src -Filter '*.nupkg' -File -ErrorAction SilentlyContinue | Where-Object { $listed -contains $_.Name })
-        if (-not $setup -or -not $rel -or -not $nupkgs.Count) { throw 'The Squirrel.Windows output is incomplete (needs Setup exe, RELEASES and a nupkg).' }
-        Copy-Item -LiteralPath $setup.FullName -Destination (Join-Path $inst 'MaterialVmLabsSetup.exe') -Force
-        Copy-Item -LiteralPath $rel.FullName -Destination (Join-Path $inst 'RELEASES') -Force
-        foreach ($n in $nupkgs) { Copy-Item -LiteralPath $n.FullName -Destination (Join-Path $inst $n.Name) -Force }
-        $outputs = @(Get-ChildItem -LiteralPath $inst -File | ForEach-Object { $_.FullName })
+        foreach ($file in $installerFiles) {
+            Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $inst $file.Name)
+            $outputs += (Join-Path $inst $file.Name)
+        }
         Write-Host 'The installer is UNSIGNED Squirrel.Windows output (Windows will show an unknown-publisher warning).'
     }
     foreach ($o in $outputs) {
@@ -92,9 +112,22 @@ try {
         $h = (Get-FileHash -LiteralPath $o -Algorithm SHA256).Hash.ToLowerInvariant()
         Done ("{0} ({1:N1} MB) sha256 {2}" -f $o, ($i.Length / 1MB), $h)
     }
+    Assert-BuildSource $source (Get-BuildSource)
+    if ($Mode -eq 'portable') {
+        $receiptTemp = "$receiptPath.$PID.tmp"
+        try {
+            @{ schemaVersion = 1; packageCommand = $manifest.build.packageCommand; source = $source; targets = @($records) } |
+                ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $receiptTemp -Encoding UTF8
+            Move-Item -LiteralPath $receiptTemp -Destination $receiptPath
+        } finally {
+            if (Test-Path -LiteralPath $receiptTemp) { Remove-Item -LiteralPath $receiptTemp -Force }
+        }
+    }
     Done "Companion $Mode build finished."
     exit 0
 } catch {
     Write-Host "problem: $($_.Exception.Message)"
     exit 1
+} finally {
+    if ($lock) { $lock.Dispose() }
 }

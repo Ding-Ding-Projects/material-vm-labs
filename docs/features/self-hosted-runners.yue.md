@@ -25,6 +25,18 @@ mvl runner rm proof-1 --repo owner/name
 
 佢仲未有喺真正 Windows 主機上面行建置好嘅 release 嘅檢查紀錄；呢樣列咗喺 roadmap 嘅「Not yet verified」（未驗證）入面。
 
+## 呢個公開 repository 點揀 runner
+
+建置同發佈用 GitHub 託管嘅 x64 映像 `windows-2025`。建置同部署文件就用
+`ubuntu-24.04`。GitHub 直接將四個工作排入呢啲受支援嘅映像，唔使等實驗機上線。
+映像系列用名稱鎖定，入面預裝嘅軟件仍然由 GitHub 更新。
+
+改動或者手動啟動呢啲 workflow 之前，先查 Actions 有冇開，同埋有冇自架 runner
+或者 runner 群組可以服務呢個 repository。如果清單係空嘅或者睇唔到，就繼續用
+指定嘅 GitHub 託管映像。即使私人實驗室嘅 runner 在線，呢個公開 repository 都會用
+託管映像。Pull request 建置只有讀取 repository 嘅權限。工作開始之後，可以喺
+Actions 工作紀錄核對實際用咗邊個映像。
+
 ## 建議文章
 
 - [登記自架 runner](../runners/register.md)

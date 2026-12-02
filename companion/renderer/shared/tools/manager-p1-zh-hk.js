@@ -6,6 +6,7 @@
   const P = window.MVLI18nZhHK.phrases;
   // Wording the shared table already has keeps its translation; only new phrases are added.
   const T = {
+    'Filters': '篩選條件',
     // exports
     'Export': '匯出',
     'Export this page in JSON, CSV, YAML, Markdown and more': '用 JSON、CSV、YAML、Markdown 等格式匯出呢頁',

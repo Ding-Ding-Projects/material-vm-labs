@@ -7,9 +7,16 @@ self-hosted GitHub Actions runner for a **private** repository.
 
 **Documentation site: https://ding-ding-projects.github.io/material-vm-labs/**
 
+[Watch or download the receipt walkthrough](docs/media/receipt-walkthrough.webm) (WebM, 19 seconds). The built documentation opens its guided tasks and plays all eight stages of the sample receipt. Recorded from the isolated Chromium page renderer at source commit `f82c09787201c1207cf848c3938f57f4e756b8db` using `scripts/record-docs-walkthrough.mjs`. The demonstration runs no virtual machine.
+
 **Install:** download `MaterialVmLabsSetup.exe` from the
 [latest release](https://github.com/Ding-Ding-Projects/material-vm-labs/releases/latest). It is not
 code-signed, so Windows may show an unknown-publisher warning.
+
+**Contents:** [What it does](#what-it-does) · [Quick start](#quick-start) ·
+[Screenshots](#screenshots) · [Documentation](#documentation) · [Builds and releases](#builds-and-releases) ·
+[Size of the project](#size-of-the-project) · [Contributing](#contributing) ·
+[Shared engineering instructions](#shared-engineering-instructions)
 
 **Build and run from source on a fresh Windows 10 or 11 PC** (no tools installed beforehand):
 
@@ -17,19 +24,16 @@ code-signed, so Windows may show an unknown-publisher warning.
 .\build.bat --run
 ```
 
-It fetches every dependency at a pinned version and checks its SHA-256, runs the tests, builds the
-portable apps, checks that the output matches the committed source, and only then starts the
-manager (`dist\MaterialVmLabs-<version>.exe`, unsigned). The installer is built separately with
-`build-installer.bat`.
+The command fetches pinned dependencies, builds the portable apps and checks the package receipt
+before starting the unsigned manager at `dist\MaterialVmLabs-<version>.exe`. Use a clean checkout
+of a commit or the source bundled with the build app. Missing Git or the .NET SDK may require a
+Windows elevation prompt. A canceled prompt or a failed build leaves the manager unopened.
+For an explicitly unattended launch, use `.\build.bat /s /run`; `/s` alone never launches it.
+Build the installer separately with `build-installer.bat`.
 
 ![The Machines screen of the Material VM Labs manager](docs/images/manager-machines.png)
 
 <sub>The built manager on a hidden desktop, with five sample machines in a throwaway state folder and no hypervisor attached, so every card shows Off and no address.</sub>
-
-**Contents:** [What it does](#what-it-does) · [Quick start](#quick-start) ·
-[Screenshots](#screenshots) · [Documentation](#documentation) · [Builds and releases](#builds-and-releases) ·
-[Size of the project](#size-of-the-project) · [Contributing](#contributing) ·
-[Shared engineering instructions](#shared-engineering-instructions)
 
 ## What it does
 
@@ -44,11 +48,11 @@ manager (`dist\MaterialVmLabs-<version>.exe`, unsigned). The installer is built 
   add Windows 11 machines already joined to it, manage its users and passwords in the app, and add
   Exchange Server or Configuration Manager with one click ([details](docs/features/domain-lab.md)).
 
+<details>
+<summary>Domain controller wizard, Remote Desktop, networking, secrets, personal vocabulary and updates</summary>
+
 | ![Step 1 of the domain controller wizard, explaining what a domain controller is](docs/images/domain-controller-intro.png) | ![Step 2 of the wizard with corp.lab.test passing every check and the short name CORP derived](docs/images/domain-controller-wizard.png) |
 | --- | --- |
-
-<details>
-<summary>More features: Remote Desktop, networking, secrets, personal vocabulary, updates</summary>
 
 - **Remote Desktop pre-opened**, the IP on every listing, NAT or bridged with an automatic NAT
   fallback, and your own guest sign-in (default password `1234`).
@@ -93,7 +97,7 @@ command: [docs/reference/cli.md](docs/reference/cli.md).
 ## Screenshots
 
 <details>
-<summary>Screenshots: settings, phone width, command palette and the documentation site</summary>
+<summary>View settings, phone width, command palette, dark theme and documentation screenshots</summary>
 
 | Settings: appearance, language, vocabulary, motion | Phone width: bottom navigation bar |
 | --- | --- |
@@ -162,12 +166,18 @@ Every release's notes carry two sections produced by the same workflow run at th
   separately, with total and non-blank lines and the agent and people split, from
   `node scripts/count-lines.mjs`.
 - **How long a person would take (estimate)**: a labelled range, its inputs (the non-blank source,
-  test and markup lines from that count), the assumed rates and one line of arithmetic, from
-  `node scripts/human-time-estimate.mjs`. It is an estimate, not a measurement, and it leaves out
-  generated files, lock files, fonts, images, PDFs and design frames exactly as the count does.
+  test and product markup lines), the assumed rates and the arithmetic, from
+  `node scripts/human-time-estimate.mjs`. The estimate excludes generated files, dependencies,
+  build output, design references, and documentation. Workflow elapsed time is measured separately.
 
-No release has published both figures yet, so this README does not quote a number. Once one does,
-its figures may be copied here with the release they came from.
+[Build 31’s release notes](https://github.com/Ding-Ding-Projects/material-vm-labs/releases/tag/v0.1.0-build00031-build.31)
+report **88,533 project lines** (84,332 non-blank) at source commit
+`f82c09787201c1207cf848c3938f57f4e756b8db`. The paired **human effort estimate is 1,222 to 2,445 hours** at
+40/20 source, 80/40 test, and 120/60 markup lines per hour. Build 31 included design canvases in its
+markup figure. The updated method excludes design references, so future totals use a different scope.
+
+Build 31 arithmetic, rounded to the nearest hour: 33,751/40 + 2,792/80 + 41,234/120 ≈ 1,222 hours,
+and 33,751/20 + 2,792/40 + 41,234/60 ≈ 2,445 hours. No multiplier was applied.
 
 </details>
 
@@ -176,20 +186,36 @@ its figures may be copied here with the release they came from.
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Security problems go through
 [SECURITY.md](SECURITY.md). Everyone follows the [code of conduct](CODE_OF_CONDUCT.md).
 
-## Shared engineering instructions
+## Shared engineering instructions (sanitized mirror)
 
-<details>
-<summary>Shared engineering instructions (sanitized mirror)</summary>
+This public copy summarizes the maintainer's shared engineering instructions for Material VM Labs.
+Submit instruction changes to the maintainer's source first, then refresh this section in both
+`README.md` and `AGENTS.md`. Keep machine, account, host, network, path and credential details
+generic. Use ordinary professional English in public records.
 
-This repository follows the maintainer's shared engineering instructions. A sanitized mirror, with
-every machine, account, host, address, path and credential detail generalized, is kept in
-[AGENTS.md](AGENTS.md#working-on-material-vm-labs) under "Shared engineering instructions
-(sanitized mirror)". It is a copy: changes are made in the canonical instructions first.
-
-In short: plan and design before building; prove a change works by running it and report what was
-not checked; never fake data or results; keep every screen accessible, localized and honest about
-empty, offline and error states; pin dependencies with digests; never commit secrets; publish
-unsigned releases with their hashes, line counts and a labelled time estimate; and install updates
-only when the person chooses to.
-
-</details>
+- **Preserve existing work.** Inspect the working tree and fetch the current upstream state before
+  making changes. Keep changes focused, preserve unrelated edits and verify the published revision
+  by reading it back. Retain active or unmerged work. Before removing a task-owned branch or
+  checkout, verify a recoverable archive and prove that its changes reached the target branch.
+- **Design and verify real workflows.** Use the checked-in designs, run the built interface and
+  record the exact checks that passed, failed or could not run. Identify incomplete or unavailable
+  behavior in the interface and feature inventory. Check keyboard and screen-reader operation,
+  English and Cantonese, light and dark themes, reduced motion and narrow layouts. Keep actions
+  reachable on narrow screens. Give each search its own adjacent regular expression builder.
+- **Keep documentation current.** Update the affected feature article and roadmap with the change.
+  Keep task-oriented guidance, complete articles and working navigation in the published
+  documentation and its packaged editions. Refresh current interface images from the actual build
+  and preserve superseded images with their original provenance.
+- **Build reproducibly.** Use the supported build and installer entry points. Verify pinned
+  downloads against their recorded digests. Acquire missing requirements through trusted sources
+  and leave native elevation consent to the user. Exercise fresh lab provisioning in a supported
+  disposable guest, and verify installed-product behavior separately on the supported physical
+  host without disrupting its data, settings or running work.
+- **Publish and verify release evidence.** Read back the published tag, source revision and
+  downloadable files. Report unsigned packages accurately and publish verified hashes, measured
+  build timings, source line counts and the labelled effort estimate. Verify update integrity,
+  retain user data and settings, and report staging separately from a verified installed update.
+- **Protect sensitive data and irreversible actions.** Use a short-lived, single-use input channel
+  when credentials are needed. Keep their values out of source, command arguments, logs, images
+  and public records. Preview affected records before destructive actions and require explicit
+  confirmation of the exact target. Preserve existing installations, authentication and data.

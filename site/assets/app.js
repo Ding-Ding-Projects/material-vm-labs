@@ -30,43 +30,140 @@
   // ---------- settings ----------
   const SKEY = 'mvl-site-settings';
   const DEFAULTS = { theme: 'system', motion: 'system', textSize: '100' };
-  const settings = Object.assign({}, DEFAULTS, load(SKEY, {}));
+  const preferences = {};
+  const settings = { ...DEFAULTS };
+  const unsaved = new Set();
   const LABELS = {
     theme: { name: 'Theme', options: [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], target: 'set-theme' },
     motion: { name: 'Motion', options: [['system', 'Follow the system'], ['full', 'Full'], ['reduced', 'Reduced']], target: 'set-motion' },
     textSize: { name: 'Text size', options: [['90', 'Small'], ['100', 'Default'], ['115', 'Large'], ['130', 'Larger']], target: 'set-text-size' },
   };
   const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+  const scheduled = {};
   function applySettings() {
+    const effective = { ...settings, ...scheduled };
     const d = document.documentElement;
-    d.setAttribute('data-theme', settings.theme === 'system' ? (darkQuery.matches ? 'dark' : 'light') : settings.theme);
-    if (settings.motion === 'reduced') d.setAttribute('data-reduce-motion', 'true');
-    else if (settings.motion === 'full') d.setAttribute('data-reduce-motion', 'false');
+    d.setAttribute('data-theme', effective.theme === 'system' ? (darkQuery.matches ? 'dark' : 'light') : effective.theme);
+    if (effective.motion === 'reduced') d.setAttribute('data-reduce-motion', 'true');
+    else if (effective.motion === 'full') d.setAttribute('data-reduce-motion', 'false');
     else d.removeAttribute('data-reduce-motion');
-    d.style.fontSize = settings.textSize === '100' ? '' : settings.textSize + '%';
+    d.style.fontSize = effective.textSize === '100' ? '' : effective.textSize + '%';
     for (const fs of $$('[data-setting]')) {
       const v = settings[fs.dataset.setting];
       for (const r of $$('input[type=radio]', fs)) r.checked = r.value === v;
+    }
+    for (const node of $$('[data-setting-source]')) {
+      const key = node.dataset.settingSource;
+      const source = unsaved.has(key) ? 'Browser storage unavailable. This choice lasts for this page.' :
+        Object.hasOwn(preferences, key) ? 'Using a choice saved in this browser.' : 'Using the built-in choice.';
+      const note = document.createElement('span'), value = document.createElement('span');
+      note.textContent = source;
+      value.textContent = {theme: 'Built-in default: System.', textSize: 'Built-in default: 100%.', motion: 'Built-in default: Follow the system.'}[key];
+      node.replaceChildren(note, ' ', value);
     }
     const tb = $('.theme-btn');
     if (tb) { const l = 'Theme: ' + labelOf('theme', settings.theme) + '. Change theme'; tb.setAttribute('aria-label', l); tb.title = l; }
   }
   function labelOf(key, value) { const o = LABELS[key].options.find((x) => x[0] === value); return o ? o[1] : value; }
-  function setSetting(key, value, quiet) {
-    settings[key] = value;
-    save(SKEY, settings);
-    applySettings();
-    if (!quiet) toast(`${LABELS[key].name}: ${labelOf(key, value)}`);
+  const historyLimit = 100;
+  const valid = (key, value) => Object.hasOwn(LABELS, key) && LABELS[key].options.some(([id]) => id === value);
+  function readPreferences() {
+    const stored = load(SKEY, {}) || {};
+    for (const key of Object.keys(DEFAULTS)) {
+      if (valid(key, stored[key])) preferences[key] = settings[key] = stored[key];
+      else { delete preferences[key]; settings[key] = DEFAULTS[key]; }
+    }
+    return (Array.isArray(stored.revisions) ? stored.revisions.slice(-historyLimit) : [])
+      .filter(r => r && Number.isSafeInteger(r.at) && Math.abs(r.at) < 8640000000000000 &&
+        valid(r.key, r.before) && valid(r.key, r.after) && r.before !== r.after)
+      .map(({at, key, before, after}) => ({at, key, before, after}));
   }
-  darkQuery.addEventListener('change', () => { if (settings.theme === 'system') applySettings(); });
+  let revisions = readPreferences();
+  const historyList = $('#preference-history');
+  function showHistory() {
+    if (!historyList) return;
+    historyList.replaceChildren();
+    if (!revisions.length) historyList.textContent = 'No appearance changes recorded yet.';
+    for (const revision of [...revisions].reverse()) {
+      const {at, key, before, after} = revision;
+      const row = document.createElement('li');
+      row.textContent = new Date(at).toLocaleString() + ' · ' + LABELS[key].name + ': ' + labelOf(key,before) + ' to ' + labelOf(key,after) + ' ';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'm3-btn tonal';
+      button.textContent = 'Restore ' + labelOf(key,before);
+      button.disabled = settings[key] !== after;
+      button.addEventListener('click', () => setSetting(key, before, false, false, after));
+      row.append(button);
+      historyList.append(row);
+    }
+  }
+  let pageOnly = false;
+  function setSetting(key, value, quiet, reset = false, expected) {
+    if (!valid(key, value)) return;
+    const write = () => changeSetting(key, value, quiet, reset, expected);
+    if (navigator.locks) return navigator.locks.request('mvl-site-preference-write', write);
+    return write();
+  }
+  function changeSetting(key, value, quiet, reset, expected) {
+    if (!pageOnly) revisions = readPreferences();
+    const before = settings[key];
+    if (expected !== undefined && before !== expected) {
+      applySettings();
+      showHistory();
+      toast('This preference has changed. Review its current history.');
+      return;
+    }
+    if (before === value && (reset ? !Object.hasOwn(preferences, key) : preferences[key] === value)) return;
+    if (reset) delete preferences[key]; else preferences[key] = value;
+    settings[key] = value;
+    if (before !== value) revisions.push({at: Date.now(), key, before, after: value});
+    if (revisions.length > historyLimit) revisions.shift();
+    let persisted = true;
+    try { localStorage.setItem(SKEY, JSON.stringify({...preferences, revisions})); }
+    catch { persisted = false; }
+    if (persisted) unsaved.clear(); else unsaved.add(key);
+    pageOnly = !persisted;
+    applySettings();
+    showHistory();
+    if (!persisted) toast('Storage unavailable. This change lasts for this page only.');
+    else if (!quiet) toast(LABELS[key].name + ': ' + labelOf(key, value));
+  }
+  window.addEventListener('storage', e => {
+    if (e.key !== SKEY && e.key !== null) return;
+    if (pageOnly) return;
+    revisions = readPreferences();
+    applySettings();
+    showHistory();
+  });
+  showHistory();
+  darkQuery.addEventListener('change', () => { applySettings(); });
   window.MVLSettings = { get: () => Object.assign({}, settings), set: setSetting, reduced: () => getComputedStyle(document.documentElement).getPropertyValue('--mvl-motion-scale').trim() === '0' };
   applySettings();
   for (const fs of $$('[data-setting]')) fs.addEventListener('change', (e) => { if (e.target.matches('input[type=radio]')) setSetting(fs.dataset.setting, e.target.value); });
+  for (const button of $$('[data-reset-setting]')) button.addEventListener('click', () => {
+    const key = button.dataset.resetSetting;
+    setSetting(key, DEFAULTS[key], false, true);
+  });
   const themeBtn = $('.theme-btn');
   if (themeBtn) themeBtn.addEventListener('click', () => {
     const order = ['system', 'light', 'dark'];
     setSetting('theme', order[(order.indexOf(settings.theme) + 1) % order.length]);
   });
+
+  // Temporary values affect rendering while edits continue to update the saved base.
+  const scheduleConsumers = {};
+  for (const key of Object.keys(DEFAULTS)) {
+    scheduleConsumers[key] = {
+      on(value) { scheduled[key] = value; applySettings(); },
+      off() { delete scheduled[key]; applySettings(); }
+    };
+  }
+  scheduleConsumers.lang = {
+    on(value) { window.MVLPersonalCore.setLangQuiet(value); },
+    off() { window.MVLPersonalCore.setLangQuiet(localStorage.getItem('mvl-lang') || 'en'); }
+  };
+  window.MVLSiteSchedule = { consumers: scheduleConsumers };
 
   // ---------- tabs ----------
   const TKEY = 'mvl-site-tabs';
@@ -152,6 +249,10 @@
     if (open) { const a = $('a[aria-current="page"]', rail) || $('a', rail); if (a) a.focus(); } else menuBtn.focus();
   }
   if (menuBtn && rail) {
+    rail.querySelector('.rail-close').addEventListener('click', () => setRail(false));
+    rail.addEventListener('click', (event) => {
+      if (body.classList.contains('rail-open') && event.target.closest('a[href]')) setRail(false);
+    });
     menuBtn.addEventListener('click', () => setRail(!body.classList.contains('rail-open')));
     document.addEventListener('click', (e) => { if (body.classList.contains('rail-open') && !rail.contains(e.target) && !menuBtn.contains(e.target)) setRail(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && body.classList.contains('rail-open')) setRail(false); });
@@ -168,15 +269,10 @@
   let selected = -1;
 
   function matcher(query) {
-    if (rx.on) {
-      if (!query) return { error: null, empty: true };
-      try { const re = new RegExp(query, rx.flags.replace(/g/g, '') + 'g'); return { test: (s) => { re.lastIndex = 0; return re.test(s); }, re }; }
-      catch (err) { return { error: err.message }; }
-    }
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) return { empty: true };
     const re = new RegExp(terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
-    return { test: (s) => { const l = s.toLowerCase(); return terms.every((t) => l.includes(t)); }, re };
+    return { test: (s) => { const l = (s + ' ' + translated(s)).toLowerCase(); return terms.every((t) => l.includes(t)); }, re };
   }
   function snippet(text, re) {
     re.lastIndex = 0;
@@ -214,22 +310,46 @@
     if (!status) return;
     status.classList.remove('ok', 'bad');
     if (!rx.on) { status.textContent = ''; return; }
-    if (r.error) { status.textContent = 'Invalid pattern: ' + r.error.replace(/^Invalid regular expression: \/.*\/[a-z]*: /, ''); status.classList.add('bad'); }
+    if (r.error) { status.textContent = 'Search stopped: ' + r.error.replace(/^Invalid regular expression: \/.*\/[a-z]*: /, ''); status.classList.add('bad'); }
     else if (r.empty) status.textContent = 'Type a pattern, or insert a token below.';
     else { status.textContent = `Valid: /${q.value}/${rx.flags}, ${r.hits.length} match${r.hits.length === 1 ? '' : 'es'}`; status.classList.add('ok'); }
   }
-  function renderResults() {
-    const query = q.value.trim() && rx.on ? q.value : q.value.trim();
-    const r = search(query);
+  const workerUrl = ROOT + 'assets/regex-worker.js';
+  const docsRunner = window.MVLRegex.createRunner(() => new Worker(workerUrl));
+  let searchRevision = 0;
+  async function regexSearch(query, flags, runner) {
+    const rows = INDEX.sections.map(s => [pageByUrl.get(s.url).title, s.heading, s.text].join(' '));
+    const reply = await runner.run({ op: 'searchRows', pattern: query, flags, rows }, 1000);
+
+    if (!reply.ok) return { error: reply.error || 'Search cancelled.' };
+    return { hits: reply.result.map(({ i, start, length }) => {
+      const s = INDEX.sections[i], row = rows[i];
+      const before = Math.max(0, start - 60), end = before + 190, stop = Math.min(start + length, end);
+      const preview = esc(row.slice(before, start)) + '<mark>' + esc(row.slice(start, stop)) + '</mark>' + esc(row.slice(stop, end));
+      return { s, page: pageByUrl.get(s.url), preview };
+    }) };
+  }
+  async function renderResults() {
+    const revision = ++searchRevision;
+    docsRunner.cancel();
+    const query = rx.on ? q.value : q.value.trim();
+    let r;
+    if (rx.on && query) {
+      results.hidden = true;
+      q.setAttribute('aria-expanded', 'false');
+      status.textContent = 'Searching…';
+      r = await regexSearch(query, rx.flags, docsRunner);
+      if (revision !== searchRevision) return;
+    } else r = search(query);
     updateStatus(r);
     selected = -1;
     q.removeAttribute('aria-activedescendant');
     if (r.empty) { results.hidden = true; q.setAttribute('aria-expanded', 'false'); return; }
-    if (r.error) { results.innerHTML = '<p class="count">No results while the pattern is invalid.</p>'; }
+    if (r.error) { results.innerHTML = '<p class="count">Search did not finish. See the regex status.</p>'; }
     else {
       const shown = r.hits.slice(0, 40);
       results.innerHTML = `<p class="count" id="search-count">${r.hits.length ? `${r.hits.length} result${r.hits.length === 1 ? '' : 's'}${r.hits.length > shown.length ? `, showing ${shown.length}` : ''}` : 'No results. Try fewer words, or turn on regex mode.'}</p>` +
-        shown.map((h, i) => `<a class="result" role="option" id="sr-${i}" aria-selected="false" href="${esc(hrefOf(h.s.url, h.s.id))}"><span class="r-crumb">${esc(h.page.crumb ? h.page.crumb + ' / ' + h.page.title : h.page.title)}</span><span class="r-title">${esc(h.s.heading)}</span><span class="r-snip">${snippet(h.s.text || h.page.summary || '', h.re ? h.re : r.re)}</span></a>`).join('');
+        shown.map((h, i) => `<a class="result" role="option" id="sr-${i}" aria-selected="false" href="${esc(hrefOf(h.s.url, h.s.id))}"><span class="r-crumb">${esc(h.page.crumb ? h.page.crumb + ' / ' + h.page.title : h.page.title)}</span><span class="r-title">${esc(h.s.heading)}</span><span class="r-snip">${h.preview ?? snippet(h.s.text || h.page.summary || '', r.re)}</span></a>`).join('');
     }
     results.hidden = false;
     q.setAttribute('aria-expanded', 'true');
@@ -266,6 +386,10 @@
         if (!results.hidden) { results.hidden = true; q.setAttribute('aria-expanded', 'false'); } else if (rx.on) setRegex(false); else q.blur();
       }
     });
+    $('[data-doc-workbench]').addEventListener('click', () => window.MVLRegexWorkbench.openWith({
+      key: 'site-docs', label: 'Documentation search', pattern: q.value, flags: rx.flags,
+      onApply(value) { q.value = value.pattern; rx.flags = value.flags; window.MVLTools.close(); setRegex(true); q.focus(); }
+    }));
     regexBtn.addEventListener('click', () => { setRegex(!rx.on); q.focus(); });
     for (const c of $$('[data-flag]', builder)) c.addEventListener('click', () => {
       const f = c.dataset.flag;
@@ -280,7 +404,7 @@
       q.setSelectionRange(a + t.length, a + t.length);
       renderResults();
     });
-    document.addEventListener('click', (e) => { if (!e.target.closest('.search')) { results.hidden = true; q.setAttribute('aria-expanded', 'false'); } });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.search, #site-regex-workbench')) { searchRevision++; docsRunner.cancel(); results.hidden = true; q.setAttribute('aria-expanded', 'false'); } });
     if (rx.on) setRegex(true); else for (const c of $$('[data-flag]', builder)) c.setAttribute('aria-pressed', String(rx.flags.includes(c.dataset.flag)));
   }
   const searchBtn = $('.search-btn');
@@ -294,7 +418,8 @@
     if (open) openSearch(); else { body.classList.remove('search-open'); searchBtn.setAttribute('aria-expanded', 'false'); }
   });
   for (const b of $$('[data-focus-search]')) b.addEventListener('click', () => { scrollTo({ top: 0 }); openSearch(); });
-  window.MVLSearch = { search: (s) => search(s), setRegex };
+  const apiRunner = window.MVLRegex.createRunner(() => new Worker(workerUrl));
+  window.MVLSearch = { search: s => rx.on && s ? regexSearch(s, rx.flags, apiRunner) : search(s), setRegex };
 
   // Navigates; on the same page it scrolls to the element and flashes it instead.
   function go(href) {
@@ -309,8 +434,8 @@
   function reveal(id) {
     let el = document.getElementById(id);
     if (!el) return;
-    // In Cantonese mode the English body is hidden: go to the matching Cantonese heading instead.
-    const twin = !el.getClientRects().length && document.getElementById('yue-' + id);
+    // A search result or shared link can point into the currently hidden translation.
+    const twin = !el.getClientRects().length && document.getElementById(id.startsWith('yue-') ? id.slice(4) : 'yue-' + id);
     if (twin && twin.getClientRects().length) el = twin;
     el.scrollIntoView({ block: 'start' });
     el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
@@ -325,14 +450,18 @@
   const pin = $('.palette-input');
   const plist = $('#palette-list');
   let pitems = [], psel = 0;
-  function paletteItems(query) {
+  const attention = window.MVLPersonal?.adhd;
+  const attentionSettings = document.getElementById('attention-settings');
+  if (attentionSettings && attention) attentionSettings.append(attention.control());
+  const translated = (s) => window.MVLI18n ? window.MVLI18n.translate(s) : s;
+  function paletteItems(query, all = false) {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-    const ok = (s) => { const l = s.toLowerCase(); return terms.every((t) => l.includes(t)); };
+    const ok = (s) => { const l = (s + ' ' + translated(s)).toLowerCase(); return terms.every((t) => l.includes(t)); };
     const out = [];
     for (const key of Object.keys(LABELS)) {
       for (const [v, label] of LABELS[key].options) {
         const title = `${LABELS[key].name}: ${label}`;
-        if (ok(title + ' setting appearance')) out.push({ group: 'Settings (apply live)', title, sub: 'Applies at once', state: settings[key] === v ? 'Current' : '', run: () => { setSetting(key, v); return 'stay'; } });
+        if (ok(title + ' setting appearance')) out.push({ group: 'Settings (apply live)', title, sub: 'Applies at once', state: settings[key] === v ? 'Current' : '', run: async () => { await setSetting(key, v); return 'stay'; } });
       }
       const gt = `Go to the ${LABELS[key].name} setting`;
       if (ok(gt + ' settings')) out.push({ group: 'Settings (apply live)', title: gt, sub: 'Settings page', run: () => go(hrefOf('settings.html', LABELS[key].target)) });
@@ -344,27 +473,64 @@
       }
       if (ok('Go to the Language setting settings')) out.push({ group: 'Settings (apply live)', title: 'Go to the Language setting', sub: 'Settings page', run: () => go(hrefOf('settings.html', 'language-setting')) });
     }
+    for (const mode of attention?.modes || []) {
+      if (ok(mode.label + ' attention ADHD settings')) out.push({
+        group: 'Attention aids', title: mode.label, sub: 'Toggle mode',
+        state: attention.state()[mode.id] ? 'On' : 'Off',
+        run: () => { attention.set(mode.id, !attention.state()[mode.id]); return 'stay'; }
+      });
+    }
     const actions = [
       { title: 'Download for Windows', sub: 'Latest release on GitHub, not code-signed', run: () => { const a = document.querySelector('.dl-btn'); if (a) location.href = a.href; } },
       { title: 'Open every tab', sub: 'Reopens closed tabs', run: () => { openEveryTab(); return 'stay'; } },
+      { title: 'Household reminder', sub: 'Settings page', run: () => go(hrefOf('settings.html', 'household-reminder')) },
       { title: 'Personal vocabulary', sub: 'Settings page', run: () => go(hrefOf('settings.html', 'vocabulary')) },
       { title: 'Download the PDF edition', sub: 'Every article at phone size', run: () => { location.href = ROOT + 'material-vm-labs-docs.pdf'; } },
       { title: 'Search the documentation', sub: 'Focus the search field', run: () => { setTimeout(() => q.focus(), 0); } },
       { title: 'Toggle regex search', sub: rx.on ? 'Regex mode is on' : 'Regex mode is off', run: () => { setRegex(!rx.on); setTimeout(() => q.focus(), 0); } },
     ];
+    for (const control of $$('main button, main input:not([type=hidden]), main select, main textarea, main a[href]')) {
+      if (control.disabled || !control.getClientRects().length || control.closest('[aria-hidden="true"]')) continue;
+      const title = (control.getAttribute('aria-label') || control.labels?.[0]?.textContent || control.textContent || control.title || '').trim();
+      if (!title || !ok(title)) continue;
+      out.push({group: 'On this page', title, sub: document.title, kind: 'Control', run: () => {
+        requestAnimationFrame(() => {
+          if (!control.isConnected) return;
+          control.scrollIntoView({ block: 'center' });
+          control.focus({ preventScroll: true });
+          control.classList.remove('flash'); void control.offsetWidth; control.classList.add('flash');
+        });
+      }});
+    }
     for (const a of actions) if (ok(a.title + ' ' + a.sub + ' action')) out.push(Object.assign({ group: 'Actions' }, a));
-    for (const p of INDEX.pages) if (ok(p.title + ' ' + (p.crumb || '') + ' page')) out.push({ group: 'Pages', title: p.title, sub: p.crumb || 'Page', kind: p.kind === 'article' ? 'Article' : 'Page', run: () => go(hrefOf(p.url)) });
-    if (terms.length) {
+    for (const p of INDEX.pages) if (ok(p.title + ' ' + translated(p.title) + ' ' + (p.crumb || '') + ' page')) out.push({ group: 'Pages', title: p.title, sub: p.crumb || 'Page', kind: p.kind === 'article' ? 'Article' : 'Page', run: () => go(hrefOf(p.url)) });
+    if (terms.length || all) {
       for (const s of INDEX.sections) {
         if (!s.id) continue;
         const p = pageByUrl.get(s.url);
-        if (ok(s.heading + ' ' + p.title)) out.push({ group: 'Headings', title: s.heading, sub: p.title, kind: 'Heading', run: () => go(hrefOf(s.url, s.id)) });
+        if (ok(s.heading + ' ' + translated(s.heading) + ' ' + p.title)) out.push({ group: 'Headings', title: s.heading, sub: p.title, kind: 'Heading', run: () => go(hrefOf(s.url, s.id)) });
       }
     }
-    return out.slice(0, 80);
+    return out;
   }
-  function renderPalette(keepSel) {
-    pitems = paletteItems(pin.value.trim());
+  const paletteRunner = window.MVLRegex.createRunner(() => new Worker(workerUrl));
+  let paletteRegex = false, paletteFlags = 'iu', paletteRevision = 0;
+  async function renderPalette(keepSel) {
+    const revision = ++paletteRevision;
+    paletteRunner.cancel();
+    const status = pal.querySelector('[data-palette-status]');
+    if (status) status.textContent = '';
+    if (paletteRegex && pin.value) {
+      const items = paletteItems('', true);
+      pitems = [];
+      pin.removeAttribute('aria-activedescendant');
+      plist.textContent = 'Searching…';
+      const reply = await paletteRunner.run({ op: 'searchRows', pattern: pin.value, flags: paletteFlags,
+        rows: items.map(it => [it.title, translated(it.title), it.sub, it.group].join(' ')) }, 1000);
+      if (revision !== paletteRevision) return;
+      if (!reply.ok) { plist.replaceChildren(); (status || plist).textContent = reply.error || 'Search cancelled.'; return; }
+      pitems = reply.result.map(({ i }) => items[i]);
+    } else pitems = paletteItems(pin.value.trim());
     if (!keepSel) psel = 0;
     psel = Math.min(psel, Math.max(0, pitems.length - 1));
     let group = '', h = '';
@@ -376,10 +542,10 @@
     if (pitems.length) { pin.setAttribute('aria-activedescendant', 'po-' + psel); const s = $('#po-' + psel, plist); if (s) s.scrollIntoView({ block: 'nearest' }); }
     else pin.removeAttribute('aria-activedescendant');
   }
-  function runItem(i) {
+  async function runItem(i) {
     const it = pitems[i];
     if (!it) return;
-    const r = it.run();
+    const r = await it.run();
     if (r === 'stay') renderPalette(true); else pal.close();
   }
   function openPalette() {
@@ -391,9 +557,38 @@
   }
   window.MVLPalette = { open: openPalette };
   if (pal) {
+    window.MVLPaletteSize?.attach(pal);
+    pal.addEventListener('close', () => { paletteRevision++; paletteRunner.dispose(); });
+    const mode = $('[data-palette-mode]');
+    const flagsGroup = pal.querySelector('[data-palette-flags]');
+    const ignoreCase = flagsGroup?.querySelector('input');
+    function paletteMode(on) {
+      paletteRegex = on;
+      mode.setAttribute('aria-pressed', String(on));
+      if (flagsGroup) flagsGroup.hidden = !on;
+      if (ignoreCase) ignoreCase.checked = paletteFlags.includes('i');
+      renderPalette(); pin.focus();
+    }
+    ignoreCase?.addEventListener('change', () => {
+      paletteFlags = paletteFlags.replace(/i/g, '') + (ignoreCase.checked ? 'i' : '');
+      renderPalette();
+    });
+    mode.addEventListener('click', () => paletteMode(!paletteRegex));
+    $('[data-palette-workbench]').addEventListener('click', () => window.MVLRegexWorkbench.openWith({
+      key: 'site-palette', label: 'Command palette', pattern: pin.value, flags: paletteFlags,
+      onApply(value) { pin.value = value.pattern; paletteFlags = value.flags; window.MVLTools.close(); paletteMode(true); pin.focus(); }
+    }));
     pin.addEventListener('input', () => renderPalette());
     pin.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (pitems.length) { psel = (psel + (e.key === 'ArrowDown' ? 1 : -1) + pitems.length) % pitems.length; renderPalette(true); } }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (pitems.length) {
+        const old = $('#po-' + psel, plist);
+        if (old) old.setAttribute('aria-selected', 'false');
+        psel = (psel + (e.key === 'ArrowDown' ? 1 : -1) + pitems.length) % pitems.length;
+        const next = $('#po-' + psel, plist);
+        next.setAttribute('aria-selected', 'true');
+        pin.setAttribute('aria-activedescendant', next.id);
+        next.scrollIntoView({ block: 'nearest' });
+      } }
       else if (e.key === 'Enter') { e.preventDefault(); runItem(psel); }
     });
     plist.addEventListener('click', (e) => { const o = e.target.closest('[role=option]'); if (o) { psel = +o.dataset.i; runItem(psel); } });

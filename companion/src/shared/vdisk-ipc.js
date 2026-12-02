@@ -35,12 +35,15 @@ function register(ipcMain) {
 
   async function probe() {
     const r = parse(await ps(core.envelope(core.build('probe', {}, {}).body), 60000));
-    if (r.ok) routes = { hyperv: !!r.hyperv, storage: !!r.storage, virtdisk: !!r.virtdisk, isAdmin: !!r.isAdmin };
+    if (r.ok) routes = { diskpart: !!r.diskpart, hyperv: !!r.hyperv, storage: !!r.storage, virtdisk: !!r.virtdisk, isAdmin: !!r.isAdmin };
     return r;
   }
 
   async function runOp(op, args, elevate) {
-    if (!routes) await probe();
+    if (!routes) {
+      const discovery = await probe();
+      if (!discovery.ok) return { ...discovery, incomplete: true };
+    }
     const b = core.build(op, args, routes || {});
     const base = { route: b.route, routeName: b.routeName, equivalent: b.equivalent };
     if ((b.admin || elevate) && !(routes && routes.isAdmin)) {

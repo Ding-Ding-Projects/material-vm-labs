@@ -19,14 +19,38 @@
     { id: 'receipt', name: 'Build receipt', svg: SVG('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"></path><path d="M9 8h6M9 12h6M9 16h4"></path>') }
   ];
   const listeners = new Set();
-  let active = load();
+  const decoderURL = new URL('logo-decoder.js', document.currentScript.src);
+  let active = { kind: 'preset', id: 'shipped' };
+  let selectionVersion = 0;
+  let restoring;
 
-  function load() {
+  async function restore() {
+    const version = selectionVersion;
     const v = store.get(KEY, null);
-    if (!v || typeof v !== 'object') return { kind: 'preset', id: 'shipped' };
-    if (v.kind === 'preset' && PRESETS.some((p) => p.id === v.id)) return v;
-    if (v.kind === 'custom' && v.variants && typeof v.variants === 'object' && SIZES.every((s) => typeof v.variants[s] === 'string' && v.variants[s].startsWith('data:image/png;base64,'))) return v;
-    return { kind: 'preset', id: 'shipped', corrupt: true };
+    if (!v) return;
+    if (v.kind === 'preset' && PRESETS.some((p) => p.id === v.id)) {
+      active = { kind: 'preset', id: v.id };
+      return;
+    }
+    try {
+      if (v.kind !== 'custom' || !v.variants) throw new Error();
+      let encoded = 0;
+      const variants = {};
+      for (const size of SIZES) {
+        const url = v.variants[size];
+        if (typeof url !== 'string' || (encoded += url.length) > 2100000 ||
+            !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(url)) throw new Error();
+        await verify(url, size);
+        if (selectionVersion !== version) return;
+        variants[size] = url;
+      }
+      active = { kind: 'custom', variants };
+    } catch {
+      if (selectionVersion !== version) return;
+      active = { kind: 'preset', id: 'shipped', corrupt: true };
+      store.del(KEY);
+    }
+    applyAll();
   }
   function markHTML(size, which) {
     const a = which || active;
@@ -36,19 +60,49 @@
   function mark(size) { const s = document.createElement('span'); s.className = 'logo app-logo'; s.dataset.appLogo = String(size || 24); s.innerHTML = markHTML(size || 24); return s; }
   function applyAll() {
     for (const el of document.querySelectorAll('[data-app-logo]')) el.innerHTML = markHTML(Number(el.dataset.appLogo) || 24);
-    for (const el of document.querySelectorAll('.logo:not([data-app-logo])')) el.innerHTML = markHTML(22);
+
     for (const f of listeners) { try { f(active); } catch { /* ignore */ } }
   }
   function activate(next, summary) {
     const before = active;
     if (!store.set(KEY, next)) { active = before; throw new Error('There is not enough local storage for this logo. The previous logo is still active.'); }
-    active = next; history.add('logo-customization', next.kind, summary); applyAll();
+    selectionVersion++; active = next; history.add('logo-customization', next.kind, summary); applyAll();
   }
 
   // ---------- custom image pipeline ----------
   async function decode(blob) {
-    const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('Decoding took longer than 5 seconds, so it was stopped.')), 5000));
-    return Promise.race([createImageBitmap(blob), timeout]);
+    // Local file origins cannot start a sibling worker. ImageDecoder uses the browser codec
+    // service and close() aborts its pending decode without widening the renderer policy.
+    if (location.protocol === 'file:') {
+      const decoder = new ImageDecoder({ data: await blob.arrayBuffer(), type: blob.type });
+      const deadline = setTimeout(() => decoder.close(), 5000);
+      try {
+        await decoder.tracks.ready;
+        const track = decoder.tracks.selectedTrack;
+        if (!track || track.animated || track.frameCount !== 1) throw new Error('Use a still image.');
+        const { image } = await decoder.decode({ frameIndex: 0, completeFramesOnly: true });
+        try { return await createImageBitmap(image); }
+        finally { image.close(); }
+      } finally {
+        clearTimeout(deadline); decoder.close();
+      }
+    }
+    return new Promise((resolve, reject) => {
+      const worker = new Worker(decoderURL);
+      const finish = () => { clearTimeout(timer); worker.terminate(); };
+      const timer = setTimeout(() => {
+        finish();
+        reject(new Error('Decoding took longer than 5 seconds, so it was stopped.'));
+      }, 5000);
+      worker.onerror = () => { finish(); reject(new Error('The image decoder could not run.')); };
+      worker.onmessage = ({ data }) => {
+        finish();
+        if (data) resolve(data);
+        else reject(new Error('The image could not be decoded.'));
+      };
+      try { worker.postMessage(blob); }
+      catch (ex) { finish(); reject(ex); }
+    });
   }
   function render(bmp, size, o) {
     const cv = document.createElement('canvas'); cv.width = size; cv.height = size;
@@ -128,12 +182,30 @@
 <div class="row"><button type="button" class="btn" data-pl-reset>Reset to the shipped logo</button></div>`;
     const $ = (s) => box.querySelector(s), status = $('[data-pl-status]'), editor = $('[data-pl-editor]');
     const o = { fit: 'contain', zoom: 100, focusX: 50, focusY: 50, background: 'transparent' };
-    let bmp = null, info = null, preview = null, gen = 0;
+    let bmp = null, info = null, preview = null, gen = 0, fileVersion = 0;
+    function discard() {
+      fileVersion++; gen++;
+      clearTimeout(rebuild.t);
+      if (bmp) bmp.close();
+      bmp = null; info = null; preview = null; editor.hidden = true;
+    }
+    function scheduleRebuild() {
+      gen++; preview = null;
+      clearTimeout(rebuild.t); rebuild.t = setTimeout(rebuild, 120);
+    }
     const search = window.MVL && window.MVL.makeSearch ? window.MVL.makeSearch({ placeholder: 'Search logo presets', label: 'Search logo presets', onChange: () => drawPresets() }) : null;
+    let plainSearch;
     if (search) $('[data-pl-search]').append(search.el);
+    else {
+      plainSearch = document.createElement('input');
+      plainSearch.type = 'search'; plainSearch.setAttribute('aria-label', 'Search logo presets');
+      plainSearch.placeholder = 'Search logo presets';
+      plainSearch.addEventListener('input', drawPresets);
+      $('[data-pl-search]').append(plainSearch);
+    }
 
     function drawPresets() {
-      const shown = PRESETS.filter((p) => !search || !search.active() || search.test(p.name));
+      const shown = PRESETS.filter((p) => search ? !search.active() || search.test(p.name) : p.name.toLowerCase().includes(plainSearch.value.toLowerCase()));
       $('[data-pl-presets]').innerHTML = shown.map((p) => `<button type="button" role="radio" class="pl-preset" data-preset="${p.id}" aria-checked="${active.kind === 'preset' && active.id === p.id}"><span class="logo">${p.svg}</span><span>${esc(p.name)}</span></button>`).join('') || '<p class="small">No preset matches.</p>';
       if (search) search.setStatus(shown.length + ' of ' + PRESETS.length);
     }
@@ -144,7 +216,7 @@
     }
     async function rebuild() {
       if (!bmp) return;
-      const my = ++gen;
+      const my = ++gen; preview = null;
       status.textContent = 'Converting.';
       try {
         const variants = await convert(bmp, o);
@@ -157,10 +229,11 @@
     $('[data-pl-file]').addEventListener('change', async (e) => {
       const f = e.target.files[0]; e.target.value = '';
       if (!f) return;
-      preview = null; bmp = null; editor.hidden = true; status.textContent = 'Checking the file.';
+      discard(); const ticket = fileVersion; status.textContent = 'Checking the file.';
       try {
         if (f.size > C.LOGO_LIMITS.bytes) throw new Error('The file is larger than 8 MB.');
         const u8 = new Uint8Array(await f.arrayBuffer());
+        if (ticket !== fileVersion) return;
         const s = C.sniffImage(u8);
         if (!s.ok) throw new Error(s.reason);
         const claim = C.claimedType(f.name, f.type);
@@ -168,18 +241,25 @@
         if (mismatch) throw new Error('The file says it is ' + (claim.byExt || claim.byMime).toUpperCase() + ' but its bytes are ' + s.type.toUpperCase() + '. Rename or re-export it, then try again.');
         status.textContent = 'Decoding.';
         const b = await decode(new Blob([u8], { type: 'image/' + s.type }));
-        if (b.width !== s.width || b.height !== s.height) throw new Error('The decoded size does not match the header.');
+        if (ticket !== fileVersion) { b.close(); return; }
+        if (b.width !== s.width || b.height !== s.height) { b.close(); throw new Error('The decoded size does not match the header.'); }
         bmp = b; info = s; editor.hidden = false;
         await rebuild();
-      } catch (ex) { drawPreviews(); status.textContent = 'Not used: ' + ex.message + ' Nothing changed.'; }
+      } catch (ex) { if (ticket !== fileVersion) return; drawPreviews(); status.textContent = 'Not used: ' + ex.message + ' Nothing changed.'; }
     });
-    editor.addEventListener('input', (e) => { const k = e.target.dataset.pl; if (k) { o[k] = Number(e.target.value); box.querySelector(`[data-pl-out="${k}"]`).textContent = o[k] + '%'; clearTimeout(rebuild.t); rebuild.t = setTimeout(rebuild, 120); } });
+    editor.addEventListener('input', (e) => { const k = e.target.dataset.pl; if (k) { o[k] = Number(e.target.value); box.querySelector(`[data-pl-out="${k}"]`).textContent = o[k] + '%'; scheduleRebuild(); } });
     editor.addEventListener('click', (e) => { const b = e.target.closest('[data-fit]'); if (b) { o.fit = b.dataset.fit; for (const x of editor.querySelectorAll('[data-fit]')) x.setAttribute('aria-pressed', String(x === b)); rebuild(); } });
     $('[data-pl-transparent]').addEventListener('change', (e) => {
       const host = $('[data-pl-bg]'); host.hidden = e.target.checked;
       if (e.target.checked) { o.background = 'transparent'; host.innerHTML = ''; rebuild(); return; }
       o.background = '#ffffff';
-      if (window.MVLPersonal.color) { const p = window.MVLPersonal.color.picker({ value: o.background, onChange: (v) => { o.background = C.isRainbow(v) ? '#ffffff' : v; clearTimeout(rebuild.t); rebuild.t = setTimeout(rebuild, 150); } }); const rb = p.el.querySelector('.cp-rainbow-row'); if (rb) { rb.querySelector('input').disabled = true; rb.insertAdjacentHTML('beforeend', '<span class="small">An image file cannot animate, so the rainbow is not offered here.</span>'); } host.append(p.el); }
+      if (window.MVLPersonal.color) { const p = window.MVLPersonal.color.picker({ value: o.background, onChange: (v) => { o.background = C.isRainbow(v) ? '#ffffff' : v; scheduleRebuild(); } }); const rb = p.el.querySelector('.cp-rainbow-row'); if (rb) { rb.querySelector('input').disabled = true; rb.insertAdjacentHTML('beforeend', '<span class="small">An image file cannot animate, so the rainbow is not offered here.</span>'); } host.append(p.el); }
+      else {
+        const color = document.createElement('input');
+        color.type = 'color'; color.value = o.background; color.setAttribute('aria-label', 'Background colour');
+        color.addEventListener('input', () => { o.background = color.value; scheduleRebuild(); });
+        host.append(color);
+      }
       rebuild();
     });
     $('[data-pl-safe]').addEventListener('change', drawPreviews);
@@ -188,20 +268,28 @@
       try { activate({ kind: 'custom', variants: preview.variants, notes: losses(info, o, bmp).join(' ') }, 'Custom logo applied'); preview = null; editor.hidden = true; bmp && bmp.close && bmp.close(); bmp = null; drawPresets(); drawPreviews(); status.textContent = 'The custom logo is active.'; }
       catch (e) { status.textContent = e.message; }
     });
-    $('[data-pl-cancel]').addEventListener('click', () => { preview = null; bmp = null; editor.hidden = true; drawPreviews(); status.textContent = 'Discarded. Nothing changed.'; });
-    $('[data-pl-presets]').addEventListener('click', (e) => { const b = e.target.closest('[data-preset]'); if (!b) return; try { activate({ kind: 'preset', id: b.dataset.preset }, 'Preset chosen'); preview = null; drawPresets(); drawPreviews(); } catch (ex) { status.textContent = ex.message; } });
+    $('[data-pl-cancel]').addEventListener('click', () => { discard(); drawPreviews(); status.textContent = 'Discarded. Nothing changed.'; });
+    $('[data-pl-presets]').addEventListener('click', (e) => { const b = e.target.closest('[data-preset]'); if (!b) return; try { activate({ kind: 'preset', id: b.dataset.preset }, 'Preset chosen'); discard(); drawPresets(); drawPreviews(); } catch (ex) { status.textContent = ex.message; } });
     $('[data-pl-presets]').addEventListener('keydown', (e) => {
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
       const bs = [...box.querySelectorAll('[data-preset]')], i = bs.indexOf(document.activeElement); if (i < 0) return;
       e.preventDefault(); const n = bs[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length]; n.focus(); n.click();
     });
-    $('[data-pl-reset]').addEventListener('click', () => { activate({ kind: 'preset', id: 'shipped' }, 'Logo reset'); preview = null; editor.hidden = true; drawPresets(); drawPreviews(); status.textContent = 'Reset. The shipped logo is back and the custom image was removed from this device.'; });
+    $('[data-pl-reset]').addEventListener('click', () => { activate({ kind: 'preset', id: 'shipped' }, 'Logo reset'); discard(); drawPresets(); drawPreviews(); status.textContent = 'Reset. The shipped logo is back and the custom image was removed from this device.'; });
     drawPresets(); drawPreviews();
+    restoring?.then(() => {
+      if (box.isConnected && !fileVersion && !selectionVersion) { drawPresets(); drawPreviews(); }
+    });
     return box;
   }
 
   function init() {
-    const go = () => applyAll();
+    restoring = restore();
+    const go = () => {
+      applyAll();
+      const host = document.querySelector('[data-logo-settings]');
+      if (host) host.append(control());
+    };
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go, { once: true });
     if (window.MVLTools) window.MVLTools.register({ id: 'personal-logo', title: 'App logo', group: 'Personal', summary: 'Logo presets or your own image, checked and converted on this device.', mount(el) { const c = control(); c.classList.add('in-tool'); el.append(c); } });
   }

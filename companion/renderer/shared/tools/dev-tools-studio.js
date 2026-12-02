@@ -1,8 +1,7 @@
 'use strict';
 // Type generator and JSON editor (Developer tools). Both run on this device with no network.
 // The type generator parses one or many JSON samples, infers one merged shape and writes types for
-// nine targets; it runs in a worker when the page can start one and otherwise on the interface
-// thread, and says which. The JSON editor keeps one document model behind Tree, Code, Split and
+// multiple targets in a bounded background worker. The JSON editor keeps one document model behind Tree, Code, Split and
 // Table views, with labelled undo and redo, regex find, a JSONPath query bar, shape validation and
 // a hand-off to the type generator.
 (function () {
@@ -35,6 +34,7 @@
   // Syntax colouring for the generated output (escaped first, then wrapped in spans).
   // ---------------------------------------------------------------------------------------------
   const KW = {
+    javascript: 'export const function throw if return let typeof new for of',
     typescript: 'export interface type readonly string number boolean null unknown',
     csharp: 'using namespace public class sealed record enum get set init long double bool string List Dictionary',
     python: 'from import class def return for in if else is not None True False',
@@ -67,25 +67,43 @@
   }
 
   // ---------------------------------------------------------------------------------------------
-  // Engine runner: a worker when the page can start one, otherwise the interface thread.
+  // One worker per open generator, with cancellation and a deadline for each request.
   // ---------------------------------------------------------------------------------------------
   function makeRunner() {
-    let worker = null, seq = 0; const waits = new Map();
-    let mode = 'interface';
-    try {
-      worker = new Worker(BASE + 'dev-tools-typegen-worker.js');
-      worker.onmessage = (e) => { const w = waits.get(e.data.id); if (w) { waits.delete(e.data.id); if (e.data.error) w.reject(new Error(e.data.error)); else w.resolve(e.data.res); } };
-      worker.onerror = (e) => { e.preventDefault && e.preventDefault(); worker = null; mode = 'interface'; for (const w of waits.values()) w.fallback(); waits.clear(); };
-      mode = 'worker';
-    } catch { worker = null; }
+    let worker, pending, sequence = 0;
+    function stop(reason) {
+      if (worker) worker.terminate();
+      worker = null;
+      if (pending) {
+        clearTimeout(pending.timer);
+        pending.reject(new Error(reason));
+        pending = null;
+      }
+    }
     return {
-      mode: () => mode,
       run(req) {
-        const local = () => new Promise((res, rej) => setTimeout(() => { try { res(T.run(req)); } catch (e) { rej(e); } }, 0));
-        if (!worker) return local();
-        return new Promise((resolve, reject) => { const id = ++seq; waits.set(id, { resolve, reject, fallback: () => local().then(resolve, reject) }); worker.postMessage({ id, req }); });
+        if (pending) stop('Superseded by a newer generation request');
+        if (!worker) {
+          worker = new Worker(BASE + 'dev-tools-typegen-worker.js');
+          worker.onerror = (e) => { e.preventDefault(); stop('Generation worker unavailable'); };
+          worker.onmessage = ({data}) => {
+            if (!pending || pending.id !== data.id) return;
+            const current = pending;
+            pending = null;
+            clearTimeout(current.timer);
+            if (data.error) current.reject(new Error(data.error));
+            else current.resolve(data.res);
+          };
+        }
+        const id = ++sequence;
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(() => stop('Generation exceeded the 10-second limit'), 10000);
+          pending = { id, resolve, reject, timer };
+          try { worker.postMessage({id, req}); }
+          catch (err) { stop(err.message); }
+        });
       },
-      stop() { if (worker) worker.terminate(); worker = null; }
+      stop() { stop('Generation panel closed'); }
     };
   }
 
@@ -143,7 +161,7 @@
 </div></div>`;
     const say = sayer(el, ctx);
     const $ = (s) => el.querySelector(s);
-    $('[data-dt-mode]').textContent = runner.mode() === 'worker' ? 'Generation runs in a background worker.' : 'Generation runs on the interface thread because a worker could not start here.';
+    $('[data-dt-mode]').textContent = 'Generation runs in a background worker.';
     $('[data-dt-lang]').value = st.lang; $('[data-dt-top]').value = st.topName; $('[data-dt-lenient]').checked = st.lenient;
     for (const o of OPTIONS) { const c = el.querySelector(`[data-dt-opt="${o.id}"]`); if (o.kind === 'select') c.value = st.opts[o.id]; else c.checked = !!st.opts[o.id]; }
 
@@ -257,6 +275,11 @@
 
   function mountEditor(el, ctx) {
     const START = '{\n  "name": "proof-1",\n  "power": "running",\n  "runners": 0,\n  "tags": ["windows", "fresh"],\n  "network": { "mode": "nat", "ip": "192.0.2.10" }\n}';
+    const starters = [
+      ['Empty object', '{}'],
+      ['Editor default', START],
+      ['Type generator sample', SAMPLE]
+    ];
     const savedText = store.get('jsondoc');
     const first = T.parse(savedText || START, { lenient: true });
     const st = {
@@ -278,9 +301,16 @@
   <button type="button" class="btn sm light" data-dt-copyall>Copy JSON</button>
   <button type="button" class="btn sm light" data-dt-sort>Sort keys</button>
   <button type="button" class="btn sm light" data-dt-nonull>Remove nulls</button>
-  <button type="button" class="btn sm light" data-dt-new>New document</button>
+
   <button type="button" class="btn sm primary" data-dt-gen-doc>Generate types</button>
 </div>
+<details class="card"><summary>New document</summary>
+  <label for="djeStarter">Starting document</label>
+  <select id="djeStarter" data-dt-starter>${starters.map(([name], i) => `<option value="${i}">${esc(name)}</option>`).join('')}</select>
+  <p class="small">Applying replaces the current document with the JSON shown below. Undo restores the previous document.</p>
+  <pre data-dt-preview data-i18n-skip data-vocab-skip>{}</pre>
+  <button type="button" class="btn sm" data-dt-new>Apply starting document</button>
+</details>
 <label class="switch-row"><span>Lenient import (comments and trailing commas)</span><input type="checkbox" role="switch" data-dt-lenient></label>
 <div data-dt-search></div>
 <div class="row dje-q"><div class="field grow"><label for="djeQ">JSONPath query</label><input id="djeQ" class="mono" data-dt-q placeholder="$..name" spellcheck="false" autocomplete="off"></div><button type="button" class="btn sm" data-dt-qrun>Find</button><button type="button" class="btn sm light" data-dt-qnext>Next hit</button></div>
@@ -324,7 +354,7 @@
     }
     function changed(fromText) {
       store.set('jsondoc', T.stringify(st.doc, 2).slice(0, 2000000));
-      if (st.schema) st.problems = T.validate(st.doc, st.schema);
+      if (st.schema !== null) st.problems = T.validate(st.doc, st.schema);
       if (!fromText) { $('[data-dt-text]').value = T.stringify(st.doc, 2); st.textErr = null; }
       if (st.hits.length) runQuery(true);
       render();
@@ -432,7 +462,7 @@ ${st.sel.length ? `<button type="button" class="btn sm" data-dt-addsib>Add sibli
       $('[data-dt-redo]').textContent = st.at < st.hist.length - 1 ? `Redo ${st.hist[st.at + 1].label}` : 'Redo';
       $('[data-dt-hist]').innerHTML = st.hist.map((h, i) => `<li><button type="button" class="dje-hbtn" data-dt-jump="${i}" aria-current="${i === st.at ? 'step' : 'false'}">${esc(h.label)}</button></li>`).join('');
       const pb = $('[data-dt-problems]');
-      if (!st.schema) pb.innerHTML = '<p class="small">No schema is loaded.</p>';
+      if (st.schema === null) pb.innerHTML = '<p class="small">No schema is loaded.</p>';
       else if (!st.problems.length) pb.innerHTML = `<p class="small dje-ok">The document matches ${esc(st.schemaName)}.</p>`;
       else pb.innerHTML = `<p class="small dts-bad">${st.problems.length} problem${st.problems.length === 1 ? '' : 's'} against ${esc(st.schemaName)}:</p><ul class="dje-probs" data-i18n-skip data-vocab-skip>${st.problems.slice(0, 100).map((p) => `<li><button type="button" class="btn sm go" data-dt-goto='${esc(pkey(p.path))}'>${esc(T.pathToJsonPath(p.path))}</button> ${esc(p.message)}</li>`).join('')}</ul>`;
       const te = $('[data-dt-texterr]');
@@ -572,6 +602,23 @@ ${st.sel.length ? `<button type="button" class="btn sm" data-dt-addsib>Add sibli
     });
     $('[data-dt-text]').addEventListener('blur', () => { const top = st.hist[st.at]; if (top) top.open = false; });
 
+    const starter = $('[data-dt-starter]');
+    starter.addEventListener('change', () => { $('[data-dt-preview]').textContent = starters[starter.selectedIndex][1]; });
+    function applyStarter() {
+      const input = $('[data-dt-text]');
+      const draft = T.parse(input.value, { lenient: st.lenient });
+      if (!draft.ok) {
+        say('Fix or copy the unfinished JSON before applying a starting document.', 'error');
+        input.focus();
+        return;
+      }
+      clearTimeout(textTimer);
+      if (T.stringify(draft.node, 0) !== T.stringify(st.doc, 0)) commit('Edit text', draft.node, []);
+      const [name, source] = starters[starter.selectedIndex];
+      loadText(source, name);
+      say(name);
+    }
+
     function loadText(text, label, name) {
       const r = T.parse(text, { lenient: st.lenient });
       if (!r.ok) { say(`${name || 'The text'} is not valid JSON: ${r.error.message}${st.lenient ? '' : '. Lenient import accepts comments and trailing commas.'}`, 'error'); return false; }
@@ -601,7 +648,7 @@ ${st.sel.length ? `<button type="button" class="btn sm" data-dt-addsib>Add sibli
       else if (b.matches('[data-dt-copyall]')) { try { await copyText(T.stringify(st.doc, 2)); say('Copied the document.', 'success'); } catch (err) { say('Copy failed: ' + err.message, 'error'); } }
       else if (b.matches('[data-dt-sort]')) { commit('Sort keys', T.sortKeys(st.doc), st.sel); say('Keys sorted. Undo restores the old order.'); }
       else if (b.matches('[data-dt-nonull]')) { const before = T.stats(st.doc).null; commit('Remove nulls', T.removeNulls(st.doc), []); say(`Removed ${before} null${before === 1 ? '' : 's'}.`); }
-      else if (b.matches('[data-dt-new]')) { st.collapsed.clear(); commit('New document', { t: 'object', entries: [] }, []); say('New empty document. Undo brings the previous one back.'); }
+      else if (b.matches('[data-dt-new]')) applyStarter();
       else if (b.matches('[data-dt-gen-doc]')) handToGenerator(st.doc, 'Root');
       else if (b.matches('[data-dt-gen-node]')) handToGenerator(T.getAt(st.doc, st.sel), st.sel.length ? T.naming.singular(String(st.sel[st.sel.length - 1])) : 'Root');
       else if (b.matches('[data-dt-qrun]')) runQuery(false);
@@ -631,7 +678,7 @@ ${st.sel.length ? `<button type="button" class="btn sm" data-dt-addsib>Add sibli
       else if (t.matches('[data-dt-open]')) { await openFile(t.files[0]); t.value = ''; }
       else if (t.matches('[data-dt-schema]')) {
         const f = t.files[0]; t.value = ''; if (!f) return;
-        try { const r = T.parse(await readFile(f), { lenient: true }); if (!r.ok) throw new Error(r.error.message); st.schema = T.toValue(r.node); st.schemaName = f.name; st.problems = T.validate(st.doc, st.schema); render(); say(`Loaded ${f.name}. Supported keywords: type, properties, required, items, additionalProperties, enum, anyOf, format and $ref into $defs.`); }
+        try { if (f.size > 2_000_000) throw new Error("Schema files must be at most 2 MB"); const r = T.parse(await readFile(f), { lenient: true }); if (!r.ok) throw new Error(r.error.message); const loaded = T.toValue(r.node); T.inspectSchema(loaded); st.schema = loaded; st.schemaName = f.name; st.problems = T.validate(st.doc, st.schema); render(); say(`Loaded ${f.name}. Supported keywords: type, properties, required, items, additionalProperties, enum, anyOf, format and $ref into $defs.`); }
         catch (err) { say(`${f.name} is not a usable schema: ${err.message}`, 'error'); }
       }
     });

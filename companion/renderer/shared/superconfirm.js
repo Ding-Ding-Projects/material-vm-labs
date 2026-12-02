@@ -39,14 +39,14 @@
         const both = keys.every((k) => k.getAttribute('aria-pressed') === 'true');
         const n = keys.filter((k) => k.getAttribute('aria-pressed') === 'true').length;
         slider.disabled = !both;
-        if (!both && slider.value !== '0') { slider.value = '0'; meter.style.width = '0%'; }
+        if (!both && slider.value !== '0') { slider.value = '0'; meter.style.width = '0%'; box.style.setProperty('--sc-p', 0); }
         slider.setAttribute('aria-valuetext', both ? `${slider.value} percent` : 'Locked until both keys are turned');
         status.textContent = !n ? 'Locked: no key turned.' : !both ? 'One key turned. Turn the other key too.' : +slider.value >= 100 ? 'Confirmed.' : `Both keys turned. Slide to the end to confirm (${slider.value}%).`;
         box.classList.toggle('armed', both);
       }
       keys.forEach((k) => k.addEventListener('click', () => { k.setAttribute('aria-pressed', String(k.getAttribute('aria-pressed') !== 'true')); sync(); }));
       slider.addEventListener('input', () => { meter.style.width = slider.value + '%'; box.style.setProperty('--sc-p', slider.value / 100); sync(); });
-      slider.addEventListener('change', () => { if (+slider.value >= 100 && !slider.disabled) finish(true); else if (+slider.value < 100) { slider.value = '0'; meter.style.width = '0%'; sync(); } });
+      slider.addEventListener('change', () => { if (+slider.value >= 100 && !slider.disabled) finish(true); });
       box.querySelector('[data-sc-exit]').addEventListener('click', () => finish(false));
       box.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }

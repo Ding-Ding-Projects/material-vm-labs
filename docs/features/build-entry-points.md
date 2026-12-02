@@ -18,7 +18,14 @@ build.bat /s
 build-installer.bat /s
 ```
 
-`/s`, `--silent` or `SILENT=1` runs with no prompt.
+`/s`, `--silent` or `SILENT=1` suppresses prompts. Add `--run` or `/run` to the
+build command to open the verified manager after a successful build. The flag can
+appear before or after the silent flag. The Build GUI's **Build and run** action
+uses the same entry point and verifies the manager before opening it.
+
+Interactive builds request native elevation before the first build phase.
+Declining returns exit code 1223 before fetching dependencies. Silent builds use
+the current privileges and report any dependency they cannot install.
 
 ## When something goes wrong
 

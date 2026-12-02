@@ -8,6 +8,16 @@ and talks to it with one line of JSON in and one line of JSON out.
 This page covers the folder, the manifest, the permissions, the protocol, the limits and a worked
 example. The [samples](https://github.com/Ding-Ding-Projects/material-vm-labs/tree/main/docs/extensions/samples/) are complete extensions you can copy.
 
+## Review or withdraw an approval
+
+In **Extensions**, expand **Permissions** to see the requested permissions and the last approved version.
+Choose **Forget permission approval** to require a new review before another action can start.
+An action already running can finish. Switching the extension off instead keeps its approval.
+Replacing its folder requires fresh approval even if the version number stays the same.
+The manager also shows the entry file and all retained recent runs.
+
+在「Extensions」展開「Permissions」可以查看所需權限同上次批准嘅版本。揀「Forget permission approval」之後，下次執行前要重新批准。已經開始嘅工作可以繼續。只係關掉擴充功能會保留批准紀錄；更換資料夾就算版本號相同，亦要重新批准。
+
 ## What an extension is
 
 An extension is a folder that holds two things:

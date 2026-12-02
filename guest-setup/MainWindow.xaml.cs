@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Globalization;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
@@ -22,6 +24,19 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        var metadata = typeof(MainWindow).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>();
+        string? Value(string name) => metadata.FirstOrDefault(entry => entry.Key == name)?.Value;
+        var cantonese = CultureInfo.CurrentUICulture.Name is "zh-HK" or "yue-HK" or "yue";
+        var unavailable = cantonese ? "未能提供" : "unavailable";
+        var version = Value("LabVersion");
+        if (string.IsNullOrWhiteSpace(version)) version = unavailable;
+        var when = Value("SourceUpdated");
+        var updated = DateTimeOffset.TryParseExact(when,
+            new[] { "yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK" },
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out var timestamp)
+            ? timestamp.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss 'UTC'zzz", CultureInfo.InvariantCulture)
+            : unavailable;
+        BuildDetails.Text = cantonese ? $"版本 {version} · 更新時間 {updated}" : $"Version {version} · Updated {updated}";
         // Fit small guest screens (a fresh VM is often 1024x768): never start larger than the work area.
         var wa = SystemParameters.WorkArea;
         Width = Math.Min(Width, Math.Max(MinWidth, wa.Width - 16));

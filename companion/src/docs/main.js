@@ -1,4 +1,5 @@
 'use strict';
+require('../shared/narration-accessibility');
 // documentation site reader: Electron main process (the standalone Docs exe). Everything is bundled, no network is ever used.
 const { app, BrowserWindow, shell } = require('electron');
 const path = require('node:path');
@@ -7,8 +8,10 @@ const { registerDocs } = require('../shared/docs-ipc');
 const dimsum = require('../shared/dimsum-ipc');
 
 function createWindow() {
+  require('../shared/status-hub-ipc').registerStatusHub('docs');
   registerDocs(app);
   const win = new BrowserWindow({
+    icon: path.join(__dirname, "../../renderer/manager/manager.png"),
     width: 1240, height: 820, minWidth: 340, minHeight: 480, title: 'Material VM Labs Docs', autoHideMenuBar: true, backgroundColor: '#141316', titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#CAC4CF', height: 32 }, 
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });

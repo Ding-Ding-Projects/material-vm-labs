@@ -59,10 +59,13 @@
 
     // ---- Installed ----
     let instSearch = null, fitFilter = 'all', sortBy = 'name';
+    function overheadEditor() {
+      return `<div data-overhead-editor>${S.num('overhead', 'Context overhead', sys && sys.settings ? (sys.settings.contextOverheadBytes / 1024 ** 3).toFixed(1) : 1, 0, 64, 0.5, 'Memory set aside for the context window and runtime.', 'GB')}<button type="button" class="btn sm" data-act="overhead">Save and recalculate</button></div>`;
+    }
     function drawInstalled(panel) {
       if (!status || !status.running) { panel.innerHTML = notRunning(); return; }
       panel.innerHTML = `<div data-search></div><div class="sys-row"><div class="seg sm" role="group" aria-label="Filter by fit">${['all', 'Runs well', 'Runs with limits', 'Unlikely', 'Unknown'].map((f) => `<button type="button" data-fit="${esc(f)}" aria-pressed="${fitFilter === f}">${esc(f === 'all' ? 'All' : f)}</button>`).join('')}</div>${S.sel('sort', 'Sort by', sortBy, [['name', 'Name'], ['size', 'Size'], ['modified', 'Last changed']])}</div>
-        <details class="sys-details"><summary>How the fit verdict is worked out</summary><p class="sys-meta">Each verdict uses the model's real file size from Ollama, its published parameter count and quantization, this computer's memory${sys ? ' (' + fmtBytes(sys.totalRam) + ')' : ''} and a context overhead you can change. GPU memory is not detected in this release, so the best verdict without it is Runs with limits. A model's name is never used.</p>${S.num('overhead', 'Context overhead', sys && sys.settings ? (sys.settings.contextOverheadBytes / 1024 ** 3).toFixed(1) : 1, 0, 64, 0.5, 'Memory set aside for the context window and runtime.', 'GB')}<button type="button" class="btn sm" data-act="overhead">Recalculate</button></details>
+        <details class="sys-details"><summary>How the fit verdict is worked out</summary><p class="sys-meta">Each verdict uses the model's real file size from Ollama, its published parameter count and quantization, this computer's memory${sys ? ' (' + fmtBytes(sys.totalRam) + ')' : ''} and a context overhead you can change. GPU memory is not detected in this release, so the best verdict without it is Runs with limits. A model's name is never used.</p>${overheadEditor()}</details>
         <p class="sys-meta" role="status" data-count></p><ul class="sys-list" data-list></ul><div data-detail></div>`;
       if (!instSearch) instSearch = S.search('Search installed models', () => listInstalled(panel));
       panel.querySelector('[data-search]').append(instSearch.el);
@@ -79,13 +82,21 @@
       panel.querySelector('[data-count]').textContent = models.length ? `${rows.length} of ${models.length} installed models` : 'No models are installed yet. Use Pull to download one.';
       list.innerHTML = rows.map((m) => `<li class="sys-item"><div class="sys-row"><h4 class="grow">${esc(m.name)}</h4>${m.running ? '<span class="pill cyan"><span class="dot"></span>Loaded</span>' : ''}<span class="pill ${S.pill(m.fit.verdict)}">${esc(m.fit.verdict)}</span></div>
         <div class="sys-meta">${esc(fmtBytes(m.size))} &middot; ${esc(m.details.parameter_size || 'parameters not published')} &middot; ${esc(m.details.quantization_level || 'quantization not published')} &middot; ${esc(m.details.family || 'family not published')}</div>
-        <details class="sys-details"><summary>Fit evidence</summary><ul>${m.fit.evidence.concat(m.fit.assumptions).map((x) => `<li class="sys-meta">${esc(x)}</li>`).join('')}</ul></details>
+        <details class="sys-details"><summary>Fit evidence</summary><ul>${m.fit.evidence.concat(m.fit.assumptions).map((x) => `<li class="sys-meta">${esc(x)}</li>`).join('')}</ul>${overheadEditor()}</details>
         <div class="sys-row"><button type="button" class="btn sm" data-show="${esc(m.name)}">Details</button><button type="button" class="btn sm" data-chat="${esc(m.name)}">Chat</button><button type="button" class="btn sm" data-copy="${esc(m.name)}">Copy as...</button><button type="button" class="btn sm danger" data-del="${esc(m.name)}">Delete</button></div></li>`).join('');
     }
     async function onInstalledClick(e, panel) {
       const t = e.target;
       const f = t.closest('[data-fit]'); if (f) { fitFilter = f.dataset.fit; for (const b of panel.querySelectorAll('[data-fit]')) b.setAttribute('aria-pressed', String(b === f)); return listInstalled(panel); }
-      if (t.closest('[data-act="overhead"]')) { const r = await api.setOverhead(S.value(panel, 'overhead')); if (!r.ok) return ctx.toast(r.error, 'error'); return refresh(); }
+      const editor = t.closest('[data-act="overhead"]')?.closest('[data-overhead-editor]');
+      if (editor) {
+        const value = S.value(editor, 'overhead');
+        if (value === null) return ctx.toast('Enter a context overhead from 0 to 64 GB.', 'error');
+        const result = await api.setOverhead(value);
+        if (!result.ok) return ctx.toast(result.error, 'error');
+        ctx.toast('Context overhead saved for this session.');
+        return refresh();
+      }
       const show = t.closest('[data-show]');
       if (show) {
         const d = panel.querySelector('[data-detail]'); d.innerHTML = '<p class="sys-meta">Reading model details...</p>';
@@ -129,6 +140,16 @@
       panel.onclick = async (e) => {
         const a = e.target.closest('[data-act]'); const cancel = e.target.closest('[data-pullcancel]'); const rm = e.target.closest('[data-rm]');
         if (cancel) { await api.cancel(cancel.dataset.pullcancel); return; }
+        const retry = e.target.closest('[data-retry]');
+        if (retry) {
+          const item = queue.find((q) => q.key === retry.dataset.retry);
+          if (item && ['failed', 'cancelled'].includes(item.state)) {
+            Object.assign(item, { state: 'waiting', error: '', status: '', completed: 0, total: 0, id: null });
+            saveQueue();
+            renderQueue(panel);
+          }
+          return;
+        }
         if (rm) { queue = queue.filter((q) => q.key !== rm.dataset.rm); saveQueue(); return renderQueue(panel); }
         if (!a) return;
         if (a.dataset.act === 'add') addToQueue(panel);
@@ -148,7 +169,7 @@
     function saveQueue() { S.store.set('mvl.ollama.queue.v1', queue.map((q) => ({ ...q, state: q.state === 'pulling' ? 'waiting' : q.state }))); }
     function renderQueue(panel) {
       const ul = panel.querySelector('[data-queue]'); if (!ul) return;
-      ul.innerHTML = queue.length ? queue.map((q) => { const pct = q.total ? Math.round(q.completed / q.total * 100) : 0; return `<li class="sys-item"><div class="sys-row"><h4 class="grow">${esc(q.name)}</h4><span class="pill ${{ pulled: 'lime', failed: 'red', cancelled: 'amber', pulling: 'cyan' }[q.state] || ''}">${esc({ waiting: 'Waiting', pulling: 'Pulling', pulled: 'Pulled', failed: 'Failed', cancelled: 'Cancelled' }[q.state])}</span></div>${q.state === 'pulling' ? `<div class="sys-progress ${q.total ? '' : 'indeterminate'}" role="progressbar" aria-label="Pull progress for ${esc(q.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>` : ''}<div class="sys-meta">${esc(q.status || '')}${q.total ? ` &middot; ${fmtBytes(q.completed)} of ${fmtBytes(q.total)}` : ''}${q.error ? ` &middot; ${esc(q.error)}` : ''}</div><div class="sys-row">${q.state === 'pulling' && q.id ? `<button type="button" class="btn sm" data-pullcancel="${esc(q.id)}">Cancel</button>` : ''}${q.state !== 'pulling' ? `<button type="button" class="btn sm" data-rm="${esc(q.key)}">Remove from batch</button>` : ''}</div></li>`; }).join('') : '<li class="sys-meta">The batch is empty.</li>';
+      ul.innerHTML = queue.length ? queue.map((q) => { const pct = q.total ? Math.round(q.completed / q.total * 100) : 0; return `<li class="sys-item"><div class="sys-row"><h4 class="grow">${esc(q.name)}</h4><span class="pill ${{ pulled: 'lime', failed: 'red', cancelled: 'amber', pulling: 'cyan' }[q.state] || ''}">${esc({ waiting: 'Waiting', pulling: 'Pulling', pulled: 'Pulled', failed: 'Failed', cancelled: 'Cancelled' }[q.state])}</span></div>${q.state === 'pulling' ? `<div class="sys-progress ${q.total ? '' : 'indeterminate'}" role="progressbar" aria-label="Pull progress for ${esc(q.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>` : ''}<div class="sys-meta">${esc(q.status || '')}${q.total ? ` &middot; ${fmtBytes(q.completed)} of ${fmtBytes(q.total)}` : ''}${q.error ? ` &middot; ${esc(q.error)}` : ''}</div><div class="sys-row">${q.state === 'pulling' && q.id ? `<button type="button" class="btn sm" data-pullcancel="${esc(q.id)}">Cancel</button>` : ''}${['failed', 'cancelled'].includes(q.state) ? `<button type="button" class="btn sm" data-retry="${esc(q.key)}">Queue for retry</button>` : ''}${q.state !== 'pulling' ? `<button type="button" class="btn sm" data-rm="${esc(q.key)}">Remove from batch</button>` : ''}</div></li>`; }).join('') : '<li class="sys-meta">The batch is empty.</li>';
       const done = queue.filter((q) => q.state === 'pulled').length, bad = queue.filter((q) => q.state === 'failed' || q.state === 'cancelled').length;
       if (queue.length && !queue.some((q) => q.state === 'waiting' || q.state === 'pulling')) ul.insertAdjacentHTML('beforeend', `<li class="${bad ? 'warn' : 'note'}" role="status">${done} pulled, ${bad} not pulled${bad ? '. The batch is partial; models that were already installed were left as they were.' : '.'}</li>`);
     }

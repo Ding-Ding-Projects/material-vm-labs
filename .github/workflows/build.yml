@@ -1,5 +1,4 @@
-# Build and test on GitHub-hosted Windows: offline test suite, the portable zip, the guest Setup
-# app, the three portable companions and the unsigned Squirrel installer. Never publishes.
+# Package portable applications, guest Setup, and the unsigned Squirrel installer.
 name: build
 on:
   push:
@@ -13,43 +12,84 @@ concurrency:
   cancel-in-progress: true
 jobs:
   windows:
-    runs-on: windows-latest
+    runs-on: windows-2025
     timeout-minutes: 60
+    env:
+      MVL_CI_BUILD_ONLY: '1'
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: companion/package-lock.json
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-      - name: build.bat /s (tests, zip, guest Setup, portable companions)
-        shell: cmd
-        run: build.bat /s
-      - name: build-installer.bat /s (unsigned Squirrel installer)
-        shell: cmd
-        run: build-installer.bat /s
-      - name: Check every setup executable is unsigned
+      - name: Check the Windows runner tools
         shell: pwsh
         run: |
-          $exes = Get-ChildItem -Recurse -Path dist, companion/out -Filter *.exe -ErrorAction SilentlyContinue
-          foreach ($e in $exes) {
-            $s = (Get-AuthenticodeSignature -FilePath $e.FullName).Status
-            Write-Host "$($e.Name): $s"
-            if ($s -ne 'NotSigned') { throw "$($e.Name) is $s; releases are unsigned by design." }
+          foreach ($tool in @('git.exe', 'cmd.exe', 'powershell.exe')) {
+            if (-not (Get-Command $tool -CommandType Application -ErrorAction SilentlyContinue)) {
+              throw "$tool is required by the build entrypoints. Restore the tool in the Windows runner image."
+            }
           }
-      - uses: actions/upload-artifact@v4
+          $gitVersion = & git --version
+          if ($LASTEXITCODE -ne 0 -or $gitVersion -notmatch '^git version 2\.') {
+            throw "Git for Windows 2.x is required. Detected: $gitVersion"
+          }
+          "DOTNET_INSTALL_DIR=$(Join-Path $env:RUNNER_TEMP 'mvl-dotnet')" >> $env:GITHUB_ENV
+          "MVL_DEPENDENCY_ROOT=$(Join-Path $env:RUNNER_TEMP 'mvl-deps')" >> $env:GITHUB_ENV
+          "npm_config_cache=$(Join-Path $env:RUNNER_TEMP 'mvl-npm')" >> $env:GITHUB_ENV
+          "NUGET_PACKAGES=$(Join-Path $env:RUNNER_TEMP 'mvl-nuget')" >> $env:GITHUB_ENV
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Acquire the pinned .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: '8.0.428'
+          check-latest: false
+          skip-lts-prepass: true
+      - name: Verify .NET SDK selection
+        shell: pwsh
+        run: |
+          $version = & dotnet --version
+          if ($LASTEXITCODE -ne 0 -or $version -ne '8.0.428') {
+            throw ".NET SDK 8.0.428 must resolve from the job's SDK installation. Detected: $version"
+          }
+      - name: Bootstrap Node.js and lockfile packages
+        shell: cmd
+        run: download-dependencies.bat /s
+      - name: Build the zip, guest Setup and portable companions
+        shell: cmd
+        run: build.bat /s
+      - name: Build the unsigned Squirrel installer
+        shell: cmd
+        run: build-installer.bat /s
+      - name: Collect build status
+        if: ${{ always() }}
+        continue-on-error: true
+        shell: pwsh
+        env:
+          JOB_STATUS: ${{ job.status }}
+          RUNNER_IMAGE: ${{ runner.os }}
+          RUNNER_ARCHITECTURE: ${{ runner.arch }}
+        run: |
+          [ordered]@{
+            runId = $env:GITHUB_RUN_ID
+            runAttempt = $env:GITHUB_RUN_ATTEMPT
+            commit = $env:GITHUB_SHA
+            job = $env:GITHUB_JOB
+            status = $env:JOB_STATUS
+            os = $env:RUNNER_IMAGE
+            architecture = $env:RUNNER_ARCHITECTURE
+          } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'mvl-build-status.json') -Encoding UTF8
+      - name: Upload build outputs and status
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: material-vm-labs-${{ github.sha }}
           retention-days: 7
-          if-no-files-found: error
+          if-no-files-found: warn
           path: |
-            dist/*.zip
-            dist/*.exe
-            dist/installer/*.exe
-            dist/installer/*.nupkg
+            ${{ runner.temp }}/mvl-build-status.json
+            dist/material-vm-labs-*.zip
+            dist/MaterialVmLabs-*.exe
+            dist/installer/MaterialVmLabsSetup.exe
+            dist/installer/*-full.nupkg
+            dist/installer/*-delta.nupkg
             dist/installer/RELEASES

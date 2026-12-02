@@ -31,7 +31,7 @@
     current = id;
     panel.innerHTML = `<header class="tools-head"><button type="button" class="iconbtn tools-back" data-tools-back aria-label="Back to the tools list">&larr;</button><h2 tabindex="-1">${esc(t.title)}</h2></header><div class="tools-body"></div>`;
     dlg.classList.add('has-tool');
-    try { t.mount(panel.querySelector('.tools-body'), { toast: (m, k) => window.MVL && window.MVL.toast(m, k), notify: (n) => window.MVLNotify && window.MVLNotify.push(n), confirm: (o) => window.MVLSuperConfirm ? window.MVLSuperConfirm.ask(o) : Promise.resolve(window.confirm(o.action + '\n' + o.affected)) }); }
+    try { t.mount(panel.querySelector('.tools-body'), { toast: (m, k) => window.MVL && window.MVL.toast(m, k), notify: (n) => window.MVLNotify && window.MVLNotify.push(n), confirm: (o) => window.MVLSuperConfirm ? window.MVLSuperConfirm.ask(o) : Promise.resolve(false) }); }
     catch (e) { panel.querySelector('.tools-body').innerHTML = `<p class="errbox">This tool could not start: ${esc(e.message)}</p>`; }
     renderList();
     panel.querySelector('h2').focus();
@@ -109,6 +109,7 @@
     { js: '../shared/tools/guidance-zh-hk.js' },
     { js: '../shared/tools/guidance-render.js' },
     { js: '../shared/tools/guidance-registry.js', only: 'manager' },
+    { js: '../shared/tools/guidance-control-locale.js', only: 'manager' },
     { js: '../shared/tools/guidance-forms.js', only: 'manager' },
     { js: '../shared/tools/guidance-extensions.js', only: 'manager' },
     { js: '../shared/tools/guidance-editor.js', only: 'manager' },

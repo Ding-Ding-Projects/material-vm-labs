@@ -46,7 +46,7 @@
   // Validate a file's text. Returns { ok: true, entries, count } or { ok: false, error }.
   function validate(text) {
     if (typeof text !== 'string') return { ok: false, error: 'The file could not be read as text.' };
-    if (text.length > 262144 || new TextEncoder().encode(text).length > 262144) return { ok: false, error: 'The file exceeds 256 KiB.' };
+    if (text.length > 262144 || (text.length * 3 > 262144 && new TextEncoder().encode(text).length > 262144)) return { ok: false, error: 'The file exceeds 256 KiB.' };
     let data;
     try { data = JSON.parse(text); } catch { return { ok: false, error: 'The file is not valid JSON.' }; }
     if (!data || typeof data !== 'object' || Array.isArray(data)) return { ok: false, error: 'The file must be a JSON object.' };
@@ -162,15 +162,28 @@
   }
   function connect() { observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS }); }
 
+  function refreshWording() {
+    if (!map || !document.body) return;
+    if (observer) observer.disconnect();
+    restore(document.documentElement);
+    walk(document.documentElement);
+    if (observer) connect(); else observe();
+  }
+
   function activate(entries) {
     raw = entries; map = build(entries);
     if (document.body) { walk(document.documentElement); observe(); }
   }
 
+  function localized(en, yue) {
+    const mode = window.MVLI18n?.mode?.();
+    return mode === 'yue' ? yue : mode === 'bi' ? en + ' · ' + yue : en;
+  }
+
   function headline(entries) {
     // The file's own wording for "private vocabulary", if it has one; never a bundled literal.
     for (const k of Object.keys(entries)) if (k.toLowerCase() === 'private vocabulary') return entries[k];
-    return 'Personal wording applied';
+    return localized('Personal wording applied', '已套用個人用詞');
   }
 
   function celebrate(text) {
@@ -179,9 +192,10 @@
     live.textContent = ''; setTimeout(() => { live.textContent = text; }, 50);
     const el = document.createElement('div');
     el.className = 'vocab-celebrate'; el.setAttribute('aria-hidden', 'true'); el.setAttribute('data-vocab-skip', '');
-    el.innerHTML = '<div class="vocab-celebrate-card"><span class="vocab-celebrate-over">Level up</span><strong></strong></div>';
+    el.innerHTML = '<div class="vocab-celebrate-card"><strong></strong></div>';
     el.querySelector('strong').textContent = text;
-    document.body.append(el);
+    const host = [...document.querySelectorAll('dialog[open]')].pop() || document.body;
+    host.append(el);
     requestAnimationFrame(() => el.classList.add('in'));
     setTimeout(() => { el.classList.remove('in'); el.classList.add('out'); setTimeout(() => el.remove(), 600); }, 3000);
   }
@@ -193,8 +207,10 @@
     if (!file) return { ok: false, error: 'No file was chosen.' };
     if (file.size > 262144) return { ok: false, error: 'The file exceeds 256 KiB.' };
     if (file.name && !/\.json$/i.test(file.name)) return { ok: false, error: 'Choose a .json file.' };
+    if (window.MVLSchool?.active()) return { ok: false, error: 'File import is unavailable in this mode.' };
     let text;
     try { text = typeof file.arrayBuffer === 'function' ? new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()) : await file.text(); } catch { return { ok: false, error: 'The file could not be read.' }; }
+    if (window.MVLSchool?.active()) return { ok: false, error: 'File import is unavailable in this mode.' };
     const v = validate(text);
     if (!v.ok) return v;
     try { localStorage.setItem(KEY, text); }
@@ -254,15 +270,22 @@
     const s = stored();
     if (s) activate(s.entries);
     // Drop a vocabulary file anywhere on the window.
-    window.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); document.documentElement.classList.add('vocab-drop'); } });
+    window.addEventListener('dragover', (e) => { if (!window.MVLSchool?.active() && e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); document.documentElement.classList.add('vocab-drop'); } });
     window.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.documentElement.classList.remove('vocab-drop'); });
     window.addEventListener('drop', async (e) => {
       document.documentElement.classList.remove('vocab-drop');
-      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (!f || !/\.json$/i.test(f.name)) return;
-      e.preventDefault();
-      const r = await loadFile(f);
-      if (!r.ok && window.MVL && window.MVL.toast) window.MVL.toast('Vocabulary file refused: ' + r.error);
+      const files = e.dataTransfer?.files;
+      if (e.defaultPrevented || !files?.length) return;
+      e.preventDefault(); // Prevent a file from replacing the current window.
+      if (window.MVLSchool?.active()) return;
+      const file = files[0];
+      const isJson = files.length === 1 && /\.json$/i.test(file.name);
+      const ok = isJson && (await loadFile(file)).ok;
+      if (!ok) {
+        const message = localized('Choose one valid personal wording JSON file.', '請選擇一個有效嘅個人用詞 JSON 檔案。');
+        window.MVL?.toast?.(message, 'error');
+      }
+      window.MVLNotify?.wordingCue?.(ok);
     });
   }
 
@@ -298,5 +321,5 @@
     return box;
   }
 
-  window.MVLVocab = { validate, translate, loadFile, clear, status, init, control, onChange: (f) => listeners.add(f), _build: build, _activate: (e) => { map = build(e); } };
+  window.MVLVocab = { refreshWording, validate, translate, loadFile, clear, status, init, control, onChange: (f) => listeners.add(f), _build: build, _activate: (e) => { map = build(e); } };
 })();

@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // human-time-estimate.mjs: an ESTIMATE of how long a person would take to write this project by
 // hand, derived only from the line counter's own breakdown (scripts/count-lines.mjs --json).
-// Generated files, lock files, fonts, images, PDFs and design frames are already excluded by the
-// counter; documentation and "other" rows are left out here too. It prints Markdown with the
+// The estimate uses only product source, tests, and styles and markup. It prints Markdown with the
 // inputs, the assumed rates and one line of arithmetic, so a reader can disagree with the
 // assumptions rather than with the conclusion.
 //   node scripts/count-lines.mjs --json > lines.json
@@ -19,7 +18,7 @@ export const HOURS_PER_WEEK = 40;
 
 export function estimate({ source = 0, tests = 0, markup = 0 }) {
   for (const [k, v] of Object.entries({ source, tests, markup })) {
-    if (!Number.isInteger(v) || v < 0) throw new Error(`${k} must be a whole number of lines, not ${v}`);
+    if (!Number.isSafeInteger(v) || v < 0) throw new Error(`${k} must be a whole number of lines, not ${v}`);
   }
   const lowHours = source / RATES.source[0] + tests / RATES.tests[0] + markup / RATES.markup[0];
   const highHours = source / RATES.source[1] + tests / RATES.tests[1] + markup / RATES.markup[1];
@@ -27,9 +26,22 @@ export function estimate({ source = 0, tests = 0, markup = 0 }) {
 }
 
 export function fromCounter(json) {
-  const rows = (json && json.rows) || {};
-  const nb = (k) => (rows[k] ? rows[k].nonBlank : 0);
-  return { commit: json && json.commit, input: { source: nb('source'), tests: nb('tests'), markup: nb('styles and markup') } };
+  if (typeof json?.commit !== 'string' || !/^(?:[0-9a-f]{7,40}|[0-9a-f]{64})$/.test(json.commit) ||
+      !json.rows || typeof json.rows !== 'object' || Array.isArray(json.rows)) {
+    throw new Error('Expected line-counter results with a source commit and category rows.');
+  }
+  const nonBlank = (category) => {
+    if (!Object.hasOwn(json.rows, category)) return 0;
+    const count = json.rows[category]?.nonBlank;
+    if (!Number.isSafeInteger(count) || count < 0) {
+      throw new Error(`Invalid non-blank line count for ${category}.`);
+    }
+    return count;
+  };
+  return {
+    commit: json.commit,
+    input: { source: nonBlank('source'), tests: nonBlank('tests'), markup: nonBlank('styles and markup') }
+  };
 }
 
 const n = (x) => Math.round(x).toLocaleString('en-US');
@@ -37,19 +49,19 @@ const w = (x) => (Math.round(x * 10) / 10).toLocaleString('en-US');
 
 export function formatEstimate(e, commit) {
   return [
-    `This is an estimate, not a measurement: nobody wrote this project by hand${commit ? `, and the inputs are the counter's figures at \`${commit}\`` : ''}. ` +
-      `A person would take roughly **${n(e.lowHours)} to ${n(e.highHours)} hours** (about ${w(e.lowWeeks)} to ${w(e.highWeeks)} working weeks of ${HOURS_PER_WEEK} hours).`,
+    `Estimated effort for one person to recreate the counted code by hand${commit ? ` at source commit \`${commit}\`` : ''}. ` +
+      `The assumed rates give roughly **${n(e.lowHours)} to ${n(e.highHours)} hours** (about ${w(e.lowWeeks)} to ${w(e.highWeeks)} working weeks of ${HOURS_PER_WEEK} hours).`,
     '',
-    '| Input (non-blank lines) | Lines | Assumed rate, lines per hour |',
+    '| Input (non-blank lines) | Lines | Assumed rate, lines per hour (faster / slower) |',
     '| --- | ---: | ---: |',
-    `| Source | ${n(e.source)} | ${RATES.source[0]} to ${RATES.source[1]} |`,
-    `| Tests | ${n(e.tests)} | ${RATES.tests[0]} to ${RATES.tests[1]} |`,
-    `| Styles and markup (includes the design canvases) | ${n(e.markup)} | ${RATES.markup[0]} to ${RATES.markup[1]} |`,
+    `| Source | ${n(e.source)} | ${RATES.source[0]} / ${RATES.source[1]} |`,
+    `| Tests | ${n(e.tests)} | ${RATES.tests[0]} / ${RATES.tests[1]} |`,
+    `| Product styles and markup | ${n(e.markup)} | ${RATES.markup[0]} / ${RATES.markup[1]} |`,
     '',
-    `Arithmetic: ${n(e.source)}/${RATES.source[0]} + ${n(e.tests)}/${RATES.tests[0]} + ${n(e.markup)}/${RATES.markup[0]} = ${n(e.lowHours)} hours; ` +
-      `${n(e.source)}/${RATES.source[1]} + ${n(e.tests)}/${RATES.tests[1]} + ${n(e.markup)}/${RATES.markup[1]} = ${n(e.highHours)} hours. No multiplier is applied.`,
+    `Arithmetic: ${n(e.source)}/${RATES.source[0]} + ${n(e.tests)}/${RATES.tests[0]} + ${n(e.markup)}/${RATES.markup[0]} ≈ ${n(e.lowHours)} hours. ` +
+      `${n(e.source)}/${RATES.source[1]} + ${n(e.tests)}/${RATES.tests[1]} + ${n(e.markup)}/${RATES.markup[1]} ≈ ${n(e.highHours)} hours. No multiplier is applied.`,
     '',
-    'Left out, exactly as the line count leaves them out: generated files, lock files, fonts, images, PDFs and design frames. Documentation and other files are also left out of the estimate.'
+    'The model uses the counter’s product source, tests, and styles and markup. It excludes blank lines, documentation, other files, separate design references, generated files, dependencies, and build output. The rates are assumptions for writing, review, and verification. Separately reported workflow duration measures the release run.'
   ].join('\n');
 }
 

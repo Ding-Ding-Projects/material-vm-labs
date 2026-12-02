@@ -46,44 +46,39 @@ On Linux or macOS: `./download-dependencies.sh`, then `node --test tests/*.test.
 - Dependencies are pinned with a digest in `dependencies.json`; fetched files never go into the
   repository.
 
-<details>
-<summary>Shared engineering instructions (sanitized mirror)</summary>
+## Shared engineering instructions (sanitized mirror)
 
-This is a sanitized mirror of the maintainer's shared engineering instructions, kept so that
-contributors here can see the rules without access to the private source. Do not edit it expecting
-the change to spread: changes are made in the canonical instructions first and mirrored here.
-Machine names, accounts, hosts, addresses, paths and credentials are generalized, and the private
-conversation vocabulary is left out entirely.
+This public copy summarizes the maintainer's shared engineering instructions for Material VM Labs.
+Submit instruction changes to the maintainer's source first, then refresh this section in both
+`README.md` and `AGENTS.md`. Keep machine, account, host, network, path and credential details
+generic. Use ordinary professional English in public records.
 
-- **Plan before building.** Agree the goal, write a short plan and design each screen before
-  code. Build one step at a time and check each step really works before calling it done.
-- **Prove, do not assert.** Run the thing, read its real output, and report exactly what passed,
-  what failed and what was not checked. A green workflow, a written config or a passing unit test
-  is not proof that a user-facing feature works.
-- **Truthful interfaces.** Every control does what its label says; empty, loading, offline and
-  error states say what is true and what to do next; nothing is invented to look live.
-- **Accessible and localized.** Keyboard and screen-reader operable, 48 px targets, light and dark,
-  reduced motion, and the supported languages.
-- **Search everywhere has a regex builder**, and `Ctrl+Shift+F` opens the command palette.
-- **Releases.** Every push to the default branch can produce one uniquely tagged release with real
-  installable files, their SHA-256 hashes, the line count from the committed counter, a labelled
-  human time estimate from that same count, and the measured workflow timing. Releases are
-  unsigned and say so.
-- **Updates.** Installed apps check for updates in the background, verify the feed and package
-  hashes, and install only when the person chooses to restart.
-- **Dependencies.** Fetch from canonical sources at pinned versions with recorded digests, into
-  per-user folders, with a silent mode and honest per-phase output.
-- **Secrets.** Never put a secret in a file, a command line, a log, a screenshot or a chat. Ask for
-  it through a short-lived, local, single-use input form instead.
-- **Version control.** Keep commits focused, never force-push a shared branch, never commit
-  fetched dependencies or build output, and read back the remote state before reporting a push as
-  done.
-- **Destructive actions** need an explicit two-key confirmation and are never run on someone's
-  behalf without it.
-- **Hosts.** Build and installer proofs name the real host they ran on, and that host's existing
-  installs, settings and data are preserved.
-
-</details>
+- **Preserve existing work.** Inspect the working tree and fetch the current upstream state before
+  making changes. Keep changes focused, preserve unrelated edits and verify the published revision
+  by reading it back. Retain active or unmerged work. Before removing a task-owned branch or
+  checkout, verify a recoverable archive and prove that its changes reached the target branch.
+- **Design and verify real workflows.** Use the checked-in designs, run the built interface and
+  record the exact checks that passed, failed or could not run. Identify incomplete or unavailable
+  behavior in the interface and feature inventory. Check keyboard and screen-reader operation,
+  English and Cantonese, light and dark themes, reduced motion and narrow layouts. Keep actions
+  reachable on narrow screens. Give each search its own adjacent regular expression builder.
+- **Keep documentation current.** Update the affected feature article and roadmap with the change.
+  Keep task-oriented guidance, complete articles and working navigation in the published
+  documentation and its packaged editions. Refresh current interface images from the actual build
+  and preserve superseded images with their original provenance.
+- **Build reproducibly.** Use the supported build and installer entry points. Verify pinned
+  downloads against their recorded digests. Acquire missing requirements through trusted sources
+  and leave native elevation consent to the user. Exercise fresh lab provisioning in a supported
+  disposable guest, and verify installed-product behavior separately on the supported physical
+  host without disrupting its data, settings or running work.
+- **Publish and verify release evidence.** Read back the published tag, source revision and
+  downloadable files. Report unsigned packages accurately and publish verified hashes, measured
+  build timings, source line counts and the labelled effort estimate. Verify update integrity,
+  retain user data and settings, and report staging separately from a verified installed update.
+- **Protect sensitive data and irreversible actions.** Use a short-lived, single-use input channel
+  when credentials are needed. Keep their values out of source, command arguments, logs, images
+  and public records. Preview affected records before destructive actions and require explicit
+  confirmation of the exact target. Preserve existing installations, authentication and data.
 
 ## Agent conversation vocabulary
 

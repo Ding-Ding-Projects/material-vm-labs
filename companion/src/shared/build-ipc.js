@@ -9,7 +9,7 @@ const { readEmbedded, locate } = require('./repo');
 
 const SCRIPTS = { build: 'build.bat', run: 'build.bat', installer: 'build-installer.bat' };
 
-function registerBuild(app, getWindow) {
+function registerBuild(app, getWindow, statusHub) {
   let running = null; // { action, startedAt, pid, cancelled }
   const loc = locate(app);
   const repoDir = loc.dir || null;
@@ -23,12 +23,13 @@ function registerBuild(app, getWindow) {
     return { version: app.getVersion(), repo: repoDir, repoNote, embedded, running: running ? running.action : null };
   }
 
-  function runBat(cwd, bat) {
+  function runBat(cwd, bat, runAfterBuild) {
     return new Promise((resolve) => {
-      // MVL_BUILD_FROM_GUI tells build-companion.ps1 not to rebuild the exe that is running this very build.
-      const env = { ...process.env, MVL_BUILD_FROM_GUI: '1', SILENT: '1' };
+      const env = { ...process.env, SILENT: '1', RUN_AFTER_BUILD: runAfterBuild ? '1' : '0' };
+      delete env.MVL_BUILD_FROM_GUI;
       const full = path.join(cwd, bat);
-      const p = spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `""${full}" /s"`], { cwd, env, windowsHide: true, windowsVerbatimArguments: true });
+      const flags = runAfterBuild ? '/s --run' : '/s';
+      const p = spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `""${full}" ${flags}"`], { cwd, env, windowsHide: true, windowsVerbatimArguments: true });
       running.pid = p.pid;
       const feed = (stream, kind) => {
         let buf = '';
@@ -48,22 +49,18 @@ function registerBuild(app, getWindow) {
 
   async function start(action) {
     if (running) return { ok: false, error: `a ${running.action} run is already in progress` };
-    if (!SCRIPTS[action]) return { ok: false, error: `unknown action ${action}` };
+    if (!Object.hasOwn(SCRIPTS, action)) return { ok: false, error: `unknown action ${action}` };
     if (!repoDir) return { ok: false, error: 'no checkout or embedded source is available' };
     running = { action, startedAt: Date.now(), pid: 0, cancelled: false };
     send('build:state', { state: 'running', action });
-    const verdict = { action, code: null, cancelled: false, incomplete: false, ranConsole: false, message: '' };
-    const r = await runBat(repoDir, SCRIPTS[action]);
-    if (running.cancelled) { verdict.cancelled = true; verdict.code = r.code; verdict.message = 'Cancelled. The build is incomplete; nothing was finished.'; }
+    const verdict = { action, code: null, cancelled: false, incomplete: false, launchedManager: false, message: '' };
+    let r;
+    try { r = await runBat(repoDir, SCRIPTS[action], action === 'run'); }
+    catch (error) { r = { code: null }; verdict.message = error.message; }
+    if (running.cancelled) { verdict.cancelled = true; verdict.code = r.code; verdict.message = 'Cancelled. The build is incomplete. Earlier steps may have produced files.'; }
     else {
       verdict.code = r.code;
-      if (r.code === 0 && action === 'run') {
-        send('build:line', { stream: 'out', text: '[gui] build finished with exit code 0; opening mvl.bat tui in a new console' });
-        try {
-          spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `start "Lab machine" cmd.exe /k ""${path.join(repoDir, 'mvl.bat')}" tui"`], { cwd: repoDir, detached: true, stdio: 'ignore', windowsHide: false, windowsVerbatimArguments: true }).unref();
-          verdict.ranConsole = true;
-        } catch (e) { verdict.incomplete = true; verdict.message = `Build passed but the TUI console could not be opened: ${e.message}`; }
-      }
+      verdict.launchedManager = r.code === 0 && action === 'run';
       if (!verdict.message) verdict.message = r.code === 0 ? `${action === 'installer' ? 'Installer build' : 'Build'} exited with code 0.` : `Failed: the child exited with code ${r.code}.`;
     }
     const dur = Math.round((Date.now() - running.startedAt) / 1000);
@@ -75,13 +72,16 @@ function registerBuild(app, getWindow) {
 
   function cancel() {
     if (!running || !running.pid) return false;
-    running.cancelled = true;
-    spawnSync('taskkill.exe', ['/pid', String(running.pid), '/T', '/F'], { windowsHide: true });
-    return true;
+    if (running.cancelled) return true;
+    const result = spawnSync('taskkill.exe', ['/pid', String(running.pid), '/T', '/F'], { windowsHide: true });
+    running.cancelled = !result.error && result.status === 0;
+    return running.cancelled;
   }
 
   ipcMain.handle('build:info', () => info());
-  ipcMain.handle('build:start', (_e, action) => start(action));
+  ipcMain.handle('build:start', (_e, action) => statusHub
+    ? statusHub.observe('Build request', () => start(action), (result) => result.state || 'failed')
+    : start(action));
   ipcMain.handle('build:cancel', () => cancel());
   ipcMain.handle('build:open-folder', (_e, which) => {
     const target = which === 'dist' && repoDir ? path.join(repoDir, 'dist') : repoDir;

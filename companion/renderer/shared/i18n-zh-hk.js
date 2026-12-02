@@ -5,6 +5,17 @@
 // Dynamic wording (counts, machine names, error details) is handled by the rules at the end.
 (function () {
   const P = {
+    "System uses the light or dark colours selected on this device. Choosing Light or Dark fixes the documentation colours independently.": "跟隨裝置嘅配色，或者固定使用淺色或深色。",
+    "Scales documentation text relative to the browser font size. At 100% the browser keeps its normal size.": "按瀏覽器原本嘅字體大小調整文字，100% 會保留原本大小。",
+    "Sets whether documentation transitions and walkthroughs use movement. System follows the device motion preference.": "控制說明文件同導覽嘅動態效果。系統模式會跟隨裝置嘅設定。",
+    "Built-in default: System.": "內置預設值：跟隨系統。",
+    "Built-in default: 100%.": "內置預設值：100%。",
+    "Built-in default: Follow the system.": "內置預設值：跟隨系統動態設定。",
+    "Browser storage unavailable. This choice lasts for this page.": "瀏覽器無法儲存。呢個選項只適用於今次開啟嘅頁面。",
+    "Using a choice saved in this browser.": "使用緊儲存喺呢個瀏覽器嘅設定。",
+    "Using the built-in choice.": "使用緊內置設定。",
+    "How this works": "呢個設定點運作",
+    "Restore built-in default": "還原內置預設值",
     // ---------- navigation, sections, page titles ----------
     'Machines': '機器',
     'Machine': '機器',
@@ -123,6 +134,9 @@
     'Topics': '主題',
     'Details': '詳細資料',
     'About': '關於',
+    'Version': '版本',
+    'Release code name': '發佈代號',
+    'No release code name recorded for this build.': '呢個組建未有發佈代號記錄。',
     'State': '狀態',
     'Owner': '擁有者',
     'Project': '項目',
@@ -567,6 +581,7 @@
     'profile applied.': '設定檔套用咗。',
 
     // ---------- notifications and takeovers ----------
+    'Show notification banners': '顯示通知橫額',
     'Notifications': '通知',
     'Notifications and sounds': '通知同聲效',
     'Close notifications': '閂通知',
@@ -585,6 +600,10 @@
     'Closes by itself in a few seconds.': '幾秒後會自己閂。',
     'Full-screen install celebrations and alarms': '全螢幕安裝慶祝同警報',
     'Off shows a notification instead.': '熄咗就改為顯示通知。',
+    'Action sound volume': '操作聲效音量',
+    'Mute during quiet hours': '安靜時段靜音',
+    'Quiet hours start': '安靜時段開始時間',
+    'Quiet hours end': '安靜時段結束時間',
     'Action sounds': '操作聲效',
     'Preview: nothing was installed': '預覽：乜都冇安裝',
     'Example only': '只係例子',
@@ -592,6 +611,10 @@
     'Example output line 2': '例子輸出第 2 行',
 
     // ---------- command palette ----------
+    'Full window': '全視窗',
+    'Ignore case': '不分大小寫',
+    'Pattern exceeds 512 characters': '模式超過 512 個字元',
+    'Regex search unavailable': '無法使用正規表示式搜尋',
     'Command palette': '指令面板',
     'Search commands, pages, settings and controls': '搵指令、頁面、設定同控制項',
     'Type a page, setting, command or control': '輸入頁面、設定、指令或者控制項',

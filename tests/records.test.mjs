@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const U = require(join(root, 'companion/src/shared/updates-ipc.js'));
-const { estimate, formatEstimate } = await import(pathToFileURL(join(root, 'scripts/human-time-estimate.mjs')).href);
+const { estimate, formatEstimate, fromCounter } = await import(pathToFileURL(join(root, 'scripts/human-time-estimate.mjs')).href);
 const { verifyManifest } = await import(pathToFileURL(join(root, 'scripts/dependency-manifest.mjs')).href);
 
 const sha1 = (b) => createHash('sha1').update(b).digest('hex');
@@ -61,10 +61,24 @@ function release(over = {}) {
 }
 const releasesText = `${sha1(pkg).toUpperCase()} MaterialVmLabs-0.1.1-full.nupkg ${pkg.length}`;
 
+test('the exact feed bytes must match both published size and release-note digest', () => {
+  const bytes = Buffer.from(releasesText + '\r\n');
+  const asset = { size: bytes.length };
+  const release = { body: `| RELEASES | ${sha256(bytes)} |` };
+  assert.equal(U.verifiedFeedText(bytes, release, asset), bytes.toString());
+  assert.throws(() => U.verifiedFeedText(bytes, { body: '' }, asset), /no SHA-256/);
+  assert.throws(() => U.verifiedFeedText(bytes, release, { size: 0 }), /size/);
+  const changed = Buffer.from(bytes);
+  changed[0] ^= 1;
+  assert.throws(() => U.verifiedFeedText(changed, release, asset), /published SHA-256/);
+});
+
 test('a valid feed becomes an offer with both hashes', () => {
   const o = U.readOffer(release(), releasesText);
   assert.equal(o.version, '0.1.1');
   assert.equal(o.build, 43);
+  assert.equal(o.notes, release().body);
+  assert.equal(o.contentBase, 'https://github.com/Ding-Ding-Projects/material-vm-labs/blob/v0.1.1-build.43/');
   assert.equal(o.sha256, sha256(pkg));
   assert.equal(o.commit, '1'.repeat(40));
 });
@@ -184,8 +198,31 @@ test('human time estimate shows inputs and arithmetic', () => {
   const md = formatEstimate(e);
   assert.match(md, /estimate/i);
   assert.match(md, /12,000/);
-  assert.match(md, /=/);
+  assert.match(md, /≈/);
   assert.throws(() => estimate({ source: -1 }));
+});
+
+test('human estimate uses only the product code rows from the release count', () => {
+  const commit = 'f'.repeat(40);
+  const count = {
+    commit,
+    rows: {
+      source: { nonBlank: 400 },
+      'styles and markup': { nonBlank: 120 },
+      'design references': { nonBlank: 9000 },
+      documentation: { nonBlank: 300 },
+      generated: { nonBlank: 2000 },
+    },
+  };
+  const { input } = fromCounter(count);
+  assert.deepEqual(input, { source: 400, tests: 0, markup: 120 });
+  const md = formatEstimate(estimate(input), commit);
+  assert.match(md, /11 to 22 hours/);
+  assert.ok(md.includes(commit));
+  assert.match(md, /workflow duration measures the release run/);
+  assert.throws(() => fromCounter({ rows: count.rows }), /source commit/);
+  assert.throws(() => fromCounter({ ...count, rows: [] }), /category rows/);
+  assert.throws(() => fromCounter({ ...count, rows: { source: { nonBlank: '400' } } }), /Invalid non-blank line count/);
 });
 
 test('dependency manifest verification catches a wrong digest', () => {
@@ -199,4 +236,13 @@ test('dependency manifest verification catches a wrong digest', () => {
   assert.equal(verifyManifest(noPin).ok, false);
   assert.ok(existsSync(join(root, 'download-dependencies.bat')));
   assert.ok(existsSync(join(root, 'download-dependencies.sh')));
+});
+
+test('upcoming progress never falls back to an older run or fabricates a queue start', () => {
+  const run = { ...done(9, 5), run_started_at: null, status: 'queued' };
+  assert.equal(U.comingSoon({ runs: [run, done(7, 4)], installedCommit: run.head_sha, now: T0 }), null);
+  const view = U.comingSoon({ runs: [run, done(7, 4)], installedCommit: 'older', now: T0 });
+  assert.equal(view.elapsedMs, null);
+  assert.equal(view.estimate, null);
+  assert.equal(U.comingSoon({ runs: [run], installedCommit: 'older', published: true, now: T0 }).phase, 'published');
 });

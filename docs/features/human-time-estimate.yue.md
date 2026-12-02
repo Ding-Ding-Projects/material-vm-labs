@@ -1,16 +1,31 @@
-# 行數同人手時間估算
+# 行數同人手工作量估算
 
-每個 release 都會寫出個項目嘅行數，同埋估計一個人親手寫要用幾耐。
+發佈記錄會列出項目嘅行數，同埋估計一個人親手重寫產品程式碼需要幾耐。README 引用咗第 31 版同一次發佈嘅行數同估算。
+[第 31 版發佈記錄](https://github.com/Ding-Ding-Projects/material-vm-labs/releases/tag/v0.1.0-build00031-build.31)
 
-狀態：**進行中**。
+## 點樣計算
 
-## 佢做啲咩
+發佈流程會計一次指定程式碼版本嘅行數，並將結果儲存做 JSON。行數表同工作量估算都讀取同一份結果。
+估算用產品嘅原始碼、測試同標記語言嘅非空白行數，邊個寫都照計。文件同其他檔案可以列喺行數表，
+但唔會加落估算。設計參考同自動產生嘅檔案分開計，唔入產品總數。依賴套件同建置輸出都唔計。
 
-Release workflow 會行 `node scripts/count-lines.mjs` 出行數表，再用同一次執行入面同一個計數器嘅 JSON 去行 `node scripts/human-time-estimate.mjs`。個估算係一個範圍，清楚標明係估算，附上佢嘅輸入（非空白嘅原始碼、測試同標記語言行數）、假設嘅速度同一行算式。佢會好似計行數咁，一樣唔計自動產生嘅檔案、lock 檔、字型、圖片、PDF 同設計畫框。
+模型假設較快／較慢嘅速度分別係每鐘頭 40／20 行原始碼、80／40 行測試同 120／60 行標記語言，
+包括撰寫、覆核同驗證。每類行數除以所用嘅速度，再分別加總得出範圍兩端。每個工作星期當 40 個鐘，
+冇再乘任何系數。發佈流程所用時間就另外實際量度。
 
-## 狀態同仲有咩未做
+## 重做發佈估算
 
-開始、完成時間同用咗幾耐已經記錄喺 release notes 入面。估算嗰部分已經加咗入 workflow，但係仲未喺任何已發佈嘅 release 出現過，所以 README 暫時未引用任何數字。
+切換去發佈記錄所列嘅完整程式碼版本，喺 PowerShell 執行以下指令。行數表同估算都用 JSON
+記錄入面嘅程式碼版本同分類行數。
+
+```powershell
+node scripts/count-lines.mjs --json | Set-Content -Encoding utf8 lines.json
+node scripts/count-lines.mjs --from-json lines.json
+node scripts/human-time-estimate.mjs lines.json
+```
+
+重做第 31 版估算要用嗰個版本嘅指令。當時標記語言行數有計設計畫板，而家就只計產品嘅標記語言，
+所以兩個估算涵蓋嘅工作唔同。
 
 ## 建議文章
 

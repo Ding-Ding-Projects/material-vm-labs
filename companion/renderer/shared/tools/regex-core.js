@@ -572,6 +572,12 @@
       else if (e instanceof RangeError) truncated = 'The trace went too deep for this runtime (' + e.message + '). Use a shorter subject.';
       else throw e;
     }
+    if (truncated) {
+      // A limited trace cannot be compared. Running the same expression again would
+      // spend an unbounded amount of time on an already inconclusive result.
+      return { steps, log, logTruncated: steps > log.length, attempts: attempt, match: result,
+        engine: null, agree: null, truncated, notes: [...notes] };
+    }
     const er = rxFor(pattern, base + (flags.includes('y') ? 'y' : 'g')); er.lastIndex = start;
     const em = er.exec(subject);
     const engine = em ? { index: em.index, end: em.index + em[0].length, caps: null } : null;
@@ -783,6 +789,21 @@
     const op = job && job.op;
     const flags = normFlags(job.flags);
     const t0 = now();
+    if (op === 'searchRows') {
+      if (!Array.isArray(job.rows) || job.rows.length > 50000) throw new RangeError('Search index exceeds 50000 entries.');
+      const rx = compile(job.pattern, flags);
+      const hits = [];
+      let total = 0;
+      for (let i = 0; i < job.rows.length; i++) {
+        const row = bounded(job.rows[i]);
+        total += row.length;
+        if (total > 16000000) throw new RangeError('Search index exceeds 16 million characters.');
+        rx.lastIndex = 0;
+        const match = rx.exec(row);
+        if (match) hits.push({ i, start: match.index, length: match[0].length });
+      }
+      return hits;
+    }
     if (op === 'match') {
       const subject = bounded(job.subject);
       const rx = compile(job.pattern, normFlags(flags + 'd'));

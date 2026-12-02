@@ -1,44 +1,37 @@
-﻿# run-after-build.ps1: the launch step of ".\build.bat --run". It starts the default target from
-# dependencies.json only when the build output is complete and bound to the unchanged source:
-#   - the source tree has no staged, unstaged or untracked change (fails closed otherwise);
-#   - HEAD is the commit embedded in companion/generated/source-manifest.json at build time,
-#     or, without Git, every file in that manifest still has its recorded SHA-256;
-#   - the portable exe and the unpacked resources\app.asar exist and are not empty.
-# It never builds, installs or elevates anything.
+# Launch the exact portable executable produced by the successful package run.
 param([string]$Target = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-function Fail([string]$m) { Write-Host "problem: $m Not launching."; exit 6 }
+. (Join-Path $PSScriptRoot 'build-identity.ps1')
 
-$manifest = Get-Content -LiteralPath (Join-Path $root 'dependencies.json') -Raw | ConvertFrom-Json
-$version = (Get-Content -LiteralPath (Join-Path $root $manifest.build.versionFile) -Raw).Trim()
-$t = if ($Target) { $manifest.build.targets | Where-Object { $_.name -eq $Target } } else { $manifest.build.targets | Where-Object { $_.default } }
-if (-not $t) { Fail "dependencies.json has no build target named '$Target'." }
-$exe = Join-Path $root ($t.start -replace '\{version\}', $version)
-$asar = Join-Path $root $t.asar
-$receiptPath = Join-Path $root $manifest.build.receipt
-if (-not (Test-Path -LiteralPath $receiptPath)) { Fail "the build receipt $($manifest.build.receipt) is missing, so the output cannot be tied to this source." }
-$receipt = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
-
-$git = Get-Command git.exe -ErrorAction SilentlyContinue
-$isRepo = $false
-if ($git) { & git -C $root rev-parse --is-inside-work-tree *> $null; $isRepo = ($LASTEXITCODE -eq 0) }
-if ($isRepo) {
-    $dirty = @(& git -C $root status --porcelain --untracked-files=all)
-    if ($dirty.Count) { Fail "the source has $($dirty.Count) uncommitted or untracked change(s), for example '$($dirty[0])'; a launch must match a committed source." }
-    $head = (& git -C $root rev-parse HEAD).Trim()
-    if ($head -ne $receipt.commit) { Fail "the build was made from $($receipt.commit) but the checkout is now $head." }
-} else {
-    foreach ($f in $receipt.files) {
-        $p = Join-Path $root $f.path
-        if (-not (Test-Path -LiteralPath $p)) { Fail "$($f.path) from the build receipt is missing." }
-        if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -ne $f.sha256) { Fail "$($f.path) changed after the build." }
+try {
+    $manifest = Read-BuildManifest
+    $lock = [IO.File]::Open((Get-BuildPath 'dist/package.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+    $source = Get-BuildSource
+    $selected = @(if ($Target) { $manifest.build.targets | Where-Object { $_.name -ceq $Target } }
+        else { $manifest.build.targets | Where-Object { $_.default -eq $true } })
+    if ($selected.Count -ne 1) { throw "Build target '$Target' must select exactly one portable executable." }
+    $targetPaths = Get-PortableTargetPaths $selected[0] $source.version
+    $receipt = Get-Content -LiteralPath (Get-BuildPath $manifest.build.receipt) -Raw | ConvertFrom-Json
+    if ($receipt.schemaVersion -ne 1 -or $receipt.packageCommand -cne $manifest.build.packageCommand) {
+        throw 'Unsupported package receipt.'
     }
+    Assert-BuildSource $receipt.source $source
+    $recorded = @($receipt.targets | Where-Object { $_.name -ceq $selected[0].name })
+    if ($recorded.Count -ne 1 -or $recorded[0].output -cne $targetPaths.output -or $recorded[0].asar -cne $targetPaths.asar) {
+        throw 'Build target does not match the package receipt.'
+    }
+    if ((Get-BuildFileHash $targetPaths.output) -cne $recorded[0].exeSha256 -or
+        (Get-BuildFileHash $targetPaths.asar) -cne $recorded[0].asarSha256) {
+        throw 'The executable or application resources changed after packaging.'
+    }
+    $exe = Get-BuildPath $targetPaths.output
+    Write-Host "Launching $exe (version $($source.version), commit $($source.commit)). It is not code-signed, so Windows may show an unknown-publisher warning."
+    Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -ErrorAction Stop
+    exit 0
+} catch {
+    Write-Host "problem: $($_.Exception.Message) Launch did not complete."
+    exit 6
+} finally {
+    if ($lock) { $lock.Dispose() }
 }
-foreach ($p in @($exe, $asar)) {
-    if (-not (Test-Path -LiteralPath $p)) { Fail "$p was not produced." }
-    if ((Get-Item -LiteralPath $p).Length -eq 0) { Fail "$p is empty." }
-}
-Write-Host "Launching $exe (version $version, commit $($receipt.commit)). It is not code-signed, so Windows may show an unknown-publisher warning."
-Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe)
-exit 0

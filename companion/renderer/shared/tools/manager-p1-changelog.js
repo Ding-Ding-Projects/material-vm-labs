@@ -91,7 +91,7 @@
 <p class="p1-cl-meta">${esc(dateText(v))}${v.codeName ? '' : ' · No code name recorded'}${v.shas.length ? '' : ' · No commit recorded for this version'}</p>
 ${v.intro.map((p) => `<p>${esc(p)}</p>`).join('')}
 ${v.categories.map((c) => `<h3>${esc(c.name)}</h3><ul>${c.items.map((it) => `<li>${it.html}${it.shas.map((s) => forExport ? ` (commit ${s})` : ` <button type="button" class="p1-sha" data-sha="${s}" title="Commit ${s}">${s.slice(0, 7)}</button>`).join('')}</li>`).join('')}</ul>`).join('')}
-${v.count ? '' : '<p>No changes are recorded for this version.</p>'}</section>`).join('\n');
+${v.dish ? `<p><a href="${esc(v.dish.photoUrl)}">Photo of ${esc(v.codeName)}</a></p>` : ''}${v.count ? '' : '<p>No changes are recorded for this version.</p>'}</section>`).join('\n');
   }
 
   function mount(el, opts) {
@@ -100,7 +100,7 @@ ${v.count ? '' : '<p>No changes are recorded for this version.</p>'}</section>`)
     const search = root.MVL.makeSearch({ placeholder: 'Search the changelog', label: 'Search the changelog', onChange: () => draw() });
     const dates = root.MVLDates.range({ label: 'Released between', onChange: () => draw() });
     el.classList.add('p1-changelog');
-    el.innerHTML = `<p class="small" data-cl="src">Loading the bundled changelog...</p><div data-cl="search"></div><div data-cl="dates"></div>
+    el.innerHTML = `<p class="small" data-cl="src">Loading the bundled changelog...</p><div data-collection-filters><div data-cl="search"></div><div data-cl="dates"></div></div>
 <div class="row"><p class="small grow" role="status" data-cl="line"></p><button type="button" class="btn sm" data-cl="copy">Copy this view</button><button type="button" class="btn sm primary" data-cl="export">Export this view</button></div>
 <div class="p1-cl-list" data-cl="list"></div>`;
     el.querySelector('[data-cl=search]').append(search.el);
@@ -109,9 +109,17 @@ ${v.count ? '' : '<p>No changes are recorded for this version.</p>'}</section>`)
     const list = el.querySelector('[data-cl=list]');
     const current = () => { const r = dates.get(); return filter(versions, { from: r.from, to: r.to, test: search.active() && !search.invalid() ? (t) => !!search.test(t) : null }); };
     const scopeText = () => { const p = []; if (search.active()) p.push(`${search.isRegex() ? 'regex' : 'text'} "${search.term()}"`); p.push('released ' + dates.describe()); return p.join(', '); };
+    const refreshFilters = root.MVL.collectionFilters(el.querySelector('[data-collection-filters]'), 'changelog', () => {
+      const range = dates.get();
+      return Number(search.active()) + Number(Boolean(range.from)) + Number(Boolean(range.to));
+    });
     function draw() {
+      refreshFilters();
       if (err) { list.innerHTML = `<div class="errbox">${esc(err)}</div>`; el.querySelector('[data-cl=line]').textContent = ''; for (const b of el.querySelectorAll('[data-cl=copy], [data-cl=export]')) b.disabled = true; return; }
-      if (search.invalid()) { list.innerHTML = '<div class="errbox">That regex pattern is not valid yet, so nothing is listed.</div>'; return; }
+      if (search.invalid()) {
+        el.querySelector('[data-cl=line]').textContent = 'Correct the search pattern to copy or export results.';
+        for (const b of el.querySelectorAll('[data-cl=copy], [data-cl=export]')) b.disabled = true;
+        list.innerHTML = '<div class="errbox">That regex pattern is not valid yet, so nothing is listed.</div>'; return; }
       const r = current();
       const line = `${r.versions.length} of ${versions.length} version${versions.length === 1 ? '' : 's'} shown, filtered by ${scopeText()}.` + (r.undatedHidden ? ` ${r.undatedHidden} version${r.undatedHidden === 1 ? ' has' : 's have'} no release date, so the date filter hides ${r.undatedHidden === 1 ? 'it' : 'them'}.` : '') + (dates.valid() ? '' : ' A typed date is not complete yet, so it is not applied.');
       el.querySelector('[data-cl=line]').textContent = line;
@@ -122,7 +130,7 @@ ${v.count ? '' : '<p>No changes are recorded for this version.</p>'}</section>`)
       list.innerHTML = r.versions.map((v) => {
         const risky = v.categories.some((c) => /security|breaking/i.test(c.name));
         const facts = `Version ${v.version || v.heading}: ${v.count} change${v.count === 1 ? '' : 's'} in ${v.categories.length} categor${v.categories.length === 1 ? 'y' : 'ies'}, ${v.date ? 'released ' + v.date : v.unreleased ? 'not released yet' : 'release date not recorded'}.`;
-        return `<article class="card p1-cl-card"><div class="row"><h2 class="p1-cl-v">${esc(v.version || v.heading)}</h2>${v.codeName ? `<span class="pill cyan" title="Release code name">${esc(v.codeName)}</span>` : ''}${v.unreleased ? '<span class="pill amber">Unreleased</span>' : ''}<span class="grow"></span><span class="small">${esc(dateText(v))}</span></div>
+        return `<article class="card p1-cl-card"><div class="row"><h2 class="p1-cl-v">${esc(v.version || v.heading)}</h2>${v.dish ? root.MVL.releaseDishMarkup(v.dish) : v.codeName ? `<span class="pill cyan" title="Release code name">${esc(v.codeName)}</span>` : ''}${v.unreleased ? '<span class="pill amber">Unreleased</span>' : ''}<span class="grow"></span><span class="small">${esc(dateText(v))}</span></div>
 <p class="p1-cl-voice">${root.MVLFunny ? root.MVLFunny.html(risky ? 'warning' : 'info', facts) : esc(facts)}</p>
 ${v.intro.map((p) => `<p>${esc(p)}</p>`).join('')}
 ${v.categories.map((c) => `<h3 class="p1-h3">${esc(c.name)}</h3><ul class="p1-cl-items">${c.items.map((it) => `<li>${it.html}${it.shas.map((s) => ` <button type="button" class="p1-sha" data-sha="${s}" title="Open commit ${s}" aria-label="Open commit ${s}">${s.slice(0, 7)}</button>`).join('')}</li>`).join('')}</ul>`).join('')}
@@ -149,7 +157,21 @@ ${v.categories.map((c) => `<h3 class="p1-h3">${esc(c.name)}</h3><ul class="p1-cl
       meta = d || {};
       const doc = (meta.docs || []).find((x) => /(^|\/)CHANGELOG\.md$/i.test(x.id));
       if (!doc) throw new Error(meta.error ? 'The bundled documentation could not be read: ' + meta.error : 'CHANGELOG.md is not bundled in this build.');
-      versions = parse(doc.html);
+      const history = (meta.releaseDishHistory || []).slice();
+      if (meta.releaseDish && !history.some((dish) => dish.version === meta.version && dish.commit === meta.commit)) {
+        history.unshift({ ...meta.releaseDish, version: meta.version, commit: meta.commit });
+      }
+      const recorded = new Map(history.map((dish) => [dish.version, {
+
+        version: dish.version, heading: dish.version, date: dish.publishedAt?.slice(0, 10) || '', unreleased: false,
+        codeName: dish.codeName, intro: [], categories: [], shas: [dish.commit], count: 0, dish
+      }]));
+      versions = parse(doc.html).map((item) => {
+        const published = recorded.get(item.version);
+        recorded.delete(item.version);
+        return published ? { ...item, date: published.date, unreleased: false, codeName: published.codeName, dish: published.dish } : item;
+      });
+      versions.unshift(...recorded.values());
       el.querySelector('[data-cl=src]').textContent = `From the bundled CHANGELOG.md of version ${meta.version || 'unknown'}, source commit ${String(meta.commit || 'unknown').slice(0, 12)}.`;
       draw();
     }).catch((e) => { err = (e && e.message) || String(e); el.querySelector('[data-cl=src]').textContent = 'The changelog is unavailable.'; draw(); });

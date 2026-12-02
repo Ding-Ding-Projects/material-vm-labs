@@ -31,14 +31,14 @@
     function card(x) {
       if (!x.ok) return `<article class="card gx-card" data-folder="${esc(x.folder)}"><div class="row"><strong class="mono">${esc(x.folder)}</strong><span class="pill red">${STATE.error[0]}</span></div><ul class="gx-errors">${x.errors.map((e) => `<li>${esc(e)}</li>`).join('')}</ul><div class="row"><button type="button" class="btn sm" data-gx-open="${esc(x.folder)}">Open its folder</button><button type="button" class="btn sm danger" data-gx-remove="${esc(x.folder)}">Remove</button></div></article>`;
       const m = x.manifest, [label, tone] = STATE[x.state] || [x.state, ''];
-      const runs = x.runs.slice(0, 5);
+      const runs = x.runs;
       return `<article class="card gx-card" data-id="${esc(m.id)}">
 <div class="row gx-head"><strong>${esc(m.name)}</strong><span class="small mono">${esc(m.id)} ${esc(m.version)}</span>${x.builtIn ? '<span class="pill">Built in</span>' : ''}${x.modified ? '<span class="pill amber" title="You changed this built-in copy, so updates no longer replace it">Modified</span>' : ''}<span class="pill ${tone}">${esc(label)}</span><span class="grow"></span>
 <label class="switch-row gx-sw"><span class="small">${x.enabled && x.state !== 'needs-consent' ? 'On' : 'Off'}</span><input type="checkbox" role="switch" data-gx-toggle="${esc(m.id)}" ${x.enabled && x.state === 'on' ? 'checked' : ''} ${data.masterOff ? 'disabled title="The master switch is off"' : ''} aria-label="Switch ${esc(m.name)} on or off"></label></div>
 <p>${esc(m.description)}</p>
 ${x.state === 'needs-consent' ? `<div class="warn row"><span>${x.diff.status === 'new' ? 'New extension: it stays off until you allow what it asks for.' : `Version ${esc(x.diff.toVersion)} ${x.diff.added.length ? 'asks for ' + x.diff.added.length + ' new permission' + (x.diff.added.length === 1 ? '' : 's') : 'changed'} since you allowed ${esc(x.diff.fromVersion)}. It stays off until you decide.`}</span><button type="button" class="btn sm amber" data-gx-review="${esc(m.id)}">Review</button></div>` : ''}
-<dl class="kv"><dt>Hooks</dt><dd>${m.hooks.map((h) => esc((data.hooks[h] || {}).title || h)).join('; ')}</dd><dt>Runtime</dt><dd>${esc(m.runtime)}: ${esc(data.runtimes[m.runtime] || '')}</dd><dt>Limits</dt><dd>${Math.round(m.timeoutMs / 1000)} s per run, answer lines up to ${Math.round(data.limits.maxLineBytes / 1024)} KB, ${Math.round(data.limits.maxStdoutBytes / 1024)} KB of output in all</dd>${m.author ? `<dt>Author</dt><dd>${esc(m.author)}</dd>` : ''}</dl>
-<details><summary>Permissions (${m.permissions.length})</summary><ul class="gx-perms">${permList(m.permissions)}</ul></details>
+<dl class="kv"><dt>Hooks</dt><dd>${m.hooks.map((h) => esc((data.hooks[h] || {}).title || h)).join('; ')}</dd><dt>Entry file</dt><dd><code>${esc(m.main)}</code></dd><dt>Runtime</dt><dd>${esc(m.runtime)}: ${esc(data.runtimes[m.runtime] || '')}</dd><dt>Limits</dt><dd>${Math.round(m.timeoutMs / 1000)} s per run, answer lines up to ${Math.round(data.limits.maxLineBytes / 1024)} KB, ${Math.round(data.limits.maxStdoutBytes / 1024)} KB of output in all</dd>${m.author ? `<dt>Author</dt><dd>${esc(m.author)}</dd>` : ''}</dl>
+<details><summary>Permissions (${m.permissions.length})</summary><ul class="gx-perms">${permList(m.permissions)}</ul>${x.diff.fromVersion ? `<p class="small">Last approved version: ${esc(x.diff.fromVersion)}</p><button type="button" class="btn sm" data-gx-revoke="${esc(m.id)}">Forget permission approval</button>` : ''}</details>
 <div class="gx-actions"><span class="eyebrow">Actions</span>${m.actions.map((a) => `<div class="row"><span class="grow"><b>${esc(a.title)}</b><br><span class="small">${esc(a.description || (data.hooks[a.hook] || {}).title || '')}</span></span><button type="button" class="btn sm" data-gx-run="${esc(m.id)}" data-action="${esc(a.id)}" ${x.state === 'on' ? '' : `disabled title="${esc(x.state === 'needs-consent' ? 'Allow its permissions first' : data.masterOff ? 'The master switch is off' : 'Switch the extension on first')}"`}>Run</button></div>`).join('')}</div>
 <div data-gx-runpanel="${esc(m.id)}"></div>
 <details><summary>Recent runs (${x.runs.length})</summary>${runs.length ? `<ul class="gx-runs">${runs.map((r) => `<li><span class="pill ${r.ok ? 'lime' : 'red'}">${r.ok ? 'Answered' : 'Failed'}</span> <span class="small">${esc(new Date(r.at).toLocaleString())}, ${esc(r.action)}, ${r.ms} ms</span><br>${esc(r.message)}</li>`).join('')}</ul>` : '<p class="small">No runs yet.</p>'}</details>
@@ -152,6 +152,14 @@ ${d.removed.length ? `<h3>No longer asked for</h3><ul class="gx-perms">${permLis
       if (t.hasAttribute('data-gx-restore')) { await api.restoreBuiltins(); await load(); msg('Built-in extensions restored. They need your permission before they run.'); return; }
       if (t.hasAttribute('data-gx-guide')) { if (window.mvlDocs && window.mvlDocs.openExternal) window.mvlDocs.openExternal('https://ding-ding-projects.github.io/material-vm-labs/extensions/'); return; }
       if (t.dataset.gxOpen) { const r = await api.openFolder(t.dataset.gxOpen); if (!r.ok) msg('Could not open the folder: ' + r.error, true); return; }
+      if (t.dataset.gxRevoke) {
+        const x = find(t.dataset.gxRevoke);
+        if (!x || !await ctx.confirm({ action: `Forget approval for ${x.manifest.name}?`, affected: 'Future actions require permission again. Existing runs can finish.' })) return;
+        const result = await api.revoke(x.manifest.id);
+        await load();
+        msg(result.ok ? 'Approval removed. Review permissions before running another action.' : result.error, !result.ok);
+        return;
+      }
       if (t.dataset.gxReview) { const x = find(t.dataset.gxReview); if (x && await consent(x)) { ctx.toast(`${x.manifest.name} is allowed and on.`); } await load(); return; }
       if (t.dataset.gxRun) { showRun(t.dataset.gxRun, t.dataset.action); return; }
       if (t.dataset.gxRemove) {

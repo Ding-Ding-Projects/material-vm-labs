@@ -1,4 +1,5 @@
 'use strict';
+require('../shared/narration-accessibility');
 // lab machine build GUI: Electron main process (the standalone Build exe).
 const { app, BrowserWindow } = require('electron');
 const path = require('node:path');
@@ -9,8 +10,10 @@ const { registerDocs } = require('../shared/docs-ipc');
 
 let win = null;
 function createWindow() {
-  registerBuild(app, () => win);
+  const statusHub = require('../shared/status-hub-ipc').registerStatusHub('build');
+  registerBuild(app, () => win, statusHub);
   win = new BrowserWindow({
+    icon: path.join(__dirname, "../../renderer/manager/manager.png"),
     width: 1100, height: 760, minWidth: 360, minHeight: 520, title: 'Material VM Labs Build', autoHideMenuBar: true, backgroundColor: '#141316', titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#CAC4CF', height: 32 }, 
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });

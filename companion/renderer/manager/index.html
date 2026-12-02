@@ -17,12 +17,14 @@
 <link rel="stylesheet" href="../shared/onboarding.css">
 <link rel="stylesheet" href="../shared/tools/manager-p1.css">
 <link rel="stylesheet" href="manager.css">
+<link rel="stylesheet" href="../shared/status-hub-view.css">
 </head>
 <body>
-<div class="dragbar" aria-hidden="true"></div>
+<div class="dragbar" aria-hidden="true">Material VM Labs</div>
 <a class="skip" href="#panels">Skip to the content</a>
 <div class="shell">
   <nav class="rail" aria-label="Material VM Labs">
+    <span class="brand-emblem" aria-hidden="true" data-app-logo="28"></span>
     <button type="button" class="mark" id="railCreate" aria-label="Create machine" title="Create machine"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
     <div class="gauge" id="gauge" role="img" aria-label="Machines: loading"></div>
     <div class="cells" role="tablist" aria-orientation="vertical" aria-label="Sections" id="tabs"></div>
@@ -35,7 +37,7 @@
       <div class="act-head"><h2 id="actTitle">Running operations</h2><span class="small" id="actCount"></span><span class="grow"></span><div class="seg sm" role="group" aria-label="Place the running operations panel"><button type="button" data-pn-dock="top" aria-pressed="true">Top</button><button type="button" data-pn-dock="bottom" aria-pressed="false">Bottom</button><button type="button" data-pn-dock="float" aria-pressed="false">Float</button></div><button type="button" class="btn sm" id="actReset" title="Put the panel back at the top at its default size">Reset</button></div>
       <div class="act-body" id="activity" aria-label="Running operations" aria-live="polite"></div>
     </section>
-    <div id="panels"></div>
+    <div id="panels" tabindex="-1"></div>
   </div>
 </div>
 <script src="../shared/schemes.js"></script>
@@ -47,11 +49,13 @@
 <script src="../shared/i18n.js"></script>
 <script src="../shared/vocab.js"></script>
 <script src="../shared/motion.js"></script>
+<script src="../shared/household-reminder.js"></script>
 <script src="../shared/notify.js"></script>
 <script src="../shared/contextmenu.js"></script>
 <script src="../shared/superconfirm.js"></script>
 <script src="../shared/dimsum.js"></script>
 <script src="../shared/tools-host.js"></script>
+<script src="../shared/palette-size.js"></script>
 <script src="../shared/palette.js"></script>
 <script src="../shared/docs-reader.js"></script>
 <script src="../shared/build-panel.js"></script>
@@ -68,6 +72,8 @@
 <script src="runner.js"></script>
 <script src="dc-wizard.js"></script>
 <script src="domain-lab.js"></script>
+<script src="workspace-dock.js"></script>
 <script src="app.js"></script>
+<script src="../shared/status-hub-view.js"></script>
 </body>
 </html>

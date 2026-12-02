@@ -23,6 +23,10 @@ function validPath(p, exts) {
   if (/[<>"|?*\u0000-\u001f]/.test(p.slice(2)) || p.slice(2).includes(':')) return 'The path contains characters Windows does not allow.';
   if (/(^|\\)\.\.(\\|$)/.test(p)) return 'Use a path without ".." parts.';
   if (/^[A-Za-z]:\\windows(\\|$)/i.test(p)) return 'Virtual disk files cannot live inside the Windows folder.';
+  const parts = p.slice(3).split('\\');
+  if (p.includes('/') || parts.some(part => !part || /[. ]$/.test(part) || /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part))) {
+    return 'Choose an unambiguous local path without device names, extra separators or trailing dots or spaces.';
+  }
   if (exts && !exts.includes(ext(p))) return `The file must end in ${exts.join(', ')}.`;
   return '';
 }
@@ -82,6 +86,14 @@ function validateQuickPack(o) {
   if (typeof label !== 'string' || label.length > 32 || /[\u0000-\u001f]/.test(label)) return 'The volume label is at most 32 characters.';
   return '';
 }
+
+// Resolve the selected image through its storage association before initializing anything.
+const VERIFY_NEW_DISK = [
+  '$targets = @($img | Get-Disk -ErrorAction Stop)',
+  'if ($targets.Count -ne 1) { throw "The mounted image did not resolve to exactly one disk." }',
+  '$disk = $targets[0]',
+  'if ($null -eq $img.Number -or $disk.Number -ne $img.Number -or $disk.BusType -ne "File Backed Virtual" -or $disk.IsBoot -or $disk.IsSystem -or $disk.PartitionStyle -ne "RAW") { throw "The attached image could not be verified as a new blank virtual disk." }',
+].join('\n');
 
 const ROUTE_NAMES = { hyperv: 'Hyper-V module', virtdisk: 'VirtDisk API', storage: 'Storage module' };
 
@@ -154,7 +166,7 @@ function build(op, a, routes) {
   const needPath = (exts) => { const e = validPath(a.path, exts); if (e) throw new Error(e); };
   switch (op) {
     case 'probe':
-      body = ["$id = [Security.Principal.WindowsIdentity]::GetCurrent()", '$r.isAdmin = ([Security.Principal.WindowsPrincipal]$id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)', "$r.hyperv = [bool](Get-Command New-VHD -ErrorAction SilentlyContinue)", "$r.storage = [bool](Get-Command Mount-DiskImage -ErrorAction SilentlyContinue)", "$r.virtdisk = Test-Path (Join-Path $env:SystemRoot 'System32\\virtdisk.dll')", '$os = Get-CimInstance Win32_OperatingSystem', '$r.os = $os.Caption; $r.build = $os.BuildNumber'].join('\n');
+      body = ["$id = [Security.Principal.WindowsIdentity]::GetCurrent()", '$r.isAdmin = ([Security.Principal.WindowsPrincipal]$id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)', "$r.diskpart = Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\\diskpart.exe') -PathType Leaf", "$r.hyperv = [bool](Get-Command New-VHD -ErrorAction SilentlyContinue)", "$r.storage = [bool](Get-Command Mount-DiskImage -ErrorAction SilentlyContinue)", "$r.virtdisk = Test-Path (Join-Path $env:SystemRoot 'System32\\virtdisk.dll')", '$os = Get-CimInstance Win32_OperatingSystem', '$r.os = $os.Caption; $r.build = $os.BuildNumber'].join('\n');
       route = 'probe'; break;
     case 'list':
       body = ["$r.disks = @(Get-Disk | Where-Object { $_.BusType -eq 'File Backed Virtual' } | ForEach-Object {", '  $d = $_', "  $vols = @(Get-Partition -DiskNumber $d.Number -ErrorAction SilentlyContinue | ForEach-Object { $p = $_; $v = $p | Get-Volume -ErrorAction SilentlyContinue; [ordered]@{ partition = $p.PartitionNumber; letter = [string]$p.DriveLetter; size = $p.Size; fs = $v.FileSystem; label = $v.FileSystemLabel; free = $v.SizeRemaining } })", '  [ordered]@{ number = $d.Number; path = $d.Location; size = $d.Size; readOnly = $d.IsReadOnly; status = [string]$d.OperationalStatus; style = [string]$d.PartitionStyle; volumes = $vols }', '})'].join('\n');
@@ -185,7 +197,7 @@ function build(op, a, routes) {
       }
       if (a.init) {
         admin = true;
-        const init = `$img = Mount-DiskImage -ImagePath ${q(a.path)} -PassThru | Get-DiskImage\n$disk = Get-Disk -Number $img.Number\nInitialize-Disk -Number $disk.Number -PartitionStyle ${a.init.style}\n$part = New-Partition -DiskNumber $disk.Number -UseMaximumSize${a.init.letter ? ' -AssignDriveLetter' : ''}\n$vol = Format-Volume -Partition $part -FileSystem ${a.init.fs} -NewFileSystemLabel ${q(a.init.label)} -Confirm:$false\n$r.diskNumber = $disk.Number; $r.letter = [string]$part.DriveLetter; $r.fs = $vol.FileSystem`;
+        const init = `$img = Mount-DiskImage -ImagePath ${q(a.path)} -PassThru | Get-DiskImage\n${VERIFY_NEW_DISK}\nInitialize-Disk -Number $disk.Number -PartitionStyle ${a.init.style}\n$part = New-Partition -DiskNumber $disk.Number -UseMaximumSize${a.init.letter ? ' -AssignDriveLetter' : ''}\n$vol = Format-Volume -Partition $part -FileSystem ${a.init.fs} -NewFileSystemLabel ${q(a.init.label)} -Confirm:$false\n$r.diskNumber = $disk.Number; $r.letter = [string]$part.DriveLetter; $r.fs = $vol.FileSystem`;
         body += '\n' + init; ps += '\n' + init;
       }
       body += `\n$r.created = ${q(a.path)}`;
@@ -286,8 +298,9 @@ function build(op, a, routes) {
         make,
         `$img = Mount-DiskImage -ImagePath ${q(a.path)} -PassThru | Get-DiskImage`,
         'try {',
-        '  Initialize-Disk -Number $img.Number -PartitionStyle GPT',
-        '  $part = New-Partition -DiskNumber $img.Number -UseMaximumSize -AssignDriveLetter',
+        VERIFY_NEW_DISK,
+        '  Initialize-Disk -Number $disk.Number -PartitionStyle GPT',
+        '  $part = New-Partition -DiskNumber $disk.Number -UseMaximumSize -AssignDriveLetter',
         `  $null = Format-Volume -Partition $part -FileSystem ${fsName} -NewFileSystemLabel ${q(label)} -Confirm:$false`,
         "  $root = ([string]$part.DriveLetter) + ':' + [char]92",
         '  $lines = New-Object System.Collections.Generic.List[string]',

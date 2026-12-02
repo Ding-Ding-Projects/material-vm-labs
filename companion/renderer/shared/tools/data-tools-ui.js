@@ -93,7 +93,7 @@
       hin.update(C.encodeText(norm(s), 'latin1'));
       try { take(dec.push(s)); } catch (e) { throw shift(e); }
     }, (d, t) => onProgress && onProgress('decode', d, t));
-    try { take(dec.end()); } catch (e) { throw shift(e); }
+    try { if (file.size) take(dec.end()); } catch (e) { throw shift(e); }
     const out = new Blob(parts);
     const sha = hs.hex();
     const hr = C.createSha256(), he = C.createSha256(); const enc = C.createEncoder({ pad: false });

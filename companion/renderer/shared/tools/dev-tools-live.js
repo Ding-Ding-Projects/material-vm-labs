@@ -11,17 +11,20 @@
   let lastError = null;
 
   function countMachines(list) {
-    const ms = Array.isArray(list) ? list : [];
+    if (!Array.isArray(list) || list.some(m => !m || typeof m.Power !== 'string' || !Number.isInteger(m.Runners) || m.Runners < 0)) {
+      throw new Error('The machine list did not contain valid readings.');
+    }
+    const ms = list;
     const running = ms.filter((m) => m && m.Power === 'running').length;
     const duty = ms.filter((m) => m && Number(m.Runners) > 0).length;
-    return { total: ms.length, running, idle: ms.length - running, duty };
+    return { total: ms.length, running, idle: ms.filter(m => m.Power === 'off').length, duty };
   }
   function buildPoints(receipts) {
     const out = { passed: [], failed: [] };
     for (const r of receipts || []) {
-      if (!r || r.kind === 'install') continue; // installer receipts are not builds
+      if (!r || r.kind === 'install' || !['passed', 'failed'].includes(r.verdict)) continue; // installer receipts are not builds
       const t = Date.parse(r.finishedUtc), v = Number(r.hostMinutes);
-      if (!Number.isFinite(t) || r.hostMinutes == null || !Number.isFinite(v)) continue;
+      if (!Number.isFinite(t) || typeof r.hostMinutes !== 'number' || !Number.isFinite(v) || v < 0) continue;
       (r.verdict === 'passed' ? out.passed : out.failed).push({ t, v, label: [r.repository, r.commit ? String(r.commit).slice(0, 7) : ''].filter(Boolean).join('@') });
     }
     return out;
@@ -58,6 +61,7 @@
       windowMs: null
     });
 
+    let generation = 0;
     let timer = 0, paused = false, alive = true, lastOk = readings.length ? readings[readings.length - 1].t : 0, inflight = false;
     const pushSeries = () => {
       machines.setSeries('running', readings.map((r) => ({ t: r.t, v: r.running })));
@@ -73,10 +77,11 @@
     async function poll() {
       if (!alive || paused || inflight) return;
       if (!api || typeof api.run !== 'function') { machines.setStatus({ state: 'error', text: 'The manager bridge is not available in this window, so machine counts cannot be read.' }); return; }
+      const requestGeneration = generation;
       inflight = true;
       try {
         const res = await api.run('ls');
-        if (!alive) return;
+        if (!alive || generation !== requestGeneration) return;
         if (!res || res.ok === false) throw new Error((res && (res.error || res.message)) || 'the machine list could not be read');
         const c = countMachines(res.data);
         readings.push(Object.assign({ t: Date.now() }, c));
@@ -85,9 +90,10 @@
         pushSeries();
         machines.setStatus({ state: 'ok', text: '' });
       } catch (e) {
+        if (!alive || generation !== requestGeneration) return;
         lastError = String(e && e.message || e);
         machines.setStatus(readings.length ? { state: 'stale', text: `the last read failed (${lastError}); showing readings up to ${stamp(lastOk)}` } : { state: 'error', text: `Machine counts are unavailable: ${lastError}` });
-      } finally { inflight = false; updateWhen(); }
+      } finally { inflight = false; updateWhen(); if (alive && !paused && generation !== requestGeneration) poll(); }
     }
     async function loadBuilds() {
       if (!api || typeof api.receipts !== 'function') { builds.setStatus({ state: 'error', text: 'The manager bridge is not available in this window, so receipts cannot be read.' }); return; }
@@ -95,10 +101,11 @@
         const res = await api.receipts();
         if (!alive) return;
         if (res && res.error) throw new Error(res.error);
-        const pts = buildPoints(res && res.receipts);
+        if (!res || !Array.isArray(res.receipts)) throw new Error('No receipt list was returned.');
+        const pts = buildPoints(res.receipts);
         builds.setSeries('passed', pts.passed); builds.setSeries('failed', pts.failed);
         builds.setStatus({ state: pts.passed.length + pts.failed.length ? 'ok' : 'empty', text: '' });
-      } catch (e) { builds.setStatus({ state: 'error', text: `Receipts could not be read: ${String(e && e.message || e)}` }); }
+      } catch (e) { if (!alive) return; builds.setStatus({ state: 'error', text: `Receipts could not be read: ${String(e && e.message || e)}` }); }
     }
     // Stale when two reads in a row have been missed.
     const clock = setInterval(() => {
@@ -111,6 +118,7 @@
     timer = setInterval(poll, POLL_MS);
 
     el.querySelector('[data-dt-pause]').addEventListener('click', (e) => {
+      generation++;
       paused = !paused;
       e.currentTarget.setAttribute('aria-pressed', String(paused));
       e.currentTarget.textContent = paused ? 'Resume' : 'Pause';

@@ -32,6 +32,8 @@
       if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; val &= (1 << bits) - 1; }
     }
     if (!out.length) throw new Error('The secret is too short.');
+    // A final partial byte must consist entirely of padding bits (RFC 4648).
+    if (bits >= 5 || val !== 0) throw new Error('The base32 secret ends with an incomplete byte or invalid trailing bits.');
     return new Uint8Array(out);
   }
   function base32Encode(bytes) {

@@ -27,16 +27,16 @@
       toggle(id, order, shift) {
         if (shift && anchor != null && order && order.includes(anchor) && order.includes(id)) {
           const a = order.indexOf(anchor), b = order.indexOf(id);
-          const on = !ids.has(id) || ids.has(anchor);
+          const on = ids.has(anchor);
           for (const x of order.slice(Math.min(a, b), Math.max(a, b) + 1)) { if (on) ids.add(x); else ids.delete(x); }
         } else if (ids.has(id)) ids.delete(id); else ids.add(id);
         anchor = id; changed();
       },
       add(list) { for (const x of list) ids.add(x); changed(); },
-      set(list) { ids.clear(); for (const x of list) ids.add(x); changed(); },
-      clear() { if (!ids.size) return; ids.clear(); anchor = null; changed(); },
+      set(list) { anchor = null; ids.clear(); for (const x of list) ids.add(x); changed(); },
+      clear() { anchor = null; if (!ids.size) return; ids.clear(); changed(); },
       invert(order) { for (const x of order) { if (ids.has(x)) ids.delete(x); else ids.add(x); } changed(); },
-      prune(valid) { let n = 0; for (const x of [...ids]) if (!valid.includes(x)) { ids.delete(x); n++; } if (n) changed(); return n; }
+      prune(valid) { if (!valid.includes(anchor)) anchor = null; let n = 0; for (const x of [...ids]) if (!valid.includes(x)) { ids.delete(x); n++; } if (n) changed(); return n; }
     };
   }
 
@@ -44,26 +44,29 @@
   // fn(item) resolves { status: 'ok'|'failed'|'skipped', detail }. A thrown error counts as failed.
   async function run(items, fn, opts) {
     opts = opts || {};
+    items = Array.from(items); // Freeze the reviewed membership while asynchronous operations run.
     const results = [];
     for (let i = 0; i < items.length; i++) {
       if (opts.shouldStop && opts.shouldStop()) { for (const it of items.slice(i)) results.push({ item: it, status: 'cancelled', detail: 'Not started: the run was stopped before it.' }); break; }
       if (opts.onProgress) opts.onProgress(i, items.length, items[i]);
       let r;
       try { r = await fn(items[i], i); } catch (e) { r = { status: 'failed', detail: (e && e.message) || String(e) }; }
+      if (r && r.status === 'cancelled') r = Object.assign({}, r, { status: 'interrupted' });
       results.push(Object.assign({ item: items[i] }, r || { status: 'ok' }));
     }
     if (opts.onProgress) opts.onProgress(items.length, items.length, null);
     return results;
   }
   function summarize(results) {
-    const c = { ok: 0, failed: 0, skipped: 0, cancelled: 0 };
+    const c = { ok: 0, failed: 0, skipped: 0, cancelled: 0, interrupted: 0 };
     for (const r of results) c[r.status] = (c[r.status] || 0) + 1;
     const parts = [];
     if (c.ok) parts.push(`${c.ok} done`);
     if (c.failed) parts.push(`${c.failed} failed`);
     if (c.skipped) parts.push(`${c.skipped} skipped`);
+    if (c.interrupted) parts.push(`${c.interrupted} cancelled after starting`);
     if (c.cancelled) parts.push(`${c.cancelled} not started`);
-    return Object.assign(c, { total: results.length, text: parts.join(', ') || 'nothing to do', kind: c.failed ? 'error' : c.ok ? 'success' : 'info' });
+    return Object.assign(c, { total: results.length, text: parts.join(', ') || 'nothing to do', kind: c.failed ? 'error' : c.ok === results.length && c.ok ? 'success' : 'info' });
   }
 
   // ---------- sheets ----------
@@ -115,8 +118,9 @@ ${o.note ? `<p class="small">${esc(o.note)}</p>` : ''}
   function confirmDestructive(o) {
     const lines = `${o.change.length} ${o.noun || 'item'}${o.change.length === 1 ? '' : 's'}: ${o.change.map((c) => c.name).join(', ')}. ${o.consequence || ''}${o.skip.length ? ` Skipped: ${o.skip.map((s) => s.name + ' (' + s.reason + ')').join('; ')}.` : ''}`;
     if (!o.change.length) { review(Object.assign({}, o, { selected: o.selected })); return Promise.resolve(false); }
-    if (root.MVLSuperConfirm) return root.MVLExport.askSuper({ action: o.title, affected: lines.trim(), anchor: o.anchor });
-    return review(Object.assign({}, o, { note: lines }));
+    if (root.MVLSuperConfirm && root.MVLExport && root.MVLExport.askSuper) return root.MVLExport.askSuper({ action: o.title, affected: lines.trim(), anchor: o.anchor });
+    if (root.MVLNotify) root.MVLNotify.push({ kind: 'error', title: 'Action unavailable', body: 'The required two-step confirmation could not open. No items were changed.' });
+    return Promise.resolve(false);
   }
 
   // ---------- results ----------
@@ -128,7 +132,7 @@ ${o.note ? `<p class="small">${esc(o.note)}</p>` : ''}
     if (resultsEl) resultsEl.remove();
     const el = doc.createElement('section');
     el.className = 'p1-results'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', title + ' results');
-    const pill = { ok: ['Done', 'lime'], failed: ['Failed', 'red'], skipped: ['Skipped', 'amber'], cancelled: ['Not started', 'amber'] };
+    const pill = { ok: ['Done', 'lime'], failed: ['Failed', 'red'], skipped: ['Skipped', 'amber'], cancelled: ['Not started', 'amber'], interrupted: ['Cancelled after starting', 'amber'] };
     el.innerHTML = `<div class="row"><strong class="grow">${esc(title)}</strong><button type="button" class="iconbtn" data-close aria-label="Close the results">&times;</button></div>
 <p class="small" role="status">${esc(s.text)} of ${esc(plural(s.total, 'item'))}.${opts.undoNote ? ' ' + esc(opts.undoNote) : ''}</p>
 <ul class="p1-rlist">${results.map((r) => `<li><span class="pill ${pill[r.status][1]}">${pill[r.status][0]}</span><span class="grow"><strong>${esc(r.name || r.item)}</strong>${r.detail ? `<br><span class="small">${esc(r.detail)}</span>` : ''}</span></li>`).join('')}</ul>

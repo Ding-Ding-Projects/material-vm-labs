@@ -242,19 +242,31 @@
     return 'data:' + meta + ';base64,' + encodeBase64(bytes, { alphabet: 'standard', pad: true, lineLength: (opts && opts.lineLength) || 0 });
   }
 
-  function percentDecodeBytes(s) {
+  function percentDecodeBytes(s, locateByte = -1) {
     const out = [];
-    for (let i = 0; i < s.length; i++) {
-      const c = s.charCodeAt(i);
-      if (c === 37 && /^[0-9a-fA-F]{2}$/.test(s.substr(i + 1, 2))) { out.push(parseInt(s.substr(i + 1, 2), 16)); i += 2; }
-      else if (c < 128) out.push(c);
-      else for (const b of new TextEncoder().encode(String.fromCodePoint(s.codePointAt(i)))) { out.push(b); if (c >= 0xD800 && c <= 0xDBFF) { i++; break; } }
+    const encoder = new TextEncoder();
+    for (let i = 0; i < s.length;) {
+      const start = i;
+      const point = s.codePointAt(i);
+      if (point === 37 && /^[0-9a-f]{2}$/i.test(s.slice(i + 1, i + 3))) {
+        out.push(parseInt(s.slice(i + 1, i + 3), 16));
+        i += 3;
+      } else if (point < 128) {
+        out.push(point);
+        i++;
+      } else {
+        const ch = String.fromCodePoint(point);
+        out.push(...encoder.encode(ch));
+        i += ch.length;
+      }
+      if (locateByte >= 0 && out.length > locateByte) return start;
     }
-    return Uint8Array.from(out);
+    return locateByte >= 0 ? s.length : Uint8Array.from(out);
   }
 
   function parseDataUrl(str) {
-    const s = String(str).trim();
+    const input = String(str);
+    const s = input.trimStart();
     const m = /^data:([^,]*),([\s\S]*)$/i.exec(s);
     if (!m) throw new CodecError('not-data-url', 'This is not a data: URL. It must start with "data:" and contain a comma.');
     const meta = m[1].split(';').map((x) => x.trim());
@@ -265,10 +277,11 @@
     for (const p of meta) { if (!p) continue; const eq = p.indexOf('='); if (eq > 0) { let v = p.slice(eq + 1); try { v = decodeURIComponent(v); } catch { /* keep raw */ } params[p.slice(0, eq).toLowerCase()] = v; } }
     if (!mime) { mime = 'text/plain'; if (!params.charset) params.charset = 'US-ASCII'; }
     let bytes;
-    if (base64) {
+    if (base64 && !m[2]) bytes = new Uint8Array(0);
+    else if (base64) {
       const raw = percentDecodeBytes(m[2]);
       const r = tryDecodeBase64(decodeText(raw, 'latin1'), { strict: false });
-      if (!r.ok) { const off = m[2] ? s.indexOf(',') + 1 + Math.max(0, r.offset) : 0; throw new CodecError(r.code, r.message.replace(/offset \d+/, 'offset ' + off), off); }
+      if (!r.ok) { const off = input.length - s.length + s.indexOf(',') + 1 + percentDecodeBytes(m[2], Math.max(0, r.offset)); throw new CodecError(r.code, r.message.replace(/offset \d+/, 'offset ' + off), off); }
       bytes = r.bytes;
     } else bytes = percentDecodeBytes(m[2]);
     return { mime, params, base64, bytes };
@@ -891,6 +904,61 @@
     return out;
   }
 
+  // Plain PCM only. Refuse auxiliary chunks instead of accidentally dropping metadata.
+  const WAV_LIMIT = 8 * 1024 * 1024;
+  function inspectPcmWave(bytes) {
+    if (bytes.length < 44 || bytes.length > WAV_LIMIT * 2 ||
+        !ascii(bytes, 0, 'RIFF') || !ascii(bytes, 8, 'WAVE') ||
+        !ascii(bytes, 12, 'fmt ') || !ascii(bytes, 36, 'data')) {
+      throw new Error('Expected a plain RIFF/WAVE file with only fmt and data chunks.');
+    }
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const u16 = (i) => view.getUint16(i, true);
+    const u32 = (i) => view.getUint32(i, true);
+    const channels = u16(22);
+    const rate = u32(24);
+    const frameSize = channels * 2;
+    if (u32(16) !== 16 || u16(20) !== 1 || u16(34) !== 16 || ![1, 2].includes(channels)) {
+      throw new Error('Only 16-bit integer PCM mono or stereo is supported.');
+    }
+    if (!rate || u32(28) !== rate * frameSize || u16(32) !== frameSize ||
+        u32(4) !== bytes.length - 8 || u32(40) !== bytes.length - 44 ||
+        !u32(40) || u32(40) % frameSize) {
+      throw new Error('The WAV lengths, sample rate or frame alignment are invalid.');
+    }
+    return { view, channels, rate, frames: u32(40) / frameSize };
+  }
+  function convertWaveChannels(bytes, channels) {
+    if (bytes.length > WAV_LIMIT) throw new Error('WAV input exceeds 8 MiB.');
+    const source = inspectPcmWave(bytes);
+    if (![1, 2].includes(channels) || channels === source.channels) {
+      throw new Error('Select the other channel count for this WAV.');
+    }
+    const dataSize = source.frames * channels * 2;
+    const result = new Uint8Array(44 + dataSize);
+    result.set(bytes.subarray(0, 44));
+    const dst = new DataView(result.buffer);
+    dst.setUint32(4, result.length - 8, true);
+    dst.setUint16(22, channels, true);
+    if (source.rate * channels * 2 > 0xffffffff) throw new Error('WAV byte rate exceeds its field size.');
+    dst.setUint32(28, source.rate * channels * 2, true);
+    dst.setUint16(32, channels * 2, true);
+    dst.setUint32(40, dataSize, true);
+    for (let frame = 0; frame < source.frames; frame++) {
+      const from = 44 + frame * source.channels * 2;
+      const to = 44 + frame * channels * 2;
+      const left = source.view.getInt16(from, true);
+      const sample = channels === 1 ? Math.trunc((left + source.view.getInt16(from + 2, true)) / 2) : left;
+      dst.setInt16(to, sample, true);
+      if (channels === 2) dst.setInt16(to + 2, sample, true);
+    }
+    const verified = inspectPcmWave(result);
+    if (verified.channels !== channels || verified.rate !== source.rate || verified.frames !== source.frames) {
+      throw new Error('Converted WAV did not reopen with the expected audio format.');
+    }
+    return result;
+  }
+
   function formatBytes(n) {
     n = Number(n) || 0;
     if (n < 1024) return n + (n === 1 ? ' byte' : ' bytes');
@@ -907,6 +975,6 @@
     detectType, extForMime, hexDump, base64NameFor, restoreName, numberedName, uniqueName, safeFileName,
     countLineEndings, convertLineEndings, toHex, fromHex, toBinaryText, fromBinaryText,
     parseDelimited, stringifyDelimited, rowsToObjects, objectsToRows, toYaml, parseYaml, jsonToXml, parseXml, xmlToJson,
-    hasStreams, compress, decompress, buildZip, readZip, encodeBmp, formatBytes
+    hasStreams, compress, decompress, buildZip, readZip, encodeBmp, WAV_LIMIT, convertWaveChannels, formatBytes
   };
 });

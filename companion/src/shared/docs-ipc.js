@@ -6,6 +6,14 @@ const path = require('node:path');
 const { root } = require('./repo');
 
 function registerDocs(app) {
+  ipcMain.handle('wording:cue', async (_event, success) => {
+    if (process.platform !== 'win32' || typeof success !== 'boolean' || !process.env.SystemRoot) return null;
+    const name = success ? 'tada.wav' : 'Windows Background.wav';
+    try {
+      const bytes = await fs.promises.readFile(path.join(process.env.SystemRoot, 'Media', name));
+      return 'data:audio/wav;base64,' + bytes.toString('base64');
+    } catch { return null; }
+  });
   ipcMain.handle('docs:data', () => {
     try {
       return JSON.parse(fs.readFileSync(path.join(root, 'generated', 'docs.json'), 'utf8'));

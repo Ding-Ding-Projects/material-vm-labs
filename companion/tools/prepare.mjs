@@ -8,6 +8,9 @@ import { dirname, extname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { articleTitle, verifyArticles } from './article-inventory.mjs';
 import { Marked } from 'marked';
+import { checkVocabulary } from '../../scripts/check-vocabulary.mjs';
+
+checkVocabulary();
 
 const here = dirname(fileURLToPath(import.meta.url));
 const companion = join(here, '..');

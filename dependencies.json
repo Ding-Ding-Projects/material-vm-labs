@@ -16,7 +16,7 @@
       "sha256": "4a191082e9706866830379d577d2cc8a50c776fcd9436a8d061b063ed0d9a0e3",
       "archive": "zip",
       "root": "node-v22.23.5-win-x64",
-      "provides": ["node.exe", "npm.cmd"],
+      "provides": ["node.exe", "npm.cmd", "node_modules/npm/bin/npm-cli.js"],
       "pathEntry": "."
     },
     {
@@ -69,23 +69,33 @@
     },
     {
       "name": "git",
-      "versionFamily": "2",
+      "version": "2.56.1",
       "platform": "win-x64",
-      "purpose": "Embeds the exact commit's source into the build GUI.",
-      "status": "unpinned",
-      "reason": "No SHA-256 for a portable Git for Windows archive has been recorded yet, so the fetcher only detects git.exe. When it is missing, scripts/build-companion.ps1 installs it with Chocolatey as before.",
-      "canonicalSource": "https://github.com/git-for-windows/git/releases",
-      "detect": "git.exe"
+      "purpose": "Embeds the exact commit source into the build UI.",
+      "source": "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.1/MinGit-2.56.1-64-bit.zip",
+      "sha256": "4a92850b6e917da4fd010669b614b55dccf5b0ec333a534cc4be4700dfefdafd",
+      "archive": "zip",
+      "root": ".",
+      "provides": [
+        "cmd/git.exe",
+        "ucrt64/bin/git.exe"
+      ],
+      "pathEntry": "cmd"
     },
     {
       "name": "dotnet-sdk",
-      "versionFamily": "8.0",
+      "version": "8.0.428",
       "platform": "win-x64",
-      "purpose": "Builds the guest Setup app (guest-setup/).",
-      "status": "unpinned",
-      "reason": "No digest for the .NET 8 SDK archive has been recorded yet, so the fetcher only detects dotnet.exe. When it is missing, scripts/build.ps1 installs it with Chocolatey as before.",
-      "canonicalSource": "https://dotnet.microsoft.com/download/dotnet/8.0",
-      "detect": "dotnet.exe"
+      "purpose": "Builds the guest Setup app.",
+      "source": "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-win-x64.zip",
+      "sha256": "3528049a139fa0e336e340c82c1266532f497a4ba439747eca647078691c49c5",
+      "archive": "zip",
+      "root": ".",
+      "provides": [
+        "dotnet.exe",
+        "sdk/8.0.428/dotnet.dll"
+      ],
+      "pathEntry": "."
     }
   ],
   "packages": [
@@ -96,7 +106,7 @@
     "versionFile": "VERSION",
     "entrypoint": "build.bat",
     "packageCommand": "scripts/build-companion.ps1 -Mode portable",
-    "receipt": "companion/generated/source-manifest.json",
+    "receipt": "dist/portable-build-receipt.json",
     "targets": [
       { "name": "manager", "output": "dist/MaterialVmLabs-{version}.exe", "unpacked": "companion/out/manager/win-unpacked", "asar": "companion/out/manager/win-unpacked/resources/app.asar", "start": "dist/MaterialVmLabs-{version}.exe", "default": true },
       { "name": "docs", "output": "dist/MaterialVmLabs-Docs-{version}.exe", "unpacked": "companion/out/docs/win-unpacked", "asar": "companion/out/docs/win-unpacked/resources/app.asar", "start": "dist/MaterialVmLabs-Docs-{version}.exe" },

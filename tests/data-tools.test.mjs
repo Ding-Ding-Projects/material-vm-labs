@@ -267,3 +267,9 @@ test('hex dump is bounded and readable', () => {
   assert.match(d, /^00000000  48 65 6c 6c 6f 00 57 6f/);
   assert.match(d, /\|Hello\.World, mor\|$/);
 });
+test('data URLs preserve Unicode scalars, trailing spaces and empty payloads', () => {
+  assert.equal(new TextDecoder().decode(C.parseDataUrl('data:,Hi🐢 ').bytes), 'Hi🐢 ');
+  assert.equal(C.parseDataUrl(C.buildDataUrl(new Uint8Array(0))).bytes.length, 0);
+  const invalid = '  data:application/octet-stream;base64,%51%51*';
+  assert.throws(() => C.parseDataUrl(invalid), e => e.offset === invalid.indexOf('*'));
+});

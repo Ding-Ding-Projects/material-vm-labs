@@ -1,6 +1,12 @@
 'use strict';
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
+contextBridge.exposeInMainWorld('mvlSpeechAccess', {
+  active: () => ipcRenderer.invoke('speech:accessibility-active'),
+  onChange: (listener) => { ipcRenderer.on('speech:accessibility-changed', (_event, active) => listener(active)); }
+});
 contextBridge.exposeInMainWorld('mvl', {
+  locations: () => ipcRenderer.invoke('mvl:locations'),
+  chooseLocation: (kind, reset) => ipcRenderer.invoke('mvl:choose-location', kind, reset),
   settings: () => ipcRenderer.invoke('mvl:settings-get'),
   setSettings: (patch) => ipcRenderer.invoke('mvl:settings-set', patch),
   run: (op, params, id, label) => ipcRenderer.invoke('mvl:run', op, params, id, label),
@@ -24,6 +30,7 @@ contextBridge.exposeInMainWorld('mvl', {
   runnerRunWorkflow: (repo, path) => ipcRenderer.invoke('mvl:runner-run-workflow', repo, path),
   onRunnerStep: (cb) => ipcRenderer.on('mvl:runner-step', (_e, p) => cb(p))
 });
+contextBridge.exposeInMainWorld('mvlWordingSound', { read: (success) => ipcRenderer.invoke('wording:cue', success) });
 contextBridge.exposeInMainWorld('mvlDocs', {
   load: () => ipcRenderer.invoke('docs:data'),
   openExternal: (url) => ipcRenderer.invoke('docs:open-external', url)
@@ -80,6 +87,7 @@ contextBridge.exposeInMainWorld('mvlVdisk', { probe: () => ipcRenderer.invoke('v
 contextBridge.exposeInMainWorld('mvlExtensions', {
   list: () => ipcRenderer.invoke('ext:list'), reload: () => ipcRenderer.invoke('ext:reload'),
   setEnabled: (id, on) => ipcRenderer.invoke('ext:set-enabled', id, on),
+  revoke: (id) => ipcRenderer.invoke('ext:revoke', id),
   allow: (id, version, permissions) => ipcRenderer.invoke('ext:allow', id, version, permissions),
   master: (off) => ipcRenderer.invoke('ext:master', off),
   run: (id, action, context) => ipcRenderer.invoke('ext:run', id, action, context),
@@ -91,8 +99,11 @@ contextBridge.exposeInMainWorld('mvlExtensions', {
 contextBridge.exposeInMainWorld('mvlEditor', {
   list: () => ipcRenderer.invoke('editor:list'), choose: (key) => ipcRenderer.invoke('editor:choose', key),
   add: () => ipcRenderer.invoke('editor:add'), forgetCustom: () => ipcRenderer.invoke('editor:forget-custom'),
+  saveExport: (name, contents) => ipcRenderer.invoke('editor:save-export', name, contents),
   open: (target, editorKey) => ipcRenderer.invoke('editor:open', target, editorKey),
   pickAndOpen: (folder, editorKey) => ipcRenderer.invoke('editor:pick-and-open', folder, editorKey),
   downloadVsCode: () => ipcRenderer.invoke('editor:download-vscode')
 });
 contextBridge.exposeInMainWorld('mvlGuidance', { provenance: () => ipcRenderer.invoke('guidance:provenance') });
+
+contextBridge.exposeInMainWorld('mvlStatus', { snapshot: () => ipcRenderer.invoke('mvl-status:snapshot') });

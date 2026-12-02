@@ -4,6 +4,16 @@
 (function () {
   if (!window.MVLI18nZhHK || !window.MVLI18nZhHK.phrases) return;
   Object.assign(window.MVLI18nZhHK.phrases, {
+    'No readings in this time window.': '呢段時間冇讀數。',
+    'The machine list did not contain valid readings.': '機器清單冇有效讀數。',
+    'No receipt list was returned.': '未收到收據清單。',
+    'Starting document': '起始文件',
+    'Empty object': '空白物件',
+    'Editor default': '編輯器預設文件',
+    'Type generator sample': '型別產生器範例',
+    'Apply starting document': '套用起始文件',
+    'Applying replaces the current document with the JSON shown below. Undo restores the previous document.': '套用會用下面嘅 JSON 取代目前文件。撳復原可以還原之前嘅文件。',
+    'Fix or copy the unfinished JSON before applying a starting document.': '請先修正或者複製未完成嘅 JSON，再套用起始文件。',
     'Developer tools': '開發工具',
     'Type generator': '型別產生器',
     'JSON editor': 'JSON 編輯器',

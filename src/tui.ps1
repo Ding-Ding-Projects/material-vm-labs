@@ -19,7 +19,7 @@ function Draw($rows) {
     }
     Write-Host ''
     Write-Host ' n new  u up  s start  t stop  r reset  b fresh build  d remote desktop  i ip  w network' -ForegroundColor DarkGray
-    Write-Host ' g self-hosted runner  h screenshot  x scrap  l refresh  ? keys  q quit' -ForegroundColor DarkGray
+    Write-Host ' g self-hosted runner  h screenshot  x scrap  f setup  l refresh  ? keys  q quit' -ForegroundColor DarkGray
     Write-Host " $script:msg"
 }
 
@@ -41,12 +41,19 @@ while ($true) {
             'Q' { return }
             'L' { $msg = 'Refreshed.' }
             'Oem2' { $msg = 'Up/Down pick; n new, u up, s/t start/stop, r reset, b fresh build, d Remote Desktop, i IP, w network, g self-hosted runner, h screenshot, x scrap.' }
+            'F' {
+                $result = & (Join-Path $PSScriptRoot 'setup.ps1')
+                $msg = if ($result.cancelled) { 'Setup cancelled.' }
+                    elseif ($result.changed) { 'Machine defaults saved.' }
+                    else { 'Machine defaults already match.' }
+            }
             'N' {
                 $n = Ask 'Name (lowercase, digits, hyphens)'
                 $p = Ask 'Project' 'general'
-                $h = Ask 'Hypervisor auto|vmware|virtualbox' 'auto'
+                $defaults = (Get-MvlSetupDefaults).values
+                $h = Ask 'Hypervisor auto|vmware|virtualbox' $defaults.hv
                 Write-Host ' Creating; Windows installs unattended (about 30 to 60 minutes).'
-                New-MvlMachine -Name $n -Project $p -Hypervisor $h -For you | Out-Null
+                New-MvlMachine -Name $n -Project $p -Hypervisor $h -MemoryMB $defaults.mem -Cpus $defaults.cpus -DiskGB $defaults.disk -Network $defaults.net -For you | Out-Null
                 $msg = "Created '$n'."
             }
             'U' { if ($cur) { Reset-MvlMachine $cur; Start-MvlMachine $cur; $msg = "'$cur' reset and running." } }

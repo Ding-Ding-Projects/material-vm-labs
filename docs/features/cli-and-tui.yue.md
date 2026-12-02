@@ -10,15 +10,24 @@
 
 ## 點樣用
 
+用 Setup 安裝 Material VM Labs 就會自動將 `mvl` 放入你個 PATH，唔使管理員批准。開個新終端機打 `mvl` 就得。更新之後個指令會跟住用最新版本，解除安裝就會自動拎走。淨係改你自己嘅用戶 PATH：只會加一次一個項目，其他項目嘅次序同變數全部照舊。Portable 版唔會改 PATH。如果其他指令已經用咗 `mvl` 呢個名，安裝程式會保留原有指令。可以喺程式資料夾嘅 `install.log` 睇原因，程式下次啟動或者更新會再試。
+
+如果係由 source checkout 行：
+
 ```bat
 mvl.bat install-cli
+```
+
+```bat
 mvl ls --json
 mvl tui
 ```
 
-`install-cli` 會喺 `%LOCALAPPDATA%\Microsoft\WindowsApps` 寫一個 `mvl.cmd` shim；佢唔會改 PATH。
+`install-cli` 會喺 `%LOCALAPPDATA%\Microsoft\WindowsApps` 寫一個 `mvl.cmd` shim；佢唔會改 PATH。兩樣都有嘅話，PATH 入面排先嗰個會行。
 
 ## 點樣檢查過
+
+改 PATH 嗰部分有測試，喺臨時 registry key 上面行（好長嘅 PATH、冇 PATH、保留變數、唔重複、原封不動咁移除），亦用測試用嘅批次檔確認參數同退出代碼會照樣傳遞。未試過喺 Windows PC 用建置好嘅 Setup 檢查。
 
 每次建置都會行 PowerShell 測試套件。佢仲未有喺真正 Windows 主機上面行建置好嘅 release 嘅檢查紀錄；呢樣列咗喺 roadmap 嘅「Not yet verified」（未驗證）入面。
 

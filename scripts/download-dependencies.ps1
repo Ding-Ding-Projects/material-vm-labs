@@ -1,16 +1,19 @@
-﻿# download-dependencies.ps1: the worker behind download-dependencies.bat.
+# download-dependencies.ps1: the worker behind download-dependencies.bat.
 # Reads dependencies.json, fetches every pinned dependency for this platform into a per-user
 # folder, verifies its SHA-256 before extracting, and activates it with a staged, locked and
-# journaled swap that keeps the last good copy. Dependencies without a recorded digest are only
-# detected, never downloaded. Fetched files never go into the repository.
+# journaled swap that keeps the last good copy. A missing pin stops acquisition.
 # Phases print "[..]" when starting, "[ok]" when done and "problem:" on the first real failure.
 param(
     [switch]$Silent,
     [string]$PathFile = '',
-    [switch]$SkipPackages
+    [switch]$SkipPackages,
+    [switch]$Offline = ($env:MVL_DEPENDENCIES_OFFLINE -eq '1')
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# PowerShell 7 callers may export module paths that are incompatible with this Windows
+# PowerShell process. The worker uses only modules shipped with its own PowerShell.
+$env:PSModulePath = Join-Path $PSHOME 'Modules'
 $root = Split-Path -Parent $PSScriptRoot
 $t0 = Get-Date
 function Phase([string]$m) { Write-Host ("{0} [..] {1}" -f (Get-Date).ToString('HH:mm:ss'), $m) }
@@ -22,37 +25,58 @@ $manifestPath = Join-Path $root 'dependencies.json'
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
 if ($manifest.schemaVersion -ne 1) { Write-Host 'problem: dependencies.json has an unknown schemaVersion.'; exit 2 }
 $platform = if ([Environment]::Is64BitOperatingSystem) { 'win-x64' } else { 'win-x86' }
-$depsRoot = Join-Path ($env:LOCALAPPDATA) 'MaterialVmLabs\deps'
+$depsRoot = if ($env:MVL_DEPENDENCY_ROOT) {
+    $env:MVL_DEPENDENCY_ROOT
+} else {
+    Join-Path $env:LOCALAPPDATA 'MaterialVmLabs\deps'
+}
 New-Item -ItemType Directory -Path $depsRoot -Force | Out-Null
 $journal = Join-Path $depsRoot 'activation.journal.json'
-$lockDir = Join-Path $depsRoot '.lock'
+$lockPath = Join-Path $depsRoot 'activation.lock'
 $pathEntries = New-Object System.Collections.Generic.List[string]
+$entries = @($manifest.dependencies | Where-Object { $_.platform -eq $platform })
+if (-not $entries.Count) { Write-Host "problem: No pinned dependencies for $platform."; exit 2 }
+$byActivePath = @{}
+foreach ($d in $entries) {
+    if ($d.name -cnotmatch '^[a-z0-9-]+$' -or $d.version -notmatch '^\d+\.\d+\.\d+$' -or
+        $d.source -notmatch '^https://' -or $d.sha256 -cnotmatch '^[a-f0-9]{64}$' -or
+        $d.archive -ne 'zip' -or $d.root -notmatch '^(?:\.|[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)$' -or
+        $d.pathEntry -notmatch '^(?:\.|[a-zA-Z0-9_-]+)$' -or -not $d.provides.Count -or
+        @($d.provides | Where-Object { $_ -notmatch '^[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*$' -or $_ -match '(^|/)\.\.?(/|$)' }).Count) {
+        Write-Host "problem: Invalid Windows dependency pin for $($d.name) in dependencies.json."; exit 2
+    }
+    $key = Join-Path $depsRoot "$($d.name)-$($d.version)"
+    if ($byActivePath.ContainsKey($key)) { Write-Host "problem: Duplicate dependency pin for $($d.name)."; exit 2 }
+    $byActivePath[$key] = $d
+}
 
-# ---------- exclusive lock ----------
-# A lock folder is created atomically; a lock left by a process that no longer exists is taken over.
+# The operating system releases this exclusive handle when the process exits or is cancelled.
 $deadline = (Get-Date).AddMinutes(10)
 while ($true) {
-    try { New-Item -ItemType Directory -Path $lockDir -ErrorAction Stop | Out-Null; Set-Content -LiteralPath (Join-Path $lockDir 'pid') -Value $PID; break }
+    try { $activationLock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None'); break }
     catch {
-        $owner = 0; try { $owner = [int](Get-Content -LiteralPath (Join-Path $lockDir 'pid') -ErrorAction Stop) } catch { }
-        if ($owner -and -not (Get-Process -Id $owner -ErrorAction SilentlyContinue)) { Note "Taking over a lock left by process $owner, which has ended."; Remove-Item -LiteralPath $lockDir -Recurse -Force; continue }
-        if ((Get-Date) -gt $deadline) { Write-Host "problem: another dependency fetch (process $owner) has held $lockDir for 10 minutes."; exit 3 }
-        Start-Sleep -Seconds 2
+        if ((([int]$_.Exception.InnerException.HResult) -band 0xffff) -ne 32) { throw }
+        if ((Get-Date) -gt $deadline) { Write-Host "problem: another dependency fetch has held $lockPath for 10 minutes."; exit 3 }
+        Start-Sleep -Seconds 1
     }
 }
 
 # A tree is valid when its receipt exists and every file it lists still has the recorded SHA-256.
 # A receipt alone is never trusted: a changed executable beside an unchanged receipt is refetched.
-function Test-Tree([string]$dir) {
+function Test-Tree([string]$dir, $d) {
     $r = Join-Path $dir '.mvl-receipt.json'
     if (-not (Test-Path -LiteralPath $r)) { return $false }
     try { $rec = Get-Content -LiteralPath $r -Raw | ConvertFrom-Json } catch { return $false }
-    foreach ($f in $rec.files.PSObject.Properties) {
-        $p = Join-Path $dir $f.Name
+    if ($rec.name -ne $d.name -or $rec.version -ne $d.version -or $rec.source -ne $d.source -or
+        $rec.archiveSha256 -ne $d.sha256) { return $false }
+    foreach ($name in $d.provides) {
+        $f = $rec.files.PSObject.Properties[$name]
+        if (-not $f) { return $false }
+        $p = Join-Path $dir $name
         if (-not (Test-Path -LiteralPath $p)) { return $false }
         if ((Sha256 $p) -ne $f.Value) { return $false }
     }
-    return [bool]$rec.files.PSObject.Properties.Name
+    return $true
 }
 
 function Write-Journal($obj) {
@@ -67,42 +91,26 @@ function Restore-FromJournal {
     Phase 'Found an activation journal from an interrupted run; recovering before anything reads the folders.'
     $j = $null
     try { $j = Get-Content -LiteralPath $journal -Raw | ConvertFrom-Json } catch { $j = $null }
-    $stamp = (Get-Date).ToString('yyyyMMddHHmmss')
-    if (-not $j -or -not $j.active -or -not $j.backup) {
-        # Malformed or truncated journal: judge every candidate tree on its own receipt.
-        $candidates = @(Get-ChildItem -LiteralPath $depsRoot -Directory | Where-Object { $_.Name -notmatch '^\.' -and $_.Name -notmatch '\.(bak|quarantine-\d+)$' })
-        $bad = $false
-        foreach ($c in $candidates) {
-            if (Test-Tree $c.FullName) { continue }
-            $bak = "$($c.FullName).bak"
-            if ((Test-Path -LiteralPath $bak) -and (Test-Tree $bak)) {
-                Move-Item -LiteralPath $c.FullName -Destination "$($c.FullName).quarantine-$stamp"
-                Move-Item -LiteralPath $bak -Destination $c.FullName
-                Note "Restored $($c.Name) from its verified backup."
-            } else { $bad = $true }
+    $stamp = [guid]::NewGuid().ToString('N')
+    $validJournal = $j -and ($j.active -is [string]) -and $byActivePath.ContainsKey($j.active) -and
+        ($j.backup -ceq "$($j.active).bak")
+    # Recover only exact manifest-owned paths. Journal-supplied staging paths are never deleted.
+    $candidates = if ($validJournal) { @($j.active) } else { @($byActivePath.Keys) }
+    foreach ($active in $candidates) {
+        $backup = "$active.bak"
+        $d = $byActivePath[$active]
+        if (Test-Tree $active $d) { continue }
+        if (Test-Tree $backup $d) {
+            if (Test-Path -LiteralPath $active) { Move-Item -LiteralPath $active -Destination "$active.quarantine-$stamp" }
+            Move-Item -LiteralPath $backup -Destination $active
+            Note "Restored $(Split-Path $active -Leaf) from its verified backup."
+        } elseif (Test-Path -LiteralPath $active) {
+            Note "$(Split-Path $active -Leaf) does not verify; it can be replaced by a verified download."
         }
-        foreach ($b in @(Get-ChildItem -LiteralPath $depsRoot -Directory -Filter '*.bak')) {
-            $active = $b.FullName -replace '\.bak$', ''
-            if (-not (Test-Path -LiteralPath $active) -and (Test-Tree $b.FullName)) { Move-Item -LiteralPath $b.FullName -Destination $active; Note "Restored $(Split-Path $active -Leaf) from its verified backup." }
-        }
-        if ($bad) { Write-Host "problem: the activation journal is unreadable and a dependency folder has no valid copy. The journal is kept at $journal as evidence."; exit 5 }
-        Move-Item -LiteralPath $journal -Destination "$journal.quarantine-$stamp"
-        Done 'Unreadable journal quarantined; every active folder verified.'
-        return
     }
-    if (Test-Tree $j.active) {
-        if (Test-Path -LiteralPath $j.backup) { Remove-Item -LiteralPath $j.backup -Recurse -Force }
-    } elseif ((Test-Path -LiteralPath $j.backup) -and (Test-Tree $j.backup)) {
-        if (Test-Path -LiteralPath $j.active) { Move-Item -LiteralPath $j.active -Destination "$($j.active).quarantine-$stamp" }
-        Move-Item -LiteralPath $j.backup -Destination $j.active
-        Note "Restored $(Split-Path $j.active -Leaf) from its verified backup."
-    } elseif (Test-Path -LiteralPath $j.active) {
-        Move-Item -LiteralPath $j.active -Destination "$($j.active).quarantine-$stamp"
-        Note "Neither copy of $(Split-Path $j.active -Leaf) verifies; it will be fetched again."
-    }
-    if ($j.staging -and (Test-Path -LiteralPath $j.staging)) { Remove-Item -LiteralPath $j.staging -Recurse -Force }
-    Remove-Item -LiteralPath $journal -Force
-    Done 'Interrupted activation recovered.'
+    if ($validJournal) { Remove-Item -LiteralPath $journal -Force }
+    else { Move-Item -LiteralPath $journal -Destination "$journal.quarantine-$stamp" }
+    Done 'Interrupted activation checked against the dependency manifest.'
 }
 
 function Expand-Into([string]$archive, [string]$kind, [string]$dest) {
@@ -114,7 +122,8 @@ function Expand-Into([string]$archive, [string]$kind, [string]$dest) {
 function Install-Pinned($d) {
     $active = Join-Path $depsRoot "$($d.name)-$($d.version)"
     $entry = if ($d.pathEntry -and $d.pathEntry -ne '.') { Join-Path $active $d.pathEntry } else { $active }
-    if (Test-Tree $active) { Done "$($d.name) $($d.version) already present and verified in $active."; $pathEntries.Add($entry); return }
+    if (Test-Tree $active $d) { Done "$($d.name) $($d.version) already present and verified in $active."; $pathEntries.Add($entry); return }
+    if ($Offline) { throw "Offline: $($d.name) $($d.version) has no verified copy in $active. Online source: $($d.source)." }
     $p0 = Get-Date
     $staging = Join-Path $depsRoot (".staging-{0}-{1}" -f $PID, [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $staging -Force | Out-Null
@@ -130,7 +139,7 @@ function Install-Pinned($d) {
         $out = Join-Path $staging 'x'
         New-Item -ItemType Directory -Path $out | Out-Null
         Expand-Into $file $d.archive $out
-        $tree = Join-Path $out $d.root
+        $tree = if ($d.root -eq '.') { $out } else { Join-Path $out $d.root }
         if (-not (Test-Path -LiteralPath $tree)) { throw "$($d.name) archive has no $($d.root) folder." }
         $files = [ordered]@{}
         foreach ($p in $d.provides) {
@@ -140,17 +149,19 @@ function Install-Pinned($d) {
         }
         @{ name = $d.name; version = $d.version; source = $d.source; archiveSha256 = $got; files = $files; fetchedUtc = (Get-Date).ToUniversalTime().ToString('o') } |
             ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tree '.mvl-receipt.json') -Encoding UTF8
-        if (-not (Test-Tree $tree)) { throw "$($d.name) did not verify after extraction." }
+        if (-not (Test-Tree $tree $d)) { throw "$($d.name) did not verify after extraction." }
         # Journaled swap: active -> backup, staged -> active; the backup is removed only after success.
         $backup = "$active.bak"
         if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Recurse -Force }
         Write-Journal @{ name = $d.name; active = $active; backup = $backup; staging = $staging; phase = 'swap' }
+        $installed = $false
         try {
             if (Test-Path -LiteralPath $active) { Move-Item -LiteralPath $active -Destination $backup }
             Move-Item -LiteralPath $tree -Destination $active
-            if (-not (Test-Tree $active)) { throw 'the activated folder does not verify' }
+            $installed = $true
+            if (-not (Test-Tree $active $d)) { throw 'the activated folder does not verify' }
         } catch {
-            if (Test-Path -LiteralPath $active) { Remove-Item -LiteralPath $active -Recurse -Force }
+            if ($installed) { Move-Item -LiteralPath $active -Destination "$active.quarantine-$PID" }
             if (Test-Path -LiteralPath $backup) { Move-Item -LiteralPath $backup -Destination $active }
             Remove-Item -LiteralPath $journal -Force -ErrorAction SilentlyContinue
             throw "activating $($d.name) failed ($($_.Exception.Message)); the previous copy was restored."
@@ -168,22 +179,14 @@ $code = 0
 try {
     Restore-FromJournal
     Phase "Platform $platform; dependencies go to $depsRoot (per user, no administrator rights)."
-    foreach ($d in @($manifest.dependencies | Where-Object { $_.platform -eq $platform })) {
-        if ($d.status -eq 'unpinned') {
-            $cmd = Get-Command $d.detect -ErrorAction SilentlyContinue
-            if ($cmd) { Done "$($d.name) found at $($cmd.Source) (detected only: $($d.reason))" }
-            else { Note "$($d.name) $($d.versionFamily) is not installed and is not fetched here: $($d.reason) Canonical source: $($d.canonicalSource)" }
-            continue
-        }
-        Install-Pinned $d
-    }
-    foreach ($e in $pathEntries) { if (($env:Path -split ';') -notcontains $e) { $env:Path = "$e;$env:Path" } }
+    foreach ($d in $entries) { Install-Pinned $d }
+    if ($pathEntries.Count) { $env:Path = "$($pathEntries -join ';');$env:Path" }
     if (-not $SkipPackages) {
         foreach ($p in $manifest.packages) {
             if ($p.platforms -and ($p.platforms -notcontains 'win')) { continue }
             $dir = Join-Path $root $p.dir
             $lock = Join-Path $root $p.lockfile
-            if (-not (Test-Path -LiteralPath $lock)) { Note "$($p.name): no $($p.lockfile); skipped."; continue }
+            if (-not (Test-Path -LiteralPath $lock)) { throw "$($p.name): required lockfile $($p.lockfile) is missing." }
             $marker = Join-Path $dir 'node_modules\.mvl-lock.sha256'
             $want = Sha256 $lock
             if ((Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Raw).Trim() -eq $want) -and (Test-Path -LiteralPath (Join-Path $dir 'node_modules\.package-lock.json'))) {
@@ -193,7 +196,13 @@ try {
             Phase "$($p.name): $($p.command) (checked against $($p.verifiedBy))."
             Push-Location $dir
             try {
-                & cmd.exe /d /c "npm ci --no-audit --no-fund"
+                $options = @('ci', '--no-audit', '--no-fund')
+                if ($Offline) { $options += '--offline' }
+                $previous = $env:npm_config_offline
+                try {
+                    if ($Offline) { $env:npm_config_offline = 'true' }
+                    & "$($pathEntries[0])\npm.cmd" @options
+                } finally { $env:npm_config_offline = $previous }
                 if ($LASTEXITCODE -ne 0) { throw "$($p.name): npm ci failed (exit $LASTEXITCODE) using $($p.lockfile)." }
             } finally { Pop-Location }
             Set-Content -LiteralPath $marker -Value $want
@@ -207,6 +216,6 @@ try {
     Write-Host "problem: $($_.Exception.Message)"
     $code = 1
 } finally {
-    Remove-Item -LiteralPath $lockDir -Recurse -Force -ErrorAction SilentlyContinue
+    $activationLock.Dispose()
 }
 exit $code

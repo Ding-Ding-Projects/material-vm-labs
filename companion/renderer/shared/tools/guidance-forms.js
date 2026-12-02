@@ -391,7 +391,9 @@ ${details.length ? `<dl class="kv gd-details">${details.map(([k, v]) => `<dt>${e
       if (!btn) { missing.push({ id: spec.id, problem: 'no info button above the control' }); continue; }
       const host = document.getElementById(btn.getAttribute('aria-controls') || '');
       if (!host || host.parentElement !== wrap) missing.push({ id: spec.id, problem: 'no panel bound to the button' });
-      if (!(btn.getAttribute('aria-label') || '').includes(spec.title)) missing.push({ id: spec.id, problem: 'accessible name does not name the control' });
+      const label = btn.getAttribute('aria-label') || '';
+      const localizedTitle = window.MVLI18n?.translate(spec.title) || spec.title;
+      if (!label.includes(spec.title) && !label.includes(localizedTitle)) missing.push({ id: spec.id, problem: 'accessible name does not name the control' });
       if (btn.disabled || btn.tabIndex < 0) missing.push({ id: spec.id, problem: 'button not keyboard reachable' });
       const r = btn.getBoundingClientRect(); if (r.width && (r.width < 44 || r.height < 44)) missing.push({ id: spec.id, problem: 'target smaller than 44 px' });
       if (!spec.play || !spec.play.fields || !spec.play.fields.length || typeof spec.play.evaluate !== 'function') missing.push({ id: spec.id, problem: 'no playground' });

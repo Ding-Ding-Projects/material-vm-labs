@@ -44,6 +44,8 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
   mvl runner add <name> --repo owner/name [--labels a,b]   token on standard input; private repositories only
   mvl runner rm <name> --repo owner/name
   mvl shot <name> [file.png]      screenshot of the guest screen
+  mvl setup                       choose defaults, review, then save for future lab machines
+    --plain for line input; --non-interactive [--hv --mem --cpus --disk --net] for automation
   mvl tui                         interactive manager
   mvl install-cli                 put a mvl shim on PATH (per-user WindowsApps; no PATH edit)
 
@@ -145,12 +147,23 @@ try {
             if (-not $domain -or $domain.StartsWith('--')) { throw 'usage: mvl dc-plan --domain corp.lab.test' }
             Out-Result (Get-MvlDomainControllerPlan -DomainName $domain -ComputerName (Get-Opt 'computer' 'DC01') -Hypervisor (Get-Opt 'hv' 'auto'))
         }
+        'setup' {
+            $result = & (Join-Path $PSScriptRoot 'setup.ps1') -Arguments @($Argv | Select-Object -Skip 1)
+            if ($result.cancelled) {
+                if ($script:json) { Out-Result $result } else { Write-Output 'Setup cancelled.' }
+                exit 1
+            }
+            if ($script:json) { Out-Result $result }
+            elseif ($result.changed) { Write-Output ('Machine defaults saved. ' + $result.path) }
+            else { Write-Output ('Machine defaults already match. ' + $result.path) }
+        }
         'new' {
             if (-not $name) { throw 'usage: mvl new <name>' }
             $pw = $null
             if (Has-Flag 'password-stdin') { $pw = [Console]::In.ReadLine(); if (-not $pw) { throw 'No password on standard input.' } }
-            $s = New-MvlMachine -Name $name -Project (Get-Opt 'project' 'general') -Hypervisor (Get-Opt 'hv' 'auto') -MemoryMB ([int](Get-Opt 'mem' 8192)) `
-                -Cpus ([int](Get-Opt 'cpus' 4)) -DiskGB ([int](Get-Opt 'disk' 96)) -Network (Get-Opt 'net' 'nat') -RequireTpm:(Has-Flag 'require-tpm') `
+            $defaults = (Get-MvlSetupDefaults).values
+            $s = New-MvlMachine -Name $name -Project (Get-Opt 'project' 'general') -Hypervisor (Get-Opt 'hv' $defaults.hv) -MemoryMB ([int](Get-Opt 'mem' $defaults.mem)) `
+                -Cpus ([int](Get-Opt 'cpus' $defaults.cpus)) -DiskGB ([int](Get-Opt 'disk' $defaults.disk)) -Network (Get-Opt 'net' $defaults.net) -RequireTpm:(Has-Flag 'require-tpm') `
                 -UserName (Get-Opt 'user' 'mvlbuilder') -Password $pw -RandomPassword:(Has-Flag 'random-password') `
                 -For $(if (Get-Opt 'for') { Get-Opt 'for' } elseif ($script:json) { 'agent' } else { 'you' }) `
                 -Tools:(Has-Flag 'tools') -NoTools:(Has-Flag 'no-tools') -Share:(Has-Flag 'share') -NoShare:(Has-Flag 'no-share') -NoOpenShare:(Has-Flag 'no-open') -Os (Get-Opt 'os' 'windows')
@@ -160,12 +173,20 @@ try {
         'up' {
             if (-not $name) { throw 'usage: mvl up <name>' }
             $exists = Test-Path -LiteralPath (Join-Path (Join-Path (Join-Path (Get-MvlHome) 'vms') $name) 'vm.json')
-            if (-not $exists) { New-MvlMachine -Name $name -Project (Get-Opt 'project' 'general') -Hypervisor (Get-Opt 'hv' 'auto') | Out-Null }
+            if (-not $exists) {
+                $defaults = (Get-MvlSetupDefaults).values
+                New-MvlMachine -Name $name -Project (Get-Opt 'project' 'general') -Hypervisor (Get-Opt 'hv' $defaults.hv) `
+                    -MemoryMB $defaults.mem -Cpus $defaults.cpus -DiskGB $defaults.disk -Network $defaults.net | Out-Null
+            }
             elseif (-not (Has-Flag 'no-reset') -and @((Get-MvlState $name).runners).Count -eq 0) { Reset-MvlMachine $name }
             Start-MvlMachine $name
             Out-Result (Get-MvlMachine -Name $name)
         }
-        'ls' { Out-Result @(Get-MvlMachine) }
+        'ls' {
+            $machines = @(Get-MvlMachine)
+            if ($script:json) { ConvertTo-Json -InputObject $machines -Depth 8 -Compress }
+            else { Out-Result $machines }
+        }
         'ip' {
             if (-not $name) { throw 'usage: mvl ip <name>' }
             $ip = Get-MvlIp -Name $name -WaitSeconds ([int](Get-Opt 'wait' 0))

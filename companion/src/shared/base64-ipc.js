@@ -129,7 +129,9 @@ async function decodeBeside(job, src, opts) {
       let s = chunk.toString('latin1');
       if (first) {
         first = false;
+        const before = s.length;
         s = s.replace(/^﻿|^\xEF\xBB\xBF/, '');
+        offsetBase = before - s.length;
         const lead = s.replace(/^\s+/, '');
         if (/^data:/i.test(lead)) {
           const comma = lead.indexOf(',');
@@ -145,7 +147,7 @@ async function decodeBeside(job, src, opts) {
       try { await onBytes(dec.push(s)); }
       catch (e) { if (e instanceof C.CodecError && e.offset >= 0) { e.offset += offsetBase; e.message = e.message.replace(/offset (\d+)/, (m, n) => 'offset ' + (Number(n) + offsetBase)); } throw e; }
     }, job, 'decode');
-    try { await onBytes(dec.end()); } catch (e) { if (e instanceof C.CodecError && e.offset >= 0) { e.offset += offsetBase; e.message = e.message.replace(/offset (\d+)/, (m, n) => 'offset ' + (Number(n) + offsetBase)); } throw e; }
+    try { if (st.size) await onBytes(dec.end()); } catch (e) { if (e instanceof C.CodecError && e.offset >= 0) { e.offset += offsetBase; e.message = e.message.replace(/offset (\d+)/, (m, n) => 'offset ' + (Number(n) + offsetBase)); } throw e; }
     await out.sync(); await out.close();
     // Verify: the written file hashes the same as the decoded stream, and re-encoding it gives back
     // exactly the input's Base64 characters.

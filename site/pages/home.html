@@ -5,10 +5,11 @@
     <h1 id="hero-title" class="display enter" style="--i:1">Prove it builds on a <em>machine that has nothing.</em></h1>
     <p class="hero-sub enter" style="--i:2">Throwaway lab machines on VMware or VirtualBox. One command to a clean, signed-in machine; a receipt that binds every build to its exact commit.</p>
     <div class="hero-cta enter" style="--i:3">
-      <a class="m3-btn filled xl" href="{{download}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Download for Windows</a>
+      {{installer-hero}}
       <a class="m3-btn outlined xl" href="overview.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Read the docs</a>
     </div>
-    <p class="cta-note enter" style="--i:4">Opens the latest release on GitHub. Releases are not code-signed, so Windows SmartScreen may warn; check the SHA-256 on the release page. Lab machine creation on a real Windows host is not yet verified for this public edition: see the <a href="{{repo}}/blob/main/ROADMAP.md#not-yet-verified">roadmap</a>.</p>
+    <p class="cta-note enter" style="--i:4">The Windows installer is unsigned. Windows SmartScreen may warn when you open it. {{installer-checksum}} Lab machine creation on a real Windows host is not yet verified for this public edition: see the <a href="{{repo}}/blob/main/ROADMAP.md#not-yet-verified">roadmap</a>.</p>
+    {{release-code-name}}
     {{provenance}}
     <code class="hero-cmd enter" style="--i:5">mvl up proof-1 --project my-repo</code>
   </div>
@@ -215,7 +216,7 @@
       <p>A Windows PC with VMware Workstation or VirtualBox. Not code-signed; the SHA-256 of every file is on the release page.</p>
     </div>
     <div class="band-cta">
-      <a class="m3-btn xl on-band filled" href="{{download}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Download for Windows</a>
+      {{installer-band}}
       <a class="m3-btn xl on-band outlined" href="overview.html">Read the docs</a>
     </div>
   </div>

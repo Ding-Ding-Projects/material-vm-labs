@@ -489,7 +489,7 @@ ${long ? `<p class="warn">The test subject has ${s.subject.length} characters; t
     if (!res.ok) { if (!res.cancelled) sum.innerHTML = `<p class="errbox">${esc(failText(res))}</p>`; return; }
     const t = res.result; s.trace = t; s.traceSubject = subject;
     const mt = (m) => (m ? 'a match from ' + m.index + ' to ' + m.end + ' ("' + subject.slice(m.index, m.end) + '")' : 'no match');
-    sum.innerHTML = `<p><strong>${t.steps}</strong> steps over ${t.attempts} start positions. The trace found ${esc(mt(t.match))}; the engine found ${esc(mt(t.engine))}.</p>
+    sum.innerHTML = `<p><strong>${t.steps}</strong> steps over ${t.attempts} start positions. ${t.truncated ? 'Engine comparison skipped because the trace stopped early.' : 'The trace found ' + esc(mt(t.match)) + '; the engine found ' + esc(mt(t.engine)) + '.'}</p>
 <p class="${t.agree === true ? 'rxw-ok' : t.agree === false ? 'errbox' : 'warn'}">${t.agree === true ? 'The trace agrees with the engine.' : t.agree === false ? 'The trace differs from the engine. The engine result is the real one; this trace is not reliable for this pattern.' : esc(t.truncated)}</p>
 ${t.notes.map((n) => `<p class="small muted">${esc(n)}</p>`).join('')}${t.logTruncated ? `<p class="small muted">The first ${t.log.length} steps are listed.</p>` : ''}`;
     const SHOW = 600;

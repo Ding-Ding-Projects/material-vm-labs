@@ -8,8 +8,10 @@ set "DD_FLAGS="
 if "%SILENT%"=="1" set "DD_FLAGS=-Silent"
 if /i "%~1"=="/s" set "DD_FLAGS=-Silent"
 if /i "%~1"=="--silent" set "DD_FLAGS=-Silent"
+set "DD_OFFLINE="
+for %%A in (%*) do if /i "%%~A"=="--offline" set "DD_OFFLINE=-Offline"
 set "DD_PATHFILE=%TEMP%\mvl-deps-path-%RANDOM%%RANDOM%.txt"
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\download-dependencies.ps1" %DD_FLAGS% -PathFile "%DD_PATHFILE%"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0scripts\download-dependencies.ps1" %DD_FLAGS% %DD_OFFLINE% -PathFile "%DD_PATHFILE%"
 set "DD_RESULT=%ERRORLEVEL%"
 if not "%DD_RESULT%"=="0" goto dd_fail
 if not exist "%DD_PATHFILE%" goto dd_ok

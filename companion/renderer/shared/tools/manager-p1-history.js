@@ -195,8 +195,8 @@
     el.classList.add('p1-history');
     el.innerHTML = `<p class="small">Every change to the appearance, motion, language, funny levels and the other settings below is kept on this device, so any change can be undone. Undo, redo and restore are recorded too, so nothing is ever rewritten. The personal vocabulary is recorded only as loaded or not loaded, never its words.</p>
 <div class="row p1-h-acts"><button type="button" class="btn primary sm" data-h="undo"></button><button type="button" class="btn sm" data-h="redo"></button><span class="grow"></span><button type="button" class="btn sm" data-h="export-settings">Export settings</button><label class="btn sm p1-file">Import settings<input type="file" accept=".json,application/json" data-h="import" class="sr"></label></div>
-<div class="p1-h-search"></div><div class="p1-h-dates"></div>
-<div class="p1-h-actions" role="group" aria-label="Filter by action"></div>
+<div data-collection-filters><div class="p1-h-search"></div><div class="p1-h-dates"></div>
+<div class="p1-h-actions" role="group" aria-label="Filter by action"></div></div>
 <p class="small" role="status" data-h="line"></p>
 <div class="row p1-h-bulk"><button type="button" class="btn sm light" data-h="sel-shown"></button><button type="button" class="btn sm light" data-h="invert">Invert</button><button type="button" class="btn sm light" data-h="none">Clear selection</button><span class="grow"></span><button type="button" class="btn sm" data-h="export"></button><button type="button" class="btn sm danger" data-h="delete"></button></div>
 <ol class="p1-timeline" aria-label="Settings history, newest first"></ol>
@@ -207,7 +207,12 @@
     const tl = el.querySelector('.p1-timeline');
 
     const filtered = () => st.items.slice().reverse().filter((r) => (!actOn.size || actOn.has(r.action)) && dates.test(root.MVLDates.localDay(r.at)) && (!search.active() || (!search.invalid() && search.test([r.label, r.action, r.note || '', r.changes.map((c) => lbl(c.key) + ' ' + fmtVal(c.key, c.from) + ' ' + fmtVal(c.key, c.to)).join(' ')].join(' ')))));
+    const refreshFilters = root.MVL.collectionFilters(el.querySelector('[data-collection-filters]'), 'settings-history', () => {
+      const range = dates.get();
+      return Number(search.active()) + Number(Boolean(range.from)) + Number(Boolean(range.to)) + actOn.size;
+    });
     function draw() {
+      refreshFilters();
       sel.prune(st.items.map((r) => r.id));
       const u = byId(st.undo[st.undo.length - 1]), rd = byId(st.redo[st.redo.length - 1]);
       const ub = el.querySelector('[data-h=undo]'), rb = el.querySelector('[data-h=redo]');
@@ -243,13 +248,21 @@
         const isUndo = st.undo[st.undo.length - 1] === r.id;
         h += `<li class="p1-rev${sel.has(r.id) ? ' p1-selected' : ''}" data-rev="${esc(r.id)}">${root.MVLBulk.checkbox(r.id, r.label, sel.has(r.id))}<div class="grow p1-rev-body"><div class="row"><span class="pill ${r.action === 'Settings changed' ? 'cyan' : r.action === 'Undone' || r.action === 'Restored' ? 'amber' : 'lime'}">${esc(r.action)}</span><time class="small" datetime="${esc(r.at)}">${esc(new Date(r.at).toLocaleTimeString())}</time>${isUndo ? '<span class="small">Next undo</span>' : ''}</div>
 <strong>${esc(r.label)}</strong>${r.note ? `<span class="p1-note">Label: ${esc(r.note)}</span>` : ''}
-<ul class="p1-changes">${r.changes.map((c) => `<li>${esc(lbl(c.key))}: <s>${esc(fmtVal(c.key, c.from))}</s> to <b>${esc(fmtVal(c.key, c.to))}</b></li>`).join('')}${(r.skipped || []).map((s) => `<li class="p1-skip">${esc(lbl(s.key))} not restored: ${esc(s.reason)}</li>`).join('')}</ul>
+<ul class="p1-changes">${r.changes.map((c) => `<li>${esc(lbl(c.key))}: <s>${esc(fmtVal(c.key, c.from))}</s> to <b>${esc(fmtVal(c.key, c.to))}</b></li>`).join('')}${(r.skipped || []).map((s) => `<li class="p1-skip">${esc(lbl(s.key))} not restored: ${esc(s.reason)}${s.key === 'vocabulary' ? '<label>Replacement JSON file <input type="file" data-replacement accept=".json,application/json"></label><button type="button" class="btn sm" data-save-replacement>Save wording</button>' : ''}</li>`).join('')}</ul>
 <div class="row"><button type="button" class="btn sm" data-restore="${esc(r.id)}">Restore this state</button><button type="button" class="btn sm light" data-label="${esc(r.id)}">${r.note ? 'Change label' : 'Add a label'}</button></div></div></li>`;
       }
       tl.innerHTML = h;
     }
     const shownIds = () => filtered().map((r) => r.id);
     el.addEventListener('click', async (e) => {
+      const save = e.target.closest('[data-save-replacement]');
+      if (save) {
+        const input = save.parentElement.querySelector('[data-replacement]');
+        const result = await root.MVLVocab.loadFile(input.files[0]);
+        toast(result.ok ? 'Wording saved on this device.' : result.error, result.ok ? 'success' : 'error');
+        if (result.ok) input.value = '';
+        return;
+      }
       const c = e.target.closest('[data-sel-id]'); if (c) { sel.toggle(c.dataset.selId, shownIds(), e.shiftKey); const id = c.dataset.selId; setTimeout(() => { draw(); const a = el.querySelector(`[data-sel-id="${CSS.escape(id)}"]`); if (a) a.focus(); }); return; }
       const a = e.target.closest('[data-act]'); if (a) { if (actOn.has(a.dataset.act)) actOn.delete(a.dataset.act); else actOn.add(a.dataset.act); draw(); const again = el.querySelector(`[data-act="${CSS.escape(a.dataset.act)}"]`); if (again) again.focus(); return; }
       const rs = e.target.closest('[data-restore]');

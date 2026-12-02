@@ -12,6 +12,10 @@
     <label><input type="radio" name="set-theme" value="light"><span>Light</span></label>
     <label><input type="radio" name="set-theme" value="dark"><span>Dark</span></label>
   </fieldset>
+  <details><summary>How this works</summary><p>System uses the light or dark colours selected on this device. Choosing Light or Dark fixes the documentation colours independently.</p></details>
+  <p class="small" data-setting-source="theme" aria-live="polite"></p>
+  <button type="button" class="m3-btn tonal" data-reset-setting="theme">Restore built-in default</button>
+
   <fieldset class="seg" id="set-text-size" data-setting="textSize">
     <legend>Text size</legend>
     <label><input type="radio" name="set-text" value="90"><span>Small</span></label>
@@ -19,7 +23,13 @@
     <label><input type="radio" name="set-text" value="115"><span>Large</span></label>
     <label><input type="radio" name="set-text" value="130"><span>Larger</span></label>
   </fieldset>
+  <details><summary>How this works</summary><p>Scales documentation text relative to the browser font size. At 100% the browser keeps its normal size.</p></details>
+  <p class="small" data-setting-source="textSize" aria-live="polite"></p>
+  <button type="button" class="m3-btn tonal" data-reset-setting="textSize">Restore built-in default</button>
+
 </section>
+
+<div class="panel settings-group" id="app-logo" data-logo-settings></div>
 
 <section class="panel settings-group" aria-labelledby="motion">
   <h2 id="motion">Motion</h2>
@@ -29,7 +39,17 @@
     <label><input type="radio" name="set-motion" value="full"><span>Full</span></label>
     <label><input type="radio" name="set-motion" value="reduced"><span>Reduced</span></label>
   </fieldset>
+  <details><summary>How this works</summary><p>Sets whether documentation transitions and walkthroughs use movement. System follows the device motion preference.</p></details>
+  <p class="small" data-setting-source="motion" aria-live="polite"></p>
+  <button type="button" class="m3-btn tonal" data-reset-setting="motion">Restore built-in default</button>
+
   <p class="small">Reduced motion removes movement and transitions everywhere on the site, including the walkthrough demonstrations.</p>
+</section>
+
+<section class="panel settings-group" aria-labelledby="history-heading">
+  <h2 id="history-heading">Appearance history</h2>
+  <p>The latest 100 theme, motion and text-size changes stay in this browser. Restore returns one preference to its previous value and adds a new entry. A restore is available while the preference still matches the recorded result.</p>
+  <ol id="preference-history"></ol>
 </section>
 
 <section class="panel settings-group" aria-labelledby="tabs-setting">
@@ -54,3 +74,9 @@
   <p>The <a href="{{pdf}}">PDF edition</a> has every article at a phone page size with a tappable table of contents.</p>
   <p class="small">Documentation version {{version}}.</p>
 </section>
+
+<section id="attention-settings" class="panel settings-group" aria-label="Attention aids"></section>
+
+<section class="panel settings-group" id="site-schedule" aria-label="Scheduled settings"></section>
+
+<section id="household-reminder" class="panel settings-group" data-household-settings></section>

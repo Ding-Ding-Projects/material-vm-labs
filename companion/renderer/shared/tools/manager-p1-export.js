@@ -299,7 +299,7 @@
 <div class="p1-ex-facts"><p class="p1-ex-loss" role="status"></p><p class="small">Encoding UTF-8, line endings LF. Files are written by this app on this device; nothing is uploaded.</p></div>
 <pre class="log p1-ex-preview" tabindex="0" aria-label="Preview of the first lines"></pre>
 <p class="small">Archives: ZIP holds every format above, stored without compression or encryption. 7z is not available in this build: it needs the 7-Zip program run by the app itself, which is not wired up yet.</p>
-<div class="row p1-ex-acts"><button type="button" class="btn" data-x="close">Close</button><span class="grow"></span><button type="button" class="btn" data-x="copy">Copy</button><button type="button" class="btn" data-x="zip">ZIP, every format</button><button type="button" class="btn primary" data-x="save">Save file</button></div></div>`;
+<div class="row p1-ex-acts"><button type="button" class="btn" data-x="close">Close</button><span class="grow"></span><button type="button" class="btn" data-x="copy">Copy</button><button type="button" class="btn" data-x="zip">ZIP, every format</button>${root.mvlEditor?.saveExport ? '<button type="button" class="btn" data-x="edit">Save and open in VS Code</button>' : ''}<button type="button" class="btn primary" data-x="save">Save file</button></div></div>`;
     scrim.querySelector('#p1ExT').textContent = spec.title || 'Export';
     scrim.querySelector('.p1-ex-scope').textContent = `${count} · ${spec.scope || 'everything'}${spec.schema ? ' · schema ' + spec.schema : ''}`;
     const sheet = scrim.firstElementChild, loss = scrim.querySelector('.p1-ex-loss'), pre = scrim.querySelector('.p1-ex-preview');
@@ -322,12 +322,26 @@
       }
       if (e.key === 'Tab') { const f = [...sheet.querySelectorAll('button:not([tabindex="-1"]), pre')].filter((x) => !x.disabled); const i = f.indexOf(doc.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
     });
-    scrim.addEventListener('click', (e) => {
+    scrim.addEventListener('click', async (e) => {
       const r = e.target.closest('[data-fmt]'); if (r) { cur = r.dataset.fmt; draw(); return; }
       const b = e.target.closest('[data-x]'); if (!b) return;
       const base = safeName(spec.name);
       if (b.dataset.x === 'close') close();
       if (b.dataset.x === 'save' && text) { download(`${base}.${fmt().ext}`, text, fmt().mime); toast(`Saving ${base}.${fmt().ext}`, 'success'); }
+      if (b.dataset.x === 'edit' && text) {
+        b.disabled = true;
+        try {
+          const result = await root.mvlEditor.saveExport(`${base}.${fmt().ext}`, text);
+          if (result.savedPath) toast('Saved ' + result.savedPath);
+          if (result.noVsCode) {
+            loss.textContent = result.error;
+            const link = doc.createElement('button');
+            link.type = 'button'; link.className = 'btn'; link.textContent = 'Open VS Code download page';
+            link.onclick = () => root.mvlEditor.downloadVsCode(); loss.append(' ', link);
+          } else if (!result.ok && !result.cancelled) toast(result.error, 'error');
+        } catch (err) { toast(err.message, 'error'); }
+        finally { b.disabled = false; }
+      }
       if (b.dataset.x === 'copy' && text) copy(text).then((ok) => toast(ok ? `Copied the ${fmt().label} export` : 'The clipboard is not available here', ok ? 'success' : 'error'));
       if (b.dataset.x === 'zip') { try { download(`${base}.zip`, zipAll(spec), 'application/zip'); toast(`Saving ${base}.zip with every format`, 'success'); } catch (err) { toast('The ZIP could not be written: ' + err.message, 'error'); } }
     });

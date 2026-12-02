@@ -23,6 +23,7 @@
   ];
   const ERASER = { id: 'eraser', name: 'Eraser', key: 'E' };
   const COLOURS = ['#1d1b20', '#b3261e', '#e8590c', '#f2c94c', '#2e7d32', '#00838f', '#1e63d6', '#6750a4', '#c2185b', '#ffffff'];
+  const DEFAULT_INK = { pen: 'pen', color: COLOURS[0], size: 4 };
   const ICON = {
     pen: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3', eraser: 'M8 20h12M5 15l9-9 5 5-9 9H8z', palette: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.4 1-1.9 2.2-1.9H18a3 3 0 0 0 3-3C21 7.9 17 3 12 3zM7.5 12h.01M9.5 8h.01M14.5 8h.01',
     size: 'M4 7h10M4 17h6M17 4v6M14 7h6M13 14v6M10 17h6', undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2', redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h2',
@@ -67,19 +68,75 @@
   // Removes the parts of strokes within r of the eraser path; splits a stroke where a middle part goes.
   function erase(strokes, path, r) {
     const out = []; let changed = false;
-    const hit = (pt) => path.some((q, i) => {
-      const a = path[Math.max(0, i - 1)];
-      const dx = q[0] - a[0], dy = q[1] - a[1], len = dx * dx + dy * dy;
-      const t = len ? clamp(((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / len, 0, 1) : 0;
-      return Math.hypot(pt[0] - (a[0] + t * dx), pt[1] - (a[1] + t * dy)) <= r;
-    });
+    // Clip a stroke segment against the swept disk, including crossings between samples.
+    function cuts(a, b) {
+      const dx = b[0] - a[0], dy = b[1] - a[1], len2 = dx * dx + dy * dy;
+      const spans = [];
+      const add = (lo, hi) => {
+        if (lo <= 1 && hi >= 0 && hi > lo) spans.push([Math.max(0, lo), Math.min(1, hi)]);
+      };
+      path.forEach((q, i) => {
+        const x = a[0] - q[0], y = a[1] - q[1];
+        if (!len2) {
+          if (x * x + y * y <= r * r) add(0, 1);
+        } else {
+          const centre = -(x * dx + y * dy) / len2;
+          const offset = (x * dy - y * dx) ** 2 / len2;
+          if (offset < r * r) {
+            const half = Math.sqrt((r * r - offset) / len2);
+            add(centre - half, centre + half);
+          }
+        }
+        if (!i) return;
+        const u = path[i - 1], length = Math.hypot(u[0] - q[0], u[1] - q[1]);
+        if (!length) return;
+        const ux = (u[0] - q[0]) / length, uy = (u[1] - q[1]) / length;
+        let lo = 0, hi = 1;
+        for (const [pos, speed, min, max] of [
+          [x * ux + y * uy, dx * ux + dy * uy, 0, length],
+          [y * ux - x * uy, dy * ux - dx * uy, -r, r]
+        ]) {
+          if (!speed) { if (pos < min || pos > max) return; }
+          else {
+            const t0 = (min - pos) / speed, t1 = (max - pos) / speed;
+            lo = Math.max(lo, Math.min(t0, t1));
+            hi = Math.min(hi, Math.max(t0, t1));
+          }
+        }
+        add(lo, hi);
+      });
+      return spans.sort((x, y) => x[0] - y[0]);
+    }
     for (const s of strokes) {
-      if (!s.pts.some(hit)) { out.push(s); continue; }
-      changed = true;
-      let run = [], runW = [], part = 0;
-      const flush = () => { if (run.length) out.push(Object.assign({}, s, { id: s.id + '.' + (part++), pts: run, w: runW })); run = []; runW = []; };
-      s.pts.forEach((pt, i) => { if (hit(pt)) flush(); else { run.push(pt); runW.push(s.w[i]); } });
-      flush();
+      if (s.pts.length === 1) {
+        if (cuts(s.pts[0], s.pts[0]).length) changed = true;
+        else out.push(s);
+        continue;
+      }
+      let touched = false, pts = [], w = [];
+      const fragments = [];
+      const flush = () => {
+        if (pts.length) fragments.push({ ...s, id: s.id + '.' + fragments.length, pts, w });
+        pts = []; w = [];
+      };
+      for (let i = 1; i < s.pts.length; i++) {
+        const a = s.pts[i - 1], b = s.pts[i];
+        const append = (t) => {
+          pts.push(a.map((v, k) => v + (b[k] - v) * t));
+          w.push(s.w[i - 1] + (s.w[i] - s.w[i - 1]) * t);
+        };
+        let start = 0;
+        for (const [lo, hi] of cuts(a, b)) {
+          if (hi <= start) continue;
+          touched = true;
+          if (lo > start) { if (!pts.length) append(start); append(lo); }
+          flush();
+          start = hi;
+        }
+        if (start < 1) { if (!pts.length) append(start); append(1); }
+      }
+      if (touched) { changed = true; flush(); out.push(...fragments); }
+      else out.push(s);
     }
     return { strokes: out, changed };
   }
@@ -119,7 +176,7 @@
   // ---------- Tool ----------
   let disposeMenu = null, keyHandler = null, roHandle = null;
   function mount(el, ctx) {
-    const prefs = Object.assign({ pen: 'pen', color: '#1d1b20', size: 4, eraser: 18, shape: 'pens', dock: 'top', startMin: false, board: 'theme' }, read(PREFS, {}));
+    const prefs = Object.assign({ ...DEFAULT_INK, eraser: 18, shape: 'pens', dock: 'top', startMin: false, board: 'theme' }, read(PREFS, {}));
     const saved = read(KEY, null);
     const doc = { strokes: saved && Array.isArray(saved.strokes) ? saved.strokes : [], past: saved && Array.isArray(saved.past) ? saved.past : [], future: saved && Array.isArray(saved.future) ? saved.future : [], bgData: saved && saved.bgData || '', bgSize: saved && saved.bgSize || null, bg: '#ffffff' };
     let tool = prefs.pen, shape = prefs.startMin ? 'disc' : 'pens';
@@ -130,6 +187,10 @@
 <label class="btn sm dw-file">Draw on an image<input type="file" accept="image/png,image/jpeg,image/webp" data-dw-image hidden></label><button type="button" class="btn sm" data-dw-blank>Blank board</button>
 <div class="seg sm" role="group" aria-label="Toolbar place">${['top', 'bottom', 'left'].map((d) => `<button type="button" data-dw-dock="${d}" aria-pressed="${prefs.dock === d}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div>
 <label class="switch-row"><span class="small">Start minimised</span><input type="checkbox" role="switch" data-dw-startmin ${prefs.startMin ? 'checked' : ''}></label></div>
+<details class="dw-more"><summary>Drawing starters</summary>
+<p class="small">Add strokes using the original ink colour and size. Existing strokes, the background and tool settings are preserved. Undo removes the added strokes.</p>
+<button type="button" class="btn sm" data-dw-starter="default">Add one default pen stroke</button>
+<button type="button" class="btn sm" data-dw-starter="sampler">Add one stroke for each of the seven pens</button></details>
 <details class="dw-more"><summary>Export and versions</summary><div class="row"><button type="button" class="btn sm" data-dw-svg aria-keyshortcuts="Control+E" title="Export SVG (Ctrl+E)">Export SVG</button>${[1, 2, 3].map((k) => `<button type="button" class="btn sm" data-dw-png="${k}" ${k === 1 ? 'aria-keyshortcuts="Control+Shift+E" title="Export PNG 1x (Ctrl+Shift+E)"' : `title="Export PNG ${k}x"`}>PNG ${k}x</button>`).join('')}<button type="button" class="btn sm" data-dw-version aria-keyshortcuts="Control+S" title="Save a version (Ctrl+S)">Save a version</button></div><ul class="dw-versions" data-dw-versions></ul></details></div>`;
     const bar = el.querySelector('.dw-bar'), canvas = el.querySelector('canvas'), g = canvas.getContext('2d'), status = el.querySelector('[data-dw-status]');
     const bgImg = new Image();
@@ -209,7 +270,7 @@
     const toBoard = (e) => { const r = canvas.getBoundingClientRect(); return [clamp((e.clientX - r.left) * W / r.width, 0, W), clamp((e.clientY - r.top) * H / r.height, 0, H), performance.now(), e.pointerType === 'pen' ? (e.pressure || 0.5) : 0]; };
     let raw = null;
     function begin(pt) {
-      if (tool === 'eraser') { erasePath = [pt]; current = null; return; }
+      if (tool === 'eraser') { erasePath = [pt]; current = null; extend(pt, false); return; }
       raw = [pt]; current = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), pen: tool, color: prefs.color, size: prefs.size, pts: [pt], w: null };
     }
     function extend(pt, shift) {
@@ -229,7 +290,7 @@
       const b = snapshot(); doc.strokes.push(current); current = null; raw = null; commit(b); paint();
     }
     canvas.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; canvas.setPointerCapture(e.pointerId); kbMode = false; begin(toBoard(e)); });
-    canvas.addEventListener('pointermove', (e) => { if (e.buttons & 1) { const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const c of evs) extend(toBoard(c), e.shiftKey); } });
+    canvas.addEventListener('pointermove', (e) => { if (e.buttons & 1) { const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const c of evs.length ? evs : [e]) extend(toBoard(c), e.shiftKey); } });
     canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
     canvas.addEventListener('focus', () => { kbMode = true; paint(); }); canvas.addEventListener('blur', () => { if (kb.down) { kb.down = false; end(); } paint(); });
     canvas.addEventListener('keydown', (e) => {
@@ -256,6 +317,18 @@
       else if (b.dataset.dwColour) { prefs.color = b.dataset.dwColour; write(PREFS, prefs); if (tool === 'eraser') tool = prefs.pen; renderBar(); say('Colour ' + prefs.color + '.'); }
       else if (b.hasAttribute('data-dw-undo')) undo();
       else if (b.hasAttribute('data-dw-redo')) redo();
+      else if (b.dataset.dwStarter) {
+        const pens = b.dataset.dwStarter === 'default' ? [DEFAULT_INK.pen] : PENS.map(p => p.id);
+        const before = snapshot();
+        for (const [index, pen] of pens.entries()) {
+          const y = H * (index + 1) / (pens.length + 1);
+          const pts = lockLine([W / 4, y, 0], [W * 3 / 4, y, 500], DEFAULT_INK.size);
+          doc.strokes.push({ ...DEFAULT_INK, pen, id: crypto.randomUUID(), pts, w: widths(pen, DEFAULT_INK.size, pts) });
+        }
+        commit(before);
+        paint();
+        say(b.textContent);
+      }
       else if (b.hasAttribute('data-dw-clear')) clearAll();
       else if (b.hasAttribute('data-dw-svg')) exportSVG();
       else if (b.dataset.dwPng) exportPNG(Number(b.dataset.dwPng));

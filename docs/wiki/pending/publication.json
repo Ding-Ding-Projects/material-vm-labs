@@ -1,0 +1,31 @@
+{
+  "target": "https://github.com/Ding-Ding-Projects/material-vm-labs.wiki.git",
+  "state": "pending-first-wiki-save",
+  "sourceRevision": "f82c09787201c1207cf848c3938f57f4e756b8db",
+  "pages": {
+    "Home.md": [
+      "docs/building/fresh-build.md",
+      "docs/building/installer-tests.md",
+      "docs/getting-started/linux.md",
+      "docs/reference/security.md",
+      "docs/runners/register.md"
+    ],
+    "Investigate-a-Run.md": [
+      "docs/building/receipts.md",
+      "docs/getting-started/create-a-lab-machine.md",
+      "docs/getting-started/manage.md",
+      "docs/reference/hypervisors.md",
+      "docs/reference/media-and-verification.md"
+    ],
+    "Review-Build-Evidence.md": [
+      "docs/building/installer-tests.md",
+      "docs/building/receipts.md"
+    ]
+  },
+  "publicationNotes": [
+    "Each page has a matching Cantonese .yue.md file. The documentation site and PDF render the checked-in wiki pages and keep the full documentation articles in their own sections.",
+    "Keep shared command and configuration details in the documentation articles. The wiki adds workflow decisions without copying full reference pages.",
+    "After the first wiki save, fetch and inspect the existing wiki before publishing. Preserve existing pages and reconcile overlapping content. Link between wiki peers using the wiki page destinations, and resolve reference links against the verified live documentation URL, keeping anchors.",
+    "Read back the published wiki pages and links. Bring any accepted independent wiki content into this source tree for the site and PDF. Publish from the reviewed source without a publishing job that writes a new base-repository commit."
+  ]
+}

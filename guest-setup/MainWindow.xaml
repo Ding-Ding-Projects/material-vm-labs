@@ -390,6 +390,10 @@
                 </Grid>
             </Grid>
 
+            <TextBlock x:Name="BuildDetails" HorizontalAlignment="Left" VerticalAlignment="Top"
+                       Margin="16,9,152,0" Panel.ZIndex="19" FontSize="12"
+                       Foreground="{StaticResource OnSurfaceVariant}" TextWrapping="Wrap"/>
+
             <!-- ============ own window buttons (always on top; the strip above is the drag area) ============ -->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,8,0" Panel.ZIndex="20">
                 <Button x:Name="MinButton" Style="{StaticResource WinButton}" Margin="0,0,4,0" Click="OnMinimize"

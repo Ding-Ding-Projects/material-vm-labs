@@ -137,7 +137,21 @@
       } };
   }
 
+  function waveChannels(channels, label) {
+    return {
+      id: 'wav-' + label, cat: 'audio', name: '16-bit PCM WAV to ' + label, from: ['wav'], to: label + ' WAV',
+      lossy: [channels === 1 ? 'Left and right samples are averaged. Stereo separation is lost.' : 'Mono samples are duplicated into left and right channels.',
+        'Accepts plain PCM WAV up to 8 MiB with the opposite channel count. Extra metadata chunks are unsupported.'],
+      async run(job) {
+        const bytes = await bytesOf(job, C.WAV_LIMIT);
+        await job.ctl.gate();
+        const result = C.convertWaveChannels(bytes, channels);
+        return [out(stem(job.file.name) + '-' + label + '.wav', result, 'audio/wav')];
+      }
+    };
+  }
   const ADAPTERS = [
+    waveChannels(1, 'mono'), waveChannels(2, 'stereo'),
     // Images
     ...['png', 'jpeg', 'webp', 'bmp'].map((t) => ({ id: 'img-' + t, cat: 'images', name: `Image to ${t === 'jpeg' ? 'JPEG' : t === 'webp' ? 'WebP' : t.toUpperCase()}`, from: IMG.filter((x) => x !== t), to: t.toUpperCase(), lossy: imgLossy[t], run: (job) => raster(job, t) })),
     // Code and text

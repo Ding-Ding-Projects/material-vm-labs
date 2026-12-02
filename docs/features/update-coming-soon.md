@@ -23,7 +23,7 @@ It never downloads, installs or restarts anything. It sends no token or account 
 
 ## Status and what is left
 
-Built and covered by tests, waiting for the same start-up wiring as automatic updates. It has not yet been watched against a real in-flight build.
+The manager registers progress checks at startup. A candidate must be ahead of the installed source. Publication is matched by build number and commit. Refreshing progress reads release metadata without starting a package download. The automated tests cover status transitions and missing timing data. A real in-flight build and its transition in the installed manager still need observation.
 
 ## Suggested articles
 

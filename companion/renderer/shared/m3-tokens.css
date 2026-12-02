@@ -1,9 +1,8 @@
 /* Material VM Labs: Material 3 system tokens, generated from the baseline seed #6750A4 with
    @material/material-color-utilities. The seed can be changed at runtime (theme.mjs); these are
    the defaults. Shared by the companions and the documentation site. Fonts are bundled locally. */
-@font-face { font-family: "Roboto Flex"; src: url("fonts/RobotoFlex-latin.woff2") format("woff2"); font-weight: 100 1000; font-style: normal; font-display: swap; }
-@font-face { font-family: "Roboto Mono"; src: url("fonts/RobotoMono-400-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Roboto Mono"; src: url("fonts/RobotoMono-500-latin.woff2") format("woff2"); font-weight: 500 700; font-display: swap; }
+@import url("./fonts/faces.css");
+@import url("./fonts/faces-hk.css");
 
 :root, :root[data-theme="light"] {
   --md-sys-color-primary: #6750a4;
@@ -89,9 +88,9 @@
 }
 :root {
   /* typescale (Material 3) */
-  --md-ref-typeface-brand: "Roboto Flex", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --md-ref-typeface-plain: "Roboto Flex", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --md-ref-typeface-mono: "Roboto Mono", "Cascadia Mono", Consolas, monospace;
+  --md-ref-typeface-brand: "Roboto Flex", "Noto Sans HK", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --md-ref-typeface-plain: "Roboto Flex", "Noto Sans HK", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --md-ref-typeface-mono: "Roboto Mono", "Noto Sans HK", "Cascadia Mono", Consolas, monospace;
   --md-sys-typescale-display-large: 400 57px/64px var(--md-ref-typeface-brand);
   --md-sys-typescale-display-medium: 400 45px/52px var(--md-ref-typeface-brand);
   --md-sys-typescale-display-small: 400 36px/44px var(--md-ref-typeface-brand);
@@ -125,4 +124,4 @@
   --mvl-motion-scale: 1;
 }
 :root[data-reduce-motion="true"] { --mvl-motion-scale: 0; }
-@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion="false"]) { --mvl-motion-scale: 0; } }
+@media (prefers-reduced-motion: reduce) { :root { --mvl-motion-scale: 0; } }

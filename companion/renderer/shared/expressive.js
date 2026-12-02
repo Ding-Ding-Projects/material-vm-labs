@@ -14,7 +14,7 @@
   function still() {
     if (root.dataset.motion === 'off' || root.dataset.reduceMotion === 'true') return true;
     const os = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return os && root.dataset.reduceMotion !== 'false';
+    return Boolean(os || root.dataset.adhdLowStimulation === 'on');
   }
   function dur(kind, factor) {
     if (still() || !Element.prototype.animate) return 0;

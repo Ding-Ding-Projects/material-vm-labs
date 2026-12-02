@@ -79,3 +79,26 @@ test('cancel removes the partial file and reports cancellation', async () => {
   await assert.rejects(p, (e) => e.code === 'cancelled'); done(j);
   assert.deepEqual(fs.readdirSync(dir), ['big.bin']);
 });
+test('empty file round trips preserve its name and bytes without overwriting', async () => {
+  const src = path.join(tmp, 'empty.bin');
+  fs.writeFileSync(src, '');
+  const a = job(), b = job();
+  try {
+    const encoded = await ipc.encodeBeside(a, src, {});
+    const decoded = await ipc.decodeBeside(b, encoded.path, {strict: true});
+    assert.equal(decoded.name, 'empty (1).bin');
+    assert.equal(decoded.sha256, sha(Buffer.alloc(0)));
+    assert.equal(fs.statSync(decoded.path).size, 0);
+  } finally { done(a); done(b); }
+});
+
+test('file offsets include the BOM and data URL header', async () => {
+  const prefix = '\uFEFFdata:text/plain;base64,';
+  const src = path.join(tmp, 'bom.txt');
+  fs.writeFileSync(src, prefix + 'QQ*=');
+  const j = job();
+  try {
+    await assert.rejects(ipc.decodeBeside(j, src, {strict: true}),
+      e => e.code === 'invalid-char' && e.offset === Buffer.byteLength(prefix) + 2);
+  } finally { done(j); }
+});

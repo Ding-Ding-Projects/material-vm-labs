@@ -3,6 +3,28 @@
 // information and settings; multi-select with a bulk toolbar on machine cards and receipts; bulk tab
 // closing; and the manager's own settings in the settings history. app.js passes its helpers in.
 (function (root) {
+  // Export only the fields shown in receipt views. Older and newer producers can
+  // include additional guest setup data, which must stay out of every format.
+  function receiptFields(record, fields) {
+    const row = {};
+    for (const field of fields) {
+      if (!record || !Object.prototype.hasOwnProperty.call(record, field)) continue;
+      const value = record[field];
+      if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) row[field] = value;
+    }
+    return row;
+  }
+
+  function receiptRow(receipt) {
+    const row = receiptFields(receipt, ['kind', 'runId', 'verdict', 'repository', 'commit', 'hostMinutes', 'finishedUtc']);
+    if (receipt.machine) row.machine = receiptFields(receipt.machine, ['name', 'project', 'hypervisor', 'memoryMB', 'cpus', 'network', 'guestOs']);
+    if (receipt.dependencies) row.dependencies = receiptFields(receipt.dependencies, ['folders', 'megabytes', 'tools', 'programs', 'choco']);
+    row.entrypoints = Array.isArray(receipt.entrypoints)
+      ? receipt.entrypoints.map((entry) => receiptFields(entry, ['name', 'result', 'exitCode']))
+      : [];
+    return row;
+  }
+
   function create(d) {
     const { esc, key } = d;
     const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
@@ -21,14 +43,13 @@
         runners: (meta.runners || []).map((r) => ({ repository: r.repo || '', labels: r.labels || '' })), baseline: m.Baseline || '', created: m.Created || ''
       };
     }
-    const receiptRow = (r) => JSON.parse(JSON.stringify(r));
     // A receipt's id: its run id, or (for a receipt written without one) its repository, commit and finish time.
     const rid = (r) => String(r.runId || [r.repository || r.repo || '', r.commit || '', r.finishedUtc || ''].join('@'));
     function filterNote() {
       const parts = [];
       if (d.state.filter !== 'all') parts.push(d.state.filter === 'running' ? 'running only' : 'runners only');
       const s = d.machineSearch();
-      if (s.active()) parts.push(`${s.isRegex() ? 'regex' : 'search'} "${s.term()}"`);
+      if (s.active()) parts.push(s.isRegex() ? 'regex filter' : 'text filter');
       return parts.length ? 'filtered: ' + parts.join(', ') : 'every machine';
     }
     function exportMachines(names, scope) {
@@ -41,14 +62,14 @@
       if (!m) { toast('That machine is not in the list any more.', 'error'); return; }
       const row = machineRow(m);
       row.receipts = d.receiptsFor(m.Name).map(receiptRow);
-      root.MVLExport.open({ title: `Machine ${m.Name}`, name: 'machine-' + m.Name, schema: 'mvl.machine/1', rows: [row], scope: 'one machine with its receipts' });
+      root.MVLExport.open({ title: `Machine ${m.Name}`, name: 'machine-' + m.Name, schema: 'mvl.machine/1', rows: [row], scope: 'one machine with receipt summaries. Credentials, logs and additional receipt metadata are omitted.' });
     }
     function exportReceipts(ids, scope) {
       const s = d.recSearch();
       let rs = d.state.receipts;
       if (ids) rs = rs.filter((r) => ids.includes(rid(r)));
-      else if (s.active() && !s.invalid()) rs = rs.filter((r) => s.test(d.receiptText(r)));
-      root.MVLExport.open({ title: 'Receipts', name: 'receipts', schema: 'mvl.receipts/1', rows: rs.map(receiptRow), scope: scope || (s.active() ? `matching "${s.term()}"` : 'every receipt') + (d.state.receiptsDir ? ' in ' + d.state.receiptsDir : '') });
+      else if (s.active()) rs = s.invalid() ? [] : rs.filter((r) => s.test(d.receiptText(r)));
+      root.MVLExport.open({ title: 'Receipts', name: 'receipts', schema: 'mvl.receipts/1', rows: rs.map(receiptRow), scope: (scope || (s.active() ? 'matching receipts' : 'every receipt')) + '; receipt summary fields only. Credentials, logs and additional metadata are omitted.' });
     }
     function exportMedia() {
       const m = d.state.media;
@@ -230,5 +251,5 @@
 
     return { cardCheck, afterRender, afterReceipts, exportMachines, exportMachine, exportReceipts, exportMedia, closeTabsDialog, selection: sel, syncTabs: () => { syncCards(); syncReceipts(); } };
   }
-  root.MVLManagerP1 = { create };
+  root.MVLManagerP1 = { create, receiptRow };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -59,13 +59,35 @@
     return box;
   }
 
+  function releaseDishMarkup(dish) {
+    if (!dish) return '';
+    const caption = `<span lang="en">${esc(dish.en)}</span> · <span lang="zh-Hant">${esc(dish.zhHant)}</span>`;
+    return `<button type="button" class="btn sm" data-release-photo="${esc(dish.photoUrl)}" aria-label="${esc('Photo of ' + dish.codeName + ' · 點心相片')}" data-i18n-skip data-vocab-skip>${caption}</button>`;
+  }
+
+  function showAboutRelease(element) {
+    window.mvlDocs?.load?.().then((meta) => {
+      if (!meta?.version) return;
+      const dish = releaseDishMarkup(meta.releaseDish);
+      element.innerHTML = `<dl class="kv"><dt>Version</dt><dd data-i18n-skip>${esc(meta.version)}</dd><dt>Release code name</dt><dd>${dish || 'No release code name recorded for this build.'}</dd></dl>`;
+    }).catch(() => {});
+  }
+
+  document.addEventListener('click', (event) => {
+    const target = event.target.closest?.('[data-release-photo]');
+    const url = target?.dataset.releasePhoto;
+    if (url && /^https:\/\/github\.com\/Ding-Ding-Projects\/dim-sum-photos\/releases\/download\/catalog-v1[\w.-]*\/[\w.-]+\.(?:png|jpe?g|webp)$/i.test(url)) {
+      window.mvlDocs?.openExternal?.(url);
+    }
+  });
+
   // Settings dialog for the standalone docs reader and build GUI.
   function settingsDialog() {
     let dlg = document.getElementById('settingsDialog');
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.id = 'settingsDialog'; dlg.className = 'm3-dialog'; dlg.setAttribute('aria-labelledby', 'settingsDialogTitle');
-      dlg.innerHTML = '<h2 id="settingsDialogTitle">Settings</h2><section class="dlg-sec"><h3>Appearance</h3><div data-app></div></section><section class="dlg-sec" data-lang></section><section class="dlg-sec" data-funny></section><section class="dlg-sec" data-narr></section><section class="dlg-sec"><h3>Dim sum</h3><div data-dimsum></div></section><section class="dlg-sec" data-vocab></section><section class="dlg-sec" data-motion></section><section class="dlg-sec"><h3>Notifications and sounds</h3><div data-notify></div></section><div class="dlg-actions"><button type="button" class="btn" data-close>Close</button></div>';
+      dlg.innerHTML = '<h2 id="settingsDialogTitle">Settings</h2><section class="dlg-sec"><h3>Appearance</h3><div data-app></div></section><section class="dlg-sec" data-lang></section><section class="dlg-sec" data-funny></section><section class="dlg-sec" data-narr></section><section class="dlg-sec"><h3>Dim sum</h3><div data-dimsum></div></section><section class="dlg-sec" data-vocab></section><section class="dlg-sec" data-motion></section><section class="dlg-sec"><h3>Notifications and sounds</h3><div data-notify></div></section><section class="dlg-sec"><h3>About</h3><div data-about-release></div></section><div class="dlg-actions"><button type="button" class="btn" data-close>Close</button></div>';
       dlg.querySelector('[data-app]').append(appearanceControls());
       if (window.MVLI18n) dlg.querySelector('[data-lang]').append(window.MVLI18n.control());
       if (window.MVLFunny) dlg.querySelector('[data-funny]').append(window.MVLFunny.control());
@@ -75,13 +97,21 @@
       if (window.MVLMotion) dlg.querySelector('[data-motion]').append(window.MVLMotion.editor());
       if (window.MVLNotify) dlg.querySelector('[data-notify]').append(window.MVLNotify.control());
       dlg.querySelector('[data-close]').addEventListener('click', () => dlg.close());
+      if (window.MVLFunny) {
+        const title = dlg.querySelector('#settingsDialogTitle');
+        const decorate = () => window.MVLFunny.decorate(title, 'info');
+        decorate();
+        window.MVLFunny.onChange(decorate);
+      }
       document.body.append(dlg);
+      showAboutRelease(dlg.querySelector('[data-about-release]'));
     }
     dlg.showModal();
   }
 
   let toastTimer = null;
   function toast(msg, category) {
+    if (window.MVLNotify) return window.MVLNotify.push({ title: msg, kind: category || 'info', silent: true });
     let t = document.getElementById('toast');
     if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); }
     // A modal dialog sits in the top layer, so the toast goes inside the topmost open one to stay visible.
@@ -94,7 +124,7 @@
   }
 
   const MARK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="2"></rect><rect x="3.5" y="13" width="17" height="7" rx="2"></rect><path d="M7.5 7.5h.01M7.5 16.5h.01"></path></svg>';
-  const logo = () => '<span class="logo">' + MARK + '</span>';
+  const logo = () => window.MVLPersonal?.logo ? window.MVLPersonal.logo.mark(22).outerHTML : '<span class="logo" data-app-logo="22">' + MARK + '</span>';
 
   // Progress ring: frac 0..1 filled, colour from the CSS token name.
   function ring(size, frac, color, text) {
@@ -241,7 +271,32 @@
     };
   }
 
-  window.MVL = { esc, initTheme, toggleTheme, applyTheme, setTheme, setSeed, setReduceMotion, appearanceControls, settingsDialog, toast, ring, logo, makeSearch };
+  // Native disclosure preserves keyboard and assistive-technology behavior across renderers.
+  function collectionFilters(container, id, activeCount) {
+    const disclosure = document.createElement('details');
+    disclosure.className = 'collection-filters';
+    const summary = document.createElement('summary');
+    const label = document.createElement('span');
+    label.textContent = 'Filters';
+    const count = document.createElement('span');
+    count.setAttribute('role', 'status');
+    summary.append(label, count);
+    const key = 'mvl.collection-filters.' + id;
+    try { disclosure.open = localStorage.getItem(key) === 'open'; } catch { /* session only */ }
+    container.before(disclosure);
+    disclosure.append(summary, container);
+    disclosure.addEventListener('toggle', () => {
+      try { localStorage.setItem(key, disclosure.open ? 'open' : 'closed'); } catch { /* session only */ }
+    });
+    function refresh() {
+      const n = activeCount();
+      count.textContent = n ? ' (' + n + ')' : '';
+    }
+    refresh();
+    return refresh;
+  }
+
+  window.MVL = { collectionFilters, esc, initTheme, toggleTheme, applyTheme, setTheme, setSeed, setReduceMotion, appearanceControls, settingsDialog, releaseDishMarkup, showAboutRelease, toast, ring, logo, makeSearch };
   const addBell = () => { const r = document.querySelector('.rail .rail-grow'); if (r && window.MVLNotify && !document.querySelector('.notify-bell')) r.after(window.MVLNotify.bell()); };
   if (document.readyState !== 'loading') setTimeout(addBell); else document.addEventListener('DOMContentLoaded', addBell);
   const boot = () => { if (window.MVLI18n) window.MVLI18n.init(); if (window.MVLVocab) window.MVLVocab.init(); };

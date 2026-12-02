@@ -12,9 +12,22 @@ includes its hash, checks the copy is byte-identical, and writes Open Graph and 
 every page: title, description, URL, type, site name, an absolute image URL with width, height and
 alt text, `summary_large_image`, and `theme-color`.
 
-## Status and what is left
+## Verify the published preview
 
-The site tags are built. The repository's own preview picture is a GitHub setting that cannot be scripted: upload `social-preview.png` from the repository root under Settings, General, Social preview. Reading the tags back from the deployed site is still to do.
+Run `npm run build:site` and then `node --test tests/link-previews.test.mjs` to check the generated
+HTML and PNG copy. Set `PREVIEW_TEST_LIVE=1` to compare every generated page's preview metadata
+with the deployed HTML and fetch the PNG anonymously. Set `SITE_URL` for the build and
+`PREVIEW_TEST_URL` for the check to the same base URL when using an alternate deployment.
+
+The deployed site passed the check across all 48 pages on December 1, 2026. The public image
+matched the 1280 × 640 root PNG byte for byte, and the hosting origin returned HTTP 404 for
+`/robots.txt`.
+
+## Set the repository preview
+
+GitHub reported that the repository still uses its default social preview. In the repository's
+**Settings → General → Social preview**, upload `social-preview.png` from the repository root.
+That upload is pending. The site and repository have independent preview settings.
 
 ## Suggested articles
 

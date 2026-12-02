@@ -9,9 +9,7 @@
   const sysReduce = matchMedia('(prefers-reduced-motion: reduce)');
   const reduced = () => {
     const m = root.getAttribute('data-reduce-motion');
-    if (m === 'true') return true;
-    if (m === 'false') return false;
-    return sysReduce.matches;
+    return m === 'true' || sysReduce.matches;
   };
 
   // ---------- hero loop: about 14 seconds ----------

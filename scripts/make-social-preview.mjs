@@ -10,15 +10,23 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { verifyVendoredFonts } from './vendor-fonts.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const b64 = (p) => readFileSync(join(root, p)).toString('base64');
 const shot = b64('docs/images/manager-machines.png');
 const icon = b64('companion/renderer/manager/manager.png');
-const font = b64('companion/renderer/shared/fonts/RobotoFlex-latin.woff2');
+verifyVendoredFonts();
+const fontDir = 'companion/renderer/shared/fonts';
+const faces = readFileSync(join(root, fontDir, 'faces.css'), 'utf8');
+const flex = faces.match(/@font-face\s*\{[^}]*font-family: 'Roboto Flex';[^}]+\}/g);
+const latin = flex?.find((face) => /unicode-range: U\+0000-00FF,/i.test(face));
+if (!latin) throw new Error('The bundled Roboto Flex Latin face is missing.');
+const embeddedFont = latin.replace(/url\("\.\/([^"]+)"\)/, (_, file) =>
+  `url(data:font/woff2;base64,${b64(`${fontDir}/${file}`)})`);
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-@font-face { font-family: 'Roboto Flex'; src: url(data:font/woff2;base64,${font}) format('woff2'); font-weight: 100 1000; }
+${embeddedFont}
 html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; }
 body { font-family: 'Roboto Flex', sans-serif; background: #f3edf7; color: #1d1b20; position: relative; }
 .blob { position: absolute; border-radius: 50%; }

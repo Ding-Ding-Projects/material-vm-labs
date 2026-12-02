@@ -1,12 +1,12 @@
 # Squirrel installer, unsigned
 
-The apps install with Squirrel.Windows: `MaterialVmLabsSetup.exe`, `RELEASES` and the full package.
+The apps install with Squirrel.Windows: `MaterialVmLabsSetup.exe`, `RELEASES` and the full package, plus any delta listed in the update feed.
 
 Status: **Shipped**.
 
 ## What it does
 
-`build-installer.bat` produces the three Squirrel.Windows files in `dist\installer`, and every release attaches them with their SHA-256.
+`build-installer.bat` assembles the Squirrel.Windows files in `dist\installer`. Packaging and release publication both require the full package for the current version and verify the byte count and SHA-1 for every full or delta package listed in `RELEASES`. The release notes also list SHA-256 digests for the attached files.
 
 Running `MaterialVmLabsSetup.exe` installs the manager into `%LOCALAPPDATA%\MaterialVmLabs`,
 adds Start menu and desktop shortcuts, and then opens the manager. Squirrel starts the app with

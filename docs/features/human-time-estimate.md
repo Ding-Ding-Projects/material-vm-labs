@@ -1,20 +1,35 @@
-# Line counts and the human time estimate
+# Line counts and the human effort estimate
 
-Every release states the project's line count and an estimate of how long a person would take to write it by hand.
+The release notes show the size of the project and the estimated effort for one person to recreate
+its product code by hand. Build 31 published the first paired figures in the current README.
+[Build 31 release notes](https://github.com/Ding-Ding-Projects/material-vm-labs/releases/tag/v0.1.0-build00031-build.31)
 
-Status: **In progress**.
+## How the estimate works
 
-## What it does
+The release workflow counts one source commit and saves the result as JSON. It reads that same
+record to render the line table and calculate the effort range. The estimate uses non-blank
+product source, test, and markup lines regardless of who wrote them. Documentation and other
+files can appear in the line table but contribute no estimated hours. Design references and
+generated files are separate from the product count. Dependencies and build output are excluded.
 
-The release workflow runs `node scripts/count-lines.mjs` for the line table and
-`node scripts/human-time-estimate.mjs` on the same counter's JSON from the same run. The estimate is
-a range, labelled as an estimate, with its inputs (non-blank source, test and markup lines), the
-assumed rates and one line of arithmetic. It leaves out generated files, lock files, fonts, images,
-PDFs and design frames, exactly as the count does.
+The model assumes 40/20 source, 80/40 test, and 120/60 markup lines per hour for faster and slower
+work respectively, including time to write, review and verify. It divides each line count by its
+rate, adds the three results at each end of the range and uses 40-hour working weeks. The model
+uses no multiplier. Workflow elapsed time is a separate measurement of the release run.
 
-## Status and what is left
+## Reproduce a release calculation
 
-Start, finish and duration are already recorded in the notes. The estimate section is added to the workflow and has not yet appeared in a published release, so the README quotes no figure yet.
+Check out the full commit shown in the release notes and run the following in PowerShell. The
+JSON contains that source commit and the category counts used for both outputs.
+
+```powershell
+node scripts/count-lines.mjs --json | Set-Content -Encoding utf8 lines.json
+node scripts/count-lines.mjs --from-json lines.json
+node scripts/human-time-estimate.mjs lines.json
+```
+
+For build 31, use the scripts at that release's commit. Its estimator included design canvases
+in markup. The current model uses product markup only, so the two estimates cover different work.
 
 ## Suggested articles
 

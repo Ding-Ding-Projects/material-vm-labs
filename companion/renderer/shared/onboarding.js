@@ -15,7 +15,7 @@
     const key = 'mvl.onboarding.' + o.id;
     const read = () => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
     let st = read();
-    if (!st || st.v !== 1) st = { v: 1, step: 0, done: false, results: {}, data: {}, seen: 0 };
+    if (!st || st.v !== 1 || !st.results || typeof st.results !== 'object' || !st.data || typeof st.data !== 'object') st = { v: 1, step: 0, done: false, results: {}, data: {}, seen: 0 };
     // A step that was still running when the app closed has no known result now.
     for (const r of Object.values(st.results)) if (r && r.status === 'run') { r.status = 'stale'; r.text = 'This was still running when the app closed. Check it again to see the real result.'; }
     const save = () => { try { localStorage.setItem(key, JSON.stringify(st)); } catch { /* storage unavailable: progress lasts for this session */ } };
@@ -24,11 +24,22 @@
 
     const result = (id) => st.results[id] || null;
     const stepDone = (s) => { const r = result(s.id); return !!r && (r.status === 'ok' || r.status === 'info' || r.status === 'skip'); };
+    function firstUnfinished() {
+      return steps.findIndex((s) => !s.done && !s.optional &&
+        result(s.id)?.status !== (s.info ? 'info' : 'ok'));
+    }
+    const pending = firstUnfinished();
+    if (!Number.isInteger(st.step) || st.step < 0 || st.step >= steps.length) st.step = 0;
+    if (pending >= 0) {
+      st.step = Math.min(st.step, pending);
+      st.done = false;
+    }
     function canNext(s) {
-      if (s.done || s.info || s.optional) return true;
+      if (s.done) return firstUnfinished() < 0;
+      if (s.info || s.optional) return true;
       const r = result(s.id);
       if (s.onNext && (!r || r.status !== 'run')) return true; // the step's action runs when Next is pressed
-      return !!r && r.status !== 'run' && r.status !== 'stale';
+      return !!r && r.status === 'ok';
     }
 
     let ctxs = new Map(); // one context per step, so a step's render and its Next share state
@@ -66,6 +77,7 @@
       root.querySelector('[data-back]').addEventListener('click', () => go(st.step - 1));
       root.querySelector('[data-skip]').addEventListener('click', () => {
         const s = steps[st.step];
+        if (!s.optional || busy || result(s.id)?.status === 'run') return;
         st.results[s.id] = { status: 'skip', text: o.skipHint ? o.skipHint(s) : 'Skipped. You can do this later.', at: new Date().toISOString() };
         save(); go(st.step + 1);
       });
@@ -110,7 +122,7 @@
       } else { box.innerHTML = ''; box.hidden = true; }
       const back = root.querySelector('[data-back]'), skip = root.querySelector('[data-skip]'), nx = root.querySelector('[data-next]'), why = root.querySelector('[data-why]');
       back.disabled = st.step === 0 || busy;
-      skip.hidden = !s.optional || (r && r.status === 'ok');
+      skip.hidden = !s.optional || (r && (r.status === 'ok' || r.status === 'run'));
       nx.textContent = s.done ? (o.finishLabel || 'Open the app') : 'Next';
       nx.disabled = busy || !canNext(s);
       why.textContent = !busy && !canNext(s) ? (r && r.status === 'run' ? 'Waiting for the result' : 'Finish this step to continue') : '';
@@ -128,6 +140,7 @@
       for (const b of box.querySelectorAll('[data-goto-step]')) b.addEventListener('click', () => go(Number(b.dataset.gotoStep)));
     }
 
+    let voiceControl;
     function show() {
       const s = steps[st.step];
       st.seen = Math.max(st.seen || 0, st.step);
@@ -139,16 +152,25 @@
       content.innerHTML = '';
       root.querySelector('.onb-card').classList.remove('onb-enter'); void root.offsetWidth; root.querySelector('.onb-card').classList.add('onb-enter');
       if (s.render) { try { s.render(content, ctxFor(s)); } catch (e) { content.innerHTML = `<div class="errbox" role="alert">${esc('This step could not be shown: ' + (e && e.message))}</div>`; } }
+      if (window.MVLFunny) {
+        window.MVLFunny.decorate(root.querySelector('#onbStepTitle'), 'info');
+        if (st.step === 0) {
+          if (!voiceControl) voiceControl = window.MVLFunny.control();
+          content.append(voiceControl);
+        }
+      }
       save(); refresh();
       root.querySelector('#onbStepTitle').focus({ preventScroll: true });
     }
 
     function go(i) {
       if (i < 0 || i >= steps.length || busy) return;
-      st.step = i; show();
+      const pending = firstUnfinished();
+      st.step = pending < 0 ? i : Math.min(i, pending); show();
     }
 
     async function next() {
+      if (busy || !root) return;
       const s = steps[st.step];
       if (s.done) return finish();
       if (s.info && !result(s.id)) st.results[s.id] = { status: 'info', text: 'Read', at: new Date().toISOString() };
@@ -157,6 +179,7 @@
         let ok = false;
         try { ok = await s.onNext(ctxFor(s)); } catch (e) { ctxFor(s).setResult('fail', (e && e.message) || String(e)); }
         busy = false;
+        if (!root) return;
         if (!ok) { refresh(); return; }
       }
       if (!canNext(s)) { refresh(); return; }
@@ -175,6 +198,8 @@
       else if (prevFocus && prevFocus.isConnected) prevFocus.focus();
     }
     function finish() {
+      const pending = firstUnfinished();
+      if (pending >= 0) return go(pending);
       st.done = true; st.finishedAt = new Date().toISOString(); save(); close();
       if (o.onFinish) o.onFinish(Object.assign({}, st.results), Object.assign({}, st.data));
     }
@@ -184,7 +209,8 @@
       state: () => JSON.parse(JSON.stringify(st)),
       // start(again): open the wizard; again=true starts over with fresh results ("Run setup again").
       start(again) {
-        if (again) { st = { v: 1, step: 0, done: false, results: {}, data: st.data || {}, seen: 0 }; ctxs = new Map(); save(); }
+        if (busy) return;
+        if (again && st.done) { st = { v: 1, step: 0, done: false, results: {}, data: st.data || {}, seen: 0 }; ctxs = new Map(); save(); }
         if (root) { show(); return; }
         prevFocus = document.activeElement;
         build(); show();

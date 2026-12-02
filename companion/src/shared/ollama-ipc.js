@@ -21,9 +21,10 @@ function request(route, body, opts = {}) {
     const data = body == null ? null : Buffer.from(JSON.stringify(body));
     const req = http.request({ host: core.BASE.host, port: core.BASE.port, path: p, method, timeout: opts.timeout != null ? opts.timeout : 10000,
       headers: data ? { 'Content-Type': 'application/json', 'Content-Length': data.length } : {} }, (res) => {
+      res.on('error', reject);
       if (opts.onChunk) {
         if (res.statusCode !== 200) { let t = ''; res.on('data', (c) => { if (t.length < 4096) t += c; }); res.on('end', () => reject(new Error(errText(res.statusCode, t)))); return; }
-        res.setEncoding('utf8'); res.on('data', opts.onChunk); res.on('end', () => resolve({ status: res.statusCode })); res.on('error', reject);
+        res.setEncoding('utf8'); res.on('data', opts.onChunk); res.on('end', () => resolve({ status: res.statusCode }));
         return;
       }
       const chunks = []; let size = 0;
@@ -35,7 +36,7 @@ function request(route, body, opts = {}) {
         try { resolve(JSON.parse(text)); } catch { reject(new Error('Ollama answered with something that is not JSON.')); }
       });
     });
-    if (opts.signal) opts.signal.addEventListener('abort', () => req.destroy(Object.assign(new Error('Cancelled.'), { cancelled: true })), { once: true });
+    if (opts.signal) opts.signal.addEventListener('abort', () => { reject(Object.assign(new Error('Cancelled.'), { cancelled: true })); req.destroy(); }, { once: true });
     req.on('timeout', () => { if (opts.timeout !== 0) req.destroy(new Error('Ollama did not answer in time.')); });
     req.on('error', reject);
     if (data) req.write(data);
@@ -105,13 +106,27 @@ function register(ipcMain, app) {
   function stream(e, route, body, kind, onObj) {
     const id = String(nextId++);
     const ac = new AbortController();
-    let failed = false;
-    jobs.set(id, ac);
-    const split = core.makeLineSplitter((o) => { if (o.error) throw new Error(o.error); onObj(id, o); });
-    request(route, body, { timeout: 0, signal: ac.signal, onChunk: (c) => { try { split.push(c); } catch (err) { failed = true; ac.abort(); send(e.sender, { id, kind, type: 'error', error: err.message }); } } })
-      .then(() => { split.end(); send(e.sender, { id, kind, type: 'done' }); })
-      .catch((err) => { if (!failed) send(e.sender, { id, kind, type: ac.signal.aborted ? 'cancelled' : 'error', error: err.message }); })
-      .finally(() => jobs.delete(id));
+    let streamError;
+    let complete = false;
+    jobs.set(id, { owner: e.sender, ac });
+    const split = core.makeLineSplitter((o) => {
+      if (o.error) throw new Error(String(o.error));
+      if (complete) throw new Error('Ollama sent data after the final record.');
+      complete = kind === 'chat' ? o.done === true : o.status === 'success';
+      onObj(id, o);
+    });
+    request(route, body, { timeout: 120000, signal: ac.signal, onChunk(chunk) {
+      if (ac.signal.aborted) return;
+      try { split.push(chunk); } catch (err) { streamError = err; ac.abort(); }
+    } }).then(() => {
+      if (ac.signal.aborted) throw new Error('Cancelled.');
+      split.end();
+      if (!complete) throw new Error('Ollama stopped before sending the final record.');
+      send(e.sender, { id, kind, type: 'done' });
+    }).catch((err) => {
+      const type = ac.signal.aborted && !streamError ? 'cancelled' : 'error';
+      send(e.sender, { id, kind, type, error: (streamError || err).message });
+    }).finally(() => jobs.delete(id));
     return { ok: true, id };
   }
   handle('ollama:pull', async (e, model) => {
@@ -122,7 +137,12 @@ function register(ipcMain, app) {
     const body = core.validateChat(req);
     return stream(e, 'chat', body, 'chat', (id, o) => send(e.sender, { id, kind: 'chat', type: o.done ? 'stats' : 'token', content: (o.message && typeof o.message.content === 'string') ? o.message.content : '', evalCount: o.eval_count, evalDuration: o.eval_duration, totalDuration: o.total_duration, doneReason: o.done_reason }));
   });
-  handle('ollama:cancel', async (_e, id) => { const j = jobs.get(String(id)); if (j) j.abort(); return { ok: true, found: !!j }; });
+  handle('ollama:cancel', async (e, id) => {
+    const job = jobs.get(String(id));
+    const owned = !!job && job.owner === e.sender;
+    if (owned) job.ac.abort();
+    return { ok: true, found: owned };
+  });
 
   handle('ollama:start', async () => {
     const exe = installedExe();

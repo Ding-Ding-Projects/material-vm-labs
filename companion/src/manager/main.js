@@ -1,10 +1,28 @@
 'use strict';
+require('../shared/narration-accessibility');
 // lab machine manager: Electron main process. It drives the real CLI (src\mvl.ps1) with fixed argument arrays,
 // streams long operations live, reads receipts from the state root, and embeds the documentation site reader and the build bay.
 const { app, BrowserWindow, ipcMain, shell, clipboard, Tray, Menu, nativeImage, dialog } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
-const { root } = require('../shared/repo');
+const { root, unpackEmbedded } = require('../shared/repo');
+
+function updateCliPath(remove = false) {
+  try {
+    const cli = require('../shared/cli-path');
+    if (remove) cli.uninstall();
+    else cli.install(() => unpackEmbedded().dir);
+  } catch (error) {
+    try {
+      const log = path.join(app.getPath('userData'), 'install.log');
+      fs.mkdirSync(path.dirname(log), { recursive: true });
+      const action = remove ? 'could not remove mvl from PATH' : 'mvl is unavailable on PATH from this installation';
+      fs.appendFileSync(log, `${new Date().toISOString()} ${action}: ${error.message}\n`);
+    } catch (logError) {
+      console.error('Material VM Labs PATH setup:', error.message, logError.message);
+    }
+  }
+}
 // Squirrel.Windows runs the app with --squirrel-* during install, update and uninstall. Handle those
 // events by creating or removing the shortcuts through Update.exe, then quit straight away.
 // --squirrel-firstrun is how Setup.exe opens the app after installing, so it starts normally.
@@ -16,6 +34,7 @@ const { root } = require('../shared/repo');
   const updateExe = path.resolve(path.dirname(process.execPath), '..', 'Update.exe');
   const exe = path.basename(process.execPath);
   if (action.kind === 'shortcut') {
+    updateCliPath(action.args[0] === '--removeShortcut');
     try {
       const child = spawn(updateExe, [...action.args, exe], { detached: true, windowsHide: true, stdio: 'ignore' });
       child.on('close', () => app.quit());
@@ -49,6 +68,7 @@ function reopenWindow() {
 }
 const send = (channel, payload) => { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); };
 
+const locations = require('./storage-locations')(app, dialog);
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 const DEFAULTS = { stateRoot: '', defaultNet: 'nat', theme: 'system', reduceMotion: false };
 function readSettings() {
@@ -63,38 +83,7 @@ function stateRoot() {
 }
 
 function readReceipts() {
-  const dir = path.join(stateRoot(), 'runs');
-  const out = [];
-  let names = [];
-  try { names = fs.readdirSync(dir); } catch { return { dir, receipts: [], error: null }; }
-  for (const n of names) {
-    const f = path.join(dir, n, 'receipt.json');
-    try {
-      const j = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^﻿/, ''));
-      // Installer receipts (mvl install) are their own kind: exit 0 is a pass, and they never
-      // count as the last fresh build.
-      const isInstall = /installer-receipt/.test(String(j.schema || ''));
-      out.push({
-        kind: isInstall ? 'install' : 'build',
-        runId: j.runId || n,
-        verdict: isInstall ? (j.exitCode === 0 ? 'passed' : 'failed') : j.verdict,
-        repository: isInstall ? (j.installer && j.installer.file) : j.repository,
-        commit: isInstall ? '' : j.commit, hostMinutes: j.hostMinutes, finishedUtc: j.finishedUtc,
-        machine: j.machine ? { name: j.machine.name, project: j.machine.project, hypervisor: j.machine.hypervisor, memoryMB: j.machine.memoryMB, cpus: j.machine.cpus, network: j.machine.network, guestOs: j.machine.guestOs } : null,
-        entrypoints: Array.isArray(j.entrypoints) ? j.entrypoints.map((e) => ({ name: e.entrypoint || e.name || '', result: e.result, exitCode: e.exitCode })) : [],
-        dependencies: j.dependenciesAcquired ? (() => {
-          const s = j.dependenciesAcquired;
-          const count = (v) => Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : 0);
-          const folders = Array.isArray(s.newFolders) ? s.newFolders : [];
-          const mb = folders.reduce((t, f) => t + (Number(f.megabytes) || 0), 0);
-          return { tools: count(s.newlyAvailableTools), programs: count(s.installedPrograms), choco: count(s.chocolateyPackages), folders: folders.length, megabytes: Math.round(mb) };
-        })() : null,
-        path: f
-      });
-    } catch { /* an unreadable or partial receipt is skipped, never invented */ }
-  }
-  out.sort((a, b) => String(b.finishedUtc || b.runId).localeCompare(String(a.finishedUtc || a.runId)));
-  return { dir, receipts: out, error: null };
+  return require('./read-receipts')(path.join(stateRoot(), 'runs'));
 }
 
 // Non-secret facts from each machine's vm.json (never the credential file). Read-only.
@@ -105,7 +94,7 @@ function readMetas() {
   try { names = fs.readdirSync(dir); } catch { return out; }
   for (const n of names) {
     try {
-      const j = JSON.parse(fs.readFileSync(path.join(dir, n, 'vm.json'), 'utf8').replace(/^﻿/, ''));
+      const j = JSON.parse(fs.readFileSync(path.join(dir, n, 'vm.json'), 'utf8').replace(/^ï»¿/, ''));
       out[String(j.name || n).toLowerCase()] = {
         name: j.name || n, os: j.os || 'windows', osLabel: j.osLabel || '', memoryMB: j.memoryMB, cpus: j.cpus, diskGB: j.diskGB, hypervisor: j.hypervisor, hypervisorVersion: j.hypervisorVersion,
         secureBoot: j.secureBoot, userName: j.userName, defaultPassword: typeof j.defaultPassword === 'boolean' ? j.defaultPassword : null,
@@ -130,7 +119,7 @@ function readMedia() {
       const st = fs.statSync(f);
       if (!st.isFile()) continue;
       if (/^media-.*\.json$/i.test(n)) {
-        const j = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^﻿/, ''));
+        const j = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^ï»¿/, ''));
         out.receipts.push({ name: n, file: j.file || (j.path ? path.basename(String(j.path)) : ''), sha256: j.sha256, host: j.host, bytes: j.bytes || j.size });
       } else out.files.push({ name: n, bytes: st.size });
     } catch { /* skip unreadable */ }
@@ -139,6 +128,7 @@ function readMedia() {
 }
 
 function createWindow() {
+  const statusHub = require('../shared/status-hub-ipc').registerStatusHub('manager');
   settings = readSettings();
   registerDocs(app);
   dimsum.register(ipcMain, app);
@@ -146,7 +136,7 @@ function createWindow() {
   require('../shared/personal-ipc').register(ipcMain, app);
   require('../shared/base64-ipc').register(ipcMain, app);
   require('../shared/ollama-ipc').register(ipcMain, app); require('../shared/minecraft-ipc').register(ipcMain, app); require('../shared/vdisk-ipc').register(ipcMain, app);
-  const b = registerBuild(app, () => win);
+  const b = registerBuild(app, () => win, statusHub);
   const runner = createRunner({ getRepoDir: b.getRepoDir, getStateRoot: () => settings.stateRoot || '', getResolvedRoot: stateRoot });
   const busy = () => runner.active() + (b.isRunning() ? 1 : 0);
   require('../shared/extensions-ipc').register(ipcMain, app);
@@ -198,6 +188,8 @@ function createWindow() {
   app.on('before-quit', hideWhileWorking);
   app.on('will-quit', () => tray?.destroy());
 
+  ipcMain.handle('mvl:locations', () => locations.overview());
+  ipcMain.handle('mvl:choose-location', (_event, kind, reset) => locations.choose(win, kind, reset === true));
   ipcMain.handle('mvl:settings-get', () => ({ ...settings, resolvedRoot: stateRoot(), repo: b.getRepoDir() }));
   ipcMain.handle('mvl:settings-set', (_e, patch) => {
     const next = { ...settings };
@@ -213,7 +205,11 @@ function createWindow() {
   });
   ipcMain.handle('mvl:run', (_e, op, params, id, label) => {
     const jobId = typeof id === 'string' ? id : null;
-    return runner.run(op, params, { id: jobId, label: typeof label === 'string' ? label.slice(0, 160) : '', onLine: jobId ? (l) => send('mvl:line', { id: jobId, ...l }) : null });
+    return statusHub.observe('Lab command', () => runner.run(op, params, {
+      id: jobId,
+      label: typeof label === 'string' ? label.slice(0, 160) : '',
+      onLine: jobId ? (l) => send('mvl:line', { id: jobId, ...l }) : null
+    }), (result) => result.cancelled ? 'cancelled' : result.ok ? 'succeeded' : 'failed');
   });
   // Jobs that were running when the manager last closed. The marker file is the only source; nothing is invented.
   ipcMain.handle('mvl:recovered', () => runner.scanRecovered());
@@ -401,10 +397,12 @@ function createWindow() {
   makeWindow = () => {
   const sz = (process.argv.find((a) => /^--size=\d+x\d+$/.test(a)) || '').slice(7).split('x').map(Number);
   win = new BrowserWindow({
+    icon: path.join(__dirname, "../../renderer/manager/manager.png"),
     width: sz[0] || 1320, height: sz[1] || 880, minWidth: sz[0] && sz[0] < 340 ? sz[0] : 340, minHeight: 520, title: 'Material VM Labs', autoHideMenuBar: true, backgroundColor: '#141316', titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#CAC4CF', height: 32 }, 
     icon: iconPath,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
+  win.webContents.session.setDownloadPath(locations.overview().saves);
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); if (/^https?:\/\//i.test(url)) shell.openExternal(url); } });
   win.loadFile(path.join(root, 'renderer', 'manager', 'index.html'));
@@ -421,7 +419,14 @@ if (!app.requestSingleInstanceLock()) {
   // (the same confirmed path as Quit in the notification area).
   app.on('second-instance', (_e, argv) => { if (argv.includes('--quit')) requestQuit(); else reopenWindow(); });
   if (process.argv.includes('--quit')) app.whenReady().then(() => app.quit()); // nothing running to ask
-  if (!process.argv.includes('--quit') && !process.squirrelEvent) app.whenReady().then(createWindow);
+  if (!process.argv.includes('--quit') && !process.squirrelEvent) app.whenReady().then(async () => {
+    if (!await locations.launch()) { app.quit(); return; }
+    await createWindow();
+    if (process.platform === 'win32' && app.isPackaged && !process.env.PORTABLE_EXECUTABLE_DIR
+        && fs.existsSync(path.resolve(path.dirname(process.execPath), '..', 'Update.exe'))) {
+      setImmediate(() => updateCliPath());
+    }
+  }).catch(e => { dialog.showErrorBox('Could not open storage folders', e.message); app.quit(); });
 }
 // Last window closed: quit, unless before-quit hides the app because a job is still running.
 app.on('window-all-closed', () => app.quit());

@@ -85,25 +85,39 @@
   // o: { id, edge: 'e'|'w', min, max: () => number, centered, label }
   function sizable(el, o) {
     const key = 'mvl.panel.' + o.id;
-    const max = () => (o.max ? o.max() : window.innerWidth - 32);
-    let w = (store.get(key) || {}).w || 0;
-    const apply = () => { if (w) el.style.width = clamp(w, o.min || 280, Math.max(o.min || 280, max())) + 'px'; };
+    const max = () => Math.max(1, Math.min(window.innerWidth, o.max ? o.max() : window.innerWidth - 32));
+    const min = () => Math.min(o.min || 280, max());
+    let w = (store.get(key) || {}).w;
+    if (!Number.isFinite(w) || w <= 0) w = 0;
+    const apply = () => {
+      el.style.width = w ? clamp(w, min(), max()) + 'px' : '';
+      const h = el.querySelector(':scope > .pn-h');
+      if (h) {
+        h.setAttribute('aria-valuemin', String(min()));
+        h.setAttribute('aria-valuemax', String(max()));
+        h.setAttribute('aria-valuenow', String(clamp(Math.round(el.getBoundingClientRect().width), min(), max())));
+      }
+    };
     const add = () => {
       if (el.querySelector(':scope > .pn-h')) return;
       const h = handle(o.edge, o.label || 'Resize', (dx) => {
         const cur = el.getBoundingClientRect().width;
         const f = o.centered ? 2 : 1;
-        w = clamp(cur + (o.edge === 'w' ? -dx : dx) * f, o.min || 280, Math.max(o.min || 280, max()));
-        el.style.width = w + 'px';
+        w = clamp(cur + (o.edge === 'w' ? -dx : dx) * f, min(), max());
+        apply();
       }, () => store.set(key, { w }));
-      h.addEventListener('dblclick', () => { w = 0; el.style.width = ''; store.set(key, {}); });
+      function reset() { w = 0; store.set(key, {}); apply(); }
+      h.addEventListener('dblclick', reset);
+      h.addEventListener('keydown', (e) => {
+        if (e.key === 'Home') { e.preventDefault(); reset(); }
+      });
       el.classList.add('pn-sizable');
       el.append(h);
     };
     add(); apply();
     const onResize = () => apply();
     window.addEventListener('resize', onResize);
-    return { reattach: add, reset() { w = 0; el.style.width = ''; store.set(key, {}); }, dispose() { window.removeEventListener('resize', onResize); } };
+    return { reattach() { add(); apply(); }, reset() { w = 0; store.set(key, {}); apply(); }, dispose() { window.removeEventListener('resize', onResize); } };
   }
 
   // ---------- dockable panel ----------
@@ -129,7 +143,12 @@
     }
     function apply() {
       el.dataset.dock = s.mode;
-      if (o.place) o.place(s.mode);
+      if (o.place && el.dataset.placedDock !== s.mode) {
+        const focused = el.contains(document.activeElement) ? document.activeElement : null;
+        o.place(s.mode);
+        el.dataset.placedDock = s.mode;
+        if (focused && document.activeElement !== focused) focused.focus({ preventScroll: true });
+      }
       if (s.mode === 'float') {
         const f = fixFloat();
         Object.assign(el.style, { left: f.x + 'px', top: f.y + 'px', width: f.w + 'px', height: f.h + 'px', maxHeight: '' });

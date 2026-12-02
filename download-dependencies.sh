@@ -10,10 +10,12 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 print_path=0
+offline="${MVL_DEPENDENCIES_OFFLINE:-0}"
 for a in "$@"; do
   case "$a" in
     -s|--silent|/s) SILENT=1 ;;
     --print-path) print_path=1 ;;
+    --offline) offline=1 ;;
     *) echo "problem: unknown option $a" >&2; exit 2 ;;
   esac
 done
@@ -30,7 +32,7 @@ case "$(uname -s)-$(uname -m)" in
 esac
 command -v python3 >/dev/null 2>&1 || fail "python3 is needed to read dependencies.json"
 command -v tar >/dev/null 2>&1 || fail "tar is needed to extract the archives"
-dl() { if command -v curl >/dev/null 2>&1; then curl -fsSL --retry 2 -o "$2" "$1"; elif command -v wget >/dev/null 2>&1; then wget -q -O "$2" "$1"; else fail "curl or wget is needed to download $1"; fi; }
+dl() { if command -v curl >/dev/null 2>&1; then curl -fsSL --proto '=https' --connect-timeout 20 --max-time 600 --retry 2 -o "$2" "$1"; elif command -v wget >/dev/null 2>&1; then wget -q --https-only --timeout=30 --tries=3 -O "$2" "$1"; else fail "curl or wget is needed to download $1"; fi; }
 
 deps_root="${XDG_CACHE_HOME:-$HOME/.cache}/material-vm-labs/deps"
 mkdir -p "$deps_root"
@@ -66,7 +68,8 @@ if [ -f "$journal" ]; then
   active="$(sed -n 's/^active=//p' "$journal" | head -n1)"
   backup="$(sed -n 's/^backup=//p' "$journal" | head -n1)"
   stamp="$(date +%Y%m%d%H%M%S)"
-  if [ -z "$active" ] || [ -z "$backup" ] || [ "${active#"$deps_root"/}" = "$active" ] || [ "${backup#"$deps_root"/}" = "$backup" ]; then
+  active_name="${active#"$deps_root"/}"
+  if [ "$active_name" = "$active" ] || [[ ! "$active_name" =~ ^[a-z0-9-]+-[0-9]+\.[0-9]+\.[0-9]+$ ]] || [ "$backup" != "$active.bak" ]; then
     # Malformed journal: judge each folder on its own receipt.
     bad=0
     for d in "$deps_root"/*/; do
@@ -108,6 +111,7 @@ while IFS=$'\t' read -r name version source sum archive rootdir provides pathent
   active="$deps_root/$name-$version"
   entry="$active"; [ "$pathentry" = "." ] || entry="$active/$pathentry"
   if valid_tree "$active"; then log "[ok] $name $version already present and verified in $active"; path_entries+=("$entry"); continue; fi
+  [ "$offline" != 1 ] || fail "Offline: $name $version has no verified copy in $active. Online source: $source."
   t0=$(date +%s)
   staging="$deps_root/.staging-$$-$RANDOM$RANDOM"
   mkdir -p "$staging/x"
@@ -147,18 +151,20 @@ done <<< "$entries"
 
 for e in "${path_entries[@]}"; do PATH="$e:$PATH"; done
 export PATH
+npm_options=(ci --no-audit --no-fund)
+if [ "$offline" = 1 ]; then npm_options+=(--offline); export npm_config_offline=true; fi
 
 # npm packages, verified by the integrity hashes in each lock file.
 while IFS=$'\t' read -r pname pdir plock; do
-  [ -f "$here/$plock" ] || { log "[--] $pname: no $plock; skipped"; continue; }
+  [ -f "$here/$plock" ] || fail "$pname: required lockfile $plock is missing"
   want="$(sha256 "$here/$plock")"
   marker="$here/$pdir/node_modules/.mvl-lock.sha256"
   if [ -f "$marker" ] && [ "$(cat "$marker")" = "$want" ] && [ -f "$here/$pdir/node_modules/.package-lock.json" ]; then
     log "[ok] $pname: packages match $plock"; continue
   fi
   log "[..] $pname: npm ci (checked against the integrity hashes in $plock)"
-  if [ "$print_path" = 1 ]; then (cd "$here/$pdir" && npm ci --no-audit --no-fund >&2) || fail "$pname: npm ci failed using $plock"
-  else (cd "$here/$pdir" && npm ci --no-audit --no-fund) || fail "$pname: npm ci failed using $plock"; fi
+  if [ "$print_path" = 1 ]; then (cd "$here/$pdir" && npm "${npm_options[@]}" >&2) || fail "$pname: npm ci failed using $plock"
+  else (cd "$here/$pdir" && npm "${npm_options[@]}") || fail "$pname: npm ci failed using $plock"; fi
   echo "$want" > "$marker"
   log "[ok] $pname: packages installed"
 done < <(python3 -I - "$here/dependencies.json" <<'PY'

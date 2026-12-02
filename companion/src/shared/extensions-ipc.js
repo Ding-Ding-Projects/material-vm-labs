@@ -389,7 +389,18 @@ function createStore({ root, stateFile, builtinDir, execPath, platform, env }) {
     return { v: 1, masterOff: false, removedBuiltins: [], ext: {} };
   };
   let state = readState();
-  const save = () => { try { fs.mkdirSync(path.dirname(stateFile), { recursive: true }); fs.writeFileSync(stateFile, JSON.stringify(state, null, 2)); } catch { /* state is best-effort; consent then asks again */ } };
+  function save() {
+    const pending = stateFile + '.pending-' + crypto.randomUUID();
+    try {
+      fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+      fs.writeFileSync(pending, JSON.stringify(state, null, 2), { flag: 'wx', mode: 0o600 });
+      fs.renameSync(pending, stateFile);
+      return true;
+    } catch {
+      try { fs.unlinkSync(pending); } catch { /* Nothing was staged. */ }
+      return false;
+    }
+  }
   const rec = (id) => (state.ext[id] = state.ext[id] || { enabled: false, allowed: null, builtIn: false, builtInHash: '', runs: [] });
 
   // Copies built-ins in when absent, and updates them only while the person has not modified them.
@@ -449,6 +460,14 @@ function createStore({ root, stateFile, builtinDir, execPath, platform, env }) {
     const r = rec(id); r.allowed = { version, permissions: want, at: new Date().toISOString() }; r.enabled = true; save();
     return { ok: true };
   }
+  function revoke(id) {
+    if (!find(id)) return { ok: false, error: 'no such extension' };
+    const previous = rec(id);
+    state.ext[id] = { ...previous, enabled: false, allowed: null };
+    if (save()) return { ok: true };
+    state.ext[id] = previous;
+    return { ok: false, error: 'Could not save the permission change. Check the profile folder and retry.' };
+  }
   function setMaster(off) { state.masterOff = !!off; save(); return { ok: true, masterOff: state.masterOff }; }
 
   async function run(id, actionId, context, runOpts = {}) {
@@ -483,12 +502,34 @@ function createStore({ root, stateFile, builtinDir, execPath, platform, env }) {
   function install(src, manifest) {
     const dst = path.join(root, manifest.id);
     if (!inside(root, dst)) return { ok: false, error: 'invalid id' };
-    const tmp = dst + '.incoming-' + process.pid;
-    fs.rmSync(tmp, { recursive: true, force: true });
-    copyDir(src, tmp);
-    fs.rmSync(dst, { recursive: true, force: true });
-    fs.renameSync(tmp, dst);
-    const r = rec(manifest.id); r.builtIn = false; r.builtInHash = ''; r.enabled = false; save();
+    fs.mkdirSync(root, { recursive: true });
+    const staging = fs.mkdtempSync(path.join(root, '.install-'));
+    const incoming = path.join(staging, 'incoming');
+    const backup = path.join(staging, 'previous');
+    let keepBackup = false;
+    try {
+      copyDir(src, incoming);
+      const previous = rec(manifest.id);
+      state.ext[manifest.id] = { ...previous, builtIn: false, builtInHash: '', enabled: false, allowed: null };
+      if (!save()) {
+        state.ext[manifest.id] = previous;
+        return { ok: false, error: 'Could not save the permission change. The installed folder was preserved.' };
+      }
+      if (fs.existsSync(dst)) {
+        fs.renameSync(dst, backup);
+        keepBackup = true;
+      }
+      try {
+        fs.renameSync(incoming, dst);
+      } catch (error) {
+        if (keepBackup) fs.renameSync(backup, dst);
+        keepBackup = false;
+        throw error;
+      }
+      keepBackup = false;
+    } finally {
+      if (!keepBackup) fs.rmSync(staging, { recursive: true, force: true });
+    }
     return { ok: true };
   }
   function remove(id) {
@@ -503,7 +544,7 @@ function createStore({ root, stateFile, builtinDir, execPath, platform, env }) {
   function restoreBuiltins() { state.removedBuiltins = []; save(); syncBuiltins(); return { ok: true }; }
   function reload() { state = readState(); syncBuiltins(); return scan(); }
   const summary = () => ({ root, masterOff: !!state.masterOff, removedBuiltins: [...state.removedBuiltins] });
-  return { syncBuiltins, scan, find, setEnabled, allow, setMaster, run, inspectFolder, install, remove, restoreBuiltins, reload, summary };
+  return { syncBuiltins, scan, find, setEnabled, allow, revoke, setMaster, run, inspectFolder, install, remove, restoreBuiltins, reload, summary };
 }
 
 // ---------- IPC ----------
@@ -522,6 +563,7 @@ function register(ipcMain, app) {
   handle('ext:list', () => view());
   handle('ext:reload', () => { store.reload(); return view(); });
   handle('ext:set-enabled', (_e, id, on) => (idOk(id) && typeof on === 'boolean' ? store.setEnabled(id, on) : { ok: false, error: 'invalid request' }));
+  handle('ext:revoke', (_e, id) => (idOk(id) ? store.revoke(id) : { ok: false, error: 'invalid request' }));
   handle('ext:allow', (_e, id, version, perms) => (idOk(id) && typeof version === 'string' && Array.isArray(perms) && perms.length <= 20 ? store.allow(id, version, perms) : { ok: false, error: 'invalid request' }));
   handle('ext:master', (_e, off) => (typeof off === 'boolean' ? store.setMaster(off) : { ok: false, error: 'invalid request' }));
   handle('ext:run', (_e, id, actionId, context) => {

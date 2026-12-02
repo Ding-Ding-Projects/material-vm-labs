@@ -1,32 +1,42 @@
 # Closeout prompt
 
-Copy the block below into a new session to finish the open work recorded in `HANDOFF.md`.
+Copy the block below to continue the required-feature pass.
 
 ```text
-Repository: material-vm-labs (branch main). Read HANDOFF.md (the 2026-11-30 Windows domain lab
-section), AGENTS.md and docs/features/domain-lab.md first.
+Continue the required-feature implementation for Ding-Ding-Projects/material-vm-labs. The
+December 1 pass started from main at f82c09787201c1207cf848c3938f57f4e756b8db, version
+0.1.0. This SHA identifies the starting point. Read HANDOFF.md and ROADMAP.md at the current
+candidate before deciding what has landed. AGENTS.md has the project rules and build entrypoints.
+Use the maintainer's required-feature catalog to check applicability by surface. Compare it with
+docs/features/README.md, the actual entrypoints, and the current verification records.
 
-State: a guided Windows Server 2025 domain controller (mvl dc), a machine tree in the manager,
-Windows 11 sub machines joined to the domain (mvl member) and domain users (mvl users, user-add,
-user-reset, user-disable, user-enable) are proven on a real host with VMware Workstation 26.
-One-click roles (mvl role <dc> configmgr|exchange) are built; the Configuration Manager retry was
-in its prerequisites step when work stopped and its result is unknown.
+Begin with read-only checks. Run git status --short --untracked-files=all and git worktree list
+before touching a checkout. Verify main with git ls-remote --exit-code origin refs/heads/main.
+If the candidate has advanced, read its diff, handoff and evidence before editing or rerunning
+checks. Preserve changes owned by other sessions. Use gh run list and gh release list for
+discovery. Confirm exact candidate and release tag with gh run view and gh release view before
+citing publication. A current release must be neither a draft nor a prerelease. Confirm the tag
+resolves to the intended source, expected assets are downloadable, and their hashes agree.
 
-Finish, one at a time, checking each by running it for real:
-1. On the domain controller read C:\MaterialVmLabs\roles\configmgr.log. Rerun
-   mvl role <dc> configmgr until it reports the role installed (every step is safe to rerun).
-   Fix any failure at its cause, add a regression check, and record the result in the feature
-   article's "What has been proven" table.
-2. mvl member <dc> ws-02 and confirm the Configuration Manager client is installed and the
-   manager shows the client chip.
-3. If the host has about 60 GB free and 16 GB of memory to spare: mvl role <dc> exchange, then
-   confirm mailboxes exist for the domain's users.
-4. Drive wizard steps 3 to 5, the Add sub machine sheet and the Roles sheet in the real manager
-   and fix anything broken; capture README screenshots only from a clean profile, with no private
-   addresses in the picture.
-5. Update docs/features/domain-lab.md (and .yue.md), ROADMAP.md and CHANGELOG.md to match.
+Continue incomplete applicable features from the handoff. The implementation spans the PowerShell
+CLI and TUI, the C# guest setup, the manager, documentation reader and build companion, and the
+public documentation with its PDF edition. Keep counts grounded in those actual surfaces and
+record each gap with its missing behavior or proof. On Windows use build.bat and build-installer.bat
+for the supported build and packaging flow. For focused local checks use tests/run-tests.ps1 and
+node --test tests/*.test.mjs. Use npm run build for the documentation and PDF builders after
+acquiring the pinned dependencies through the documented route. Check the release, installer,
+installed update, built interfaces, public documentation and PDF independently. Only carry a
+prior verdict forward when it covers the source and behavior under review.
 
-Rules: plain English, never claim a check that was not run, keep everything unsigned and say so,
-run tests/run-tests.ps1, node --test tests/*.test.mjs and the leak scan before committing, and
-update HANDOFF.md at the end.
+The November 30 domain-lab handoff records earlier VMware Workstation 26.0.1 proof for the domain
+controller, user operations and Windows 11 domain join. The Configuration Manager retry outcome,
+its client on a new member, Exchange, wizard steps 3 through 5 and the Add sub machine and Roles
+screens were still open at that handoff. Re-read docs/features/domain-lab.md before following up.
+Read an existing Configuration Manager log only on an authorized lab guest. Provisioning or
+changing a host or guest requires its own authorization. Keep site and installer evidence free
+of credentials and personal data. Publish only reviewed public material.
+
+Before closeout, update HANDOFF.md, ROADMAP.md and this prompt with the exact source, checks run,
+open gaps and the next safe action. Record the release and deployment separately using evidence
+actually read back. Keep incomplete roadmap items open and record the verified main ref.
 ```

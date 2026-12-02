@@ -72,8 +72,8 @@
     const meta = state.metas[key(m.Name)] || {};
     const power = m.Power, status = m.Status;
     const duty = Number(m.Runners) > 0;
-    let pill = ['Idle', 'lime'], rg = ['var(--ok)', 1, 'OFF'];
-    if (status && status !== 'ready') { pill = [String(status).replace(/^./, (c) => c.toUpperCase()), /fail|error/i.test(status) ? 'red' : 'cyan']; rg = [/fail|error/i.test(status) ? 'var(--bad)' : 'var(--busy)', /fail|error/i.test(status) ? 0.4 : 0.5, /fail|error/i.test(status) ? 'ERR' : '...']; }
+    let pill = ['Idle', 'idle'], rg = ['var(--ok)', 1, 'OFF'];
+    if (status && status !== 'ready') { pill = [String(status).replace(/^./, (c) => c.toUpperCase()), /fail|error/i.test(status) ? 'red' : 'pending']; rg = [/fail|error/i.test(status) ? 'var(--bad)' : 'var(--busy)', /fail|error/i.test(status) ? 0.4 : 0.5, /fail|error/i.test(status) ? 'ERR' : '...']; }
     else if (power === 'running') { pill = ['Running', 'cyan']; rg = ['var(--busy)', 1, 'RUN']; }
     else if (power === 'unavailable' || power === 'unknown') { pill = ['Unavailable', 'amber']; rg = ['var(--warn)', 0.3, '?']; }
     if (duty) pill = ['Runner on duty', 'amber'];
@@ -163,7 +163,7 @@
   });
 
   // Destructive actions use the two-key super confirmation when it is loaded, else the plain sheet.
-  function superConfirm(o) { return window.MVLSuperConfirm ? window.MVLSuperConfirm.ask(Object.assign({ anchor: document.activeElement }, o)) : confirmSheet({ title: o.action + '?', body: o.affected, label: o.action, danger: true }); }
+  function superConfirm(o) { return window.MVLSuperConfirm ? window.MVLSuperConfirm.ask(Object.assign({ anchor: document.activeElement }, o)) : Promise.resolve(false); }
 
   // ---------- sheets ----------
   function openSheet(html, onMount, onClose) {
@@ -214,6 +214,32 @@
     return [...tabStore.openPages().map((id) => ({ id, label: label(id), ic: ICONS[id] })), ...state.machineTabs.map((n) => ({ id: 'm:' + n, label: n.toUpperCase(), ic: ICONS.machine }))];
   }
   const narrow = window.matchMedia('(max-width: 720px)');
+  let workspaceDock;
+  function syncWorkspaceDock() {
+    const engine = window.dockviewCore;
+    if (!engine?.createMaterialDockview || workspaceDock === null) return;
+    let host = document.getElementById('workspace-dock');
+    try {
+      if (!workspaceDock) {
+        host = document.createElement('div');
+        host.id = 'workspace-dock';
+        host.style.height = 'max(340px, 75vh)';
+        panels.prepend(host);
+        workspaceDock = window.MVLWorkspaceDock.connect({
+          engine, host, parking: panels, items: tabItems, personId: 'material-vm-labs-manager',
+          pageFor: id => id.startsWith('m:') ? machinePanel(id.slice(2)) : P[id],
+          select: selectTab, close: closeTab
+        });
+      }
+      workspaceDock.sync(state.tab);
+    } catch {
+      workspaceDock?.dispose();
+      workspaceDock = null;
+      host?.remove();
+      renderTabs();
+      toast('Docking is unavailable. The navigation tabs are ready.');
+    }
+  }
   function renderTabs() {
     const items = tabItems();
     if (!items.some((t) => t.id === state.tab)) state.tab = items.length ? items[0].id : '';
@@ -225,6 +251,7 @@
     for (const el of panels.querySelectorAll('[role=tabpanel]')) if (el !== active) el.hidden = true;
     noTabs.hidden = active !== noTabs;
     tabStore.setActive(state.tab);
+    syncWorkspaceDock();
     if (p1) p1.syncTabs();
   }
   narrow.addEventListener('change', renderTabs);
@@ -292,6 +319,7 @@
     return items;
   });
   if (window.MVLPalette) {
+    if (window.dockviewCore?.createMaterialDockview) window.MVLPalette.register({ title: 'Reset workspace layout', run: () => workspaceDock?.reset(state.tab) });
     window.MVLPalette.register({ title: 'New tab', hint: 'Every page and machine, searchable', keywords: ['catalog', 'tab', 'open'], run: () => setTimeout(openCatalog) });
     window.MVLPalette.register({ title: 'Open every tab', hint: 'Reopen closed tabs in page order', keywords: ['tabs', 'reopen'], run: openEveryTab });
   }
@@ -473,7 +501,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   async function machineAction(act, name) {
     const m = (state.machines || []).find((x) => key(x.Name) === key(name)); if (!m) return;
     if (act === 'power') {
-      if (m.Power === 'running') { if (!(await confirmSheet({ title: `Stop ${name}?`, body: 'The guest is asked to shut down; after 5 minutes it is powered off. Anything not saved inside it is lost.', label: 'Stop' }))) return; return startJob(`Stop ${name}`, 'stop', { name }, { hold: key(name) }); }
+      if (m.Power === 'running') { if (!(await superConfirm({ action: `Stop ${name}`, affected: 'The guest is asked to shut down; after 5 minutes it is powered off. Anything not saved inside it is lost.' }))) return; return startJob(`Stop ${name}`, 'stop', { name }, { hold: key(name) }); }
       return startJob(`Start ${name}`, 'start', { name }, { hold: key(name) });
     }
     if (act === 'reset') {
@@ -512,8 +540,11 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     const form = { hv: 'auto', size: 'm', net: (state.settings && state.settings.defaultNet) || 'nat', who: 'you', tools: true, share: true, os: 'windows' };
     if (preset && preset.who === 'agent') { form.who = 'agent'; form.tools = false; form.share = false; }
     if (preset && preset.os === 'windows') form.os = 'windows';
+    const namesInUse = new Set((state.machines || []).map((machine) => key(machine.Name)));
+    let suffix = 1;
+    while (namesInUse.has('proof-' + suffix)) suffix++;
     openSheet(`<span class="eyebrow">New lab machine</span><h2>Create a machine</h2>
-<div class="row"><label class="field grow">Name<input data-f="name" class="mono" value="proof-1" autocomplete="off" spellcheck="false"><span class="small" data-hint-name></span></label><label class="field grow">Project<input data-f="project" value="general" autocomplete="off"></label></div>
+<div class="row"><label class="field grow">Name<input data-f="name" class="mono" value="proof-${suffix}" aria-describedby="create-name-hint" autocomplete="off" spellcheck="false"><span id="create-name-hint" class="small" data-hint-name></span></label><label class="field grow">Project<input data-f="project" value="general" autocomplete="off"></label></div>
 <fieldset class="who"><legend>System</legend><div class="seg" role="group" aria-label="System"><button type="button" data-os="windows" aria-pressed="true">Windows 11</button><button type="button" data-os="ubuntu" aria-pressed="false">Ubuntu 24.04</button><button type="button" data-os="debian" aria-pressed="false">Debian 13</button><button type="button" data-os="dc" aria-pressed="false">Domain controller</button></div><span class="small" data-osnote></span></fieldset>
 <fieldset class="who"><legend>Who uses it</legend><div class="seg" role="group" aria-label="Who uses it"><button type="button" data-who="you" aria-pressed="true">You</button><button type="button" data-who="agent" aria-pressed="false">Claude</button></div><span class="small" data-whonote></span></fieldset>
 <div class="chips" style="flex-direction:column;align-items:stretch"><button type="button" class="sw" role="switch" data-sw="tools" aria-checked="true" data-winonly><span class="trk"><span class="knob"></span></span><span>Preinstall tools and Codex (Git, Chocolatey, GitHub CLI, Codex desktop and CLI)</span></button><button type="button" class="sw" role="switch" data-sw="share" aria-checked="true"><span class="trk"><span class="knob"></span></span><span>Share a folder with this PC and open it here</span></button></div>
@@ -527,6 +558,12 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
 <div class="errbox" data-err hidden></div>
 <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-no>Cancel</button><button type="button" class="btn primary" data-go>Create</button></div>`, (el, close) => {
       const f = (n) => $(`[data-f="${n}"]`, el);
+      function nameMessage() {
+        const name = f('name').value.trim();
+        if (!NAME_RE.test(name)) return 'Start with a letter or digit. Use up to 40 letters, digits, dashes or underscores.';
+        if ((state.machines || []).some((machine) => key(machine.Name) === key(name))) return 'A machine with this name already exists.';
+        return '';
+      }
       const sync = () => {
         for (const b of el.querySelectorAll('[data-hv]')) b.setAttribute('aria-pressed', String(b.dataset.hv === form.hv));
         for (const b of el.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed', String(b.dataset.size === form.size));
@@ -542,8 +579,11 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
         $('[data-nethelp]', el).textContent = NET_HELP[form.net];
         const def = !f('pw').value && !f('rand').checked;
         $('[data-lanwarn]', el).hidden = !(form.net === 'bridged' && def);
-        const ok = NAME_RE.test(f('name').value); $('[data-hint-name]', el).textContent = ok ? '' : 'Letters, digits, dash and underscore; up to 40.';
-        if (state.machines && state.machines.some((x) => key(x.Name) === key(f('name').value))) $('[data-hint-name]', el).textContent = 'A machine with this name already exists.';
+        const message = nameMessage();
+        f('name').setAttribute('aria-invalid', String(Boolean(message)));
+        const hint = $('[data-hint-name]', el);
+        const text = message || 'Example: installer-check. Use this name to find the machine later.';
+        if (hint.textContent !== text) hint.textContent = text;
       };
       el.addEventListener('click', (e) => {
         const t = e.target.closest('button'); if (!t) return;
@@ -556,9 +596,12 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
       el.addEventListener('input', sync);
       $('[data-no]', el).addEventListener('click', close);
       $('[data-go]', el).addEventListener('click', () => {
-        const name = f('name').value.trim(); const err = $('[data-err]', el);
-        const bad = !NAME_RE.test(name) ? 'The name needs letters, digits, dash or underscore.' : (state.machines || []).some((x) => key(x.Name) === key(name)) ? 'A machine with this name already exists.' : '';
-        if (bad) { err.hidden = false; err.textContent = bad; return; }
+        const name = f('name').value.trim();
+        if (nameMessage()) {
+          sync();
+          f('name').focus();
+          return;
+        }
         const size = SIZES.find((s) => s.id === form.size);
         const pw = f('pw').value;
         const params = { name, project: f('project').value.trim() || 'general', hv: form.hv, mem: size.mem, cpus: size.cpus, net: form.net, user: f('user').value.trim() || 'mvlbuilder', for: form.who, os: form.os, tools: form.os === 'windows' ? form.tools : undefined, share: form.share, requireTpm: form.os === 'windows' && f('tpm').checked, randomPassword: f('rand').checked, secret: f('rand').checked ? '' : pw };
@@ -706,19 +749,36 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   // ---------- Receipts ----------
   const recSearch = makeSearch({ placeholder: 'Search receipts', label: 'Search receipts', onChange: () => renderReceipts() });
   P.receipts.innerHTML = '<div class="row"><span class="small" id="rInfo"></span><span class="grow"></span><button type="button" class="btn sm" id="rFolder">Open runs folder</button><button type="button" class="btn sm" id="rRefresh">Refresh</button></div><div class="runlist" id="rList"></div>';
-  pageHead('receipts', 'Receipts', 'No receipts yet', collapsibleSearch('receipts-search', recSearch).el, () => p1 && p1.exportReceipts());
+  pageHead('receipts', 'Receipts', 'Loading receipts', collapsibleSearch('receipts-search', recSearch).el, () => p1 && p1.exportReceipts());
   const receiptText = (r) => [r.runId, r.repository, r.commit, r.verdict, r.machine && r.machine.name, r.machine && r.machine.project].join(' ');
   $('#rFolder', P.receipts).addEventListener('click', () => api.openFolder('runs'));
   $('#rRefresh', P.receipts).addEventListener('click', refreshReceipts);
+  $('#rList', P.receipts).addEventListener('click', (event) => {
+    if (event.target.closest('[data-open-machines]')) selectTab('machines');
+  });
   function renderReceipts() { renderReceiptCards(); if (p1) p1.afterReceipts(); }
   function renderReceiptCards() {
     const list = $('#rList', P.receipts), info = $('#rInfo', P.receipts);
+    if (!state.receiptResult || state.receiptResult.error) {
+      const reason = state.receiptResult && state.receiptResult.error;
+      setHead('receipts', reason ? 'Receipts unavailable' : 'Loading receipts');
+      info.textContent = '';
+      list.textContent = reason ? 'Could not load receipts: ' + reason + '. Use Refresh to try again.' : 'Reading the runs folder…';
+      return;
+    }
     setHead('receipts', state.receipts.length ? `${state.receipts.length} receipt${state.receipts.length === 1 ? '' : 's'}` : 'No receipts yet');
     info.textContent = state.receiptsDir ? `${state.receipts.length} receipts in ${state.receiptsDir}` : '';
+    const unavailable = state.receiptResult.unavailable || 0;
+    if (unavailable) info.textContent += ' · Unreadable receipts: ' + unavailable;
+    if (unavailable && !state.receipts.length) {
+      setHead('receipts', 'No readable receipts');
+      list.textContent = 'Open the runs folder to inspect the receipts, then select Refresh.';
+      return;
+    }
     if (recSearch.invalid()) { list.innerHTML = '<div class="errbox">That regex pattern is not valid, so nothing was filtered.</div>'; return; }
     let rs = state.receipts;
     if (recSearch.active()) { rs = rs.filter((r) => recSearch.test(receiptText(r))); recSearch.setStatus(rs.length + ' of ' + state.receipts.length + ' receipts'); }
-    if (!state.receipts.length) { list.innerHTML = '<div class="empty"><h2>No receipts yet</h2><p>' + emptyText('A receipt is written for every fresh-host build, bound to the exact commit. Run a fresh build from a machine.') + '</p></div>'; return; }
+    if (!state.receipts.length) { list.innerHTML = '<div class="empty"><h2>No receipts yet</h2><p>' + emptyText('A receipt is written for every fresh-host build, bound to the exact commit. Run a fresh build from a machine.') + '</p><button type="button" class="btn primary" data-open-machines>Open machines</button></div>'; return; }
     if (!rs.length) { list.innerHTML = '<div class="empty"><h2>No receipt matches</h2></div>'; return; }
     list.innerHTML = rs.map((r) => {
       const c = r.verdict === 'passed' ? 'lime' : 'red';
@@ -727,7 +787,21 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
 <dl class="kv"><dt>Machine</dt><dd>${r.machine ? `<span class="mname">${esc(r.machine.name)}</span> ${esc([r.machine.hypervisor, r.machine.memoryMB ? fmtGB(r.machine.memoryMB) : '', r.machine.cpus ? r.machine.cpus + ' vCPU' : '', r.machine.network].filter(Boolean).join(' · '))}` : 'unknown'}</dd><dt>Run time</dt><dd>${esc(r.hostMinutes != null ? r.hostMinutes + ' min' : 'unknown')}</dd><dt>Entrypoints</dt><dd>${r.entrypoints.map((e) => esc((e.name || 'entry') + ': ' + (e.result || '?'))).join(' · ') || 'none recorded'}</dd>${sf ? `<dt>Acquired</dt><dd>${esc(sf.replace('dependencies acquired: ', ''))}</dd>` : ''}<dt>Run id</dt><dd class="mono">${esc(r.runId)}</dd></dl></article>`;
     }).join('');
   }
-  async function refreshReceipts() { const r = await api.receipts(); state.receipts = r.receipts || []; state.receiptsDir = r.dir; renderReceipts(); renderMachines(); for (const n of state.machineTabs) updateMachine(n); }
+  let receiptRequest = 0;
+  async function refreshReceipts() {
+    const request = ++receiptRequest;
+    let result;
+    try { result = await api.receipts(); }
+    catch (error) { result = { receipts: [], error: error.message || String(error) }; }
+    if (request !== receiptRequest) return;
+    state.receiptResult = result;
+    state.receipts = result.receipts;
+    state.receiptsDir = result.dir;
+    renderReceipts();
+    renderMachines();
+    for (const name of state.machineTabs) updateMachine(name);
+  }
+
 
   // ---------- Media ----------
   P.media.innerHTML = '<section class="card"><span class="eyebrow">Evaluation media</span><p class="muted" style="margin:0">Official Microsoft evaluation media used for unattended installs. Checking re-verifies the stored file; if it is missing, the CLI downloads it (several GB).</p><div id="mList" class="runlist"></div><div class="row"><button type="button" class="btn cyan" id="mCheck">Check media</button><button type="button" class="btn sm" id="mFolder">Open media folder</button></div></section>';
@@ -791,6 +865,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   P.settings.innerHTML = `<div class="cols"><section class="card"><span class="eyebrow">State</span><label class="field">State root (machines, runs, media)<input id="sRoot" class="mono" autocomplete="off" spellcheck="false"></label><p class="small" id="sResolved"></p><div class="row"><button type="button" class="btn primary sm" id="sApply">Apply state root</button><button type="button" class="btn sm" id="sFolder">Open it</button></div><p class="small">Leave it empty to use MVL_HOME or %LOCALAPPDATA%\\MaterialVmLabs. Applying reloads the machine list.</p><div class="errbox" id="sErr" hidden></div></section>
 <section class="card"><span class="eyebrow">New machines</span><div class="seg" role="group" aria-label="Default network" id="sNet">${NETS.map(([n, l]) => `<button type="button" data-n="${n}" aria-pressed="false">${l}</button>`).join('')}</div><p class="small">The network mode the Create sheet starts with. Bridged exposes the guest on your LAN.</p></section>
 <section class="card"><span class="eyebrow">Appearance</span><div id="sAppearance"></div></section>
+<section class="card"><span class="eyebrow">Storage folders</span><p class="small">Close and reopen the manager to apply a change. Copy keeps your previous files.</p><div id="sLocations"></div><p role="status" id="sLocationResult"></p></section>
 <section class="card" id="sLang"></section>
 <section class="card" id="sPersonal"><span class="eyebrow">Personal</span></section>
 <section class="card" id="sVocab"></section>
@@ -800,14 +875,40 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
 <section class="card"><span class="eyebrow">Setup</span><p class="small" id="sSetupState"></p><div class="row"><button type="button" class="btn sm" id="sSetup">Run setup again</button></div></section>
 <section class="card"><span class="eyebrow">Tabs and panels</span><p class="small">Closed tabs stay closed until you reopen them from New tab or Open every tab. The running operations panel remembers where you put it.</p><div class="row"><button type="button" class="btn sm" id="sTabsAll">Open every tab</button><button type="button" class="btn sm" id="sTabsNew">New tab</button><button type="button" class="btn sm" id="sTabsBulk">Close tabs in bulk</button><button type="button" class="btn sm" id="sPanelReset">Reset the running operations panel</button></div></section>
 <section class="card"><span class="eyebrow">History and exports</span><p class="small">Every settings change is kept on this device with undo, redo and restore. Export your settings in JSON, YAML, TOML and more, and import them again.</p><div class="row"><button type="button" class="btn sm" id="sHistory">Settings history</button><button type="button" class="btn sm" id="sExport">Export settings</button></div></section>
-<section class="card"><span class="eyebrow">About</span><dl class="kv" id="sAbout"></dl><div class="row"><button type="button" class="btn sm" id="sChangelog">Changelog</button></div></section></div>`;
+<section class="card"><span class="eyebrow">About</span><dl class="kv" id="sAbout"></dl><div data-about-release></div><div class="row"><button type="button" class="btn sm" id="sChangelog">Changelog</button></div></section></div>`;
   pageHead('settings', 'Settings', 'Settings', null, () => window.MVLHistory && window.MVLHistory.exportSettings());
+  async function renderLocations() {
+    const area = $('#sLocations', P.settings), result = $('#sLocationResult', P.settings);
+    const data = await api.locations();
+    for (const [kind, label] of [['profile', 'Manager preferences'], ['saves', 'Downloaded exports']]) {
+      const row = document.createElement('div');
+      const title = document.createElement('p');
+      title.textContent = label + ': ' + data[kind] + ' (default: ' + data.defaults[kind] + ')';
+      row.append(title);
+      for (const [text, reset] of [['Choose folder', false], ['Reset to default', true]]) {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'btn sm'; button.textContent = text;
+        button.setAttribute('aria-label', text + ' for ' + label);
+        button.onclick = async () => {
+          try {
+            const outcome = await api.chooseLocation(kind, reset);
+            result.textContent = outcome.pending ? 'On next launch: ' + outcome.pending.target : 'Current location retained.';
+          } catch (e) { result.textContent = e.message; }
+        };
+        row.append(button);
+      }
+      area.append(row);
+    }
+    if (data.pending) result.textContent = 'On next launch: ' + data.pending.target;
+  }
+  renderLocations().catch(e => { $('#sLocationResult', P.settings).textContent = e.message; });
   function renderSettings() {
     const s = state.settings; if (!s) return;
     $('#sRoot', P.settings).value = s.stateRoot || '';
     $('#sRoot', P.settings).placeholder = s.resolvedRoot || '';
     $('#sResolved', P.settings).textContent = 'Currently using ' + s.resolvedRoot;
     for (const b of $('#sNet', P.settings).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.n === s.defaultNet));
+    if (window.MVL.showAboutRelease) window.MVL.showAboutRelease($('[data-about-release]', P.settings));
     $('#sAbout', P.settings).innerHTML = [['CLI source', s.repo || 'none'], ['Fonts', 'Roboto Flex and Roboto Mono (SIL OFL), bundled'], ['Network use', 'none by the app; the CLI fetches media and dependencies only when you ask']].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   }
   async function saveSettings(patch) {
@@ -898,7 +999,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
             ctx.data.a = { ok: !!a.ok, data: a.data || null, error: a.error || '' }; ctx.data.b = { ok: !!b.ok, data: b.data || null, error: b.error || '' }; ctx.save();
             if (!btn.isConnected) { ctx.setResult(a.ok ? 'ok' : 'fail', a.ok ? `${hvName(a.data)} answers. New machines use it.` : 'No usable hypervisor: ' + (a.error || 'unknown')); return; }
             btn.disabled = false; btn.textContent = 'Check again'; draw();
-            ctx.setResult(a.ok ? 'ok' : 'fail', a.ok ? `${hvName(a.data)} ${String((a.data && a.data.version) || '').split(' ')[0]} answers. New machines use it.` : 'No usable hypervisor: ' + (a.error || 'unknown') + '. Install VMware Workstation or VirtualBox, then check again. You can continue, but machines cannot be created until this passes.');
+            ctx.setResult(a.ok ? 'ok' : 'fail', a.ok ? `${hvName(a.data)} ${String((a.data && a.data.version) || '').split(' ')[0]} answers. New machines use it.` : 'No usable hypervisor: ' + (a.error || 'unknown') + '. Install VMware Workstation or VirtualBox, then check again. Save and finish later to use the workspace while setup is incomplete.');
           };
           btn.addEventListener('click', run);
           draw();
@@ -922,7 +1023,16 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
           if (/[<>|"*?]/.test(v) || v.length > 400) { if (err) { err.hidden = false; err.textContent = 'That path has characters a Windows folder cannot contain.'; } ctx.setResult('fail', 'Not applied: that path has characters a Windows folder cannot contain.'); return false; }
           if (err) err.hidden = true;
           const changed = v !== ((state.settings && state.settings.stateRoot) || '');
-          if (changed) { await saveSettings({ stateRoot: v }); reloadAll(); }
+          if (changed) {
+            await saveSettings({ stateRoot: v });
+            const saved = await api.settings();
+            if ((saved.stateRoot || '') !== v) {
+              ctx.setResult('fail', 'The selected state folder was not saved. Check the folder and try again.');
+              return false;
+            }
+            state.settings = saved;
+            reloadAll();
+          }
           ctx.setResult('ok', (changed ? 'Applied. Using ' : 'Kept. Using ') + ((state.settings && state.settings.resolvedRoot) || v || 'the default folder'));
           return true;
         } },

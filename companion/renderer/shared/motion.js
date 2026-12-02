@@ -44,7 +44,7 @@
   function reducedByAccessibility() {
     const os = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const app = document.documentElement.dataset.reduceMotion;
-    return app === 'true' || (os && app !== 'false');
+    return Boolean(os || app === 'true' || document.documentElement.dataset.adhdLowStimulation === 'on');
   }
 
   function apply() {
@@ -62,6 +62,7 @@
       root.setProperty(`--mv-${k}-scale`, on ? String(c.scale) : '1');
     }
     document.documentElement.dataset.motion = off ? 'off' : 'on';
+    for (const notice of document.querySelectorAll('[data-motion-accessibility-notice]')) notice.hidden = !reducedByAccessibility();
     for (const f of listeners) { try { f(); } catch { /* ignore */ } }
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage may be unavailable */ } apply(); }
@@ -101,7 +102,7 @@
       const names = Object.keys(PROFILES).concat(Object.keys(state.custom || {}));
       box.innerHTML = `<h3 class="me-title">Animation and transitions</h3>
 <p class="me-help">Tune how every kind of element moves. Changes apply at once. Reduced motion always wins over these settings.</p>
-${reduced ? '<p class="warn" role="status">Reduced motion is on, so nothing moves right now. Your settings are kept for when it is off.</p>' : ''}
+<p class="warn" role="status" data-motion-accessibility-notice ${reduced ? '' : 'hidden'}>Reduced motion is on, so nothing moves right now. Your settings are kept for when it is off.</p>
 <label class="switch-row"><span>All animations</span><input type="checkbox" role="switch" data-me="master" ${state.master ? 'checked' : ''}></label>
 <label class="me-range">Global speed <output>${state.speed.toFixed(2)}x</output><input type="range" min="0.25" max="3" step="0.05" value="${state.speed}" data-me="speed" aria-label="Global speed"></label>
 <div class="me-profiles" role="group" aria-label="Motion profile">${names.map((n) => `<button type="button" class="chipbtn" data-me-profile="${esc(n)}" aria-pressed="${state.profile === n}">${esc(n)}</button>`).join('')}</div>
@@ -169,7 +170,6 @@ ${reduced ? '<p class="warn" role="status">Reduced motion is on, so nothing move
       if (pv) { const d = box.querySelector('.me-demo-' + pv.dataset.mePreview); if (d) { d.classList.remove('play'); void d.offsetWidth; d.classList.add('play'); } }
     });
     render();
-    listeners.add(() => { if (!box.isConnected) return; });
     return box;
   }
 
@@ -187,7 +187,7 @@ ${reduced ? '<p class="warn" role="status">Reduced motion is on, so nothing move
   if (document.body) watchLists(); else document.addEventListener('DOMContentLoaded', watchLists);
 
   if (window.matchMedia) window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', apply);
-  new MutationObserver(apply).observe(document.documentElement, { attributes: true, attributeFilter: ['data-reduce-motion'] });
+  new MutationObserver(apply).observe(document.documentElement, { attributes: true, attributeFilter: ['data-reduce-motion', 'data-adhd-low-stimulation'] });
   apply();
 
   window.MVLMotion = { editor, apply, setProfile, exportJson, importJson, kinds: KINDS.map(([k, l]) => ({ id: k, label: l })), get: () => JSON.parse(JSON.stringify(state)), onChange: (f) => listeners.add(f), reduced: reducedByAccessibility };

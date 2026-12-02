@@ -62,6 +62,7 @@
   function apply() {
     const on = active();
     const html = document.documentElement;
+    const previouslyOn = html.dataset.schoolMode === 'on';
     if (on) {
       html.dataset.schoolMode = 'on';
       if (window.MVLI18n && window.MVLI18n.mode() !== 'en') C.setLangQuiet('en'); // the saved choice stays stored
@@ -70,11 +71,11 @@
     } else {
       delete html.dataset.schoolMode;
       if (observer) { observer.disconnect(); observer = null; }
-      const had = gated.size > 0;
       ungateAll();
-      if (had && window.MVLI18n) { let saved = 'en'; try { saved = localStorage.getItem('mvl-lang') || 'en'; } catch { /* default */ } C.setLangQuiet(saved); }
+      if (previouslyOn && window.MVLI18n) { let saved = 'en'; try { saved = localStorage.getItem('mvl-lang') || 'en'; } catch { /* default */ } C.setLangQuiet(saved); }
     }
     retitle();
+    if (on !== previouslyOn) window.MVLVocab?.refreshWording?.();
   }
   function retitle() {
     if (window.MVLTools) window.MVLTools.register(tool());

@@ -157,6 +157,20 @@ test('a changed version or permission set turns it off until allowed again', asy
   assert.equal((await s.run('sample-check', 'go', { receipt: {} })).needsConsent, true);
   assert.equal(s.setEnabled('sample-check', true).needsConsent, true);
 });
+test('forgetting approval and replacing an installed folder both require fresh consent', async () => {
+  const root = path.join(fresh(), 'extensions');
+  const m = good();
+  writeExt(root, m, '// benign fixture');
+  const s = store(root);
+  assert.equal(s.allow(m.id, m.version, m.permissions).ok, true);
+  assert.equal(s.revoke(m.id).ok, true);
+  assert.equal(store(root).find(m.id).state, 'needs-consent');
+  assert.equal((await s.run(m.id, 'go', {})).needsConsent, true);
+  assert.equal(s.allow(m.id, m.version, m.permissions).ok, true);
+  const replacement = writeExt(fresh(), m, '// updated benign fixture');
+  assert.equal(s.install(replacement, m).ok, true);
+  assert.equal(store(root).setEnabled(m.id, true).needsConsent, true);
+});
 test('timeouts, oversized output, refused answers, non-JSON and silent exits fail with the extension named', async () => {
   const root = path.join(fresh(), 'extensions');
   const mk = (id, code, extra = {}) => { const m = Object.assign(good(), { id }, extra); writeExt(root, m, code); return m; };

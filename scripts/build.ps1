@@ -1,4 +1,4 @@
-﻿# build.ps1: lab machine build. Phases: dependency check, parse every script, run the test
+# build.ps1: lab machine build. Phases: dependency check, parse every script, run the test
 # suite, package the portable dist zip with its SHA-256, then build the companions when the
 # companion folder exists (Node.js through Chocolatey when missing).
 param([switch]$Silent, [switch]$SkipCompanion)
@@ -10,50 +10,57 @@ function Done([string]$m) { Write-Host ("{0} [ok] {1}" -f (Get-Date).ToString('H
 
 Phase "PowerShell $($PSVersionTable.PSVersion) found (built into Windows; no other dependency is needed for the core)."
 $version = (Get-Content -LiteralPath (Join-Path $root 'VERSION') -Raw).Trim()
+$sourceUpdated = ''
 $commit = 'unknown'
 try { $commit = (& git -C $root rev-parse HEAD 2>$null).Trim() } catch { }
-if (-not $commit -or $commit -eq 'unknown') {
-    $manifest = Join-Path $root 'source-manifest.json'
-    if (Test-Path -LiteralPath $manifest) { $commit = (Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json).commit }
-}
-
-Phase 'Parsing every PowerShell script.'
-$bad = 0
-Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|out)\\' } | ForEach-Object {
-    $tokens = $null; $errors = $null
-    [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
-    if ($errors.Count) { $bad++; Write-Host "  problem in $($_.Name): $($errors[0].Message)" }
-}
-if ($bad) { throw "$bad script(s) do not parse." }
-Done 'Every script parses.'
-
-if (Get-Command node.exe -ErrorAction SilentlyContinue) {
-    Phase 'Checking the vocabulary lock.'
-    & cmd.exe /d /c "node `"$(Join-Path $root 'scripts\check-vocabulary.mjs')`" 2>&1"
-    if ($LASTEXITCODE -ne 0) { throw "The vocabulary lock check failed (exit $LASTEXITCODE)." }
-}
-
-Phase 'Checking every JavaScript file parses.'
-$node = Get-Command node.exe -ErrorAction SilentlyContinue
-if ($node) {
-    $badJs = 0
-    # Node writes failures to stderr; Windows PowerShell 5.1 would turn that into a terminating error
-    # under 'Stop', so each check runs through cmd and is judged by its exit code alone.
-    Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object { $_.Extension -in '.js', '.mjs' -and $_.FullName -notmatch '\\(node_modules|dist|out|generated|\.git)\\' } | ForEach-Object {
-        $out = & cmd.exe /d /c "`"$($node.Source)`" --check `"$($_.FullName)`" 2>&1"
-        if ($LASTEXITCODE -ne 0) {
-            $badJs++
-            $why = @($out | Where-Object { $_ -match 'Error' }) | Select-Object -First 1
-            Write-Host "  problem in $($_.FullName.Substring($root.Length + 1)): $why"
-        }
-    }
-    if ($badJs) { throw "$badJs JavaScript file(s) do not parse." }
-    Done 'Every JavaScript file parses.'
-} else { Phase 'Node.js is not installed yet; the companion build below installs it and parses the files as it bundles them.' }
-
-if ($env:MVL_RELEASE_BUILD -eq '1') {
-    Phase 'Release build: the test suite is not run here; the build workflow runs it on the same commit.'
+if ($commit -match '^[a-f0-9]{40}$') {
+    try { $sourceUpdated = (& git -C $root show -s --format=%cI $commit 2>$null).Trim() } catch { }
 } else {
+    $manifest = Join-Path $root 'source-manifest.json'
+    if (Test-Path -LiteralPath $manifest) {
+        $source = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
+        $commit = $source.commit
+        $sourceUpdated = $source.commitUtc
+    }
+}
+
+if ($env:MVL_CI_BUILD_ONLY -eq '1' -or $env:MVL_RELEASE_BUILD -eq '1') {
+    Phase 'Packaging build: local source and test checks are skipped.'
+} else {
+    Phase 'Parsing every PowerShell script.'
+    $bad = 0
+    Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|out)\\' } | ForEach-Object {
+        $tokens = $null; $errors = $null
+        [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
+        if ($errors.Count) { $bad++; Write-Host "  problem in $($_.Name): $($errors[0].Message)" }
+    }
+    if ($bad) { throw "$bad script(s) do not parse." }
+    Done 'Every script parses.'
+
+    if (Get-Command node.exe -ErrorAction SilentlyContinue) {
+        Phase 'Checking the vocabulary lock.'
+        & cmd.exe /d /c "node `"$(Join-Path $root 'scripts\check-vocabulary.mjs')`" 2>&1"
+        if ($LASTEXITCODE -ne 0) { throw "The vocabulary lock check failed (exit $LASTEXITCODE)." }
+    }
+
+    Phase 'Checking every JavaScript file parses.'
+    $node = Get-Command node.exe -ErrorAction SilentlyContinue
+    if ($node) {
+        $badJs = 0
+        # Node writes failures to stderr; Windows PowerShell 5.1 would turn that into a terminating error
+        # under 'Stop', so each check runs through cmd and is judged by its exit code alone.
+        Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object { $_.Extension -in '.js', '.mjs' -and $_.FullName -notmatch '\\(node_modules|dist|out|generated|\.git)\\' } | ForEach-Object {
+            $out = & cmd.exe /d /c "`"$($node.Source)`" --check `"$($_.FullName)`" 2>&1"
+            if ($LASTEXITCODE -ne 0) {
+                $badJs++
+                $why = @($out | Where-Object { $_ -match 'Error' }) | Select-Object -First 1
+                Write-Host "  problem in $($_.FullName.Substring($root.Length + 1)): $why"
+            }
+        }
+        if ($badJs) { throw "$badJs JavaScript file(s) do not parse." }
+        Done 'Every JavaScript file parses.'
+    } else { Phase 'Node.js is not installed yet; the companion build below installs it and parses the files as it bundles them.' }
+
     Phase 'Running the offline test suite.'
     & (Join-Path $PSHOME 'powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'tests\run-tests.ps1')
     if ($LASTEXITCODE -ne 0) { throw "Test suite failed (exit $LASTEXITCODE)." }
@@ -64,17 +71,12 @@ $guestProj = Join-Path $root 'guest-setup\MaterialVmLabsSetup.csproj'
 if (Test-Path -LiteralPath $guestProj) {
     Phase 'Building the guest Setup app (C#, one self-contained exe).'
     if (-not (Get-Command dotnet.exe -ErrorAction SilentlyContinue)) {
-        $choco = Get-Command choco.exe -ErrorAction SilentlyContinue
-        if (-not $choco) { throw 'The .NET SDK (dependency) is missing and Chocolatey is not available to install it.' }
-        Phase 'Installing the .NET 8 SDK dependency through Chocolatey.'
-        & $choco.Source install dotnet-8.0-sdk -y --no-progress | Out-Null
-        $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
-        if (-not (Get-Command dotnet.exe -ErrorAction SilentlyContinue)) { throw 'The .NET SDK install did not put dotnet on PATH.' }
+        throw 'The pinned .NET SDK was not made available. Use build.bat or build-installer.bat to run the dependency fetcher before building.'
     }
     Push-Location (Join-Path $root 'guest-setup')
     try {
         & dotnet publish MaterialVmLabsSetup.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true `
-            -p:IncludeNativeLibrariesForSelfExtract=true -o out --nologo -v q
+            "-p:LabVersion=$version" "-p:SourceUpdated=$sourceUpdated" -p:IncludeNativeLibrariesForSelfExtract=true -o out --nologo -v q
         if ($LASTEXITCODE -ne 0) { throw "Guest Setup build failed (exit $LASTEXITCODE)." }
     } finally { Pop-Location }
     Done 'Guest Setup built: guest-setup\out\MaterialVmLabsSetup.exe'

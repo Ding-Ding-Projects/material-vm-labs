@@ -185,7 +185,7 @@
       filterProps();
       const original = {}; for (const p of panel.querySelectorAll('[data-prop]')) original[p.dataset.prop] = String(S.value(p, p.dataset.prop));
       const changes = () => { const c = {}; for (const p of panel.querySelectorAll('[data-prop]')) { const v = String(S.value(p, p.dataset.prop)); if (v !== original[p.dataset.prop]) c[p.dataset.prop] = v; } return c; };
-      panel.oninput = () => { const n = Object.keys(changes()).length; panel.querySelector('[data-changed]').textContent = n ? n + ' unsaved change' + (n > 1 ? 's' : '') + '.' : 'No changes.'; };
+      panel.oninput = () => { const n = Object.keys(changes()).length; const summary = panel.querySelector('[data-changed]'); if (n) summary.dataset.unsavedWork = 'Server settings'; else delete summary.dataset.unsavedWork; summary.textContent = n ? n + ' unsaved change' + (n > 1 ? 's' : '') + '.' : 'No changes.'; };
       panel.onchange = () => panel.oninput();
       panel.onclick = async (e) => {
         if (!e.target.closest('[data-act="save"]')) return;

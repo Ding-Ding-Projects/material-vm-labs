@@ -52,6 +52,7 @@
     const log = q('[data-log]'), phases = q('.phases'), verdict = q('[data-verdict]'), bar = q('.bar');
     if (cellsEl) cellsEl.innerHTML = ACTIONS.map(([id, l], i) => `<button type="button" class="tab" data-act="${id}" aria-pressed="${id === action}"><b>${i + 1}</b><span class="lbl">${l}</span></button>`).join('');
     const actBtns = [...(cellsEl || root).querySelectorAll('[data-act]')];
+    let submitting = false, stateVersion = 0;
     const goBtn = q('[data-go]'), cancelBtn = q('[data-cancel]');
     const setHelp = () => {
       q('[data-help]').textContent = HELP[action];
@@ -104,6 +105,7 @@
       if (m) { if (m[1] === '..') addPhase(m[2]); else endPhase(true); }
     }
     function onState(s) {
+      stateVersion++;
       if (s.state === 'running') {
         log.textContent = ''; lines = 0; phases.textContent = ''; activePhase = null; phaseCells.length = 0; gauge(); q('[data-exit]').textContent = '';
         setRunning(true); setVerdict('Running ' + s.action, 'cyan'); bar.className = 'bar run'; bar.setAttribute('aria-valuetext', 'running');
@@ -115,22 +117,49 @@
       if (s.state === 'succeeded') { setVerdict('Succeeded', 'lime'); bar.className = 'bar done'; }
       else if (s.state === 'cancelled') { setVerdict('Cancelled, build incomplete', 'amber'); bar.className = 'bar fail'; }
       else { setVerdict('Failed', 'red'); bar.className = 'bar fail'; }
+      if (s.state !== 'succeeded') goBtn.textContent = 'Retry ' + ACTIONS.find(([id]) => id === action)[1].toLowerCase();
+      else goBtn.textContent = 'Start';
       bar.setAttribute('aria-valuetext', s.state);
       const note = document.createElement('div'); note.className = s.state === 'succeeded' ? '' : 'err'; note.textContent = '[gui] ' + s.message;
       log.append(note); log.scrollTop = log.scrollHeight;
     }
     api.onLine(addLine); api.onState(onState);
     goBtn.addEventListener('click', async () => {
-      const r = await api.start(action);
-      if (!r.ok) { setVerdict('Could not start', 'red'); const d = document.createElement('div'); d.className = 'err'; d.textContent = '[gui] ' + r.error; log.append(d); }
+      if (submitting || running || goBtn.disabled) return;
+      submitting = true;
+      goBtn.disabled = true;
+      try {
+        const r = await api.start(action);
+        if (!r.ok) throw new Error(r.error);
+      } catch (error) {
+        if (!running) setVerdict('Could not start', 'red');
+        addLine({ stream: 'err', text: '[gui] ' + error.message });
+        goBtn.textContent = 'Try again';
+      } finally {
+        submitting = false;
+        goBtn.disabled = running;
+      }
     });
-    cancelBtn.addEventListener('click', () => { api.cancel(); setVerdict('Cancelling', 'amber'); });
+    cancelBtn.addEventListener('click', async () => {
+      if (!running || cancelBtn.disabled) return;
+      const version = stateVersion;
+      cancelBtn.disabled = true;
+      try {
+        if (!await api.cancel()) throw new Error('Cancellation was not confirmed.');
+        if (version === stateVersion) setVerdict('Cancelling', 'amber');
+      } catch (error) {
+        if (version === stateVersion) {
+          addLine({ stream: 'err', text: '[gui] ' + error.message });
+          cancelBtn.disabled = false;
+        }
+      }
+    });
     q('[data-folder]').addEventListener('click', () => api.openFolder('dist'));
     api.info().then((i) => {
       q('[data-source]').textContent = i.repo ? i.repo : 'No source available';
       q('[data-embedded]').textContent = (i.repo ? '' : 'Builds are disabled. ') + (i.repoNote || '') + (i.embedded ? '. This exe embeds ' + i.embedded.files + ' tracked files of commit ' + String(i.embedded.commit).slice(0, 12) + '.' : '');
       if (!i.repo) goBtn.disabled = true;
-      if (i.running) { running = true; goBtn.disabled = true; cancelBtn.disabled = false; setVerdict('Running ' + i.running, 'cyan'); }
+      if (i.running && stateVersion === 0) { running = true; goBtn.disabled = true; cancelBtn.disabled = false; setVerdict('Running ' + i.running, 'cyan'); }
     });
   }
   window.MvlBuildPanel = { mount };

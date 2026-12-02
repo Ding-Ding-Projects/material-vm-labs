@@ -444,7 +444,7 @@ input[type="range"] { accent-color: var(--md-sys-color-primary); }
 
 /* Motion lives in motion.css, driven by the animation and transition editor. */
 :root[data-reduce-motion="true"] *, :root[data-reduce-motion="true"] *::before, :root[data-reduce-motion="true"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion="false"]) *, :root:not([data-reduce-motion="false"]) *::before, :root:not([data-reduce-motion="false"]) *::after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root *, :root *::before, :root *::after { animation: none !important; transition: none !important; } }
 :root[data-reduce-motion="true"] .bar.run > i { margin-left: 0; width: 100%; opacity: .6; }
 
 /* Narrow windows: the rail becomes a bottom navigation bar. */
@@ -485,9 +485,36 @@ input[type="range"] { accent-color: var(--md-sys-color-primary); }
   .empty { padding: 32px 20px; border-radius: 28px; }
 }
 
-/* The window draws its own frame: an invisible strip along the top edge moves the window, and
+/* The window draws its own frame: the title strip along the top edge moves the window, and
    a solid cap sits behind the native window buttons so scrolled content never shows through. */
 body::after { content: ''; position: fixed; top: 0; right: 0; width: 150px; height: 34px; background: var(--md-sys-color-surface-container); border-bottom-left-radius: var(--md-sys-shape-corner-large); z-index: 9998; pointer-events: none; }
 .dragbar { position: fixed; top: 0; left: 0; right: 150px; height: 32px; -webkit-app-region: drag; z-index: 9999; }
 button, a, input, select, textarea, label, [role="tab"], [role="switch"] { -webkit-app-region: no-drag; }
 .rail .tab[aria-selected="true"] { box-shadow: none; }
+
+.collection-filters > summary { cursor: pointer; padding: .65rem; }
+.collection-filters > summary:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+
+/* Reserve a complete caption row even when the workspace is scrolled. */
+body:has(> .dragbar) { padding-top: 32px; }
+body:has(> .dragbar) .rail { top: 32px; height: calc(100vh - 32px); }
+.dragbar {
+  right: auto;
+  left: env(titlebar-area-x, 0px);
+  width: env(titlebar-area-width, calc(100% - 150px));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding-inline: 12px;
+  background: var(--md-sys-color-surface-container);
+  color: var(--ink);
+  font: var(--md-sys-typescale-label-large);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.skip:focus { z-index: 10000; }
+@media (max-width: 720px) {
+  body:has(> .dragbar) .rail { top: auto; height: 80px; }
+  body:has(> .dragbar) .stage { padding-top: 8px; }
+  .rail :is(button, a).mark { display: grid; width: 48px; height: 48px; }
+}
