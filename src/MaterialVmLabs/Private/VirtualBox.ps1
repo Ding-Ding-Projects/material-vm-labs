@@ -219,11 +219,13 @@ function Test-MvlVboxGuestFile {
     return ($r.ExitCode -eq 0)
 }
 function Start-MvlVboxGuestProgram {
-    param($State, [string]$Program, [string[]]$ProgramArgs, [switch]$NoWait, [switch]$Interactive, [scriptblock]$CredentialWatch)
+    param($State, [string]$Program, [string[]]$ProgramArgs, [switch]$NoWait, [switch]$Interactive, [scriptblock]$CredentialWatch, [int]$TimeoutSeconds = 0)
     # guestcontrol runs in the guest user's context; $Interactive is accepted for parity.
     $a = @('start')
     if (-not $NoWait) { $a = @('run', '--wait-stdout', '--wait-stderr') }
-    return Invoke-MvlVboxGuest $State ($a + @('--exe', $Program, '--') + @($Program) + $ProgramArgs) -AllowFailure -Watch $CredentialWatch
+    if ($TimeoutSeconds -gt 0) { $a += @('--timeout', "$($TimeoutSeconds * 1000)") }
+    $hostTimeout = if ($TimeoutSeconds -gt 0) { $TimeoutSeconds + 5 } else { 0 }
+    return Invoke-MvlVboxGuest $State ($a + @('--exe', $Program, '--') + @($Program) + $ProgramArgs) -AllowFailure -Watch $CredentialWatch -TimeoutSeconds $hostTimeout
 }
 function Test-MvlVboxGuestReady {
     param($State)

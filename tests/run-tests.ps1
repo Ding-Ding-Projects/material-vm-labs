@@ -417,6 +417,46 @@ Check 'a member machine refuses a parent that is not a ready domain controller' 
     } finally { $env:MVL_HOME = $old; Remove-Item -LiteralPath $t -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+Check 'domain acceptance binds peer checks to one pair and keeps failures distinct from missing evidence' {
+    & $mod {
+        $dcFixture = [pscustomobject]@{ name = 'lab-dc'; computerName = 'DC01'; address = '192.168.56.10'; domainName = 'corp.lab.test';
+            status = 'ready'; hypervisor = 'virtualbox'; network = 'hostonly'; configMgr = [pscustomobject]@{ siteCode = 'LAB' } }
+        $memberFixture = [pscustomobject]@{ name = 'lab-client'; computerName = 'CLIENT01'; domainName = 'corp.lab.test'; parent = 'lab-dc';
+            joined = $true; status = 'ready'; hypervisor = 'virtualbox'; network = 'hostonly' }
+        $trace = @{ guest = @(); powerReads = 0 }
+        function Get-MvlDomainController { return $dcFixture }
+        function Get-MvlState { return $memberFixture }
+        function Invoke-MvlBackend {
+            param($State, $Verb)
+            if ($Verb -ne 'Power') { throw 'Unexpected lab mutation.' }
+            $trace.powerReads++
+            return 'running'
+        }
+        function Invoke-MvlDomainCheckGuest {
+            param($State, $Arguments)
+            if ($Arguments -notcontains 'DC01.corp.lab.test' -or $Arguments -notcontains '192.168.56.10') { throw 'Unbound endpoint.' }
+            $trace.guest += "$($State.name):$($Arguments -contains '-Mailflow')"
+            if ($State.name -eq 'lab-dc') { return [pscustomobject]@{ identity = 'passed'; directory = 'passed'; exchangeMailflow = 'passed' } }
+            return [pscustomobject]@{ identity = 'passed'; dns = 'failed'; secureChannel = 'unexpected'; extra = 'fixture must not appear in output' }
+        }
+        $result = Test-MvlDomainLab 'lab-dc' 'lab-client'
+        if ($result.ok -or ($trace.guest -join ',') -ne 'lab-dc:False,lab-client:False' -or
+            ($result.checks | Where-Object check -eq 'dns').state -ne 'failed' -or
+            ($result.checks | Where-Object check -eq 'secureChannel').state -ne 'unavailable' -or
+            ($result | ConvertTo-Json -Depth 8) -match 'unexpected|fixture must not|exchangeMailflow') { return $false }
+        $trace.guest = @()
+        $null = Test-MvlDomainLab 'lab-dc' 'lab-client' -Mailflow
+        if (($trace.guest -join ',') -ne 'lab-dc:True,lab-client:False') { return $false }
+        $trace.guest = @(); $trace.powerReads = 0
+        $dcFixture.hypervisor = 'vmware'; $memberFixture.hypervisor = 'vmware'
+        $result = Test-MvlDomainLab 'lab-dc' 'lab-client'
+        if ($trace.powerReads -or $trace.guest.Count -or @($result.checks | Where-Object state -ne 'unavailable').Count) { return $false }
+        $memberFixture.parent = 'other-dc'
+        try { Test-MvlDomainLab 'lab-dc' 'lab-client'; return $false }
+        catch { return ($_.Exception.Message -like 'verify-domain needs a recorded ready*' -and !$trace.powerReads) }
+    }
+}
+
 Check 'the Server tools step accepts VMware Tools signed by Broadcom or VMware, and nothing else' {
     # Seen 2026-11-30: Workstation 26 tools are signed O=Broadcom Inc, a VMware-only rule rejected them and
     # promotion waited out its full 150 minutes.

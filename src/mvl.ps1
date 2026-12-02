@@ -17,6 +17,7 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
         --hv auto|vmware|virtualbox   (downloads the free Server 2025 evaluation from Microsoft when no --iso is given)
   mvl member <dc> <name> [--user alice]   Windows 11 joined to that domain controller's domain (Configuration Manager client too, when it runs a site)
   mvl client <sub-machine>        install the Configuration Manager client on a machine that joined before the site existed, and prove the site manages it
+  mvl verify-domain <dc> <member> [--mailflow] [--json]   verify a running VirtualBox lab pair without changing its configuration
   mvl role <dc> exchange|configmgr|catalog [--org "Corp Lab"] [--site LAB]   one-click Exchange Server SE or Configuration Manager; catalog fills Software Center with every public Ding Ding Projects app
   mvl golden setup [--repo name] [--password-stdin]   make or reuse a public repository for encrypted golden image builds (GitHub CLI); the images' Administrator password on standard input
   mvl golden build [test|configmgr|exchange] [--verify-only]   build and publish ciphertext, or verify without publishing
@@ -132,6 +133,18 @@ try {
             if (-not $name) { throw 'usage: mvl client <sub-machine>' }
             $s = Add-MvlConfigMgrClient -Name $name
             Out-Result ([pscustomobject]@{ name = $s.name; parent = $s.parent; configMgrClient = $s.configMgrClient })
+        }
+        'verify-domain' {
+            $usage = 'usage: mvl verify-domain <dc> <member> [--mailflow] [--json] [--home <dir>]'
+            if (!$name -or $Argv.Count -lt 3 -or $Argv[2].StartsWith('--')) { throw $usage }
+            for ($i = 3; $i -lt $Argv.Count; $i++) {
+                if ($Argv[$i] -in '--json', '--mailflow') { continue }
+                if ($Argv[$i] -eq '--home' -and $i + 1 -lt $Argv.Count -and !$Argv[$i + 1].StartsWith('--')) { $i++; continue }
+                throw $usage
+            }
+            $report = Test-MvlDomainLab -Controller $name -Member $Argv[2] -Mailflow:(Has-Flag 'mailflow')
+            if ($script:json) { Out-Result $report } else { Out-Result $report.checks }
+            if (!$report.ok) { exit 1 }
         }
         'role' {
             $role = if ($Argv.Count -gt 2 -and -not $Argv[2].StartsWith('--')) { $Argv[2] } else { $null }

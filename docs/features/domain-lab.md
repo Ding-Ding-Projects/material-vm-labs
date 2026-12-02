@@ -119,6 +119,22 @@ must have a working secure channel to the recorded controller. Success requires 
 site, registration, policy from the recorded management point and Software Center. The guest log is
 `C:\MaterialVmLabs\configmgr-client.log`.
 
+## Verify a running domain lab
+
+Run `mvl verify-domain <controller> <member> --json` to check one registered host-only VirtualBox
+lab pair. The report lists each check as `passed`, `failed` or `unavailable`. It checks the
+recorded machine identities, private controller address, member DNS and AD secure channel,
+Configuration Manager site and client health, and Exchange services and the certificate-validated
+OWA HTTPS endpoint. The command verifies current applied machine policy without requesting a policy
+refresh. The CLI returns 0 when every requested check passes, 1 when any check is incomplete, and
+2 for invalid syntax. A missing Guest Additions channel, a powered-off lab guest, or VMware's
+unsupported secure verification transport yields unavailable evidence. The command leaves power,
+configuration and user mailboxes alone and removes its temporary guest verification script.
+
+Add `--mailflow` to request the local Exchange `Test-Mailflow` probe to the controller's own
+system mailbox. The default command sends no test message. An untrusted or wrong-name OWA
+certificate yields failed HTTPS evidence.
+
 ## Networking inside the lab
 
 A host-only lab has no router, and without a gateway Windows reports no network at all, so BITS (which the
