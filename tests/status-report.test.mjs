@@ -146,3 +146,22 @@ test('closing the owner window while readback is pending prevents a new submissi
   assert.equal((await pending).state, 'disconnected');
   assert.deepEqual(actions, ['hello', 'read']);
 });
+
+test('a destination rotation after explicit connection stops before a new report leaves', async () => {
+  let fingerprint = 'original';
+  const frames = [];
+  const c = native.controller({
+    profiles: () => [{ id: 'fixture', fingerprint }],
+    snapshot: () => ({ records: [row] }),
+    transport: async (_profile, frame) => {
+      frames.push(frame.action);
+      return { v: 1, nonce: frame.nonce, state: 'ready' };
+    },
+  });
+  c.optIn(true);
+  assert.equal((await c.connect('fixture')).state, 'ready');
+  const review = c.prepare('build');
+  fingerprint = 'replacement';
+  assert.equal((await c.send(review.ticket)).state, 'readback-unavailable');
+  assert.deepEqual(frames, ['hello']);
+});

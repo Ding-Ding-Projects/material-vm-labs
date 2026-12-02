@@ -15,6 +15,13 @@ function controller({ profiles = ssh.destinations, transport = ssh.exchange, sna
     return profiles().map(({ id, fingerprint }) => ({ id, fingerprint }));
   }
   async function exchange(selected, action, prepared) {
+    const live = profiles().find((profile) => profile.id === selected.id);
+    if (
+      !live ||
+      ['fingerprint', 'host', 'port', 'user', 'alias', 'knownHosts'].some((key) => live[key] !== selected[key])
+    ) {
+      throw new Error('DESTINATION_CHANGED');
+    }
     const frame = { v: 1, nonce: randomUUID(), action };
     if (prepared) {
       frame.operation = prepared.operation;
