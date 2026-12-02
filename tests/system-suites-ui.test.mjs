@@ -1,6 +1,6 @@
 // Browser checks for the System tools' screens with mocked bridges (window.mvlOllama,
 // window.mvlMinecraft, window.mvlVdisk). The mocks stand in for the main process; nothing here
-// reaches Ollama, Mojang, a Java server or Windows. Needs the playwright package and Chromium.
+// reaches Ollama, Mojang, a Java server or Windows. Uses the documentation build's Chromium installation.
 // Run: node --test tests/system-suites-ui.test.mjs   (SHOTS=<dir> saves screenshots)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const page = pathToFileURL(path.join(root, 'companion/renderer/manager/index.html')).href;
 const tool = (f) => pathToFileURL(path.join(root, 'companion/renderer/shared/tools', f)).href;
 const SHOTS = process.env.SHOTS || '';
-let playwright = null; try { playwright = require('playwright'); } catch { /* skipped below */ }
+let playwright;
+for (const name of ['playwright', 'playwright-core']) {
+  try { playwright = require(name); break; } catch { /* try the other supported distribution */ }
+}
 
 const BASE = `(function(){const ok=(d)=>Promise.resolve(d);
 window.mvl={settings:()=>ok({stateRoot:'',resolvedRoot:'C:\\\\Users\\\\you\\\\AppData\\\\Local\\\\MaterialVmLabs',defaultNet:'nat',theme:'light',reduceMotion:false,repo:'bundled'}),setSettings:(p)=>ok(p),run:()=>ok({ok:true,data:[]}),recovered:()=>ok([]),dismissRecovered:()=>ok(true),openShare:()=>ok(true),cancel:()=>ok(true),receipts:()=>ok({receipts:[],dir:''}),metas:()=>ok({}),mediaInfo:()=>ok({receipts:[],files:[]}),selectServerMedia:()=>ok(null),shot:()=>ok({ok:false}),copy:()=>ok(true),openFolder:()=>ok(true),onLine:()=>{},ghStatus:()=>ok({ok:true,user:'you'}),runnerLive:()=>ok({}),ghRepos:()=>ok({ok:true,repos:[]}),runnerHost:()=>ok({ok:true}),runnerWorkflows:()=>ok([]),runnerRunWorkflow:()=>ok({}),onRunnerStep:()=>{}};
