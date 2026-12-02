@@ -153,6 +153,15 @@ function register(ipcMain, app) {
   }
 
   const h = {};
+  const ssh = require('./minecraft-ssh');
+  h.sshHosts = async () => ({ ok: true, ids: (await ssh.profiles(app.getPath('userData'))).map(profile => profile.id) });
+  h.sshService = async request => {
+    if (meta(request.id).id !== request.id) throw new Error('Unknown server.');
+    if (request.action === 'start' && !(await h.eula(request.id)).accepted) throw new Error('Accept the Minecraft EULA for this server first.');
+    const profile = (await ssh.profiles(app.getPath('userData'))).find(row => row.id === request.profile);
+    if (!profile) throw new Error('Select a registered SSH host.');
+    return ssh.request(profile, request);
+  };
   const plugins = require('./minecraft-plugins');
   const paperDirectory = id => {
     const record = meta(id);
@@ -210,11 +219,14 @@ function register(ipcMain, app) {
   h.targets = async () => {
     const d = await run('docker', ['version', '--format', '{{.Server.Version}}'], { timeout: 6000 });
     const java = await javaList(false);
+    let hosts = []; let hostError = '';
+    try { hosts = await ssh.profiles(app.getPath('userData')); } catch (error) { hostError = error.message; }
+    const sshDetail = hostError || (hosts.length ? hosts.length + ' registered hosts. Choose Remote services to check a registered instance.' : 'No pinned server-management hosts registered.');
     return { ok: true, targets: [
       { id: 'local', label: 'Local process', available: true, detail: java.length ? `Java found: ${java.map((j) => j.major).join(', ')}` : 'No Java runtime was found; servers cannot start until one is installed.' },
       { id: 'local-docker', label: 'Local Docker', available: d.code === 0, detail: d.code === 0 ? `Engine ${d.out.trim()}. Start an owned server from Overview using its matching local Eclipse Temurin runtime image.` : d.missing ? 'Docker is not installed or not on PATH.' : 'Docker is installed but its engine did not answer.' },
-      { id: 'ssh', label: 'SSH process', available: false, detail: 'Not built yet: this app has no SSH host approval or credential handling for server management.' },
-      { id: 'ssh-docker', label: 'SSH Docker', available: false, detail: 'Not built yet: needs SSH host approval plus a remote Docker adapter.' },
+      { id: 'ssh', label: 'SSH process', available: hosts.length > 0, detail: sshDetail },
+      { id: 'ssh-docker', label: 'SSH Docker', available: hosts.length > 0, detail: sshDetail },
     ] };
   };
   h.list = async () => {

@@ -236,6 +236,10 @@ const ALLOWED = {
   eula: (a) => need(validServerId(a), 'Unknown server.'),
   acceptEula: (a) => need(isObj(a) && validServerId(a.id) && a.personAccepted === true, 'The EULA is accepted only by the person ticking the box.'),
   setRuntime: (a) => { need(isObj(a) && validServerId(a.id), 'Bad request.'); need(a.javaPath == null || validAbsPath(a.javaPath), 'Pick a detected Java.'); need(Number.isInteger(a.memMb) && a.memMb >= 512 && a.memMb <= 262144, 'Memory must be 512 MB to 256 GB.'); },
+  sshHosts: a => need(a == null, 'Unexpected options.'),
+  sshService: a => need(isObj(a) && Object.keys(a).length === 4 && validServerId(a.id) &&
+    typeof a.profile === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(a.profile) &&
+    ['ssh', 'ssh-docker'].includes(a.target) && ['inspect', 'start', 'stop'].includes(a.action), 'Unknown remote service action.'),
   startContainer: id => need(validServerId(id), 'Select a managed server.'),
   start: (a) => need(validServerId(a), 'Unknown server.'),
   stop: (a) => need(validServerId(a), 'Unknown server.'),

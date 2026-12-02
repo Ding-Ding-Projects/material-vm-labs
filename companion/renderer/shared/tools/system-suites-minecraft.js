@@ -38,7 +38,7 @@
       if (view === 'new') return drawNew();
       const s = servers.find((x) => x.id === selected); if (!s) { main.innerHTML = '<p class="sys-meta">Pick a server or create a new one.</p>'; return; }
       main.innerHTML = `<h3>${esc(s.name)}</h3><div data-stabs></div>`;
-      const t = S.subtabs([{ id: 'overview', label: 'Overview' }, { id: 'console', label: 'Console' }, { id: 'settings', label: 'Settings' }, { id: 'world', label: 'World generator' }, ...(s.flavour === 'paper' && api.importPlugin ? [{ id: 'plugins', label: 'Plugins' }] : []), ...(api.applianceInspect ? [{ id: 'appliance', label: 'Host and export' }] : [])], (id, panel) => drawServerTab(s, id, panel), 'Server sections');
+      const t = S.subtabs([{ id: 'overview', label: 'Overview' }, { id: 'console', label: 'Console' }, { id: 'settings', label: 'Settings' }, { id: 'world', label: 'World generator' }, ...(s.flavour === 'paper' && api.importPlugin ? [{ id: 'plugins', label: 'Plugins' }] : []), ...(api.sshHosts ? [{ id: 'remote', label: 'Remote services' }] : []), ...(api.applianceInspect ? [{ id: 'appliance', label: 'Host and export' }] : [])], (id, panel) => drawServerTab(s, id, panel), 'Server sections');
       main.querySelector('[data-stabs]').append(t.el); t.select('overview');
     }
 
@@ -114,9 +114,39 @@
       if (id === 'overview') return drawOverview(s, panel);
       if (id === 'console') return drawConsole(s, panel);
       if (id === 'settings') return drawSettings(s, panel);
+      if (id === 'remote') return drawRemote(s, panel);
       if (id === 'plugins') return drawPlugins(s, panel);
       if (id === 'appliance') return drawAppliance(s, panel);
       return drawWorld(s, panel);
+    }
+    async function drawRemote(server, panel) {
+      const hosts = await api.sshHosts();
+      if (panel.dataset.view !== 'remote') return;
+      if (!hosts.ok || !hosts.ids.length) {
+        panel.innerHTML = S.unavailable('No remote server hosts available', hosts.error || 'Register a pinned SSH host and a matching managed service on that host first.');
+        return;
+      }
+      panel.innerHTML = `<h4>Remote services</h4><p>Connect to an explicitly registered Linux service for this server. Service state reports whether the host is running the unit. Client connectivity requires a separate check.</p>
+        ${S.sel('host', 'Approved host', hosts.ids[0], hosts.ids)}
+        ${S.sel('target', 'Service target', 'ssh', [['ssh', 'Remote process'], ['ssh-docker', 'Remote Docker']])}
+        <div class="sys-row"><button type="button" class="btn" data-remote="inspect">Read service state</button>
+        <button type="button" class="btn" data-remote="start">Start service</button>
+        <button type="button" class="btn" data-remote="stop">Stop service</button></div><p role="status" data-state></p>`;
+      const state = panel.querySelector('[data-state]');
+      panel.onclick = async event => {
+        const button = event.target.closest('[data-remote]');
+        if (!button) return;
+        const profile = S.value(panel, 'host'), target = S.value(panel, 'target'), action = button.dataset.remote;
+        if (action === 'stop' && !(await ctx.confirm({ action: 'Stop remote service', affected: server.name + ' on ' + profile }))) return;
+        const controls = [...panel.querySelectorAll('button,select')];
+        controls.forEach(control => { control.disabled = true; });
+        state.textContent = 'Contacting ' + profile + '…';
+        try {
+          const reply = await api.sshService({ id: server.id, profile, target, action });
+          state.textContent = reply.ok ? profile + ': ' + reply.state : reply.error;
+        } catch (error) { state.textContent = error.message; }
+        finally { controls.forEach(control => { control.disabled = false; }); }
+      };
     }
     async function drawPlugins(server, panel) {
       panel.innerHTML = '<h4>Paper plugins</h4><p>Choose a JAR from a publisher you trust. Plugins run with the server’s permissions when it next starts. Check the publisher’s version and licence before importing.</p><button type="button" class="btn" data-plugin>Import plugin JAR</button><p role="status" data-message></p><ul data-plugins></ul>';
