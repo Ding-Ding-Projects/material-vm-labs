@@ -23,10 +23,8 @@ function attach(directory, database) {
   }
 }
 
-async function record(historyRoot, directory, kind, bytes) {
+function client(historyRoot) {
   const empty = path.join(historyRoot, 'empty');
-  const database = path.join(historyRoot, 'objects.git');
-  fs.mkdirSync(empty, { recursive: true, mode: 0o700 });
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
   Object.assign(env, {
     GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: process.platform === 'win32' ? 'NUL' : '/dev/null',
@@ -41,6 +39,14 @@ async function record(historyRoot, directory, kind, bytes) {
     child.stdin.on('error', () => {});
     child.stdin.end(input);
   });
+  return git;
+}
+
+async function record(historyRoot, directory, kind, bytes) {
+  const empty = path.join(historyRoot,'empty');
+  const database = path.join(historyRoot,'objects.git');
+  fs.mkdirSync(empty,{recursive:true,mode:0o700});
+  const git = client(historyRoot);
   if (!fs.existsSync(database)) await git(['init', '--bare', '--template=' + empty, '--initial-branch=main', 'objects.git']);
   attach(directory, database);
   // Use only the validated bytes as input. Worktree attributes, filters, staged content and
@@ -66,4 +72,30 @@ function enqueue(root, directory, kind, bytes) {
   return pending;
 }
 
-module.exports = { enqueue, attach };
+async function list(root) {
+  if (!fs.existsSync(path.join(root,'objects.git','HEAD'))) return [];
+  const output = await client(root)(['--git-dir=objects.git','log','--no-decorate','--no-show-signature','--max-count=60','--format=%H%x09%aI','refs/heads/main']);
+  return output.split('\n').map(line => {
+    const [id, date] = line.trim().split('\t');
+    if (!/^[0-9a-f]{40,64}$/.test(id) || !Number.isFinite(Date.parse(date))) throw new Error('Invalid stored revision.');
+    return {id,date};
+  });
+}
+
+async function revision(root, kind, id) {
+  if (typeof id !== 'string' || !/^[0-9a-f]{40,64}$/.test(id) || !(await list(root)).some(row=>row.id===id)) throw new Error('Select a revision from this history.');
+  const filename = records.filenames[kind];
+  if (!filename) throw new Error('Unknown history.');
+  const cmd = args => client(root)(['--git-dir=objects.git', ...args]);
+  const tree = await cmd(['ls-tree',id]);
+  const [object, name] = tree.split('\t');
+  if (!/^100644 blob [a-f0-9]{40,64}$/.test(object) || name !== filename) throw new Error('Unexpected history inventory.');
+  const member = id + ':' + filename;
+  if (Number(await cmd(['cat-file','-s',member])) > 4096) throw new Error('Invalid revision size.');
+  const bytes = await cmd(['cat-file','blob',member]);
+  const value = JSON.parse(bytes);
+  if (records.canonicalAppearance(value).trim() !== bytes) throw new Error('Unsupported revision contents.');
+  return value;
+}
+
+module.exports = { enqueue, attach, list, revision };

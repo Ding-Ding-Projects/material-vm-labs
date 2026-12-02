@@ -1213,7 +1213,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
       const panel = machinePanel(name); panel.hidden = false; return panel;
     } };
   }
-  function dockManager() {
+  async function dockManager() {
     if (!window.MVLWorkspace || workspace) return;
     const identity = 'manager:' + (state.settings.repo || 'bundled').toLowerCase();
     tabStore = window.MVLTabs.store(identity, SECTIONS.map(([id]) => id), 'manager');
@@ -1221,9 +1221,10 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     const destinations = SECTIONS.map(([id, title]) => ({ id, title, category: 'Pages',
       create() { P[id].hidden = false; return P[id]; } }));
     for (const name of state.machineTabs) destinations.push(machineDestination(name));
+    const portable = await window.MVLDataLocations?.workspace('manager', identity, SECTIONS.map(([id]) => id));
     const host = document.createElement('div'); panels.before(host);
     workspace = window.MVLWorkspace.mount(host, {
-      identity, destinations, initial: state.tab, initialOpen: tabItems().map(t => t.id), catalog: openCatalog,
+      identity, destinations, initial: portable?.initial?.active || state.tab, initialOpen: portable?.initial ? [...portable.initial.open, ...state.machineTabs.map(n => 'm:' + n)] : tabItems().map(t => t.id), catalog: openCatalog,
       onActivate(id) { if (workspace) { state.tab = id; renderTabs(); } },
       onOpenChange(ids) {
         if (!workspace) return;
@@ -1235,13 +1236,14 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
         tabStore.setExtra(state.machineTabs); state.tab = workspace.api.activePanel?.id || ''; renderTabs();
       }
     });
+    portable?.watch(workspace.api);
     for (const panel of Object.values(P)) if (panel.parentElement === panels) panel.hidden = true;
     state.tab = workspace.api.activePanel?.id || ''; renderTabs();
   }
   (async function init() {
     state.settings = await api.settings();
     window.MVL.applyTheme(state.settings.theme, state.settings.reduceMotion);
-    renderSettings(); renderTabs(); renderMachines(); renderReceipts(); renderMedia(); dockManager();
+    renderSettings(); renderTabs(); renderMachines(); renderReceipts(); renderMedia(); await dockManager();
     loadHv(); refreshMachines(); refreshReceipts(); refreshMedia(); loadRecovered(true);
     setup.startIfNeeded(); setupState();
     window.__mvlReady = true;

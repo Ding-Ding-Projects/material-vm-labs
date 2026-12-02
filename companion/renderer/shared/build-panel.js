@@ -130,7 +130,7 @@
     });
     cancelBtn.addEventListener('click', () => { api.cancel(); setVerdict('Cancelling', 'amber'); });
     q('[data-folder]').addEventListener('click', () => api.openFolder('dist'));
-    api.info().then((i) => {
+    api.info().then(async (i) => {
       q('[data-source]').textContent = i.repo ? i.repo : 'No source available';
       q('[data-embedded]').textContent = (i.repo ? '' : 'Builds are disabled. ') + (i.repoNote || '') + (i.embedded ? '. This exe embeds ' + i.embedded.files + ' tracked files of commit ' + String(i.embedded.commit).slice(0, 12) + '.' : '');
       if (!i.repo) goBtn.disabled = true;
@@ -139,11 +139,14 @@
         const destinations = ['Actions', 'Phases', 'Live output'].map((title, index) => ({
           id: ['actions','phases','output'][index], title, create: () => sections[index]
         }));
+        const identity = 'build:' + (i.repo || 'bundled');
+        const portable = await window.MVLDataLocations?.workspace('build', identity, destinations.map(item => item.id));
         const previous = frame.parentElement;
         frame.remove();
         workspace = window.MVLWorkspace.mount(previous, {
-          identity: 'build:' + (i.repo || 'bundled'), initial: 'actions', destinations
+          identity, initial: portable?.initial?.active || 'actions', initialOpen: portable?.initial?.open, destinations
         });
+        portable?.watch(workspace.api);
       }
       if (i.running) { root.dataset.activeBuild = 'true'; running = true; goBtn.disabled = true; cancelBtn.disabled = false; setVerdict('Running ' + i.running, 'cyan'); }
     });

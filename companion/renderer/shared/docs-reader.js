@@ -8,7 +8,7 @@
   function mount(root, api, opts) {
     opts = opts || {};
     const rail = opts.rail || null; // opt-in standalone layout: a navigation rail owned by the standalone page
-    const seen = new Set();
+    const seen = new Set(window.MVLDataLocations?.portable.topics || []);
     let data = { docs: [] }, cats = [], byId = new Map();
     let route = opts.articleId ? { kind: 'doc', id: opts.articleId } : { kind: 'home' };
     root.classList.add('reader');
@@ -36,14 +36,20 @@
       nav.innerHTML = h;
       if (rail) renderRail();
     }
+    function markTopic(key) {
+      for (const item of window.MVLDataLocations?.portable.topics || []) seen.add(item);
+      if (!seen.has(key) && ['_general','building','extensions','features','getting-started','reference','runners'].includes(key)) {
+        seen.add(key); window.MVLDataLocations?.remember({topics:[...seen]});
+      }
+    }
     function renderRail() {
       const cs = cats.filter((x) => x.key !== '_root');
       const catOf = route.kind === 'doc' && byId.get(route.id) ? byId.get(route.id).categoryKey : (route.kind === 'cat' ? route.key : null);
-      if (catOf) seen.add(catOf);
+      markTopic(catOf);
       const lit = cs.filter((c) => seen.has(c.key)).length;
       const g = rail.querySelector('.gauge');
       if (g) {
-        g.setAttribute('aria-label', 'Reading progress this session: ' + lit + ' of ' + cs.length + ' topics opened');
+        g.setAttribute('aria-label', 'Reading progress: ' + lit + ' of ' + cs.length + ' topics opened');
         g.innerHTML = cs.map((c) => '<i class="' + (seen.has(c.key) ? 'idle' : '') + '"></i>').join('');
       }
       const cells = rail.querySelector('.cells');
@@ -136,7 +142,11 @@
       homeView();
     }
     function go(href, inPane = false) {
-      if (opts.navigate && !inPane) return opts.navigate(href);
+      if (opts.navigate && !inPane) {
+        const article = /^#\/doc\/([^?]+)/.exec(href);
+        if (article) markTopic(byId.get(decodeURIComponent(article[1]))?.categoryKey);
+        return opts.navigate(href);
+      }
       const [pathPart, query] = href.replace(/^#/, '').split('?');
       const parts = pathPart.split('/').filter(Boolean);
       const anchor = query ? (new URLSearchParams(query)).get('a') || '' : '';

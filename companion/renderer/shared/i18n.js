@@ -257,7 +257,7 @@ html[data-lang="bi"] .seg{border-radius:20px}
     const prev = current;
     if (document.body) { unobserve(); restore(document.body); }
     current = mode;
-    if (!quiet) store.set(mode);
+    if (!quiet) { store.set(mode); window.MVLDataLocations?.remember({language:mode}); }
     document.documentElement.lang = mode === 'yue' ? 'zh-HK' : 'en';
     document.documentElement.dataset.lang = mode;
     if (document.body && mode !== 'en') { rebuildReverse(); walk(document.body); observe(); }

@@ -108,6 +108,10 @@ contextBridge.exposeInMainWorld('mvlGuidance', { provenance: () => ipcRenderer.i
 
 contextBridge.exposeInMainWorld('mvlLocations', {
   read: () => ipcRenderer.invoke('locations:read'),
+  history: kind => ipcRenderer.invoke('locations:history', kind),
+  restore: (kind,id) => ipcRenderer.invoke('locations:restore',kind,id),
+  initialPreferences: () => ipcRenderer.sendSync('locations:initial-preferences'),
+  savePreferences: update => ipcRenderer.invoke('locations:preferences-save', update),
   readAppearance: () => ipcRenderer.invoke('locations:appearance-read'),
   saveAppearance: value => ipcRenderer.invoke('locations:appearance-save', value),
   exportAppearance: value => ipcRenderer.invoke('locations:appearance-export', value),

@@ -12,14 +12,16 @@ function canonicalAppearance(record) {
   if (!record || record.version !== 1 || !themes.has(record.theme) || typeof record.reduceMotion !== 'boolean') {
     throw new Error('The saved appearance record is invalid.');
   }
-  return JSON.stringify({ version: 1, theme: record.theme, reduceMotion: record.reduceMotion }, null, 2) + '\n';
+  const output = { version: 1, theme: record.theme, reduceMotion: record.reduceMotion };
+  if (record.preferences) output.preferences = require('./portable-preferences').validate(record.preferences);
+  return JSON.stringify(output, null, 2) + '\n';
 }
 
 function read(directory, kind) {
   const file = path.join(directory, filenames[kind]);
   try {
     const stat = fs.lstatSync(file);
-    if (!stat.isFile() || stat.nlink !== 1 || stat.size > 1024) throw new Error('The appearance record is not a small regular file.');
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size > 4096) throw new Error('The appearance record is not a small regular file.');
     const bytes = fs.readFileSync(file, 'utf8');
     const value = canonicalAppearance(JSON.parse(bytes));
     if (value !== bytes) throw new Error('The appearance record has unexpected content.');

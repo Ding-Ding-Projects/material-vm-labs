@@ -346,9 +346,14 @@ function recordDirectory(app, kind, target) {
   return ownedDirectory(root, 'Material VM Labs Records-' + session.role);
 }
 
-function saveAppearance(app, kind, value) {
+function saveAppearance(app, kind, value, replacePreferences = false) {
   const session = sessions.get(app);
   const directory = recordDirectory(app, kind);
+  if (kind === 'profile' && !replacePreferences) {
+    const old = records.read(directory, kind);
+    const previous = old ? JSON.parse(old).preferences : undefined;
+    if (previous) value = { ...value, preferences: { ...previous, ...value.preferences } };
+  }
   const file = records.write(directory, kind, value, true);
   const bytes = records.canonicalAppearance(value);
   const control = ownedDirectory(session.parent, session.controlName);
@@ -365,10 +370,57 @@ function readAppearance(app) {
   return bytes === null ? null : JSON.parse(bytes);
 }
 
+function readPreferences(app) {
+  const prefs = { ...readAppearance(app)?.preferences };
+  if (Object.hasOwn(prefs,'language') && exists(path.join(app.getPath('appData'), sharedName, 'school-mode.json'))) delete prefs.language;
+  return prefs;
+}
+
+function savePreferences(app, update) {
+  const prefs = require('./portable-preferences').validate(update);
+  if (prefs.workspace && prefs.workspace.role !== sessions.get(app).role) throw new Error('Different workspace owner.');
+  if (prefs.language && exists(path.join(app.getPath('appData'), sharedName, 'school-mode.json'))) delete prefs.language;
+  if (!Object.keys(prefs).length) return;
+  const previous = readAppearance(app) || {version:1, theme:'system', reduceMotion:false};
+  if (Object.entries(prefs).every(([key, value]) => JSON.stringify(previous.preferences?.[key]) === JSON.stringify(value))) return;
+  saveAppearance(app,'profile',{...previous,preferences:{...previous.preferences,...prefs}});
+}
+
 async function settled(app, kind) {
   const session = sessions.get(app);
   await session.histories?.[kind];
   if (session.historyError) throw new Error(session.historyError);
+}
+
+function historyDirectory(app, kind) {
+  if (!['profile','save'].includes(kind)) throw new Error('Unknown history kind.');
+  const session = sessions.get(app);
+  const control = path.join(session.parent,session.controlName);
+  if (!exists(path.join(control,'history-' + kind))) return null;
+  return ownedDirectory(ownedDirectory(session.parent,session.controlName,false),'history-' + kind,false);
+}
+
+async function localHistory(app,kind) {
+  await settled(app, kind);
+  const root = historyDirectory(app,kind);
+  return root ? require('./location-history').list(root) : [];
+}
+
+async function restoreRevision(app,kind,id) {
+  await settled(app,kind);
+  const session = sessions.get(app);
+  if (session.pending) throw new Error('Finish the pending transfer first.');
+  const root = historyDirectory(app,kind);
+  if (!root) throw new Error('No local history.');
+  const original = portableData(session,session.current[kind],kind);
+  const value = await require('./location-history').revision(root,kind,id);
+  if (session.pending || portableData(session,session.current[kind],kind) !== original) throw new Error('The record changed while reviewing history.');
+  if (kind === 'save' && value.preferences) throw new Error('Invalid export history.');
+  if (value.preferences?.workspace && value.preferences.workspace.role !== session.role) throw new Error('Different workspace owner.');
+  if (value.preferences?.language && exists(path.join(app.getPath('appData'), sharedName, 'school-mode.json'))) delete value.preferences.language;
+  saveAppearance(app,kind,value,true);
+  await settled(app,kind);
+  return {version:1,theme:value.theme,reduceMotion:value.reduceMotion,preferences:kind==='profile'?readPreferences(app):{}};
 }
 
 function applyDownloads(app, browserSession) {
@@ -389,6 +441,12 @@ function applyDownloads(app, browserSession) {
 function register(ipcMain, app, desktop = require('electron')) {
   const { BrowserWindow, dialog, session } = desktop;
   app.whenReady().then(() => applyDownloads(app, session.defaultSession));
+  ipcMain.on('locations:initial-preferences', event => {
+    try { event.returnValue = readPreferences(app); } catch { event.returnValue = {}; }
+  });
+  ipcMain.handle('locations:preferences-save', (_event, update) => savePreferences(app, update));
+  ipcMain.handle('locations:history', (_event,kind) => localHistory(app,kind));
+  ipcMain.handle('locations:restore', (_event,kind,id) => restoreRevision(app,kind,id));
   ipcMain.handle('locations:read', () => state(app));
   ipcMain.handle('locations:restart-on-close', () => {
     const info = sessions.get(app);
@@ -404,8 +462,9 @@ function register(ipcMain, app, desktop = require('electron')) {
     return true;
   });
   ipcMain.handle('locations:appearance-read', () => readAppearance(app));
-  ipcMain.handle('locations:appearance-save', (_event, value) => saveAppearance(app, 'profile', value));
-  ipcMain.handle('locations:appearance-export', (_event, value) => saveAppearance(app, 'save', value));
+  const displayOnly = value => ({version:value?.version, theme:value?.theme, reduceMotion:value?.reduceMotion});
+  ipcMain.handle('locations:appearance-save', (_event, value) => saveAppearance(app, 'profile', displayOnly(value)));
+  ipcMain.handle('locations:appearance-export', (_event, value) => saveAppearance(app, 'save', displayOnly(value)));
   ipcMain.handle('locations:cancel', () => cancelPending(app));
   ipcMain.handle('locations:remove-previous', () => removePrevious(app));
   const change = async (event, kind, mode, language, useDefault) => {
@@ -421,7 +480,7 @@ function register(ipcMain, app, desktop = require('electron')) {
       parent = checkedDirectory(result.filePaths[0]);
     }
     const target = parent === null ? info.defaults[kind] : validateDestination(info, kind, parent);
-    const action = { copy: label('Copy the appearance record.', '複製外觀紀錄。'), move: label('Verify the copied appearance record after restart. The original remains until you remove it.', '重新啟動後驗證複製嘅外觀紀錄，舊紀錄會保留至你親自刪除。'), fresh: label('Use the destination without copying records.', '使用目的地，不複製紀錄。') };
+    const action = { copy: label('Copy supported records.', '複製支援嘅紀錄。'), move: label('Verify the copied record after restart. The original remains until you remove it.', '重新啟動後驗證已複製嘅紀錄，舊紀錄會保留至你親自刪除。'), fresh: label('Use the destination without copying records.', '使用目的地，不複製紀錄。') };
     const confirmation = await dialog.showMessageBox(win, {
       type: 'question', title: label('Review location change', '檢查位置變更'),
       message: kind === 'profile' ? label('Change profile folder?', '更改個人設定資料夾？') : label('Change save folder?', '更改儲存資料夾？'),
@@ -436,4 +495,4 @@ function register(ipcMain, app, desktop = require('electron')) {
   ipcMain.handle('locations:reset', (event, kind, mode, language) => change(event, kind, mode, language, true));
 }
 
-module.exports = { configure, nativeRecovery, register, select, settled, state, applyDownloads, cancelPending, removePrevious, readAppearance, saveAppearance, sharedDirectory, workspaceArgument };
+module.exports = { configure, nativeRecovery, register, select, settled, state, applyDownloads, cancelPending, removePrevious, readAppearance, saveAppearance, readPreferences, savePreferences, localHistory, restoreRevision, sharedDirectory, workspaceArgument };

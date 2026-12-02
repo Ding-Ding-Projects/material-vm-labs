@@ -265,7 +265,7 @@ test('native review and chooser cancellation preserve unchanged folders and reme
       async showMessageBox(win, options) { assert.equal(win, parent); dialogs.push(options); return {response:review}; }
     }
   };
-  locations.register({handle: (key, fn) => calls.set(key, fn)}, app, desktop);
+  locations.register({on() {},handle: (key, fn) => calls.set(key, fn)}, app, desktop);
   const select = () => calls.get('locations:choose')({sender: {}}, 'save', 'fresh', 'bi');
   assert.deepEqual(await select(), {canceled:true});
   assert.deepEqual(fs.readdirSync(pick), []);
@@ -350,4 +350,62 @@ test('an unavailable save destination returns to the default only after an expli
   const third = mockApp(root);
   locations.configure(third,'build',['--workspace-folder',root]);
   assert.equal(locations.state(third).current.save,selected.defaults.save);
+});
+
+test('typed account-independent preferences survive a move and roll back when edited after staging', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-profile-typed-'));
+  t.after(() => fs.rmSync(root,{recursive:true,force:true}));
+  const a = path.join(root,'a'), b = path.join(root,'b');
+  fs.mkdirSync(a); fs.mkdirSync(b);
+  function launch() {
+    const app=mockApp(root);
+    locations.configure(app,'docs',['--workspace-folder',root]);
+    return app;
+  }
+  const source=launch();
+  const initial={language:'bi',seed:'Teal',sounds:false,takeovers:false,topics:['features','building']};
+  locations.savePreferences(source,initial);
+  await locations.settled(source,'profile');
+  locations.select(source,'profile',a,'move');
+  const moved=launch();
+  assert.deepEqual(locations.readPreferences(moved),initial);
+  locations.select(moved,'profile',b,'copy');
+  locations.savePreferences(moved,{sounds:true,language:'yue'});
+  await locations.settled(moved,'profile');
+  const recovered=launch();
+  assert.equal(locations.state(recovered).current.profile,locations.state(moved).current.profile);
+  assert.deepEqual(locations.readPreferences(recovered),{...initial,sounds:true,language:'yue'});
+  assert.match(locations.state(recovered).notice,/restored/);
+  fs.mkdirSync(path.join(root,'Material VM Labs Shared'),{recursive:true});
+  fs.writeFileSync(path.join(root,'Material VM Labs Shared','school-mode.json'),'fixture');
+  assert.equal(locations.readPreferences(recovered).language,undefined);
+  assert.throws(()=>locations.savePreferences(recovered,{seed:'custom-value'}),/Unknown/);
+  assert.throws(()=>locations.savePreferences(recovered,{arbitraryText:'sample'}),/Invalid|Unknown/);
+  assert.throws(()=>locations.savePreferences(recovered,{topics:['relative/private-name']}),/Invalid/);
+  assert.throws(()=>locations.savePreferences(recovered,{workspace:{role:'manager',scope:'a'.repeat(64),open:['settings'],active:'settings'}}),/owner/);
+});
+
+test('the two private histories list and restore only their own records and retain prior revisions', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(),'mvl-local-history-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const app=mockApp(root);
+  locations.configure(app,'docs',['--workspace-folder',root]);
+  const value=theme=>({version:1,theme,reduceMotion:false});
+  for(const kind of ['profile','save']){
+    locations.saveAppearance(app,kind,value(kind==='profile'?'dark':'system'));
+    locations.saveAppearance(app,kind,value('light'));
+    await locations.settled(app,kind);
+  }
+  const before=await locations.localHistory(app,'profile');
+  const saved=await locations.localHistory(app,'save');
+  assert.equal(before.length,2); assert.equal(saved.length,2);
+  await assert.rejects(locations.restoreRevision(app,'profile',saved[1].id));
+  const restored=await locations.restoreRevision(app,'profile',before[1].id);
+  assert.equal(restored.theme,'dark');
+  const after=await locations.localHistory(app,'profile');
+  assert.equal(after.length,3);
+  assert.deepEqual(after.slice(1),before);
+  assert.deepEqual(await locations.localHistory(app,'save'),saved);
+  assert.equal((await locations.restoreRevision(app,'save',saved[1].id)).theme,'system');
+  assert.equal((await locations.localHistory(app,'save')).length,3);
 });
