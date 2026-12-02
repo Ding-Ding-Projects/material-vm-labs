@@ -129,7 +129,8 @@ OWA HTTPS endpoint. The command verifies current applied machine policy without 
 refresh. The CLI returns 0 when every requested check passes, 1 when any check is incomplete, and
 2 for invalid syntax. A missing Guest Additions channel, a powered-off lab guest, or VMware's
 unsupported secure verification transport yields unavailable evidence. The command leaves power,
-configuration and user mailboxes alone and removes its temporary guest verification script.
+configuration and user mailboxes alone, and attempts to remove its temporary guest verification
+script even if the probes fail.
 
 Add `--mailflow` to request the local Exchange `Test-Mailflow` probe to the controller's own
 system mailbox. The default command sends no test message. An untrusted or wrong-name OWA

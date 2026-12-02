@@ -451,6 +451,10 @@ Check 'domain acceptance binds peer checks to one pair and keeps failures distin
         $dcFixture.hypervisor = 'vmware'; $memberFixture.hypervisor = 'vmware'
         $result = Test-MvlDomainLab 'lab-dc' 'lab-client'
         if ($trace.powerReads -or $trace.guest.Count -or @($result.checks | Where-Object state -ne 'unavailable').Count) { return $false }
+        $memberFixture.name = 'renamed-client'
+        try { Test-MvlDomainLab 'lab-dc' 'lab-client'; return $false }
+        catch { if ($_.Exception.Message -notlike 'verify-domain needs a recorded ready*' -or $trace.powerReads) { throw } }
+        $memberFixture.name = 'lab-client'
         $memberFixture.parent = 'other-dc'
         try { Test-MvlDomainLab 'lab-dc' 'lab-client'; return $false }
         catch { return ($_.Exception.Message -like 'verify-domain needs a recorded ready*' -and !$trace.powerReads) }

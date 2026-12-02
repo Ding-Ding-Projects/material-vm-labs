@@ -37,7 +37,8 @@ function Test-MvlDomainLab {
     $dc = Get-MvlDomainController $Controller
     $client = Get-MvlState $Member
     $address = $null
-    if ($dc.name -ceq $client.name -or $client.status -ne 'ready' -or !$client.PSObject.Properties['joined'] -or !$client.joined -or
+    if ($dc.name -cne $Controller -or $client.name -cne $Member -or $dc.name -ceq $client.name -or
+            $client.status -ne 'ready' -or !$client.PSObject.Properties['joined'] -or !$client.joined -or
             !$client.PSObject.Properties['parent'] -or $client.parent -cne $dc.name -or !$client.PSObject.Properties['domainName'] -or
             $client.domainName -ine $dc.domainName -or $client.hypervisor -ne $dc.hypervisor -or $client.network -ne 'hostonly' -or $dc.network -ne 'hostonly' -or
             $dc.domainName -notmatch '\A(?:[A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z0-9-]*\z' -or
@@ -64,7 +65,8 @@ function Test-MvlDomainLab {
                 $arguments = @('-Side', $side, '-Computer', $state.computerName) + $common
                 if ($side -eq 'controller' -and $Mailflow) { $arguments += '-Mailflow' }
                 $observed = Invoke-MvlDomainCheckGuest $state $arguments
-            } else { $source = 'guest-not-running' }
+            } elseif ($power -in @('off', 'suspended')) { $source = 'guest-not-running' }
+            else { $source = 'guest-power-unavailable' }
         }
         foreach ($id in $expected) {
             $value = if ($observed -and $observed.PSObject.Properties[$id]) { $observed.PSObject.Properties[$id].Value } else { $null }
