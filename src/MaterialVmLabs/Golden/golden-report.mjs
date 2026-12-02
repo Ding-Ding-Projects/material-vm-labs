@@ -4,12 +4,9 @@
 //   site <outdir> --meta meta.json --logs <dir>     the full report: details, timeline, every log, problems
 //   page <outdir> --builds builds.json              the public download page (no logs, no personal wording)
 //
-// The full report is only ever published encrypted to the owner's key. Any secret named in GOLDEN_REDACT
-// (newline separated, set by the workflow) is removed from every log first. A personal vocabulary in
-// GOLDEN_VOCABULARY (base64 of gzip of the JSON) changes the report's own words, never a log, a command,
-// a path or a number, and never the public page.
+// The full report is only ever published encrypted to the owner's key. The workflow can supply a
+// temporary redaction file. Hosted and downloaded HTML always use the original report wording.
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, copyFileSync, existsSync, statSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -30,20 +27,6 @@ export function redact(text, secrets) {
   let out = text;
   for (const s of secrets) if (s && s.length >= 3) out = out.split(s).join('[removed]');
   return out;
-}
-// A vocabulary too big for one repository secret is split over GOLDEN_VOCABULARY_1, _2, ... in order.
-export function joinVocabulary(env) {
-  let all = env.GOLDEN_VOCABULARY || '';
-  for (let i = 1; i <= 8 && env['GOLDEN_VOCABULARY_' + i]; i++) all += env['GOLDEN_VOCABULARY_' + i];
-  return all;
-}
-export function loadVocabulary(packed) {
-  if (!packed) return [];
-  let j;
-  try { j = JSON.parse(gunzipSync(Buffer.from(packed, 'base64')).toString('utf8')); } catch { return []; }
-  const raw = Array.isArray(j.entries) ? j.entries : Array.isArray(j) ? j : Object.entries(j.entries || j.replacements || j.words || {}).map(([from, to]) => ({ from, to }));
-  return raw.map((e) => [String(e.from ?? e.match ?? e.term ?? e.original ?? ''), String(e.to ?? e.replace ?? e.replacement ?? e.alias ?? '')])
-    .filter(([a, b]) => a && b && a.length <= 120 && b.length <= 120).sort((a, b) => b[0].length - a[0].length);
 }
 // One pass over the words, longest first, so a replacement is never replaced again.
 export function applyVocabulary(text, vocabulary) {
@@ -171,7 +154,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   const [cmd, out] = process.argv.slice(2);
   if (cmd === 'site' && out) {
     const meta = JSON.parse(readFileSync(arg('meta'), 'utf8')), dir = arg('logs');
-    const secrets = (process.env.GOLDEN_REDACT || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    const redactPath = arg('redact');
+    const secrets = (redactPath && existsSync(redactPath) ? readFileSync(redactPath, 'utf8') : '').split('\n').filter(Boolean);
     const logs = {}, pictures = [];
     mkdirSync(path.join(out, 'logs'), { recursive: true });
     for (const f of readdirSync(dir).sort()) {
@@ -186,7 +170,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
       : undefined;
     meta.reason = failedMark ? failedMark.text.slice('GOLDEN-FAILED '.length) : redact(meta.reason || '', secrets);
     writeFileSync(path.join(out, 'report.json'), JSON.stringify(meta, null, 2));
-    writeFileSync(path.join(out, 'index.html'), renderReport(meta, logs, loadVocabulary(joinVocabulary(process.env)), pictures));
+    writeFileSync(path.join(out, 'index.html'), renderReport(meta, logs, [], pictures));
     console.log(`report: ${Object.keys(logs).length} logs, ${findProblems(meta, logs).length} problems`);
   } else if (cmd === 'meta' && out) {
     const pem = arg('owner');

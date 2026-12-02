@@ -26,24 +26,6 @@ on:
     secrets:
       MVL_GOLDEN_PUBLIC_KEY:
         required: false
-      MVL_GOLDEN_ADMIN_PASSWORD:
-        required: false
-      MVL_GOLDEN_VOCABULARY_1:
-        required: false
-      MVL_GOLDEN_VOCABULARY_2:
-        required: false
-      MVL_GOLDEN_VOCABULARY_3:
-        required: false
-      MVL_GOLDEN_VOCABULARY_4:
-        required: false
-      MVL_GOLDEN_VOCABULARY_5:
-        required: false
-      MVL_GOLDEN_VOCABULARY_6:
-        required: false
-      MVL_GOLDEN_VOCABULARY_7:
-        required: false
-      MVL_GOLDEN_VOCABULARY_8:
-        required: false
 
 env:
   ORAS_VERSION: 1.4.0
@@ -143,22 +125,11 @@ jobs:
           get cfg/mvl/vc_redist.x64.exe 'https://aka.ms/vs/17/release/vc_redist.x64.exe'
           get cfg/mvl/vc_redist.x86.exe 'https://aka.ms/vs/17/release/vc_redist.x86.exe'
           ls -l win.iso sql.iso cfg/mvl
-      - name: Prepare guest setup credential
-        if: inputs.kind != 'test' && !inputs.verify_only
-        env:
-          MVL_GOLDEN_ADMIN_PASSWORD: ${{ secrets.MVL_GOLDEN_ADMIN_PASSWORD }}
-        run: |
-          pw="$MVL_GOLDEN_ADMIN_PASSWORD"
-          if [ -z "$pw" ]; then echo "::error::The MVL_GOLDEN_ADMIN_PASSWORD secret is missing. Set up golden images again from Material VM Labs with an Administrator password."; exit 1; fi
-          echo "::add-mask::$pw"
-          umask 077
-          printf '%s' "$pw" > "$WORK/setup-password"
       - name: Generate a temporary guest setup credential
-        if: inputs.kind != 'test' && inputs.verify_only
+        if: inputs.kind != 'test'
         run: |
           umask 077
           pw="Aa1!$(openssl rand -hex 24)"
-          echo "::add-mask::$pw"
           printf '%s' "$pw" > "$WORK/setup-password"
       - name: Build media
         if: inputs.kind != 'test'
@@ -168,7 +139,9 @@ jobs:
           rm -f setup-password
           enc() { printf '%s' "$1" | iconv -f UTF-8 -t UTF-16LE | base64 -w0; }
           a=$(enc "${pw}AdministratorPassword"); l=$(enc "${pw}Password")
-          echo "::add-mask::$a"; echo "::add-mask::$l"
+          umask 077
+          printf '%s\n' "$pw" "$a" "$l" > report-redact
+          unset pw
           sed -e "s|@@ADMIN_PW@@|$a|" -e "s|@@AUTOLOGON_PW@@|$l|" "$GITHUB_WORKSPACE/golden/golden-autounattend.xml" > cfg/autounattend.xml
           cp "$GITHUB_WORKSPACE/golden/golden-prep.ps1" cfg/mvl/
           printf '%s' "$KIND" > cfg/mvl/kind.txt
@@ -310,19 +283,10 @@ jobs:
           node golden/golden-report.mjs meta "$WORK/meta.json" --jobs "$WORK/jobs.json" --image "$WORK/out" --owner "$WORK/owner.pem"
       - name: Report as a web page, a container image and a desktop app
         if: always() && !inputs.verify_only && runner.environment == 'github-hosted'
-        env:
-          GOLDEN_REDACT: ${{ secrets.MVL_GOLDEN_ADMIN_PASSWORD }}
-          GOLDEN_VOCABULARY_1: ${{ secrets.MVL_GOLDEN_VOCABULARY_1 }}
-          GOLDEN_VOCABULARY_2: ${{ secrets.MVL_GOLDEN_VOCABULARY_2 }}
-          GOLDEN_VOCABULARY_3: ${{ secrets.MVL_GOLDEN_VOCABULARY_3 }}
-          GOLDEN_VOCABULARY_4: ${{ secrets.MVL_GOLDEN_VOCABULARY_4 }}
-          GOLDEN_VOCABULARY_5: ${{ secrets.MVL_GOLDEN_VOCABULARY_5 }}
-          GOLDEN_VOCABULARY_6: ${{ secrets.MVL_GOLDEN_VOCABULARY_6 }}
-          GOLDEN_VOCABULARY_7: ${{ secrets.MVL_GOLDEN_VOCABULARY_7 }}
-          GOLDEN_VOCABULARY_8: ${{ secrets.MVL_GOLDEN_VOCABULARY_8 }}
         run: |
           cd "$WORK"
-          node "$GITHUB_WORKSPACE/golden/golden-report.mjs" site bundle/site --meta meta.json --logs logs
+          trap 'rm -f report-redact setup-password cfg.iso cfg/autounattend.xml' EXIT
+          node "$GITHUB_WORKSPACE/golden/golden-report.mjs" site bundle/site --meta meta.json --logs logs --redact report-redact
           mkdir -p ctx && cp -r bundle/site ctx/site
           printf 'FROM %s\nCOPY site /usr/share/nginx/html\nLABEL org.opencontainers.image.title="Golden image build report"\n' "$NGINX" > ctx/Dockerfile
           docker build -q -t "golden-report-$KIND:run-$GITHUB_RUN_ID" ctx
@@ -336,7 +300,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/golden/report-desktop.cjs" desktop/resources/app/main.cjs
           printf '{"name":"golden-build-report","productName":"Golden build report","version":"1.0.0","main":"main.cjs"}' > desktop/resources/app/package.json
           (cd desktop && zip -q -r -5 ../bundle/desktop.zip .)
-          printf '{"version":1,"kind":"%s","runId":%s,"image":"golden-report-%s:run-%s","desktop":"Golden build report.exe"}' "$KIND" "$GITHUB_RUN_ID" "$KIND" "$GITHUB_RUN_ID" > bundle/bundle.json
+          printf '{"version":2,"reportPrivacy":"neutral-v1","kind":"%s","runId":%s,"image":"golden-report-%s:run-%s","desktop":"Golden build report.exe"}' "$KIND" "$GITHUB_RUN_ID" "$KIND" "$GITHUB_RUN_ID" > bundle/bundle.json
           tar -cf report.tar -C bundle .
           ls -l bundle
       - name: Encrypt and publish the report

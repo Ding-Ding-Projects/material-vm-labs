@@ -12,7 +12,9 @@ Status: **In progress**. See [What has been proven](#what-has-been-proven).
   CLI and the account it is signed in to, the app creates (or reuses) a public repository named
   `material-vm-labs-golden`, writes the build workflow and the encryption script into it, and sets
   this PC's public key as the `MVL_GOLDEN_PUBLIC_KEY` repository secret. The key is passed to the
-  GitHub CLI on standard input, never in a command line, file or log.
+  GitHub CLI on standard input. Refresh an older builder before publishing with the current CLI.
+  Both build modes create a temporary guest setup credential for each Windows build. When you make
+  a machine from the image, that machine sets its own password locally on first boot from its seed.
 - **Build** (**Build a test image**, or `mvl golden build`). The app starts the workflow and
   follows it step by step until it succeeds or fails, showing the real result either way.
 - **Download** (**Download and check the test image**, or `mvl golden download`). The app pulls the
@@ -67,24 +69,30 @@ file in one folder and choose **Open downloaded files** on the Media page (`mvl 
 
 ## The build report
 
-Every build, failed ones included, leaves a full report encrypted to the same key: the details, a timeline
+Every publication build, failed ones included, can leave a full report encrypted to the same key: the details, a timeline
 of every step on the runner and inside the machine, every log in full with search, every problem found in
-the logs, and the last guest screen when one was captured. The Administrator password is removed from every
-log before the report is made. Under **Build reports** on the Media page:
+the logs, and the last guest screen when one was captured. The producer removes the temporary setup
+credential and its encoded answer-file values from the logs before writing the report. Under
+**Build reports** on the Media page:
 
-- **Host the report here** downloads and decrypts the newest report, loads it into Docker and runs it in its
-  own read-only container with no extra privileges, then shows its address on the local network with
-  **Open**, **Copy link** and **Stop**. The address is checked before it is shown. The address of a real
-  network adapter is used, not one a VPN owns.
-- **Open the desktop report** opens the same report as a small desktop app.
+- **Host the report here** uses the local Docker Engine to serve a new neutral report from a read-only
+  container on `127.0.0.1` only. The app verifies the local URL before showing it. It requires Docker
+  Engine 28.3.3 or later for [loopback port isolation](https://docs.docker.com/engine/network/port-publishing/#setting-the-default-bind-address-for-containers), including the [28.3.3 firewall reload fix](https://docs.docker.com/engine/release-notes/28/#2833).
+  Authenticated HTTPS LAN hosting is unavailable through this command.
+- **Open the desktop report** opens new and historical decrypted reports in the private viewer.
+  The first open can fetch the pinned desktop runtime if it is missing. Historical bundles that may
+  contain embedded wording remain available through this viewer.
 - **Download the newest report** only downloads and decrypts it.
 
 From the command line: `mvl golden report <kind> get | host | stop | desktop | status`.
 
-**Your own wording.** **Use a vocabulary file** stores a personal vocabulary file as an encrypted repository
-secret (`MVL_GOLDEN_VOCABULARY_1`, packed, and split over up to eight secrets when one is not enough). From the next build the report uses its words for the report's
-own text; logs, commands, paths and numbers keep their real wording, and the public page never uses it.
-**Remove it** deletes the secret.
+### Personal wording
+
+Use `mvl golden words --from <file>` to save a validated local wording file for the private desktop
+viewer. The file must be UTF-8 JSON, under 2 MB, with 1 to 1,024 entries. The saved copy is protected
+for your Windows account. The viewer applies wording when it opens, after decryption. Downloaded
+HTML, container reports, public pages, logs and workflow inputs retain their original wording.
+Use `mvl golden words --clear` to restore the original wording on the next private desktop open.
 
 ## How the encryption works
 
@@ -136,7 +144,7 @@ minutes. Only a real answer, such as an unknown image or a refused request, stop
 | Domain controller from the image | Proven on VMware Workstation 26, 2026-12-01: created, promoted and self-verified in 11.6 minutes, against 20.5 from the installation disc |
 | Configuration Manager role on that machine | Proven on 2026-12-01: installed at the first try in 32.5 minutes through the app; a new sub machine then joined and got its client by itself |
 | Exchange image | Building on GitHub's runner since 2026-12-01; not finished |
-| Download page, release and report | Proven on 2026-12-01 with the test image: the build published the encrypted parts as a normal release, updated the live download page, and published the encrypted report; the app downloaded and decrypted the report, hosted it in its container and showed a checked local network link, and the desktop report opened. A full image's report, a failed build's report and the vocabulary secret in a real build have not been run yet |
+| Download page, release and report | Proven on 2026-12-01 with the test image: encrypted release, live download page, decrypted report and desktop launch. That run used the earlier hosting route. Live verification of the current loopback host and private wording viewer is pending. |
 
 ## Suggested articles
 

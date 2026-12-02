@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gzipSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collectBuilds, joinVocabulary, renderReport, renderPage, redact, parseMarks, findProblems, loadVocabulary, applyVocabulary, minutes, human } from '../src/MaterialVmLabs/Golden/golden-report.mjs';
+import { collectBuilds, renderReport, renderPage, redact, parseMarks, findProblems, applyVocabulary, minutes, human } from '../src/MaterialVmLabs/Golden/golden-report.mjs';
 import { decrypt, encrypt, keygen } from '../src/MaterialVmLabs/Golden/golden-crypto.mjs';
+import { maxWordBytes, parseGoldenWords } from '../src/MaterialVmLabs/Golden/golden-local-words.mjs';
 
 const ok = { kind: 'configmgr', conclusion: 'success', runId: 1, runUrl: 'https://example.invalid/1', keyId: 'abc', commit: 'deadbeef', startedUtc: '2026-12-01T13:51:22Z', finishedUtc: '2026-12-01T15:33:46Z',
   steps: [{ name: 'Pack the image', start: '2026-12-01T15:21:08Z', end: '2026-12-01T15:26:44Z' }], image: { bytes: 19653001216, sha256: 'a'.repeat(64), parts: 15, encryptedBytes: 16099525892 } };
@@ -38,27 +38,63 @@ test('log content cannot break out of the page', () => {
   const html = renderReport(ok, { 'x.log': '</script><img src=x onerror=alert(1)>' }, []);
   assert.ok(!html.includes('</script><img'));
 });
-test('personal wording changes the report, not its logs, and never the public page', () => {
-  const packed = gzipSync(Buffer.from(JSON.stringify({ entries: [{ from: 'problems', to: 'gremlins' }, { from: 'Build report', to: 'Parcel story' }] }))).toString('base64');
-  const vocab = loadVocabulary(packed);
+test('personal wording changes the private desktop view, while logs and the public page keep original text', () => {
+  const vocab = parseGoldenWords(JSON.stringify({ entries: [{ from: 'problems', to: 'gremlins' }, { from: 'Build report', to: 'Parcel story' }] }));
   const html = renderReport(ok, { 'x.log': 'problems in the log' }, vocab);
   assert.match(html, /Parcel story/); assert.match(html, /gremlins/); assert.match(html, /problems in the log/);
   assert.ok(!renderPage({ builds: [ok] }).includes('gremlins'));
   assert.equal(applyVocabulary('swap a b', [['a', 'b'], ['b', 'a']]), 'swap b a');
-  const real = loadVocabulary(gzipSync(Buffer.from(JSON.stringify({ schemaVersion: 1, entries: { 'build report': 'parcel story' } }))).toString('base64'));
+  const real = parseGoldenWords(JSON.stringify({ schemaVersion: 1, entries: { 'build report': 'parcel story' } }));
   assert.match(renderReport(ok, {}, real), /parcel story/);
-  assert.deepEqual(loadVocabulary('not base64 gzip'), []);
 });
 test('the public page shows what can be downloaded and says so when nothing can', () => {
   const html = renderPage({ builds: [{ ...ok, files: [{ name: 'golden.part.0000', size: 1073741824, url: 'https://example.invalid/p' }], releaseUrl: 'https://example.invalid/r' }, { kind: 'exchange', conclusion: 'failure', runUrl: 'https://example.invalid/2' }] });
   assert.match(html, /golden\.part\.0000/); assert.match(html, /There is nothing to download from this build/); assert.match(html, /Last build failed/);
   assert.ok(!/logs?\//.test(html)); assert.equal(html.split('See the build run').length - 1, 2); assert.equal(html.split('Open the download').length - 1, 1);
 });
-test('a vocabulary split over several secrets is joined back in order', () => {
-  const packed = gzipSync(Buffer.from(JSON.stringify({ entries: { 'build report': 'parcel story' } }))).toString('base64');
-  const env = { GOLDEN_VOCABULARY_1: packed.slice(0, 10), GOLDEN_VOCABULARY_2: packed.slice(10, 20), GOLDEN_VOCABULARY_3: packed.slice(20), GOLDEN_VOCABULARY_5: 'ignored after a gap' };
-  assert.equal(joinVocabulary(env), packed);
-  assert.match(renderReport(ok, {}, loadVocabulary(joinVocabulary(env))), /parcel story/);
+test('wording validation rejects oversized, duplicate, and malformed input', () => {
+  for (const json of ['bad json', '{"entries":{}}', '{"entries":{"abc":{"value":"bad"}}}', '{"entries":{"a":"\\u0000"}}',
+    '{"entries":{"abc":"one","ABC":"two"}}', '{"schemaVersion":9,"entries":{"abc":"one"}}', ' '.repeat(maxWordBytes + 1)]) {
+    assert.throws(() => parseGoldenWords(json));
+  }
+  assert.deepEqual(parseGoldenWords('{"entries":{"serial log":"local log"}}'), [['serial log', 'local log']]);
+});
+
+test('the private viewer recreates a historical report in memory and blocks network requests', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'mvl-private-viewer-'));
+  try {
+    const site = path.join(dir, 'site');
+    mkdirSync(path.join(site, 'logs'), { recursive: true });
+    writeFileSync(path.join(site, 'index.html'), 'historical downloaded page fixture');
+    writeFileSync(path.join(site, 'report.json'), JSON.stringify(ok));
+    writeFileSync(path.join(site, 'logs', 'machine.log'), 'Build report output fixture');
+    const viewer = fileURLToPath(new URL('../src/MaterialVmLabs/Golden/local-report/main.cjs', import.meta.url));
+    const stub = path.join(dir, 'electron-stub.cjs');
+    writeFileSync(stub, [
+      "const assert = require('node:assert/strict'), Module = require('node:module');",
+      "const load = Module._load; let handle, before; const hooks = {",
+      "  app: {commandLine:{appendSwitch(){}}, whenReady:()=>Promise.resolve(), exit:()=>process.exit(1), on(){}, quit(){}},",
+      "  protocol: {registerSchemesAsPrivileged(){}}, Menu:{setApplicationMenu(){}},",
+      "  session: {fromPartition:()=>({setPermissionRequestHandler(){}, setPermissionCheckHandler(){}, webRequest:{onBeforeRequest: f => { before=f; }}, protocol:{handle:(_scheme,f)=>{handle=f;}}})},",
+      "  shell: {openExternal(){throw new Error('No external navigation expected')}},",
+      "  BrowserWindow: class {webContents={setWindowOpenHandler(){}, on(){}}; async loadURL(url){",
+      "    assert.equal(url, 'mvl-report://view/');",
+      "    before({url:'https://example.invalid/'}, result=>assert.equal(result.cancel,true));",
+      "    const answer=handle({url}); const html=await answer.text();",
+      "    assert.match(answer.headers.get('Content-Security-Policy'), /default-src 'none'/);",
+      "    assert.match(html,/Parcel story/); assert.match(html,/Build report output fixture/);",
+      "    assert.doesNotMatch(html,/historical downloaded page fixture/);",
+      "    assert.equal((await handle({url:'mvl-report://view/wording.dpapi'})).status,404);",
+      "    process.stdout.write('local fixture verified');",
+      "  }} }; Module._load=function(name,...args){return name==='electron'?hooks:load.call(this,name,...args);};",
+    ].join('\n'));
+    const input = JSON.stringify({ folder: dir, words: '{"schemaVersion":1,"entries":{"Build report":"Parcel story"}}' });
+    const output = execFileSync(process.execPath, ['--require', stub, viewer], { input, encoding: 'utf8', timeout: 5000 });
+    assert.equal(output, 'local fixture verified');
+    assert.equal(readFileSync(path.join(site, 'index.html'), 'utf8'), 'historical downloaded page fixture');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 test('times and sizes read naturally', () => { assert.equal(minutes(45), '45 s'); assert.equal(minutes(600), '10 min'); assert.equal(human(16099525892), '16.1 GB'); });
 
@@ -82,7 +118,12 @@ test('public metadata and the download page exclude guest diagnostics on success
     writeFileSync(path.join(out, 'golden.manifest.json'), '{}');
     writeFileSync(path.join(out, 'golden.image.json'), JSON.stringify({ bytes: 42, sha256: ok.image.sha256 }));
     writeFileSync(path.join(out, 'golden.part.0000'), 'test');
-    const env = { ...process.env, KIND: 'configmgr', GITHUB_RUN_ID: '1', GITHUB_SERVER_URL: 'https://example.invalid', GITHUB_REPOSITORY: 'owner/builder', GITHUB_SHA: ok.commit, GOLDEN_REDACT: simulatedSecret };
+    const redactPath = path.join(dir, 'redaction');
+    const encodedSecret = Buffer.from(simulatedSecret + 'Password', 'utf16le').toString('base64');
+    writeFileSync(redactPath, simulatedSecret + '\n' + encodedSecret);
+    writeFileSync(path.join(logs, 'runner.log'), encodedSecret);
+    const unusedVocabulary = Buffer.from('{"entries":{"Build report":"public-safe wording fixture"}}').toString('base64');
+    const env = { ...process.env, KIND: 'configmgr', GITHUB_RUN_ID: '1', GITHUB_SERVER_URL: 'https://example.invalid', GITHUB_REPOSITORY: 'owner/builder', GITHUB_SHA: ok.commit, GOLDEN_VOCABULARY_1: unusedVocabulary };
     for (const conclusion of ['success', 'failure']) {
       writeFileSync(jobs, JSON.stringify({ jobs: [{ name: 'build', started_at: ok.startedUtc, steps: [{ name: 'Install and prepare Windows Server', started_at: ok.startedUtc, completed_at: ok.finishedUtc, conclusion }] }] }));
       const output = execFileSync(process.execPath, [reportCli, 'meta', meta, '--jobs', jobs, '--image', out, '--logs', logs], { env: { ...env, JOB_STATUS: conclusion }, encoding: 'utf8' });
@@ -94,7 +135,7 @@ test('public metadata and the download page exclude guest diagnostics on success
       assert.doesNotMatch(output + publicData + renderPage({ builds: [build] }), /synthetic|machine\.log|last-screen\.png/);
     }
 
-    const output = execFileSync(process.execPath, [reportCli, 'site', site, '--meta', meta, '--logs', logs], { env, encoding: 'utf8' });
+    const output = execFileSync(process.execPath, [reportCli, 'site', site, '--meta', meta, '--logs', logs, '--redact', redactPath], { env, encoding: 'utf8' });
     assert.doesNotMatch(output, /synthetic|last-screen\.png/);
     const details = JSON.parse(readFileSync(path.join(site, 'report.json'), 'utf8'));
     const reportLog = readFileSync(path.join(site, 'logs', 'machine.log'), 'utf8');
@@ -102,6 +143,8 @@ test('public metadata and the download page exclude guest diagnostics on success
     const reportScreen = readFileSync(path.join(site, 'last-screen.png'));
     assert.equal(details.reason, `${guestText} [removed]`);
     assert.equal(reportLog, serial.replace(simulatedSecret, '[removed]'));
+    assert.equal(readFileSync(path.join(site, 'logs', 'runner.log'), 'utf8'), '[removed]');
+    assert.doesNotMatch(reportHtml, /public-safe wording fixture|synthetic-private-value/);
     assert.match(reportHtml, /last-screen\.png/);
     assert.deepEqual(reportScreen, screen);
 
@@ -151,20 +194,25 @@ test('verify-only receives read permissions and no publishing credentials or out
   assert.match(verify, /if: inputs\.verify_only[\s\S]*contents: read[\s\S]*verify_only: true/);
   assert.doesNotMatch(verify, /\bwrite\b|\bsecrets\b/);
   assert.doesNotMatch(publish, /pages: write|id-token: write|secrets: inherit/);
+  assert.doesNotMatch(dispatch + worker, /MVL_GOLDEN_ADMIN_PASSWORD|GOLDEN_VOCABULARY/);
   assert.doesNotMatch(worker, /permissions:|^  page:/m);
   const declared = [...worker.matchAll(/^      (MVL_GOLDEN_[A-Z_0-9]+):\s+required: false\r?$/gm)].map((m) => m[1]);
   const consumed = [...new Set([...worker.matchAll(/\$\{\{ secrets\.(MVL_GOLDEN_[A-Z_0-9]+) \}\}/g)].map((m) => m[1]))];
   const supplied = [...publish.matchAll(/^      (MVL_GOLDEN_[A-Z_0-9]+): \$\{\{ secrets\.\1 \}\}\r?$/gm)].map((m) => m[1]);
   assert.deepEqual(supplied.sort(), consumed.sort());
   assert.deepEqual(declared.sort(), consumed);
-  assert.equal(consumed.length, 10);
+  assert.deepEqual(consumed, ['MVL_GOLDEN_PUBLIC_KEY']);
   const interpolations = worker.match(/[^\r\n]*\$\{\{ inputs\.kind \}\}[^\r\n]*/g);
   assert.equal(interpolations.length, 1);
   assert.match(interpolations[0], /^ {6}KIND: /);
   assert.match(worker, /case "\$KIND" in test\|configmgr\|exchange\)/);
-  for (const name of ['Owner key', 'Install oras', 'Prepare guest setup credential', 'Collect the last screen', 'Pack the image', 'Encrypt to the owner key', 'Publish the ciphertext', 'Report details', 'Report as a web page', 'Encrypt and publish the report', 'Release for manual download']) {
+  for (const name of ['Owner key', 'Install oras', 'Collect the last screen', 'Pack the image', 'Encrypt to the owner key', 'Publish the ciphertext', 'Report details', 'Report as a web page', 'Encrypt and publish the report', 'Release for manual download']) {
     assert.match(worker.split(`- name: ${name}`)[1].split('\n      - ')[0], /if:[^\r\n]*!inputs\.verify_only/, name);
   }
+  const credentials = worker.split('- name: Generate a temporary guest setup credential')[1].split('- name: Build media')[0];
+  assert.match(credentials, /if: inputs\.kind != 'test'[\s\S]*openssl rand -hex 24[\s\S]*> "\$WORK\/setup-password"/);
+  assert.doesNotMatch(credentials, /inputs\.verify_only|secrets\.|add-mask/);
+  assert.match(worker, /--redact report-redact/);
   assert.match(page, /needs: publish\s+if: always\(\) && !inputs\.verify_only[\s\S]*pages: write\s+id-token: write/);
   assert.match(worker, /Verify the generated disk\s+if: inputs\.verify_only/);
   assert.match(worker, /Remove verification files\s+if: always\(\) && inputs\.verify_only/);

@@ -18,12 +18,12 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
   mvl member <dc> <name> [--user alice]   Windows 11 joined to that domain controller's domain (Configuration Manager client too, when it runs a site)
   mvl client <sub-machine>        install the Configuration Manager client on a machine that joined before the site existed, and prove the site manages it
   mvl role <dc> exchange|configmgr|catalog [--org "Corp Lab"] [--site LAB]   one-click Exchange Server SE or Configuration Manager; catalog fills Software Center with every public Ding Ding Projects app
-  mvl golden setup [--repo name] [--password-stdin]   make or reuse a public repository for encrypted golden image builds (GitHub CLI); the images' Administrator password on standard input
+  mvl golden setup [--repo name]   make or refresh the public builder for encrypted golden images (GitHub CLI)
   mvl golden build [test|configmgr|exchange] [--verify-only]   build and publish ciphertext, or verify without publishing
   mvl golden follow [test|configmgr|exchange]  follow a build still running on GitHub again (after the app closed or the PC restarted)
   mvl golden open <kind> --from <folder>   decrypt an image whose parts you downloaded yourself
-  mvl golden report <kind> get [--from path] | host | stop | desktop | status   the full build report: decrypt it, host it in a container, or open it as a desktop app
-  mvl golden words [--clear]   your own wording for the encrypted report (JSON on standard input), kept as a repository secret
+  mvl golden report <kind> get [--from path] | host | stop | desktop | status   decrypt the report, host it on loopback, or open the private desktop viewer
+  mvl golden words [--from file | --clear]   keep validated wording locally for the private desktop viewer (JSON on standard input also works)
   mvl golden download [test|configmgr|exchange] [--skip-hashes]   download, decrypt with this PC's key, and check it
   mvl users <dc>                  list the domain's users
   mvl user-add <dc> --sam alice [--first --last --groups "Domain Admins" --must-change]   password on standard input
@@ -144,10 +144,9 @@ try {
             $kind = if ($Argv.Count -gt 2 -and -not $Argv[2].StartsWith('--')) { $Argv[2] } else { 'test' }
             switch ($name) {
                 'setup' {
-                    # The Administrator password for images built here comes only on standard input.
-                    $pw = $null
-                    if (Has-Flag 'password-stdin') { $pw = [Console]::In.ReadLine(); if (-not $pw) { throw 'No password on standard input.' } }
-                    Out-Result (Initialize-MvlGoldenRepo -Name (Get-Opt 'repo' 'material-vm-labs-golden') -AdministratorPassword $pw)
+                    # Drain the obsolete option for older callers without retaining its value.
+                    if (Has-Flag 'password-stdin') { $null = [Console]::In.ReadLine() }
+                    Out-Result (Initialize-MvlGoldenRepo -Name (Get-Opt 'repo' 'material-vm-labs-golden'))
                 }
                 'build' { Out-Result (Start-MvlGoldenBuild -Kind $kind -VerifyOnly:(Has-Flag 'verify-only')) }
                 'follow' { Out-Result (Resume-MvlGoldenBuild -Kind $kind) }
@@ -165,8 +164,18 @@ try {
                     }
                 }
                 'words' {
-                    # The vocabulary comes on standard input, never in an argument.
-                    if (Has-Flag 'clear') { Out-Result (Set-MvlGoldenWords -Clear) } else { Out-Result (Set-MvlGoldenWords -Json ([Console]::In.ReadToEnd())) }
+                    $from = Get-Opt 'from' ''
+                    if (Has-Flag 'clear') { Out-Result (Set-MvlGoldenWords -Clear) }
+                    elseif ($from) { Out-Result (Set-MvlGoldenWords -From $from) }
+                    else {
+                        $inputText = [Text.StringBuilder]::new()
+                        $buffer = New-Object char[] 8192
+                        while (($read = [Console]::In.Read($buffer, 0, $buffer.Length)) -gt 0) {
+                            if ($inputText.Length + $read -gt 2MB) { throw 'The wording file is larger than 2 MB.' }
+                            $null = $inputText.Append($buffer, 0, $read)
+                        }
+                        Out-Result (Set-MvlGoldenWords -Json $inputText.ToString())
+                    }
                 }
                 'status' { $k = Get-MvlGoldenKey; Out-Result ([pscustomobject]@{ keyId = $k.keyId; setup = (Get-MvlGoldenState) }) }
                 'record' {
