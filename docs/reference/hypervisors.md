@@ -21,7 +21,7 @@ a TPM, use `--require-tpm` or `--hv virtualbox`.
 
 ## VirtualBox guest authentication
 
-Guest operations pass the guest sign-in password to VBoxManage over a private standard-input pipe (`--passwordfile stdin`). The pipe carries a UTF-8 line, so spaces and ordinary punctuation remain literal. Passwords containing ASCII control characters or more than 510 UTF-8 bytes are rejected before VBoxManage starts. The guest sign-in password stays out of command-line arguments, environment variables and temporary files.
+Guest operations pass the guest sign-in password to VBoxManage through a private local named pipe supplied to `--passwordfile`. The pipe allows only the current local user, and the launcher verifies the connecting process is the VBoxManage process it just started before writing. It sends a UTF-8 line without a byte-order mark regardless of console encoding. Passwords containing ASCII control characters or more than 510 UTF-8 bytes are rejected before VBoxManage starts. The guest sign-in password stays out of command-line arguments, environment variables and temporary files.
 
 ## VirtualBox under Hyper-V (2026-11-17)
 

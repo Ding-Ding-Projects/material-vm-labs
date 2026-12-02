@@ -77,7 +77,7 @@ function Invoke-MvlNative {
         # stop it and return exit code 74.
         [scriptblock]$Watch,
         [int]$WatchSeconds = 60,
-        [byte[]]$StandardInputBytes
+        [scriptblock]$OnStarted
     )
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = $FilePath
@@ -85,38 +85,36 @@ function Invoke-MvlNative {
     $psi.UseShellExecute = $false
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
-    $psi.RedirectStandardInput = $null -ne $StandardInputBytes
     $psi.CreateNoWindow = $true
     $proc = [System.Diagnostics.Process]::Start($psi)
-    $outTask = $proc.StandardOutput.ReadToEndAsync()
-    $errTask = $proc.StandardError.ReadToEndAsync()
-    if ($psi.RedirectStandardInput) {
-        # Write exact bytes without the console encoding or a byte-order mark.
-        $inputStream = $proc.StandardInput.BaseStream
-        try { $inputStream.Write($StandardInputBytes, 0, $StandardInputBytes.Length) }
-        catch [IO.IOException] {
-            # A child that rejects its options can close the pipe before reading it.
-            # Preserve the child's exit code and diagnostics in that case.
+    try {
+        $outTask = $proc.StandardOutput.ReadToEndAsync()
+        $errTask = $proc.StandardError.ReadToEndAsync()
+        if ($OnStarted) {
+            try { & $OnStarted $proc | Out-Null }
+            catch {
+                if (!$proc.HasExited) { try { $proc.Kill() } catch { } }
+                throw
+            }
         }
-        finally { $inputStream.Dispose() }
-    }
-    $stopCode = 0
-    if ($TimeoutSeconds -gt 0) {
-        if (-not $proc.WaitForExit($TimeoutSeconds * 1000)) { $stopCode = 124 }
-    } elseif ($Watch) {
-        $gone = 0
-        while (-not $proc.WaitForExit($WatchSeconds * 1000)) {
-            if ((& $Watch) -eq 'gone') { $gone++ } else { $gone = 0 }
-            if ($gone -ge 2) { $stopCode = 74; break }
+        $stopCode = 0
+        if ($TimeoutSeconds -gt 0) {
+            if (-not $proc.WaitForExit($TimeoutSeconds * 1000)) { $stopCode = 124 }
+        } elseif ($Watch) {
+            $gone = 0
+            while (-not $proc.WaitForExit($WatchSeconds * 1000)) {
+                if ((& $Watch) -eq 'gone') { $gone++ } else { $gone = 0 }
+                if ($gone -ge 2) { $stopCode = 74; break }
+            }
         }
-    }
-    if ($stopCode) { try { $proc.Kill() } catch { $stopCode = 0 } }
-    $proc.WaitForExit()
-    $result = [pscustomobject]@{
-        ExitCode = $(if ($stopCode) { $stopCode } else { $proc.ExitCode })
-        StdOut   = $outTask.Result
-        StdErr   = $errTask.Result
-    }
+        if ($stopCode) { try { $proc.Kill() } catch { $stopCode = 0 } }
+        $proc.WaitForExit()
+        $result = [pscustomobject]@{
+            ExitCode = $(if ($stopCode) { $stopCode } else { $proc.ExitCode })
+            StdOut   = $outTask.Result
+            StdErr   = $errTask.Result
+        }
+    } finally { $proc.Dispose() }
     if (-not $AllowFailure -and $result.ExitCode -ne 0) {
         $name = if ($Display) { $Display } else { [IO.Path]::GetFileName($FilePath) }
         $detail = ($result.StdErr + "`n" + $result.StdOut).Trim()

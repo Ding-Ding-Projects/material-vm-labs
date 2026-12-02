@@ -46,16 +46,17 @@ Check 'generated guest passwords are long and unique' {
     ($a.Length -ge 24) -and ($a -ne $b) -and ($a -cmatch '[A-Z]') -and ($a -cmatch '[a-z]') -and ($a -match '\d')
 }
 
-Check 'VirtualBox guest authentication sends only a UTF-8 password line through stdin' {
+Check 'VirtualBox guest authentication puts a pipe path and no password on its command line' {
     & $mod {
         $fixture = ' sp ace " $ & \ ' + [char]0x751F + ' '
         function Unprotect-MvlSecret { param($Name) return $fixture }
-        function Invoke-MvlVbox {
-            param([string[]]$Arguments, [switch]$AllowFailure, [byte[]]$StandardInputBytes)
+        function Invoke-MvlVboxWithPasswordPipe {
+            param([string[]]$Arguments, [string]$Name, [byte[]]$CredentialBytes, [switch]$AllowFailure)
             $expected = @('guestcontrol', 'mvl-test-vm', 'stat', '--username', 'Administrator',
-                '--passwordfile', 'stdin', '--domain', 'TEST', 'C:\path with spaces')
-            return ($AllowFailure -and (($Arguments -join '|') -ceq ($expected -join '|')) -and
-                ([Text.Encoding]::UTF8.GetString($StandardInputBytes) -ceq "$fixture`n"))
+                '--passwordfile', "\\.\pipe\$Name", '--domain', 'TEST', 'C:\path with spaces')
+            return ($AllowFailure -and $Name -cmatch '\Amvl-vbox-[0-9a-f]{32}\z' -and
+                (($Arguments -join '|') -ceq ($expected -join '|')) -and
+                ([Text.Encoding]::UTF8.GetString($CredentialBytes) -ceq "$fixture`n"))
         }
         $state = [pscustomobject]@{ name = 'test-vm'; userName = 'Administrator'; profile = 'server-forest'; forest = $true; netbiosName = 'TEST' }
         Invoke-MvlVboxGuest $state @('stat', 'C:\path with spaces') -AllowFailure
@@ -66,7 +67,7 @@ Check 'VirtualBox refuses an unrepresentable password before starting VBoxManage
     & $mod {
         $state = [pscustomobject]@{ name = 'test-vm'; userName = 'Administrator' }
         function Unprotect-MvlSecret { param($Name) return $fixture }
-        function Invoke-MvlVbox { throw 'VBoxManage must not run for an unsupported password' }
+        function Invoke-MvlVboxWithPasswordPipe { throw 'VBoxManage must not run for an unsupported password' }
         foreach ($fixture in @("a`nb", "a`0b", ('x' * 511))) {
             try { Invoke-MvlVboxGuest $state @('stat', 'C:\') | Out-Null; return $false }
             catch {
@@ -77,15 +78,52 @@ Check 'VirtualBox refuses an unrepresentable password before starting VBoxManage
     }
 }
 
-Check 'native stdin sends exact bytes and closes the pipe before waiting for exit' {
-    & $mod {
-        $child = '$ProgressPreference = "SilentlyContinue"; $data = New-Object IO.MemoryStream; [Console]::OpenStandardInput().CopyTo($data); if ([Convert]::ToBase64String($data.ToArray()) -cne "5q2jCg==") { exit 17 }'
-        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($child))
-        $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-        $result = Invoke-MvlNative -FilePath $ps -ArgumentList @('-NoProfile', '-EncodedCommand', $encoded) `
-            -StandardInputBytes ([byte[]]@(0xE6, 0xAD, 0xA3, 0x0A)) -TimeoutSeconds 10
-        return ($result.ExitCode -eq 0 -and !$result.StdOut -and !$result.StdErr)
+Check 'VirtualBox credential pipe is byte-exact in both Windows PowerShell console encodings' {
+    # Change encoding only in an isolated launcher with no interactive console.
+    $launcher = {
+        $ProgressPreference = 'SilentlyContinue'
+        $ErrorActionPreference = 'Stop'
+        $module = Import-Module './src/MaterialVmLabs/MaterialVmLabs.psm1' -Force -PassThru -DisableNameChecking
+        & $module {
+            function Invoke-MvlVbox {
+                param([string[]]$Arguments, [switch]$AllowFailure, [scriptblock]$OnStarted, [int]$TimeoutSeconds)
+                $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Arguments[0]))
+                $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+                Invoke-MvlNative -FilePath $ps -ArgumentList @('-NoProfile', '-NonInteractive', '-EncodedCommand', $encoded) `
+                    -OnStarted $OnStarted -TimeoutSeconds $TimeoutSeconds -AllowFailure:$AllowFailure
+            }
+            foreach ($bom in @($true, $false)) {
+                [Console]::InputEncoding = [Text.UTF8Encoding]::new($bom)
+                $name = 'mvl-test-' + [guid]::NewGuid().ToString('N')
+                $child = '$ProgressPreference = "SilentlyContinue"; $p = [IO.Pipes.NamedPipeClientStream]::new(".", "' + $name + '", "In"); $p.Connect(3000); $data = [IO.MemoryStream]::new(); $p.CopyTo($data); $p.Dispose(); if ([BitConverter]::ToString($data.ToArray()) -cne "E6-AD-A3-0A") { exit 17 }'
+                $result = Invoke-MvlVboxWithPasswordPipe @($child) $name ([byte[]]@(0xE6, 0xAD, 0xA3, 0x0A)) -TimeoutSeconds 10 -AllowFailure
+                if ($result.ExitCode -ne 0) { exit $result.ExitCode }
+                if ($result.StdOut -or $result.StdErr -or ([Console]::InputEncoding.GetPreamble().Length -gt 0) -ne $bom) { exit 18 }
+            }
+            $name = 'mvl-test-' + [guid]::NewGuid().ToString('N')
+            $result = Invoke-MvlVboxWithPasswordPipe @('exit 23') $name ([byte[]]@(0x41)) -TimeoutSeconds 10 -AllowFailure
+            if ($result.ExitCode -ne 23 -or $result.StdOut -or $result.StdErr) { exit 19 }
+            $name = 'mvl-test-' + [guid]::NewGuid().ToString('N')
+            try {
+                Invoke-MvlVboxWithPasswordPipe @('Start-Sleep -Seconds 30') $name ([byte[]]@(0x41)) -TimeoutSeconds 1 -AllowFailure
+                exit 20
+            } catch { if ($_.Exception.Message -ne 'VBoxManage did not open its credential pipe within the connection deadline.') { throw } }
+        }
     }
+    $config = [Diagnostics.ProcessStartInfo]::new()
+    $config.FileName = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $config.Arguments = '-NoProfile -NonInteractive -EncodedCommand ' +
+        [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($launcher.ToString()))
+    $config.WorkingDirectory = $root
+    $config.UseShellExecute = $false
+    $config.CreateNoWindow = $true
+    $before = [Console]::InputEncoding.CodePage
+    $process = [Diagnostics.Process]::Start($config)
+    try {
+        if (!$process.WaitForExit(30000)) { $process.Kill(); throw 'The isolated credential pipe test timed out.' }
+        if ($process.ExitCode -ne 0) { throw "The isolated credential pipe test exited with $($process.ExitCode)." }
+        return ([Console]::InputEncoding.CodePage -eq $before)
+    } finally { $process.Dispose() }
 }
 
 Check 'VirtualBox screen recognition separates the live DVD prompt from expired EFI and Setup' {
