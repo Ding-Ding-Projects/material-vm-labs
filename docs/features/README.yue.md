@@ -4,6 +4,8 @@
 
 [排列工作區](docked-workspaces.yue.md)
 
+[查閱建置同發佈紀錄](public-status.yue.md)
+
 Material VM Labs 已經有或者計劃做嘅每個功能，按範疇分好組，連埋誠實嘅狀態。
 
 | 狀態 | 意思 |

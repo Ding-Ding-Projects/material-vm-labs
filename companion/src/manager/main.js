@@ -174,7 +174,7 @@ function createWindow() {
   registerDocs(app);
   dimsum.register(ipcMain, app);
   require('../shared/safety-ipc').register(ipcMain, app);
-  require('../shared/public-status').register(require('electron').ipcMain); require('../shared/housekeeping').register(require('electron').ipcMain, app); require('../shared/personal-ipc').register(ipcMain, app);
+  require('../shared/status-report-ipc').register(require('electron').ipcMain); require('../shared/public-status').register(require('electron').ipcMain); require('../shared/housekeeping').register(require('electron').ipcMain, app); require('../shared/personal-ipc').register(ipcMain, app);
   require('../shared/base64-ipc').register(ipcMain, app);
   require('../shared/ollama-ipc').register(ipcMain, app); require('../shared/minecraft-ipc').register(ipcMain, app); require('../shared/vdisk-ipc').register(ipcMain, app);
   const b = registerBuild(app, () => win);

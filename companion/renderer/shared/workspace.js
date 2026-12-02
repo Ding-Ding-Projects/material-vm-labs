@@ -36,7 +36,7 @@
     }
     return extras;
   }
-  function mount(host, { identity, destinations, initial, initialOpen, onActivate, onOpenChange, catalog }) {
+  function mount(host, { identity, destinations, initial, initialOpen, onActivate, onOpenChange, catalog, extraDestinations }) {
     const models = new Map(destinations.map(d => [d.id, d]));
     if (!identity || !models.size || models.size !== destinations.length) throw new Error('A workspace needs a stable identity and unique destinations.');
     const nodes = new Map(), drafts = new Set();
@@ -224,6 +224,7 @@
         const trigger = document.querySelector('#settingsBtn');
         if (trigger) trigger.click(); else window.MVL.settingsDialog?.();
       });
+      if (extraDestinations) extra.push(...extraDestinations());
       window.MVLTabs.catalog({
         title: title('New tab'), items: () => [...models.values()].map(d => ({
           id: d.id, label: d.title, group: d.category || title('Workspace'), closed: !api.getPanel(d.id)

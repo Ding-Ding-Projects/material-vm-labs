@@ -5,6 +5,8 @@
 // Dynamic wording (counts, machine names, error details) is handled by the rules at the end.
 (function () {
   const P = {
+    'Status': '狀態',
+    'Information': '資料',
     'Check public build and release records.': '查閱公開建置同發佈紀錄。',
     // ---------- navigation, sections, page titles ----------
     'Machines': '機器',

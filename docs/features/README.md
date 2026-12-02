@@ -4,6 +4,8 @@
 
 [Arrange your workspace](docked-workspaces.md)
 
+[Check a build or release](public-status.md)
+
 Every feature Material VM Labs has or plans, grouped by area, with an honest status.
 
 | Status | Meaning |
