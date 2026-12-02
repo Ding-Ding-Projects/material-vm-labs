@@ -292,16 +292,25 @@ async function launch(input) {
     }
   }
   await vbox(['--version']);
-  const inventory = await inspectAppliance(input);
-  if (!inventory.ok) return inventory;
   const parent = path.join(userData, 'minecraft-appliance-instances');
   await fs.mkdir(parent, { recursive: true, mode: 0o700 });
   const dir = path.join(parent, id);
   const receipt = path.join(dir, 'instance.json');
   try {
+    // Hash once during the verified transfer below. A retained VM can be checked after its source cache is removed.
+    if (!await fs.stat(dir).then(() => true, error => {
+      if (error.code === 'ENOENT') return false;
+      throw error;
+    })) {
+      const candidate = await readImage(input);
+      await candidate.file.close();
+    }
     await fs.mkdir(dir, { mode: 0o700 });
   } catch (error) {
     if (error.code !== 'EEXIST') throw error;
+    if (path.relative(await fs.realpath(parent), await fs.realpath(dir)) !== id) {
+      throw Error('The instance directory is outside the owned instance root.');
+    }
     const previous = JSON.parse(await fs.readFile(receipt, 'utf8').catch(() => {
       throw Error('A previous setup is incomplete. Inspect its retained instance directory.');
     }));
@@ -311,7 +320,10 @@ async function launch(input) {
     }
     const info = await vbox(['showvminfo', previous.uuid, '--machinereadable']);
     const lines = info.split(/\r?\n/);
-    if (!lines.includes('UUID="' + previous.uuid + '"') || !lines.includes('name="mvl-minecraft-' + previous.uuid + '"') ||
+    const configLine = lines.find(line => line.startsWith('CfgFile="') && line.endsWith('"')) || '';
+    const config = path.normalize(configLine.slice(9, -1).replaceAll('\\\\', '\\'));
+    const ownedName = 'mvl-minecraft-' + previous.uuid;
+    if (config !== path.join(dir, ownedName, ownedName + '.vbox') || !lines.includes('UUID="' + previous.uuid + '"') || !lines.includes('name="mvl-minecraft-' + previous.uuid + '"') ||
         !lines.some(line => /^Forwarding\(\d+\)=/.test(line) &&
           line.endsWith('"minecraft,tcp,' + bindAddress + ',' + previous.port + ',,25565"'))) {
       throw Error('The retained VM identity or forwarding rule changed. Inspect it in VirtualBox.');
@@ -333,7 +345,12 @@ async function launch(input) {
   await fs.writeFile(receipt, JSON.stringify(instance), { flag: 'wx', mode: 0o600 });
   reportProgress?.({ state: 'preparing', message: 'Verifying the private instance disk.' });
   const exported = await exportAppliance({ ...input, outputPath: disk });
-  if (!exported.ok) throw Error(exported.error);
+  if (!exported.ok) {
+    // No VM or permanent disk exists yet. Remove only this request's initial ownership receipt.
+    await fs.unlink(receipt);
+    await fs.rmdir(dir);
+    throw Error(exported.error);
+  }
   await fs.writeFile(seed, setupDisk(version), { flag: 'wx', mode: 0o600 });
   await vbox(['convertfromraw', disk, osDrive, '--format', 'VDI'], 600000);
   await vbox(['convertfromraw', seed, setupDrive, '--format', 'VDI']);
