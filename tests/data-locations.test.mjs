@@ -106,3 +106,17 @@ test('switching away from a profile with protected state is refused without open
   assert.throws(() => locations.configure(app, 'manager', ['--workspace-folder', root]), /protected state/);
   assert.equal(fs.existsSync(path.join(root, 'Material VM Labs Workspace')), false);
 });
+test('a second workspace cannot sidestep protected state in the selected ordinary profile', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-active-lock-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const ordinaryRoot = path.join(root, 'ordinary');
+  const userChoice = path.join(root, 'user-choice');
+  const newWorkspace = path.join(root, 'workspace');
+  for (const dir of [ordinaryRoot, userChoice, newWorkspace]) fs.mkdirSync(dir);
+  const original = mockApp(ordinaryRoot);
+  locations.configure(original, 'manager', []);
+  const { next } = locations.select(original, 'profile', userChoice);
+  fs.mkdirSync(path.join(next.profile, 'safety-lockouts.json'));
+  assert.throws(() => locations.configure(mockApp(ordinaryRoot), 'manager', ['--workspace-folder', newWorkspace]), /protected state/);
+  assert.deepEqual(fs.readdirSync(newWorkspace), []);
+});

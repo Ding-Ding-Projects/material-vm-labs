@@ -57,26 +57,10 @@ function requireSwitchable(profile) {
   }
 }
 
-function configure(app, role, argv) {
-  if (!roles.has(role)) throw new Error('Unknown companion.');
-  const selected = workspaceArgument(argv);
-  let parent = app.getPath('appData');
-  let profile = app.getPath('userData');
-  let save = app.getPath('downloads');
-  if (role !== 'manager') profile = path.join(parent, 'Material VM Labs ' + (role === 'docs' ? 'Docs' : 'Build'));
-  if (selected) {
-    requireSwitchable(profile);
-    parent = ownedDirectory(selected, 'Material VM Labs Workspace');
-    profile = ownedDirectory(parent, role);
-    save = ownedDirectory(parent, role + '-exports');
-    active.set(app, ownedDirectory(parent, 'shared'));
-  }
-  const controlName = 'Material VM Labs Locations-' + role;
-  const session = { role, parent, controlName, defaults: { profile, save }, choice: {}, current: { profile, save } };
-  sessions.set(app, session);
-  const controlPath = path.join(parent, controlName);
+function readSelection(session) {
+  const controlPath = path.join(session.parent, session.controlName);
   if (fs.existsSync(controlPath)) {
-    const control = ownedDirectory(parent, controlName);
+    const control = ownedDirectory(session.parent, session.controlName);
     const file = path.join(control, 'selection.json');
     if (fs.existsSync(file)) {
       const stat = fs.lstatSync(file);
@@ -92,6 +76,29 @@ function configure(app, role, argv) {
       }
     }
   }
+}
+
+function configure(app, role, argv) {
+  if (!roles.has(role)) throw new Error('Unknown companion.');
+  const selected = workspaceArgument(argv);
+  let parent = app.getPath('appData');
+  let profile = app.getPath('userData');
+  let save = app.getPath('downloads');
+  if (role !== 'manager') profile = path.join(parent, 'Material VM Labs ' + (role === 'docs' ? 'Docs' : 'Build'));
+  if (selected) {
+    requireSwitchable(profile);
+    const ordinary = { role, parent, controlName: 'Material VM Labs Locations-' + role, current: { profile, save }, choice: {} };
+    readSelection(ordinary);
+    if (ordinary.choice.profile) requireSwitchable(ordinary.current.profile);
+    parent = ownedDirectory(selected, 'Material VM Labs Workspace');
+    profile = ownedDirectory(parent, role);
+    save = ownedDirectory(parent, role + '-exports');
+    active.set(app, ownedDirectory(parent, 'shared'));
+  }
+  const controlName = 'Material VM Labs Locations-' + role;
+  const session = { role, parent, controlName, defaults: { profile, save }, choice: {}, current: { profile, save } };
+  sessions.set(app, session);
+  readSelection(session);
   if (session.choice.profile && session.current.profile !== profile) requireSwitchable(profile);
   if (selected || role !== 'manager' || session.choice.profile) app.setPath('userData', session.current.profile);
   if (selected || session.choice.profile) app.setPath('sessionData', session.current.profile);
