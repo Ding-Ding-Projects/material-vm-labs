@@ -2,6 +2,8 @@
 
 ## December 2 image and workspace handoff
 
+At 15:07 UTC the last direct Java status check on the approved disposable instance timed out. VirtualBox then confirmed a saved guest state. Resume that same instance and retain its single-instance license decision. Both Windows domain-controller test guests are likewise saved. The checklist keeps all three operating-system and service verdicts distinct.
+
 The [arm64 job](https://github.com/Ding-Ding-Projects/material-vm-labs/actions/runs/46900398264/job/143528092359) separately built and uploaded a 7,501,126,144-byte diagnostic candidate. Its emulated Pi did not produce the guest runtime marker, and the job failed. No physical Pi boot was recorded. The public [screenshot gallery](https://ding-ding-projects.github.io/material-vm-labs-gallery/) identifies the earlier build shown in its three reviewed images.
 
 The [amd64 appliance job](https://github.com/Ding-Ding-Projects/material-vm-labs/actions/runs/46900398264/job/143528091364) built the raw disk, booted its smoke-test copy and uploaded the compressed artifact. The production importer and export service independently verified the 6,979,321,856-byte disk as `8d23f62b3727f86cf2ed508bd632e74eee161d908be8c6816d0b00c6c087fe54`. Local cold startup attached both owned disks and started one VirtualBox instance after the path and interrupted-setup fix in `539fe02`. The Java 1.21.1 status protocol had not replied at the latest recorded check. The local trial used loopback. Physical Raspberry Pi boot, an independent LAN connection and the combined Windows domain acceptance remain open.

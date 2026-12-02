@@ -11,6 +11,8 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [x] Verify packaged Docs preserves desktop docking groups and an edited tab across compact layout changes. The [build 56 portable](https://github.com/Ding-Ding-Projects/material-vm-labs/releases/tag/v0.1.0-build00056-build.56) passed the 56-step check.
 - [x] Verify three native guest Setup language modes and reopening the chosen mode in the compiled WPF window. Measure the built wiki reader in both themes, three language modes and two viewport sizes. The repaired article headings measured 14.35:1 in dark mode and 16.73:1 in light mode.
 - [ ] Verify the complete design system against every built surface, including Studio, image export, unavailable and failed states, keyboard focus, reduced motion and supported display scales. The [project design system](design/design-system/README.md) and checked-in boards are the implementation references.
+- [x] Preserve the staged December 1 candidate and its later working files as separate commits, verify the backup and retire the seven integrated linked worktrees.
+- [ ] Reconcile the two remaining historical references with the active product before their retirement. The December 1 candidate (`797761e`) overlaps in 46 paths and the November 20 work (`f04cd19`) overlaps in 40. The archived versions and the published branch tips are recoverable.
 
 ### Minecraft studio and appliance delivery
 
@@ -18,7 +20,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Verify first-party and supported third-party editions and versions across local process, container, SSH process and SSH container targets. Exercise backup, restore, cancellation and the original world's reload in the normal Studio.
 - [x] Build and boot the amd64 appliance on the hosted workflow, download the image, import it into the Studio catalogue and export it through the production service. The 6,979,321,856-byte raw disk read back as SHA-256 `8d23f62b3727f86cf2ed508bd632e74eee161d908be8c6816d0b00c6c087fe54`. [Appliance build](https://github.com/Ding-Ding-Projects/material-vm-labs/actions/runs/46900398264)
 - [ ] Verify the Raspberry Pi arm64 image after download, emulated board boot and physical Raspberry Pi boot. The [arm64 job](https://github.com/Ding-Ding-Projects/material-vm-labs/actions/runs/46900398264/job/143528092359) uploaded a diagnostic candidate, then failed because the emulated board never reached the guest runtime marker. It is not a verified bootable distribution.
-- [ ] Use Studio's one-click hosting workflow to start a single owner-authorized disposable server from the exported image. Record the Minecraft protocol version, reachable address and port, and verify the intended LAN connection independently.
+- [ ] Verify the Minecraft protocol version and independently verify the intended LAN connection. Studio started the single authorized VirtualBox appliance and attached both disks. A final local protocol check timed out at 15:07 UTC on December 2. The trial guest was saved for resumption with its existing identity and consent.
 
 ## Now: 0.1.0
 
