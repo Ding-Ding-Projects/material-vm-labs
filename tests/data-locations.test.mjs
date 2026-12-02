@@ -228,7 +228,7 @@ test('each companion uses its own selected profile for storage and copies its ex
     locations.select(first, 'save', choice);
     const reopened = launch();
     let browserDownload;
-    locations.applyDownloads(reopened, {setDownloadPath: dir => { browserDownload = dir; }});
+    locations.applyDownloads(reopened, {setDownloadPath: dir => { browserDownload = dir; }, on() {}});
     const appearance = { version: 1, theme: 'dark', reduceMotion: role === 'build' };
     const written = locations.saveAppearance(reopened, 'profile', appearance);
     const exported = locations.saveAppearance(reopened, 'save', appearance);
@@ -254,7 +254,7 @@ test('native review and chooser cancellation preserve unchanged folders and reme
   const dialogs = [];
   const parent = {};
   const desktop = {
-    session: {defaultSession:{setDownloadPath() {}}},
+    session: {defaultSession:{setDownloadPath() {},on() {}}},
     BrowserWindow: {fromWebContents: () => parent},
     dialog: {
       async showOpenDialog(win, options) {

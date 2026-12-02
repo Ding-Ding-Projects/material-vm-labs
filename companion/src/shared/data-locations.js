@@ -373,7 +373,17 @@ async function settled(app, kind) {
 
 function applyDownloads(app, browserSession) {
   const session = sessions.get(app);
-  if (active.has(app) || session.choice.save) browserSession.setDownloadPath(session.current.save);
+  if (!active.has(app) && !session.choice.save) return;
+  browserSession.setDownloadPath(session.current.save);
+  browserSession.on('will-download', (_event, item) => {
+    const options = item.getSaveDialogOptions() || {};
+    if (options.defaultPath || item.getSavePath()) return;
+    const name = item.getFilename();
+    const valid = typeof name === 'string' && name.length > 0 && name.length < 240
+      && !/[<>:"/\\|?*\x00-\x1f]/.test(name) && !/[. ]$/.test(name)
+      && !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name);
+    item.setSaveDialogOptions({ ...options, defaultPath: valid ? path.join(session.current.save, name) : session.current.save });
+  });
 }
 
 function register(ipcMain, app, desktop = require('electron')) {
