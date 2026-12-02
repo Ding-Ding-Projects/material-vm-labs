@@ -282,7 +282,8 @@ async function launch(input) {
     throw Error('This appliance requires a managed vanilla server whose metadata specifies Java 21.');
   }
   const eula = await fs.readFile(path.join(expected, 'eula.txt'), 'utf8').catch(() => '');
-  if (!/^\s*eula\s*=\s*true\s*$/im.test(eula)) throw Error('Accept the Minecraft EULA for this server before hosting it.');
+  const decisions = eula.split(/\r?\n/).filter(line => /^\s*eula\s*=/i.test(line));
+  if (decisions.length !== 1 || !/^\s*eula\s*=\s*true\s*$/i.test(decisions[0])) throw Error('Accept the Minecraft EULA for this server before hosting it.');
   const bindAddress = input.bindAddress || '127.0.0.1';
   if (bindAddress !== '127.0.0.1') {
     const { bindings } = await listApplianceBindings();
@@ -304,7 +305,17 @@ async function launch(input) {
     const previous = JSON.parse(await fs.readFile(receipt, 'utf8').catch(() => {
       throw Error('A previous setup is incomplete. Inspect its retained instance directory.');
     }));
+    if (previous.id !== id || !/^[a-f0-9-]{36}$/.test(previous.uuid) ||
+        !Number.isInteger(previous.port) || previous.port < 1 || previous.port > 65535) {
+      throw Error('The saved instance receipt is invalid.');
+    }
     const info = await vbox(['showvminfo', previous.uuid, '--machinereadable']);
+    const lines = info.split(/\r?\n/);
+    if (!lines.includes('UUID="' + previous.uuid + '"') || !lines.includes('name="mvl-minecraft-' + previous.uuid + '"') ||
+        !lines.some(line => /^Forwarding\(\d+\)=/.test(line) &&
+          line.endsWith('"minecraft,tcp,' + bindAddress + ',' + previous.port + ',,25565"'))) {
+      throw Error('The retained VM identity or forwarding rule changed. Inspect it in VirtualBox.');
+    }
     if ((previous.bindAddress || '127.0.0.1') !== bindAddress) throw Error('The existing instance uses another interface. Select its original address.');
     if (previous.version !== version || !info.includes('VMState="running"')) {
       throw Error('The retained instance is stopped, changed or incomplete. Inspect it in VirtualBox before retrying.');
@@ -343,9 +354,14 @@ async function launch(input) {
 
 async function hostAppliance(input) {
   const key = JSON.stringify([input?.userData, input?.id]);
-  if (active.has(key)) return active.get(key);
+  const existing = active.get(key);
+  const address = input?.bindAddress || '127.0.0.1';
+  if (existing) {
+    if (existing.address === address && existing.version === input?.version) return existing.job;
+    return { ok: false, state: 'busy', health: 'unverified', error: 'This server already has an active host request with different settings.' };
+  }
   const job = launch(input).catch(error => ({ ok: false, error: error.message, state: 'unavailable', health: 'unverified' }));
-  active.set(key, job);
+  active.set(key, { job, address, version: input?.version });
   try { return await job; } finally { active.delete(key); }
 }
 
