@@ -188,6 +188,18 @@ function portableData(session, root, kind) {
   return records.read(ownedDirectory(root, name), kind);
 }
 
+function validateDestination(session, kind, dir) {
+  if (dir === path.parse(dir).root) throw new Error('Choose a user-owned folder.');
+  const reserved = [session.parent, session.current.profile, session.current.save,
+    path.dirname(process.execPath), process.env.SystemRoot, process.env.ProgramFiles];
+  const target = path.join(dir, childName(session, kind));
+  for (const other of reserved.filter(Boolean)) {
+    if (contains(other, target) || contains(target, other)) throw new Error('Choose a separate folder outside application and system locations.');
+  }
+  fs.accessSync(dir, fs.constants.W_OK);
+  return target;
+}
+
 function select(app, kind, parent, mode = 'fresh') {
   if (!['profile', 'save'].includes(kind)) throw new Error('Invalid location type.');
   const session = sessions.get(app);
@@ -198,13 +210,7 @@ function select(app, kind, parent, mode = 'fresh') {
   if (parent === null) delete next[kind];
   else {
     const dir = checkedDirectory(parent);
-    if (dir === path.parse(dir).root) throw new Error('Choose a user-owned folder.');
-    const reserved = [session.parent, session.current.profile, session.current.save,
-      path.dirname(process.execPath), process.env.SystemRoot, process.env.ProgramFiles];
-    const target = path.join(dir, childName(session, kind));
-    for (const other of reserved.filter(Boolean)) {
-      if (contains(other, target) || contains(target, other)) throw new Error('Choose a separate folder outside application and system locations.');
-    }
+    validateDestination(session, kind, dir);
     ownedDirectory(dir, childName(session, kind));
     next[kind] = dir;
   }
@@ -232,7 +238,8 @@ function select(app, kind, parent, mode = 'fresh') {
     transfer = { kind, mode, previous: { ...session.choice }, digest: digest(source) };
   }
   writeSelection(session, next, transfer);
-  session.pending = transfer;  session.choice = next;
+  session.pending = transfer;
+  session.choice = next;
   return state(app);
 }
 
@@ -296,8 +303,8 @@ function applyDownloads(app, browserSession) {
   if (active.has(app) || session.choice.save) browserSession.setDownloadPath(session.current.save);
 }
 
-function register(ipcMain, app) {
-  const { BrowserWindow, dialog, session } = require('electron');
+function register(ipcMain, app, desktop = require('electron')) {
+  const { BrowserWindow, dialog, session } = desktop;
   app.whenReady().then(() => applyDownloads(app, session.defaultSession));
   ipcMain.handle('locations:read', () => state(app));
   ipcMain.handle('locations:appearance-read', () => readAppearance(app));
@@ -305,17 +312,31 @@ function register(ipcMain, app) {
   ipcMain.handle('locations:appearance-export', (_event, value) => saveAppearance(app, 'save', value));
   ipcMain.handle('locations:cancel', () => cancelPending(app));
   ipcMain.handle('locations:remove-previous', () => removePrevious(app));
-  ipcMain.handle('locations:choose', async (event, kind, mode) => {
-    if (!['profile', 'save'].includes(kind)) throw new Error('Invalid location type.');
-    const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { properties: ['openDirectory'] });
-    if (result.canceled || result.filePaths.length !== 1) return { canceled: true };
+  const change = async (event, kind, mode, language, useDefault) => {
+    if (!['profile', 'save'].includes(kind) || !['copy', 'move', 'fresh'].includes(mode)) throw new Error('Invalid location selection.');
+    const info = sessions.get(app);
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const label = (en, yue) => language === 'bi' ? en + ' · ' + yue : language === 'yue' || language === 'zh' ? yue : en;
+    let parent = null;
+    if (!useDefault) {
+      const result = await dialog.showOpenDialog(win, { defaultPath: info.current[kind], properties: ['openDirectory'] });
+      if (result.canceled || result.filePaths.length !== 1) return { canceled: true };
+      parent = checkedDirectory(result.filePaths[0]);
+    }
+    const target = parent === null ? info.defaults[kind] : validateDestination(info, kind, parent);
+    const action = { copy: label('Copy the appearance record.', '複製外觀紀錄。'), move: label('Verify the copied appearance record after restart. The original remains until you remove it.', '重新啟動後驗證複製嘅外觀紀錄，舊紀錄會保留至你親自刪除。'), fresh: label('Use the destination without copying records.', '使用目的地，不複製紀錄。') };
+    const confirmation = await dialog.showMessageBox(win, {
+      type: 'question', title: label('Review location change', '檢查位置變更'),
+      message: kind === 'profile' ? label('Change profile folder?', '更改個人設定資料夾？') : label('Change save folder?', '更改儲存資料夾？'),
+      detail: label('Current', '使用中') + ': ' + info.current[kind] + '\n' + label('After restart', '重新啟動後') + ': ' + target + '\n\n' + action[mode],
+      buttons: [label('Apply after restart', '重新啟動後套用'), label('Cancel', '取消')], defaultId: 1, cancelId: 1
+    });
+    if (confirmation.response !== 0) return { canceled: true };
     await settled(app, kind);
-    return { selection: select(app, kind, result.filePaths[0], mode) };
-  });
-  ipcMain.handle('locations:reset', async (_event, kind, mode) => {
-    await settled(app, kind);
-    return select(app, kind, null, mode);
-  });
+    return { selection: select(app, kind, parent, mode) };
+  };
+  ipcMain.handle('locations:choose', (event, kind, mode, language) => change(event, kind, mode, language, false));
+  ipcMain.handle('locations:reset', (event, kind, mode, language) => change(event, kind, mode, language, true));
 }
 
 module.exports = { configure, register, select, settled, state, applyDownloads, cancelPending, removePrevious, readAppearance, saveAppearance, sharedDirectory, workspaceArgument };

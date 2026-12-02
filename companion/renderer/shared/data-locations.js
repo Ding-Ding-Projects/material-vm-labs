@@ -70,7 +70,7 @@
             if (restoreFocus === kind + action) b.focus();
             b.addEventListener('click', async () => {
               try {
-                const result = await window.mvlLocations[action](kind, strategy.value);
+                const result = await window.mvlLocations[action](kind, strategy.value, window.MVLI18n?.mode() || 'en');
                 if (result?.canceled) { status.textContent = label('canceled'); b.focus(); return; }
                 status.textContent = label('saved');
                 await render(kind + action);

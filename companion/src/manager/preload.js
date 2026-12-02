@@ -106,8 +106,8 @@ contextBridge.exposeInMainWorld('mvlLocations', {
   readAppearance: () => ipcRenderer.invoke('locations:appearance-read'),
   saveAppearance: value => ipcRenderer.invoke('locations:appearance-save', value),
   exportAppearance: value => ipcRenderer.invoke('locations:appearance-export', value),
-  choose: (kind, mode) => ipcRenderer.invoke('locations:choose', kind, mode),
-  reset: (kind, mode) => ipcRenderer.invoke('locations:reset', kind, mode),
+  choose: (kind, mode, lang) => ipcRenderer.invoke('locations:choose', kind, mode, lang),
+  reset: (kind, mode, lang) => ipcRenderer.invoke('locations:reset', kind, mode, lang),
   cancel: () => ipcRenderer.invoke('locations:cancel'),
   removePrevious: () => ipcRenderer.invoke('locations:remove-previous')
 });

@@ -239,3 +239,42 @@ test('each companion uses its own selected profile for storage and copies its ex
     assert.deepEqual(locations.readAppearance(launch()), appearance);
   }
 });
+
+test('native review and chooser cancellation preserve unchanged folders and remembered selections', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-dialog-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const pick = path.join(root, 'choice');
+  fs.mkdirSync(pick);
+  const app = mockApp(root);
+  app.whenReady = async () => {};
+  locations.configure(app, 'docs', ['--workspace-folder', root]);
+  const calls = new Map();
+  let cancelPicker = false;
+  let review = 1;
+  const dialogs = [];
+  const parent = {};
+  const desktop = {
+    session: {defaultSession:{setDownloadPath() {}}},
+    BrowserWindow: {fromWebContents: () => parent},
+    dialog: {
+      async showOpenDialog(win, options) {
+        assert.equal(win, parent);
+        assert.equal(options.defaultPath, locations.state(app).current.save);
+        return {canceled: cancelPicker, filePaths: cancelPicker ? [] : [pick]};
+      },
+      async showMessageBox(win, options) { assert.equal(win, parent); dialogs.push(options); return {response:review}; }
+    }
+  };
+  locations.register({handle: (key, fn) => calls.set(key, fn)}, app, desktop);
+  const select = () => calls.get('locations:choose')({sender: {}}, 'save', 'fresh', 'bi');
+  assert.deepEqual(await select(), {canceled:true});
+  assert.deepEqual(fs.readdirSync(pick), []);
+  assert.match(dialogs[0].detail, /重新啟動後/);
+  assert.ok(dialogs[0].detail.includes(pick));
+  assert.equal(dialogs[0].cancelId, dialogs[0].defaultId);
+  cancelPicker = true;
+  assert.deepEqual(await select(), {canceled:true});
+  assert.equal(dialogs.length, 1);
+  cancelPicker = false; review = 0;
+  assert.ok((await select()).selection.next.save.startsWith(pick + path.sep));
+});
