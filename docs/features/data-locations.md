@@ -4,4 +4,4 @@ The Manager, Build and Docs companions have separate profile and export location
 
 Launch any companion with `--workspace-folder "C:\Labs\Example"` to use an existing folder as the parent for a separate set of desktop profiles, export folders and reminder preferences. This switch changes desktop storage, not the VM state root. School mode continues to use the installation's shared record. A profile containing protected safety state cannot change profile location. Do not use a different profile to recover a locked account.
 
-The chooser does not copy browser storage, passwords, virtual disks or arbitrary documents. Automatic migration and local history are not available in this version.
+The chooser does not copy browser storage, passwords, virtual disks or arbitrary documents. Changing the theme or reduced-motion preference writes a bounded appearance record. **Export current appearance** writes a JSON record in the save location. Each component-owned record directory links to its own local Git history. Only the appearance record is included. Existing documents and other profile contents are never staged or transmitted.

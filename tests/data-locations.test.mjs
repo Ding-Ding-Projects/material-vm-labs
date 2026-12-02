@@ -120,3 +120,25 @@ test('a second workspace cannot sidestep protected state in the selected ordinar
   assert.throws(() => locations.configure(mockApp(ordinaryRoot), 'manager', ['--workspace-folder', newWorkspace]), /protected state/);
   assert.deepEqual(fs.readdirSync(newWorkspace), []);
 });
+test('appearance edits and exports consume different selected folders and append only fixed files to local history', async t => {
+  const { execFileSync } = await import('node:child_process');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-appearance-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const app = mockApp(root);
+  locations.configure(app, 'build', ['--workspace-folder', root]);
+  const value = { version: 1, theme: 'light', reduceMotion: true };
+  const profile = locations.saveAppearance(app, 'profile', value);
+  const output = locations.saveAppearance(app, 'save', value);
+  assert.deepEqual(locations.readAppearance(app), value);
+  assert.deepEqual(JSON.parse(fs.readFileSync(output)), value);
+  assert.notEqual(path.dirname(profile), path.dirname(output));
+  for (const file of [profile, output]) {
+    const cwd = path.dirname(file);
+    let tracked;
+    for (let i = 0; i < 200 && !tracked; i++) {
+      try { tracked = execFileSync('git', ['ls-tree', '-r', '--name-only', 'HEAD'], {cwd, encoding:'utf8', stdio:['ignore','pipe','ignore']}).trim(); }
+      catch { await new Promise(resolve => setTimeout(resolve, 25)); }
+    }
+    assert.equal(tracked, path.basename(file));
+  }
+});

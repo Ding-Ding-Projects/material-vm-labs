@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const path = require('node:path');
+const records = require('./location-records');
 
 const roles = new Set(['manager', 'build', 'docs']);
 const active = new WeakMap();
@@ -118,7 +119,7 @@ function state(app) {
   const { current, defaults, choice } = sessions.get(app);
   const next = { ...defaults };
   for (const kind of Object.keys(choice)) next[kind] = path.join(choice[kind], childName(sessions.get(app), kind));
-  return { current: { ...current }, defaults: { ...defaults }, next };
+  return { current: { ...current }, defaults: { ...defaults }, next, historyError: sessions.get(app).historyError || '' };
 }
 
 function contains(base, target) {
@@ -154,9 +155,37 @@ function select(app, kind, parent) {
   return state(app);
 }
 
+function recordDirectory(app, kind, target) {
+  const session = sessions.get(app);
+  const root = target || session.current[kind];
+  fs.mkdirSync(root, { recursive: true });
+  return ownedDirectory(root, 'Material VM Labs Records-' + session.role);
+}
+
+function saveAppearance(app, kind, value) {
+  const session = sessions.get(app);
+  const directory = recordDirectory(app, kind);
+  const file = records.write(directory, kind, value, true);
+  const control = ownedDirectory(session.parent, session.controlName);
+  const history = ownedDirectory(control, 'history-' + kind);
+  session.histories ||= {};
+  session.histories[kind] = require('./location-history').enqueue(history, directory, records.filenames[kind])
+    .then(() => { delete session.historyError; }, () => { session.historyError = 'The file was saved but local history could not be recorded.'; });
+  return file;
+}
+
+function readAppearance(app) {
+  const directory = recordDirectory(app, 'profile');
+  const bytes = records.read(directory, 'profile');
+  return bytes === null ? null : JSON.parse(bytes);
+}
+
 function register(ipcMain, app) {
   const { BrowserWindow, dialog } = require('electron');
   ipcMain.handle('locations:read', () => state(app));
+  ipcMain.handle('locations:appearance-read', () => readAppearance(app));
+  ipcMain.handle('locations:appearance-save', (_event, value) => saveAppearance(app, 'profile', value));
+  ipcMain.handle('locations:appearance-export', (_event, value) => saveAppearance(app, 'save', value));
   ipcMain.handle('locations:choose', async (event, kind) => {
     if (!['profile', 'save'].includes(kind)) throw new Error('Invalid location type.');
     const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { properties: ['openDirectory'] });
@@ -166,4 +195,4 @@ function register(ipcMain, app) {
   ipcMain.handle('locations:reset', (_event, kind) => select(app, kind, null));
 }
 
-module.exports = { configure, register, select, state, sharedDirectory, workspaceArgument };
+module.exports = { configure, register, select, state, readAppearance, saveAppearance, sharedDirectory, workspaceArgument };

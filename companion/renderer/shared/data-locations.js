@@ -2,6 +2,8 @@
 
 (function () {
   const names = {
+    export: ['Export current appearance', '匯出目前外觀設定'],
+    exported: ['Appearance saved to', '外觀設定已儲存至'],
     title: ['Data locations', '資料位置'],
     profile: ['Profile folder', '個人設定資料夾'],
     save: ['Save folder', '儲存資料夾'],
@@ -60,12 +62,35 @@
             });
           }
         }
-        box.append(status);
+        const download = element('button', label('export'));
+        download.className = 'btn';
+        download.type = 'button';
+        download.addEventListener('click', async () => {
+          try {
+            const file = await window.mvlLocations.exportAppearance(snapshot());
+            status.textContent = label('exported') + ' ' + file;
+          } catch (error) { status.textContent = error.message; }
+        });
+        if (state.historyError) status.textContent = state.historyError;
+        box.append(download, status);
       } catch (err) { box.append(status); status.textContent = err.message; }
     }
     render();
     window.MVLI18n?.onChange(() => render());
     return box;
   }
-  window.MVLDataLocations = { control };
+  function snapshot() {
+    return { version: 1, theme: document.documentElement.dataset.themePref || 'system',
+      reduceMotion: document.documentElement.dataset.reduceMotion === 'true' };
+  }
+  async function restore() {
+    if (!window.mvlLocations || !window.MVL) return;
+    const data = await window.mvlLocations.readAppearance();
+    if (data) window.MVL.applyTheme(data.theme, data.reduceMotion);
+  }
+  function changed() {
+    if (window.mvlLocations) window.mvlLocations.saveAppearance(snapshot()).catch(error => window.MVL.toast(error.message));
+  }
+  window.MVLDataLocations = { control, changed };
+  document.addEventListener('DOMContentLoaded', () => { restore().catch(error => window.MVL?.toast(error.message)); });
 })();

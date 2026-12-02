@@ -26,9 +26,9 @@
     if (mql) mql.addEventListener('change', () => { if (document.documentElement.dataset.themePref === 'system') applyTheme('system'); });
     return document.documentElement.dataset.theme;
   }
-  function setTheme(t) { store.set('mvl-theme', t); applyTheme(t); }
+  function setTheme(t) { store.set('mvl-theme', t); applyTheme(t); window.MVLDataLocations?.changed(); }
   function setSeed(name) { store.set('mvl-seed', name); return applySeed(name); }
-  function setReduceMotion(on) { store.set('mvl-reduce-motion', String(!!on)); if (on) document.documentElement.dataset.reduceMotion = 'true'; else delete document.documentElement.dataset.reduceMotion; }
+  function setReduceMotion(on) { store.set('mvl-reduce-motion', String(!!on)); if (on) document.documentElement.dataset.reduceMotion = 'true'; else delete document.documentElement.dataset.reduceMotion; window.MVLDataLocations?.changed(); }
   function toggleTheme() {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     setTheme(next);
