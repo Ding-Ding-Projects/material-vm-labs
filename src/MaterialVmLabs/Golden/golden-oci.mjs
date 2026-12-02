@@ -10,6 +10,8 @@
 // SHA-256 unless --skip-hashes is given; the decryptor still authenticates every part either way.
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, statSync, rmSync } from 'node:fs';
+import { Readable, Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -52,6 +54,27 @@ async function sha256File(file) {
   return h.digest('hex');
 }
 
+export async function writeBlobBody(body, output) {
+  // A stall counts as a drop: stop both streams so the next try can resume from disk.
+  let last = Date.now();
+  const abort = new AbortController();
+  const watchdog = setInterval(() => { if (Date.now() - last > 120000) abort.abort(); }, 10000);
+  const progress = new Transform({
+    transform(chunk, encoding, done) {
+      last = Date.now();
+      done(null, chunk);
+    },
+  });
+  try {
+    await pipeline(Readable.fromWeb(body), progress, output, { signal: abort.signal });
+  } catch (error) {
+    if (abort.signal.aborted) throw new Error('stalled', { cause: error });
+    throw error;
+  } finally {
+    clearInterval(watchdog);
+  }
+}
+
 async function fetchBlob(r, tok, layer, target, checkHash) {
   const want = layer.digest.replace(/^sha256:/, '');
   if (existsSync(target) && statSync(target).size === layer.size && (!checkHash || (await sha256File(target)) === want)) { log(`${path.basename(target)} already downloaded`); return; }
@@ -66,15 +89,9 @@ async function fetchBlob(r, tok, layer, target, checkHash) {
     if (!res.ok) throw new Error(`blob ${res.status}`);
     const resumed = res.status === 206;
     if (!resumed && have) rmSync(partial, { force: true });
-    const out = createWriteStream(partial, { flags: resumed ? 'a' : 'w' });
-    // A stall counts as a drop: no bytes for two minutes aborts this try, and the next try resumes.
-    let last = Date.now();
-    const watchdog = setInterval(() => { if (Date.now() - last > 120000) out.destroy(new Error('stalled')); }, 10000);
-    try {
-      for await (const b of res.body) { last = Date.now(); if (!out.write(b)) await new Promise((ok, no) => { out.once('drain', ok); out.once('error', no); }); }
-      out.end();
-      await new Promise((ok, no) => { out.on('finish', ok); out.on('error', no); });
-    } finally { clearInterval(watchdog); }
+    // A missing response body is incomplete, and must not leave a newly opened file stream behind.
+    if (!res.body) throw new Error('incomplete');
+    await writeBlobBody(res.body, createWriteStream(partial, { flags: resumed ? 'a' : 'w' }));
     if (statSync(partial).size < layer.size) throw new Error('incomplete');
   });
   if (statSync(partial).size !== layer.size) { rmSync(partial, { force: true }); throw new Answer(`${path.basename(target)} is the wrong size; it was deleted.`); }
