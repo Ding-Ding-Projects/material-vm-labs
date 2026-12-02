@@ -12,7 +12,7 @@
     const zh = labels[text] || window.MVLI18n?.translate(text) || text;
     return mode === 'yue' ? zh : mode === 'bi' && zh !== text ? text + ' · ' + zh : text;
   }
-  function mount(host, { identity, destinations, initial, onActivate }) {
+  function mount(host, { identity, destinations, initial, initialOpen, onActivate, onOpenChange, catalog }) {
     const models = new Map(destinations.map(d => [d.id, d]));
     if (!identity || !models.size || models.size !== destinations.length) throw new Error('A workspace needs a stable identity and unique destinations.');
     const nodes = new Map();
@@ -88,8 +88,9 @@
         } };
       } },
       createDefaultLayout(api) {
-        for (const id of models.keys()) add(api, id, true);
-        add(api, models.has(initial) ? initial : destinations[0].id);
+        const ids = initialOpen || [...models.keys()];
+        for (const id of ids) add(api, id, true);
+        if (ids.length) add(api, ids.includes(initial) ? initial : ids[0]);
       }
     });
     const api = dock.api;
@@ -107,8 +108,8 @@
     }
     const open = id => { const panel = add(api, id); if (panel) focusTab(); return panel; };
     const restore = () => { for (const id of models.keys()) if (!api.getPanel(id)) add(api, id, true); focusTab(); };
-    button('New tab', () => window.MVLTabs.catalog({
-      title: title('New tab'), items: () => destinations.map(d => ({ id: d.id, label: d.title, group: d.category || title('Workspace'), closed: !api.getPanel(d.id) })),
+    button('New tab', () => catalog ? catalog() : window.MVLTabs.catalog({
+      title: title('New tab'), items: () => [...models.values()].map(d => ({ id: d.id, label: d.title, group: d.category || title('Workspace'), closed: !api.getPanel(d.id) })),
       onPick: open, onOpenAll: restore
     }));
     const arrange = document.createElement('select'); arrange.setAttribute('aria-label', title('Arrange tabs')); bar.append(arrange);
@@ -149,7 +150,14 @@
       }
       restorePositions(); menu(); focusTab();
     };
-    api.onDidActivePanelChange(p => { menu(); if (p && onActivate) onActivate(p.id); });
+    api.onDidActivePanelChange(({ panel }) => { menu(); if (onActivate) onActivate(panel?.id || ''); });
+    let pending = false;
+    const scheduleSync = () => {
+      if (!onOpenChange || pending) return;
+      pending = true;
+      queueMicrotask(() => { pending = false; onOpenChange(api.panels.map(panel => panel.id)); });
+    };
+    api.onDidAddPanel(scheduleSync); api.onDidRemovePanel(scheduleSync);
     api.onWillDragPanel(rememberPositions);
     api.onDidMovePanel(restorePositions);
     dockEl.addEventListener('dragend', restorePositions);
@@ -160,7 +168,11 @@
     window.MVLI18n?.onChange(() => { for (const [el, label] of refs) el.textContent = title(label); menu(); });
     const fit = () => { if (dockEl.clientWidth && dockEl.clientHeight) api.layout(dockEl.clientWidth, dockEl.clientHeight); };
     new ResizeObserver(fit).observe(dockEl); fit(); menu();
-    return { open, api, dock, node: id => nodes.get(id) };
+    return {
+      open, api, dock, node: id => nodes.get(id),
+      register(model) { if (!models.has(model.id)) { models.set(model.id, model); record(); } },
+      forget(id) { api.getPanel(id)?.api.close(); models.delete(id); nodes.delete(id); delete scroll[id]; record(); }
+    };
   }
   window.MVLWorkspace = { mount };
 })();
