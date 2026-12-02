@@ -2,8 +2,8 @@
 // documentation site reader: Electron main process (the standalone Docs exe). Everything is bundled, no network is ever used.
 const { app, BrowserWindow, shell } = require('electron');
 const locations = require('../shared/data-locations');
-locations.configure(app, 'docs', process.argv.slice(1));
-locations.register(require('electron').ipcMain, app);
+const primaryInstance = locations.configure(app, 'docs', process.argv.slice(1));
+if (primaryInstance) locations.register(require('electron').ipcMain, app);
 const path = require('node:path');
 const { root } = require('../shared/repo');
 const { registerDocs } = require('../shared/docs-ipc');
@@ -20,6 +20,6 @@ function createWindow() {
   win.loadFile(path.join(root, 'renderer', 'docs', 'index.html'));
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
-app.whenReady().then(() => { dimsum.register(require('electron').ipcMain, app); require('../shared/safety-ipc').register(require('electron').ipcMain, app); require('../shared/housekeeping').register(require('electron').ipcMain, app); require('../shared/personal-ipc').register(require('electron').ipcMain, app); require('../shared/base64-ipc').register(require('electron').ipcMain, app); require('../shared/ollama-ipc').register(require('electron').ipcMain, app); require('../shared/minecraft-ipc').register(require('electron').ipcMain, app); require('../shared/vdisk-ipc').register(require('electron').ipcMain, app); }).then(createWindow);
+if (!primaryInstance) app.quit();
+else app.whenReady().then(() => { dimsum.register(require('electron').ipcMain, app); require('../shared/safety-ipc').register(require('electron').ipcMain, app); require('../shared/housekeeping').register(require('electron').ipcMain, app); require('../shared/personal-ipc').register(require('electron').ipcMain, app); require('../shared/base64-ipc').register(require('electron').ipcMain, app); require('../shared/ollama-ipc').register(require('electron').ipcMain, app); require('../shared/minecraft-ipc').register(require('electron').ipcMain, app); require('../shared/vdisk-ipc').register(require('electron').ipcMain, app); }).then(createWindow);
 app.on('window-all-closed', () => app.quit());

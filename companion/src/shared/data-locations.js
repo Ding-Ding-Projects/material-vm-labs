@@ -58,7 +58,24 @@ function requireSwitchable(profile) {
   }
 }
 
-function readSelection(session) {
+function writeSelection(session, choice, transfer) {
+  const control = ownedDirectory(session.parent, session.controlName);
+  const temporary = path.join(control, 'selection-' + crypto.randomUUID() + '.tmp');
+  const data = transfer ? { ...choice, transfer } : choice;
+  fs.writeFileSync(temporary, JSON.stringify(data), { flag: 'wx', mode: 0o600 });
+  try { fs.renameSync(temporary, path.join(control, 'selection.json')); }
+  finally { fs.rmSync(temporary, { force: true }); }
+}
+
+function resolveChoice(session, kind, choice) {
+  if (!Object.hasOwn(choice, kind)) return session.defaults[kind];
+  if (typeof choice[kind] !== 'string' || !path.isAbsolute(choice[kind])) throw new Error('Invalid selected location.');
+  const name = childName(session, kind);
+  if (!fs.existsSync(path.join(choice[kind], name))) throw new Error('Selected folder is unavailable.');
+  return ownedDirectory(choice[kind], name);
+}
+
+function readSelection(session, verify = true) {
   const controlPath = path.join(session.parent, session.controlName);
   if (fs.existsSync(controlPath)) {
     const control = ownedDirectory(session.parent, session.controlName);
@@ -67,14 +84,36 @@ function readSelection(session) {
       const stat = fs.lstatSync(file);
       if (!stat.isFile() || stat.nlink !== 1 || stat.size > 16384) throw new Error('Invalid location selection.');
       const choice = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (choice.transfer) {
+        const transfer = choice.transfer;
+        if (!['profile', 'save'].includes(transfer.kind) || !['copy', 'move'].includes(transfer.mode)
+          || !transfer.previous || typeof transfer.previous !== 'object') throw new Error('Invalid pending transfer.');
+        if (verify) {
+          try {
+            const before = resolveChoice(session, transfer.kind, transfer.previous);
+            const after = resolveChoice(session, transfer.kind, choice);
+            if (transfer.kind === 'profile') requireSwitchable(before);
+            const source = portableData(session, before, transfer.kind);
+            const target = portableData(session, after, transfer.kind);
+            if (digest(source) !== transfer.digest || source !== target) throw new Error('The source or destination changed.');
+            session.verifiedTransfer = transfer;
+          } catch (error) {
+            writeSelection(session, transfer.previous, null);
+            Object.assign(session, { notice: 'Previous locations restored: ' + error.message });
+            for (const kind of ['profile', 'save']) {
+              session.current[kind] = resolveChoice(session, kind, transfer.previous);
+              if (Object.hasOwn(transfer.previous, kind)) session.choice[kind] = transfer.previous[kind];
+            }
+            return;
+          }
+        }
+      }
       for (const kind of ['profile', 'save']) {
         if (!Object.hasOwn(choice, kind)) continue;
-        if (typeof choice[kind] !== 'string' || !path.isAbsolute(choice[kind])) throw new Error('Invalid selected location.');
-        const name = childName(session, kind);
-        if (!fs.existsSync(path.join(choice[kind], name))) throw new Error('Selected folder is unavailable.');
-        session.current[kind] = ownedDirectory(choice[kind], name);
+        session.current[kind] = resolveChoice(session, kind, choice);
         session.choice[kind] = choice[kind];
       }
+      if (session.verifiedTransfer) writeSelection(session, session.choice, null);
     }
   }
 }
@@ -88,8 +127,8 @@ function configure(app, role, argv) {
   if (role !== 'manager') profile = path.join(parent, 'Material VM Labs ' + (role === 'docs' ? 'Docs' : 'Build'));
   if (selected) {
     requireSwitchable(profile);
-    const ordinary = { role, parent, controlName: 'Material VM Labs Locations-' + role, current: { profile, save }, choice: {} };
-    readSelection(ordinary);
+    const ordinary = { role, parent, controlName: 'Material VM Labs Locations-' + role, defaults: { profile, save }, current: { profile, save }, choice: {} };
+    readSelection(ordinary, false);
     if (ordinary.choice.profile) requireSwitchable(ordinary.current.profile);
     parent = ownedDirectory(selected, 'Material VM Labs Workspace');
     profile = ownedDirectory(parent, role);
@@ -99,11 +138,19 @@ function configure(app, role, argv) {
   const controlName = 'Material VM Labs Locations-' + role;
   const session = { role, parent, controlName, defaults: { profile, save }, choice: {}, current: { profile, save } };
   sessions.set(app, session);
+  // The single-instance identity must remain stable while the chosen profile changes. A second
+  // launch during a pending move requests the already-open window instead of becoming a writer.
+  if (selected || role !== 'manager') app.setPath('userData', profile);
+  if (typeof app.requestSingleInstanceLock === 'function') {
+    session.primary = app.requestSingleInstanceLock();
+    if (!session.primary) return false;
+  }
   readSelection(session);
   if (session.choice.profile && session.current.profile !== profile) requireSwitchable(profile);
   if (selected || role !== 'manager' || session.choice.profile) app.setPath('userData', session.current.profile);
   if (selected || session.choice.profile) app.setPath('sessionData', session.current.profile);
   if (selected || session.choice.save) app.setPath('downloads', session.current.save);
+  return true;
 }
 
 function sharedDirectory(app) {
@@ -119,7 +166,7 @@ function state(app) {
   const { current, defaults, choice } = sessions.get(app);
   const next = { ...defaults };
   for (const kind of Object.keys(choice)) next[kind] = path.join(choice[kind], childName(sessions.get(app), kind));
-  return { current: { ...current }, defaults: { ...defaults }, next, historyError: sessions.get(app).historyError || '' };
+  return { current: { ...current }, defaults: { ...defaults }, next, historyError: sessions.get(app).historyError || '', notice: sessions.get(app).notice || '', pending: Boolean(sessions.get(app).pending), canRemovePrevious: sessions.get(app).verifiedTransfer?.mode === 'move' && sessions.get(app).verifiedTransfer.digest !== null };
 }
 
 function contains(base, target) {
@@ -128,10 +175,22 @@ function contains(base, target) {
 }
 
 // Persist only the selection. All current writers keep their old handles until a normal restart.
-function select(app, kind, parent) {
+function digest(bytes) {
+  return bytes === null ? null : crypto.createHash('sha256').update(bytes).digest('hex');
+}
+
+function portableData(session, root, kind) {
+  const name = 'Material VM Labs Records-' + session.role;
+  if (!fs.existsSync(path.join(root, name))) return null;
+  return records.read(ownedDirectory(root, name), kind);
+}
+
+function select(app, kind, parent, mode = 'fresh') {
   if (!['profile', 'save'].includes(kind)) throw new Error('Invalid location type.');
   const session = sessions.get(app);
   if (kind === 'profile') requireSwitchable(session.current.profile);
+  if (!['fresh', 'copy', 'move'].includes(mode)) throw new Error('Invalid transfer mode.');
+  if (session.pending) throw new Error('Restart or cancel the current transfer first.');
   const next = { ...session.choice };
   if (parent === null) delete next[kind];
   else {
@@ -146,12 +205,55 @@ function select(app, kind, parent) {
     ownedDirectory(dir, childName(session, kind));
     next[kind] = dir;
   }
-  const control = ownedDirectory(session.parent, session.controlName);
-  const temp = path.join(control, 'selection-' + crypto.randomUUID() + '.tmp');
-  fs.writeFileSync(temp, JSON.stringify(next), { flag: 'wx', mode: 0o600 });
-  try { fs.renameSync(temp, path.join(control, 'selection.json')); }
-  finally { fs.rmSync(temp, { force: true }); }
-  session.choice = next;
+  let transfer = null;
+  if (mode !== 'fresh') {
+    if (Object.keys(session.choice).some(key => resolveChoice(session, key, session.choice) !== session.current[key])) {
+      throw new Error('Apply existing location changes before starting a transfer.');
+    }
+    const source = portableData(session, session.current[kind], kind);
+    const target = resolveChoice(session, kind, next);
+    const existing = portableData(session, target, kind);
+    if (existing !== null && existing !== source) throw new Error('The destination contains a different appearance record.');
+    if (source !== null) {
+      const directory = recordDirectory(app, kind, target);
+      const space = fs.statfsSync(directory, { bigint: true });
+      if (space.bavail * space.bsize < BigInt(Buffer.byteLength(source) + 8192)) throw new Error('Insufficient space to verify the copy.');
+      const control = ownedDirectory(session.parent, session.controlName);
+      const history = ownedDirectory(control, 'history-' + kind);
+      const database = checkedDirectory(path.join(history, 'objects.git'));
+      const historyHead = path.join(database, 'refs', 'heads', 'main');
+      if (!fs.existsSync(historyHead)) throw new Error('Wait for the saved appearance history before moving its record.');
+      records.write(directory, kind, JSON.parse(source), false);
+      require('./location-history').attach(directory, database);
+    }
+    transfer = { kind, mode, previous: { ...session.choice }, digest: digest(source) };
+  }
+  writeSelection(session, next, transfer);
+  session.pending = transfer;  session.choice = next;
+  return state(app);
+}
+
+function removePrevious(app) {
+  const session = sessions.get(app);
+  const transfer = session.verifiedTransfer;
+  if (transfer?.mode !== 'move' || transfer.digest === null) throw new Error('There is no verified record to remove.');
+  const kind = transfer.kind;
+  const old = resolveChoice(session, kind, transfer.previous);
+  const current = session.current[kind];
+  if (old === current || digest(portableData(session, old, kind)) !== transfer.digest ||
+      digest(portableData(session, current, kind)) !== transfer.digest) throw new Error('The verified data has changed.');
+  const dir = recordDirectory(app, kind, old);
+  fs.unlinkSync(path.join(dir, records.filenames[kind]));
+  session.verifiedTransfer = null;
+  return state(app);
+}
+
+function cancelPending(app) {
+  const session = sessions.get(app);
+  if (!session.pending) return state(app);
+  writeSelection(session, session.pending.previous, null);
+  session.choice = session.pending.previous;
+  session.pending = null;
   return state(app);
 }
 
@@ -180,19 +282,31 @@ function readAppearance(app) {
   return bytes === null ? null : JSON.parse(bytes);
 }
 
+async function settled(app, kind) {
+  const session = sessions.get(app);
+  await session.histories?.[kind];
+  if (session.historyError) throw new Error(session.historyError);
+}
+
 function register(ipcMain, app) {
   const { BrowserWindow, dialog } = require('electron');
   ipcMain.handle('locations:read', () => state(app));
   ipcMain.handle('locations:appearance-read', () => readAppearance(app));
   ipcMain.handle('locations:appearance-save', (_event, value) => saveAppearance(app, 'profile', value));
   ipcMain.handle('locations:appearance-export', (_event, value) => saveAppearance(app, 'save', value));
-  ipcMain.handle('locations:choose', async (event, kind) => {
+  ipcMain.handle('locations:cancel', () => cancelPending(app));
+  ipcMain.handle('locations:remove-previous', () => removePrevious(app));
+  ipcMain.handle('locations:choose', async (event, kind, mode) => {
     if (!['profile', 'save'].includes(kind)) throw new Error('Invalid location type.');
     const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { properties: ['openDirectory'] });
     if (result.canceled || result.filePaths.length !== 1) return { canceled: true };
-    return { selection: select(app, kind, result.filePaths[0]) };
+    await settled(app, kind);
+    return { selection: select(app, kind, result.filePaths[0], mode) };
   });
-  ipcMain.handle('locations:reset', (_event, kind) => select(app, kind, null));
+  ipcMain.handle('locations:reset', async (_event, kind, mode) => {
+    await settled(app, kind);
+    return select(app, kind, null, mode);
+  });
 }
 
-module.exports = { configure, register, select, state, readAppearance, saveAppearance, sharedDirectory, workspaceArgument };
+module.exports = { configure, register, select, settled, state, cancelPending, removePrevious, readAppearance, saveAppearance, sharedDirectory, workspaceArgument };

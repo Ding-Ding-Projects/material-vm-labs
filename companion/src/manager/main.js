@@ -4,8 +4,8 @@
 const { app, BrowserWindow, ipcMain, shell, clipboard, Tray, Menu, nativeImage, dialog } = require('electron');
 const fs = require('node:fs');
 const locations = require('../shared/data-locations');
-locations.configure(app, 'manager', process.argv.slice(1));
-locations.register(require('electron').ipcMain, app);
+const primaryInstance = locations.configure(app, 'manager', process.argv.slice(1));
+if (primaryInstance) locations.register(require('electron').ipcMain, app);
 const path = require('node:path');
 const { root } = require('../shared/repo');
 // Squirrel.Windows runs the app with --squirrel-* during install, update and uninstall. Handle those
@@ -470,7 +470,7 @@ function createWindow() {
   makeWindow();
 }
 
-if (!app.requestSingleInstanceLock()) {
+if (!primaryInstance) {
   app.quit();
 } else {
   // A second launch reopens the window; a second launch with --quit asks the running copy to quit

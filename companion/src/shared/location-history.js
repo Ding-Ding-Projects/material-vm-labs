@@ -8,6 +8,19 @@ const queues = new Map();
 
 // The command receives only a component-owned directory, a fixed filename, and the kind.
 // No user folder is enumerated and no remote or network commands are available.
+function attach(directory, database) {
+  const marker = path.join(directory, '.git');
+  const pointer = 'gitdir: ' + database + '\n';
+  try { fs.writeFileSync(marker, pointer, { flag: 'wx', mode: 0o600 }); }
+  catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    const stat = fs.lstatSync(marker);
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size !== Buffer.byteLength(pointer) || fs.readFileSync(marker, 'utf8') !== pointer) {
+      throw new Error('An unrelated history already owns this record folder.');
+    }
+  }
+}
+
 async function record(historyRoot, directory, filename) {
   const empty = path.join(historyRoot, 'empty');
   const database = path.join(historyRoot, 'objects.git');
@@ -27,16 +40,7 @@ async function record(historyRoot, directory, filename) {
     child.stdin.end(input);
   });
   if (!fs.existsSync(database)) await git(['init', '--bare', '--template=' + empty, '--initial-branch=main', database]);
-  const marker = path.join(directory, '.git');
-  const pointer = 'gitdir: ' + database + '\n';
-  try { fs.writeFileSync(marker, pointer, { flag: 'wx', mode: 0o600 }); }
-  catch (error) {
-    if (error.code !== 'EEXIST') throw error;
-    const stat = fs.lstatSync(marker);
-    if (!stat.isFile() || stat.nlink !== 1 || stat.size !== Buffer.byteLength(pointer) || fs.readFileSync(marker, 'utf8') !== pointer) {
-      throw new Error('An unrelated history already owns this record folder.');
-    }
-  }
+  attach(directory, database);
   // Use only the validated bytes as input. Worktree attributes, filters, staged content and
   // arbitrary neighboring files are never consulted. Compare-and-swap the one owned ref.
   const kind = Object.keys(records.filenames).find(key => records.filenames[key] === filename);
@@ -62,4 +66,4 @@ function enqueue(root, directory, filename) {
   return pending;
 }
 
-module.exports = { enqueue };
+module.exports = { enqueue, attach };

@@ -142,3 +142,73 @@ test('appearance edits and exports consume different selected folders and append
     assert.equal(tracked, path.basename(file));
   }
 });
+test('moving an owned export verifies it on restart, preserves its local history and removes only the confirmed original file', async t => {
+  const { execFileSync } = await import('node:child_process');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-transfer-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const destination = path.join(root, 'new-location');
+  fs.mkdirSync(destination);
+  const launch = () => {
+    const app = mockApp(root);
+    locations.configure(app, 'build', ['--workspace-folder', root]);
+    return app;
+  };
+  const app = launch();
+  const source = locations.saveAppearance(app, 'save', { version: 1, theme: 'dark', reduceMotion: false });
+  await locations.settled(app, 'save');
+  const sibling = path.join(path.dirname(source), 'unrelated.txt');
+  fs.writeFileSync(sibling, 'test fixture');
+  const rev = cwd => execFileSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8' }).trim();
+  const head = rev(path.dirname(source));
+  const prepared = locations.select(app, 'save', destination, 'move');
+  assert.equal(prepared.canRemovePrevious, false);
+  assert.throws(() => locations.select(app, 'profile', destination), /current transfer/);
+  const reopened = launch();
+  const target = path.join(locations.state(reopened).current.save, 'Material VM Labs Records-build', 'appearance-export.json');
+  assert.deepEqual(fs.readFileSync(source), fs.readFileSync(target));
+  assert.equal(rev(path.dirname(target)), head);
+  assert.equal(locations.state(reopened).canRemovePrevious, true);
+  locations.removePrevious(reopened);
+  assert.equal(fs.existsSync(source), false);
+  assert.equal(fs.readFileSync(sibling, 'utf8'), 'test fixture');
+  assert.equal(fs.existsSync(target), true);
+});
+
+test('a source changed after a copy was staged reopens the previous location with the latest settings', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-rollback-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const dest = path.join(root, 'destination');
+  fs.mkdirSync(dest);
+  const launch = () => {
+    const app = mockApp(root);
+    locations.configure(app, 'manager', ['--workspace-folder', root]);
+    return app;
+  };
+  const first = launch();
+  const before = locations.state(first).current.profile;
+  const value = { version: 1, theme: 'system', reduceMotion: false };
+  locations.saveAppearance(first, 'profile', value);
+  await locations.settled(first, 'profile');
+  locations.select(first, 'profile', dest, 'copy');
+  locations.saveAppearance(first, 'profile', { ...value, theme: 'light' });
+  await locations.settled(first, 'profile');
+  const resumed = launch();
+  assert.equal(locations.state(resumed).current.profile, before);
+  assert.match(locations.state(resumed).notice, /restored/i);
+  assert.equal(locations.readAppearance(resumed).theme, 'light');
+});
+
+test('a second instance uses the stable scope lock before it can open the selected profile', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-lock-order-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const dest = path.join(root, 'dest');
+  fs.mkdirSync(dest);
+  const first = mockApp(root);
+  locations.configure(first, 'docs', ['--workspace-folder', root]);
+  const initial = first.getPath('userData');
+  const {next} = locations.select(first, 'profile', dest);
+  const second = mockApp(root);
+  second.requestSingleInstanceLock = () => { assert.equal(second.getPath('userData'), initial); return false; };
+  assert.equal(locations.configure(second, 'docs', ['--workspace-folder', root]), false);
+  assert.notEqual(second.getPath('userData'), next.profile);
+});

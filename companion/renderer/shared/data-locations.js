@@ -4,6 +4,13 @@
   const names = {
     export: ['Export current appearance', '匯出目前外觀設定'],
     exported: ['Appearance saved to', '外觀設定已儲存至'],
+    strategy: ['When changing location', '更改位置時'],
+    copy: ['Copy the appearance record and keep its history', '複製外觀紀錄並保留歷史'],
+    move: ['Move the appearance record after restart verification', '重新啟動驗證後移動外觀紀錄'],
+    fresh: ['Use this location without copying records', '使用此位置，不複製紀錄'],
+    cancel: ['Cancel pending transfer', '取消待辦傳送'],
+    remove: ['Remove the verified previous appearance record', '刪除已驗證嘅舊外觀紀錄'],
+    removed: ['Previous appearance record removed.', '已刪除舊外觀紀錄。'],
     title: ['Data locations', '資料位置'],
     profile: ['Profile folder', '個人設定資料夾'],
     save: ['Save folder', '儲存資料夾'],
@@ -37,6 +44,13 @@
       try {
         const state = await window.mvlLocations.read();
         box.replaceChildren(element('h3', label('title')), element('p', label('note')));
+        const strategyLabel = element('label', label('strategy') + ' ');
+        const strategy = document.createElement('select');
+        for (const mode of ['copy', 'move', 'fresh']) {
+          const option = element('option', label(mode)); option.value = mode; strategy.append(option);
+        }
+        strategyLabel.append(strategy);
+        box.append(strategyLabel);
         for (const kind of ['profile', 'save']) {
           box.append(element('h4', label(kind)));
           for (const [caption, path] of [['current', state.current[kind]], ['defaults', state.defaults[kind]], ['next', state.next[kind]]]) {
@@ -54,7 +68,7 @@
             if (restoreFocus === kind + action) b.focus();
             b.addEventListener('click', async () => {
               try {
-                const result = await window.mvlLocations[action](kind);
+                const result = await window.mvlLocations[action](kind, strategy.value);
                 if (result?.canceled) { status.textContent = label('canceled'); b.focus(); return; }
                 status.textContent = label('saved');
                 await render(kind + action);
@@ -62,6 +76,21 @@
             });
           }
         }
+        for (const [action, available] of [['cancel', state.pending], ['remove', state.canRemovePrevious]]) {
+          if (!available) continue;
+          const button = element('button', label(action));
+          button.type = 'button'; button.className = 'btn';
+          button.addEventListener('click', async () => {
+            try {
+              if (action === 'cancel') await window.mvlLocations.cancel();
+              else await window.mvlLocations.removePrevious();
+              status.textContent = label(action === 'cancel' ? 'canceled' : 'removed');
+              await render();
+            } catch (error) { status.textContent = error.message; }
+          });
+          box.append(button);
+        }
+        if (state.notice) status.textContent = state.notice;
         const download = element('button', label('export'));
         download.className = 'btn';
         download.type = 'button';
