@@ -42,6 +42,7 @@
   function buttons(actions, state, onDone) {
     for (const action of ['cleaned', 'snooze', 'off', 'dismiss']) {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'btn sm';
+      button.dataset.reminderAction = action;
       button.textContent = label(action, state.hours);
       button.onclick = async () => {
         try {
@@ -58,7 +59,7 @@
     if (!host || availability() !== 'ready') return;
     remove();
     row = document.createElement('section');
-    row.className = 'housekeeping-row'; row.dataset.i18nSkip = '';
+    row.className = 'housekeeping-row'; row.dataset.i18nSkip = ''; row.dataset.hours = state.hours;
     if (document.documentElement.dataset.schoolMode === 'on') row.dataset.vocabSkip = '';
     const message = document.createElement('div'); message.setAttribute('role', 'status'); message.setAttribute('aria-atomic', 'true');
     const icon = document.createElement('span');
@@ -131,6 +132,12 @@
       el?.focus();
     } });
     window.MVLI18n?.onChange(() => {
+      if (row) {
+        row.querySelector('[role="status"]').textContent = label('title') + '\n' + label('body');
+        for (const button of row.querySelectorAll('[data-reminder-action]')) {
+          button.textContent = label(button.dataset.reminderAction, row.dataset.hours);
+        }
+      }
       for (const form of [...settings]) {
         if (form.isConnected) form.replaceWith(control());
         settings.delete(form);
