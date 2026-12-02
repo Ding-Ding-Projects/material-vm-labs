@@ -244,10 +244,10 @@
    "family": "Analysis and exports",
    "title": "Adjustable explanation precision",
    "source": "https://www.regexbuddy.com/manual/create.html",
-   "status": "unavailable",
-   "reason": "One level of detail is offered; a terse/verbose switch is not built yet.",
-   "implementation": "",
-   "evidence": "Next: add a detail level control"
+   "status": "implemented",
+   "reason": "Summary, standard and detailed levels adjust the explanation tree and its exports. Detailed mode exposes each literal and its UTF-16 source range.",
+   "implementation": "companion/renderer/shared/tools/regex-core.js explain; regex-workbench.js panelBuild",
+   "evidence": "tests/regex.test.mjs explanation detail"
   },
   {
    "id": "analysis-export",
@@ -264,10 +264,10 @@
    "family": "Analysis and exports",
    "title": "Editing the pattern through the tree",
    "source": "https://www.regexbuddy.com/manual/create.html",
-   "status": "unavailable",
-   "reason": "The tree selects source spans but cannot edit nodes directly yet.",
-   "implementation": "",
-   "evidence": "Next: per-node edit actions"
+   "status": "implemented",
+   "reason": "Each node offers a source-range edit with native syntax validation and rejects stale source spans.",
+   "implementation": "companion/renderer/shared/tools/regex-core.js editExplanationNode; regex-workbench.js onClick",
+   "evidence": "tests/regex.test.mjs node edits"
   },
   {
    "id": "flavor-selection",

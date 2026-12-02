@@ -5,6 +5,11 @@
   Object.assign(window.MVLI18nZhHK.phrases, {
     'Open regex workbench': '開啟正規表達式工作枱',
     'Close regex workbench': '關閉正規表達式工作枱',
+    'Explanation detail': '解說詳盡程度',
+    'Summary': '摘要',
+    'Detailed': '詳細',
+    'Replacement for selected node': '取代所選節點嘅文字',
+    'Apply node edit': '套用節點修改',
     'Regex workbench': '正規表達式工作枱',
     'Developer tools': '開發者工具',
     'Build, explain, test, debug and benchmark regular expressions': '砌、解釋、測試、除錯同埋計時正規表達式',

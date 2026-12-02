@@ -348,7 +348,7 @@ Status: **In progress**.
 
 ### Search with a regex builder
 
-Documentation search and the command palette each have a field-local regex editor. Open the workbench to edit a pattern, inspect its explanation and test it against sample text, then apply it to the originating field. Matching uses JavaScript in a time-limited worker. Other engine descriptions are reference notes.
+Documentation search and the command palette each have a field-local regex editor. Open the workbench to edit a pattern, inspect its explanation and test it against sample text, then apply it to the originating field. Matching uses JavaScript in a time-limited worker. Other engine descriptions are reference notes. In Build, choose the explanation detail, select **Edit** beside a node, and apply a replacement to that span. Invalid edits preserve the pattern.
 
 Status: **In progress**.
 

@@ -89,7 +89,7 @@
   function session(key, init) {
     let s = sessions.get(key);
     if (!s) {
-      s = { key, label: (init && init.label) || 'Workbench', pattern: '', flags: 'g', subject: 'Order 2026-11-20 shipped to 192.0.2.10.\nThe the cat sat on the mat.\nCafé über naïve 😀 漢字', replacement: '', splitLimit: '', tests: [], tab: 'build', onApply: null, benchExtra: ['', ''], benchMiss: '', growth: { unit: 'a', prefix: '', suffix: '!' }, convertTo: 'python', codeLang: 'javascript', codeAction: 'all', debugFrom: 0, grepText: '', grepFiles: [], grepHist: [], undoSubject: null };
+      s = { key, label: (init && init.label) || 'Workbench', pattern: '', flags: 'g', subject: 'Order 2026-11-20 shipped to 192.0.2.10.\nThe the cat sat on the mat.\nCafé über naïve 😀 漢字', replacement: '', detail: 'standard', splitLimit: '', tests: [], tab: 'build', onApply: null, benchExtra: ['', ''], benchMiss: '', growth: { unit: 'a', prefix: '', suffix: '!' }, convertTo: 'python', codeLang: 'javascript', codeAction: 'all', debugFrom: 0, grepText: '', grepFiles: [], grepHist: [], undoSubject: null };
       sessions.set(key, s);
     }
     if (init) { if (init.pattern != null) s.pattern = init.pattern; if (init.flags != null) s.flags = R.normFlags(init.flags); if (init.onApply) s.onApply = init.onApply; if (init.label) s.label = init.label; }
@@ -200,6 +200,7 @@
   }
   function onChange(e) {
     const t = e.target;
+    if (t.hasAttribute('data-detail')) { S().detail = t.value; renderPanel(); q('[data-detail]').focus(); return; }
     if (t.dataset.file === 'subject') loadSubjectFile(t);
     if (t.dataset.file === 'grep') pickGrepFiles(t);
     if (t.dataset.file === 'import') importFile(t);
@@ -224,12 +225,28 @@
     if (b.dataset.tab) { setTab(b.dataset.tab); return; }
     if (b.dataset.tok != null) { insertToken(+b.dataset.grp, +b.dataset.tok); return; }
     if (b.dataset.node != null) { selectNode(b); return; }
+    if (b.dataset.editNode != null) {
+      const line = b.parentElement.querySelector('[data-node]');
+      const node = { start: +line.dataset.s, end: +line.dataset.e, raw: s.pattern.slice(+line.dataset.s, +line.dataset.e) };
+      const box = q('[data-node-edit]');
+      box.hidden = false;
+      const edit = box.querySelector('input');
+      edit.value = node.raw;
+      box.onsubmit = event => {
+        event.preventDefault();
+        try { s.pattern = R.editExplanationNode(s.pattern, s.flags, node, edit.value); }
+        catch (error) { box.querySelector('[role=status]').textContent = error.message; return; }
+        const ta = q('#rxw-pat'); ta.value = s.pattern; patternChanged();
+        ta.focus(); ta.setSelectionRange(node.start, node.start + edit.value.length);
+      };
+      edit.focus(); edit.select(); return;
+    }
     if (b.dataset.step != null) { showStep(+b.dataset.step); return; }
     if (b.dataset.match != null) { selectMatch(+b.dataset.match); return; }
     const act = b.dataset.act; if (!act) return;
     const A = {
       apply: () => { if (!s.onApply) return; if (!R.validate(s.pattern, s.flags).ok) { notify('Fix the pattern first: the engine rejects it.', 'error'); return; } s.onApply({ pattern: s.pattern, flags: s.flags }); },
-      'copy-expl': () => { try { copy(R.explainText(R.explain(s.pattern, s.flags).tree), 'Explanation'); } catch (er) { notify(er.message, 'error'); } },
+      'copy-expl': () => { try { copy(R.explainText(R.explain(s.pattern, s.flags, s.detail).tree), 'Explanation'); } catch (er) { notify(er.message, 'error'); } },
       'dl-expl-md': () => exportExplanation('md'), 'dl-expl-json': () => exportExplanation('json'), 'dl-expl-html': () => exportExplanation('html'),
       'match-prev': () => selectMatch(Math.max(0, (s.sel || 0) - 1)), 'match-next': () => selectMatch(Math.min((s.lastMatches || []).length - 1, (s.sel || 0) + 1)),
       'case-add': () => { const t = q('[data-case-text]'); if (!t.value) { t.focus(); return; } s.tests.push({ text: t.value, expect: q('[data-case-expect]').getAttribute('aria-pressed') === 'true' }); t.value = ''; runTest(); },
@@ -265,7 +282,7 @@
   function panelBuild(p, s) {
     let explHtml = '', diags = [];
     if (s.pattern) {
-      try { const ex = R.explain(s.pattern, s.flags); explHtml = '<ul class="rxw-tree" aria-label="Explanation">' + treeHtml(ex.tree, '') + '</ul>'; }
+      try { const ex = R.explain(s.pattern, s.flags, s.detail); explHtml = '<ul class="rxw-tree" aria-label="Explanation">' + treeHtml(ex.tree, '') + '</ul>'; }
       catch (e) { explHtml = `<p class="errbox">The explanation stops at position ${esc(e.at)}: ${esc(e.message)}</p>`; }
       diags = R.diagnose(s.pattern, s.flags);
     }
@@ -279,6 +296,8 @@
   </div>
   <div class="rxw-col">
     <h3>Explanation</h3>
+    <label>Explanation detail <select data-detail>${[['summary','Summary'],['standard','Standard'],['detailed','Detailed']].map(([v,label]) => `<option value="${v}" ${s.detail === v ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+    <form data-node-edit hidden><label>Replacement for selected node <input spellcheck="false" maxlength="${R.LIMITS.pattern}"></label><button type="submit" class="btn sm">Apply node edit</button><span role="status" aria-live="polite"></span></form>
     ${s.pattern ? explHtml : '<p class="muted">The explanation appears here as you build the pattern. Select a line to select that part of the pattern; move the cursor in the pattern to find its line.</p>'}
     <div class="row rxw-actions"><button type="button" class="btn sm" data-act="copy-expl" ${s.pattern ? '' : 'disabled'}>Copy as text</button><button type="button" class="btn sm" data-act="dl-expl-md" ${s.pattern ? '' : 'disabled'}>Save as Markdown</button><button type="button" class="btn sm" data-act="dl-expl-html" ${s.pattern ? '' : 'disabled'}>Save as HTML</button><button type="button" class="btn sm" data-act="dl-expl-json" ${s.pattern ? '' : 'disabled'}>Save as JSON</button></div>
     <h3>Diagnostics</h3>
@@ -289,7 +308,7 @@
 </div>`;
   }
   function treeHtml(n, path) {
-    return `<li><button type="button" class="rxw-node" data-node="${path}" data-s="${n.start}" data-e="${n.end}"><code>${esc(n.raw || '(empty)')}</code><span>${esc(n.text)}</span></button>${n.children.length ? '<ul>' + n.children.map((c, k) => treeHtml(c, path + '.' + k)).join('') + '</ul>' : ''}</li>`;
+    return `<li><button type="button" class="rxw-node" data-node="${path}" data-s="${n.start}" data-e="${n.end}"><code>${esc(n.raw || '(empty)')}</code><span>${esc(n.text)}</span></button><button type="button" class="chipbtn" data-edit-node aria-label="Edit ${esc(n.raw || 'empty node')}">Edit</button>${n.children.length ? '<ul>' + n.children.map((c, k) => treeHtml(c, path + '.' + k)).join('') + '</ul>' : ''}</li>`;
   }
   function selectNode(b) {
     const ta = q('#rxw-pat');
@@ -322,7 +341,7 @@
   }
   function exportExplanation(kind) {
     const s = S(); let ex;
-    try { ex = R.explain(s.pattern, s.flags); } catch (e) { notify(e.message, 'error'); return; }
+    try { ex = R.explain(s.pattern, s.flags, s.detail); } catch (e) { notify(e.message, 'error'); return; }
     if (kind === 'md') download('regex-explanation.md', '# Regex explanation\n\nPattern: `' + s.pattern + '`  \nFlags: `' + (s.flags || 'none') + '`  \nEngine: ' + ENGINE.name + ', ' + ENGINE.version + '\n\n' + R.explainText(ex.tree), 'text/markdown');
     else if (kind === 'json') download('regex-explanation.json', JSON.stringify({ pattern: s.pattern, flags: s.flags, engine: ENGINE, tree: ex.tree, diagnostics: R.diagnose(s.pattern, s.flags) }, null, 2), 'application/json');
     else { const li = (n) => '<li><code>' + esc(n.raw) + '</code> ' + esc(n.text) + (n.children.length ? '<ul>' + n.children.map(li).join('') + '</ul>' : '') + '</li>'; download('regex-explanation.html', '<!doctype html><meta charset="utf-8"><title>Regex explanation</title><h1>Regex explanation</h1><p>Pattern: <code>' + esc(s.pattern) + '</code>, flags: <code>' + esc(s.flags || 'none') + '</code></p><ul>' + li(ex.tree) + '</ul>', 'text/html'); }

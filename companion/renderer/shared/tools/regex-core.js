@@ -45,7 +45,7 @@
   function engineInfo() {
     let v8 = '';
     try { if (typeof process !== 'undefined' && process.versions && process.versions.v8) v8 = 'V8 ' + process.versions.v8; } catch { /* not in Node */ }
-    if (!v8 && typeof navigator !== 'undefined') { const m = /Chrome\/([\d.]+)/.exec(navigator.userAgent || ''); if (m) v8 = 'V8 from Chromium ' + m[1]; }
+    if (!v8 && typeof navigator !== 'undefined') { const m = /Chrome\/([\d.]+)/.exec(navigator.userAgent || ''); if (m) v8 = 'Chromium ' + m[1] + ' (exact V8 version unavailable)'; }
     const has = (f) => { try { new RegExp('', f); return true; } catch { return false; } };
     const feat = (src, f) => { try { new RegExp(src, f); return true; } catch { return false; } };
     return {
@@ -327,20 +327,31 @@
     return n.type;
   }
   // Explanation tree: { text, raw, start, end, type, children }. Literal runs are merged for reading.
-  function explain(pattern, flags) {
+  function explain(pattern, flags, detail = 'standard') {
     const p = parse(pattern, flags);
     const ctx = { flags: p.flags, src: pattern };
     function node(n) {
       let kids = children(n);
-      if (n.type === 'seq') kids = mergeLits(kids, pattern);
+      if (n.type === 'seq' && detail !== 'detailed') kids = mergeLits(kids, pattern);
       if (n.type === 'seq' && kids.length === 1) return node(kids[0]);
       const out = { type: n.type, text: describe(n, ctx), raw: pattern.slice(n.start, n.end), start: n.start, end: n.end, children: kids.map(node) };
+      if (detail === 'summary' && out.children.length) out.children = [];
+      if (detail === 'detailed') out.text += ' [' + out.type + ', UTF-16 offsets ' + out.start + ' to ' + out.end + ']';
       if (n.type === 'alt') out.children.forEach((c, k) => { c.text = 'Alternative ' + (k + 1) + ': ' + c.text; });
       return out;
     }
     let tree = node(p.ast);
     if (tree.type === 'seq' && tree.children.length === 1) tree = tree.children[0];
     return { tree, groups: p.groups, names: p.names, flags: p.flags };
+  }
+  function editExplanationNode(pattern, flags, node, replacement) {
+    if (!node || !Number.isInteger(node.start) || !Number.isInteger(node.end) || node.start < 0 || node.end < node.start ||
+        node.end > pattern.length || pattern.slice(node.start, node.end) !== node.raw) {
+      throw new Error('The pattern changed. Select the node again.');
+    }
+    const edited = pattern.slice(0, node.start) + replacement + pattern.slice(node.end);
+    compile(edited, flags);
+    return edited;
   }
   function mergeLits(items, src) {
     const out = []; let run = [];
@@ -949,7 +960,7 @@
 
   return {
     LIMITS, FLAG_INFO, FLAG_ORDER, LANGS, FLAVORS, MATRIX,
-    normFlags, compile, validate, engineInfo, parse, explain, explainText, nodeAt, diagnose, riskOf,
+    normFlags, compile, validate, engineInfo, parse, explain, explainText, editExplanationNode, nodeAt, diagnose, riskOf,
     parseTemplate, expandTemplate, trace, escapeRegex, codeFor, compare, convert, convertReplacement,
     features, paramNames, fillParams, validateImport, runJob, createRunner, codePoints, lineEndings, growthVerdict
   };

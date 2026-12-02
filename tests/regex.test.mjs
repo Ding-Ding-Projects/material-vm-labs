@@ -90,6 +90,22 @@ await check('field search rejects an oversized batch', () => {
   catch (error) { return error instanceof Error && error.message.includes('batch is too large'); }
 });
 
+await check('explanation detail exposes individual literal positions and a compact summary', () => {
+  const source = 'abc+';
+  const summary = R.explain(source, '', 'summary').tree;
+  const detailed = R.explain(source, '', 'detailed').tree;
+  return !summary.children.length && detailed.children[0].raw === 'a' && detailed.children[1].start === 1 && detailed.text.includes('UTF-16 offsets');
+});
+await check('node edits validate source spans and preserve the original on invalid edits', () => {
+  const original = 'abc+';
+  const node = R.explain(original, '', 'detailed').tree.children[1];
+  const edited = R.editExplanationNode(original, '', node, 'Z');
+  let invalid = false, stale = false;
+  try { R.editExplanationNode(original, '', node, '['); } catch { invalid = true; }
+  try { R.editExplanationNode('axc+', '', node, 'Z'); } catch { stale = true; }
+  return edited === 'aZc+' && invalid && stale;
+});
+
 // ---------- isolated worker with a time budget ----------
 await check('a catastrophic pattern is stopped by the worker time budget and the next job still runs', async () => {
   const run = R.createRunner(() => new Worker(path.join(toolsDir, 'regex-worker.js')), { budgetMs: 400 });
