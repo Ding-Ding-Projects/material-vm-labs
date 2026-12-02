@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('mvl', {
   selectServerMedia: () => ipcRenderer.invoke('mvl:select-server-media'),
   shot: (name) => ipcRenderer.invoke('mvl:shot', name),
   copy: (text) => ipcRenderer.invoke('mvl:copy', text),
+  reportWording: (clear, mode) => ipcRenderer.invoke('mvl:report-wording', clear, mode),
   openReport: (url) => ipcRenderer.invoke('mvl:open-report', url),
   pickFolder: () => ipcRenderer.invoke('mvl:pick-folder'),
   goldenFolder: (dir) => ipcRenderer.invoke('mvl:golden-folder', dir),
