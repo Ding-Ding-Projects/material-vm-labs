@@ -10,7 +10,7 @@
     const rail = opts.rail || null; // opt-in standalone layout: a navigation rail owned by the standalone page
     const seen = new Set();
     let data = { docs: [] }, cats = [], byId = new Map();
-    let route = { kind: 'home' };
+    let route = opts.articleId ? { kind: 'doc', id: opts.articleId } : { kind: 'home' };
     root.classList.add('reader');
     if (rail) root.classList.add('sa');
     root.innerHTML = '<div class="rtop"></div><nav class="rnav" aria-label="Topics"></nav><main class="rmain" tabindex="-1"></main>';
@@ -101,7 +101,7 @@
       }
       main.innerHTML = h;
       if (anchor) { try { const el = main.querySelector('#' + CSS.escape(anchor)); if (el) { el.scrollIntoView(); return; } } catch { /* bad anchor */ } }
-      main.scrollTop = 0; root.scrollIntoView({ block: 'start' });
+      main.scrollTop = 0; if (!opts.articleId) root.scrollIntoView({ block: 'start' });
     }
 
     function searchView() {
@@ -135,7 +135,8 @@
       if (route.kind === 'cat') return catView(route.key);
       homeView();
     }
-    function go(href) {
+    function go(href, inPane = false) {
+      if (opts.navigate && !inPane) return opts.navigate(href);
       const [pathPart, query] = href.replace(/^#/, '').split('?');
       const parts = pathPart.split('/').filter(Boolean);
       const anchor = query ? (new URLSearchParams(query)).get('a') || '' : '';

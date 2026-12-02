@@ -48,7 +48,10 @@
     <pre class="log" tabindex="0" role="log" aria-live="off" data-log></pre>
   </section>
 </div>`;
-    const q = (s) => root.querySelector(s);
+    const sections = rail ? [...root.querySelectorAll('.bhead,.bphases,.blive')] : [];
+    // Closed or moved panels still receive events from this one build controller.
+    const q = selector => sections.map(el => el.querySelector(selector)).find(Boolean) || root.querySelector(selector);
+    let workspace;
     const log = q('[data-log]'), phases = q('.phases'), verdict = q('[data-verdict]'), bar = q('.bar');
     if (cellsEl) cellsEl.innerHTML = ACTIONS.map(([id, l], i) => `<button type="button" class="tab" data-act="${id}" aria-pressed="${id === action}"><b>${i + 1}</b><span class="lbl">${l}</span></button>`).join('');
     const actBtns = [...(cellsEl || root).querySelectorAll('[data-act]')];
@@ -66,11 +69,12 @@
       gaugeEl.setAttribute('aria-label', 'Build phases: ' + done + ' done of ' + phaseCells.length + ' reported');
     }
     setHelp();
-    for (const b of actBtns) b.addEventListener('click', () => { if (running) return; action = b.dataset.act; for (const x of actBtns) x.setAttribute('aria-pressed', String(x === b)); setHelp(); });
+    for (const b of actBtns) b.addEventListener('click', () => { if (running) return; action = b.dataset.act; workspace?.open('actions'); for (const x of actBtns) x.setAttribute('aria-pressed', String(x === b)); setHelp(); });
 
     function ringIcon(color, frac) { return ring(30, frac, color, ''); }
     function setVerdict(text, cls) { verdict.textContent = text; verdict.className = 'chipst ' + (cls || ''); }
     function setRunning(on) {
+      root.dataset.activeBuild = String(on);
       running = on; goBtn.disabled = on; cancelBtn.disabled = !on;
       for (const b of actBtns) b.disabled = on;
       if (on) { startedAt = Date.now(); timer = setInterval(tick, 500); tick(); } else { clearInterval(timer); timer = null; }
@@ -130,7 +134,18 @@
       q('[data-source]').textContent = i.repo ? i.repo : 'No source available';
       q('[data-embedded]').textContent = (i.repo ? '' : 'Builds are disabled. ') + (i.repoNote || '') + (i.embedded ? '. This exe embeds ' + i.embedded.files + ' tracked files of commit ' + String(i.embedded.commit).slice(0, 12) + '.' : '');
       if (!i.repo) goBtn.disabled = true;
-      if (i.running) { running = true; goBtn.disabled = true; cancelBtn.disabled = false; setVerdict('Running ' + i.running, 'cyan'); }
+      if (rail && window.MVLWorkspace) {
+        const [{ parentElement: frame }] = sections;
+        const destinations = ['Actions', 'Phases', 'Live output'].map((title, index) => ({
+          id: ['actions','phases','output'][index], title, create: () => sections[index]
+        }));
+        const previous = frame.parentElement;
+        frame.remove();
+        workspace = window.MVLWorkspace.mount(previous, {
+          identity: 'build:' + (i.repo || 'bundled'), initial: 'actions', destinations
+        });
+      }
+      if (i.running) { root.dataset.activeBuild = 'true'; running = true; goBtn.disabled = true; cancelBtn.disabled = false; setVerdict('Running ' + i.running, 'cyan'); }
     });
   }
   window.MvlBuildPanel = { mount };

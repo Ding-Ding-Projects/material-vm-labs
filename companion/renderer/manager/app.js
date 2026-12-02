@@ -202,8 +202,9 @@
   // Every page starts open in page order. A page the user closed stays closed (across restarts and
   // updates) until the New tab catalog or "Open every tab" reopens it; a page added by an update
   // opens once. Machine tabs are one per machine and are remembered too.
+  let workspace;
   const tabsEl = $('#tabs');
-  const tabStore = window.MVLTabs.store('manager', SECTIONS.map(([id]) => id));
+  let tabStore = window.MVLTabs.store('manager', SECTIONS.map(([id]) => id));
   state.machineTabs = tabStore.extra();
   const savedActive = tabStore.active();
   state.tab = savedActive && (savedActive.startsWith('m:') ? state.machineTabs.some((n) => 'm:' + n === savedActive) : tabStore.isOpen(savedActive)) ? savedActive : (tabStore.openPages()[0] || '');
@@ -220,11 +221,15 @@
     if (!items.some((t) => t.id === state.tab)) state.tab = items.length ? items[0].id : '';
     tabsEl.setAttribute('aria-orientation', narrow.matches ? 'horizontal' : 'vertical');
     tabsEl.innerHTML = items.map((t) => `<button type="button" class="tab" role="tab" id="tab-${esc(t.id)}" data-tab="${esc(t.id)}" aria-controls="panel-${esc(t.id.startsWith('m:') ? 'm-' + key(t.id.slice(2)) : t.id)}" title="${esc(t.label)}" aria-selected="${state.tab === t.id}" ${state.tab === t.id ? 'aria-current="page"' : ''} tabindex="${state.tab === t.id ? 0 : -1}">${icon(t.ic)}<span class="lbl">${esc(t.label)}</span><span class="x" data-close-tab="${esc(t.id)}" role="button" aria-label="Close the ${esc(t.label)} tab" title="Close tab (Delete)" tabindex="-1">&times;</span></button>`).join('');
-    for (const p of Object.values(P)) p.hidden = true;
-    const active = !state.tab ? noTabs : state.tab.startsWith('m:') ? machinePanel(state.tab.slice(2)) : P[state.tab];
-    if (active) { active.hidden = false; active.setAttribute('aria-labelledby', 'tab-' + state.tab); }
-    for (const el of panels.querySelectorAll('[role=tabpanel]')) if (el !== active) el.hidden = true;
-    noTabs.hidden = active !== noTabs;
+    if (workspace) {
+      noTabs.hidden = !!workspace.api.panels.length;
+    } else {
+      for (const p of Object.values(P)) p.hidden = true;
+      const active = !state.tab ? noTabs : state.tab.startsWith('m:') ? machinePanel(state.tab.slice(2)) : P[state.tab];
+      if (active) { active.hidden = false; active.setAttribute('aria-labelledby', 'tab-' + state.tab); }
+      for (const el of panels.querySelectorAll('[role=tabpanel]')) if (el !== active) el.hidden = true;
+      noTabs.hidden = active !== noTabs;
+    }
     tabStore.setActive(state.tab);
     if (p1) p1.syncTabs();
   }
@@ -250,12 +255,14 @@
   function selectTab(id) {
     if (!id) return;
     if (!id.startsWith('m:') && !tabStore.isOpen(id)) tabStore.open(id); // an explicit visit reopens a closed page
-    state.tab = id; renderTabs();
+    state.tab = id; if (workspace && workspace.api.activePanel?.id !== id) workspace.open(id); renderTabs();
     const t = $('#tab-' + CSS.escape(id)); if (t && t.scrollIntoView) t.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     if (id === 'receipts') refreshReceipts(); if (id === 'media') refreshMedia();
     if (id === 'runner' && gh) gh.show();
   }
   function closeTab(id, keepFocus) {
+    if (workspace?.dock.locks.isLocked(id)) return;
+    workspace?.api.getPanel(id)?.api.close();
     const items = tabItems(); const i = items.findIndex((t) => t.id === id);
     if (state.tab === id) { const n = items[i + 1] || items[i - 1]; state.tab = n ? n.id : ''; }
     if (id.startsWith('m:')) { closeMachineTab(id.slice(2)); } else { tabStore.close(id); renderTabs(); }
@@ -265,17 +272,20 @@
   }
   function openEveryTab() {
     tabStore.openAll();
+    if (workspace) for (const [id] of SECTIONS) if (!workspace.api.getPanel(id)) workspace.open(id);
     if (!state.tab) state.tab = tabStore.openPages()[0];
     renderTabs(); toast('Every tab is open again, in page order');
   }
   function openCatalog() {
+    const extra = window.MVLWorkspace.catalogExtras(P.settings, () => selectTab('settings'));
     window.MVLTabs.catalog({
       title: 'New tab',
       items: () => [
         ...SECTIONS.map(([id, l]) => ({ id, label: l, group: 'Pages', icon: icon(ICONS[id]), closed: !tabStore.isOpen(id), state: tabStore.isOpen(id) ? 'Open' : 'Closed' })),
+        ...extra,
         ...(state.machines || []).map((m) => { const open = state.machineTabs.some((n) => key(n) === key(m.Name)); return { id: 'm:' + m.Name, label: m.Name, group: 'Machines', icon: icon(ICONS.machine), state: open ? 'Open' : 'No tab' }; })
       ],
-      onPick: (id) => { if (id.startsWith('m:')) openMachine(id.slice(2)); else selectTab(id); const t = $('#tab-' + CSS.escape(id)); if (t) t.focus(); },
+      onPick: (id) => { const route = extra.find(item => item.id === id); if (route) { route.run(); return; } if (id.startsWith('m:')) openMachine(id.slice(2)); else selectTab(id); const t = $('#tab-' + CSS.escape(id)); if (t) t.focus(); },
       onOpenAll: openEveryTab
     });
   }
@@ -299,13 +309,17 @@
   function openMachine(name) {
     if (!state.machineTabs.some((n) => key(n) === key(name))) { state.machineTabs.push(name); tabStore.setExtra(state.machineTabs); }
     const n = state.machineTabs.find((x) => key(x) === key(name));
+    workspace?.register(machineDestination(n));
     selectTab('m:' + n);
   }
   function closeMachineTab(name) {
     state.machineTabs = state.machineTabs.filter((n) => key(n) !== key(name));
     tabStore.setExtra(state.machineTabs);
-    const el = $('#panel-m-' + CSS.escape(key(name))); if (el) el.remove();
-    delete machineUI[key(name)];
+    workspace?.api.getPanel('m:' + name)?.api.close();
+    if (!workspace) {
+      const el = $('#panel-m-' + CSS.escape(key(name))); if (el) el.remove();
+      delete machineUI[key(name)];
+    }
     if (state.tab === 'm:' + name) { const items = tabItems(); state.tab = items.length ? items[0].id : ''; }
     renderTabs();
   }
@@ -580,7 +594,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   const machineUI = {};
   function machinePanel(name) {
     const id = 'm-' + key(name);
-    let el = $('#panel-' + CSS.escape(id));
+    let el = machineUI[key(name)]?.el || $('#panel-' + CSS.escape(id));
     if (!el) { el = document.createElement('section'); el.id = 'panel-' + id; el.className = 'page'; el.setAttribute('role', 'tabpanel'); panels.append(el); buildMachine(el, name); }
     return el;
   }
@@ -1194,10 +1208,40 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   document.addEventListener('keydown', (e) => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && state.tab === 'machines') { e.preventDefault(); machineSearch.input.focus(); } });
   setInterval(() => { if (!document.hidden && state.jobs.size === 0 && (state.tab === 'machines' || state.tab === 'runner' || state.tab.startsWith('m:'))) refreshMachines(); if (!document.hidden && state.recovered.length) loadRecovered(false); }, 30000);
 
+  function machineDestination(name) {
+    return { id: 'm:' + name, title: name, category: 'Machines', create() {
+      const panel = machinePanel(name); panel.hidden = false; return panel;
+    } };
+  }
+  function dockManager() {
+    if (!window.MVLWorkspace || workspace) return;
+    const identity = 'manager:' + (state.settings.repo || 'bundled').toLowerCase();
+    tabStore = window.MVLTabs.store(identity, SECTIONS.map(([id]) => id), 'manager');
+    state.machineTabs = tabStore.extra(); state.tab = tabStore.active() || tabStore.openPages()[0] || '';
+    const destinations = SECTIONS.map(([id, title]) => ({ id, title, category: 'Pages',
+      create() { P[id].hidden = false; return P[id]; } }));
+    for (const name of state.machineTabs) destinations.push(machineDestination(name));
+    const host = document.createElement('div'); panels.before(host);
+    workspace = window.MVLWorkspace.mount(host, {
+      identity, destinations, initial: state.tab, initialOpen: tabItems().map(t => t.id), catalog: openCatalog,
+      onActivate(id) { if (workspace) { state.tab = id; renderTabs(); } },
+      onOpenChange(ids) {
+        if (!workspace) return;
+        for (const [id] of SECTIONS) {
+          if (ids.includes(id) && !tabStore.isOpen(id)) tabStore.open(id);
+          if (!ids.includes(id) && tabStore.isOpen(id)) tabStore.close(id);
+        }
+        state.machineTabs = ids.filter(id => id.startsWith('m:')).map(id => id.slice(2));
+        tabStore.setExtra(state.machineTabs); state.tab = workspace.api.activePanel?.id || ''; renderTabs();
+      }
+    });
+    for (const panel of Object.values(P)) if (panel.parentElement === panels) panel.hidden = true;
+    state.tab = workspace.api.activePanel?.id || ''; renderTabs();
+  }
   (async function init() {
     state.settings = await api.settings();
     window.MVL.applyTheme(state.settings.theme, state.settings.reduceMotion);
-    renderSettings(); renderTabs(); renderMachines(); renderReceipts(); renderMedia();
+    renderSettings(); renderTabs(); renderMachines(); renderReceipts(); renderMedia(); dockManager();
     loadHv(); refreshMachines(); refreshReceipts(); refreshMedia(); loadRecovered(true);
     setup.startIfNeeded(); setupState();
     window.__mvlReady = true;

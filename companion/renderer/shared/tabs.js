@@ -8,9 +8,16 @@
   const get = (k) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable: lasts for this session */ } };
 
-  function store(surface, pages) {
+  function store(surface, pages, migrateFrom) {
     const key = 'mvl.tabs.' + surface;
-    const saved = get(key);
+    let saved = get(key);
+    if (!saved && migrateFrom) {
+      const ownerKey = 'mvl.tabs.migrated.' + migrateFrom;
+      const previous = get('mvl.tabs.' + migrateFrom);
+      if (!get(ownerKey) && Array.isArray(previous?.known)) {
+        saved = previous; put(ownerKey, surface);
+      }
+    }
     const order = pages.slice();
     let s;
     if (!saved || !Array.isArray(saved.known)) s = { known: order.slice(), open: order.slice(), extra: [], active: order[0] };
@@ -90,5 +97,5 @@
     return { close, search };
   }
 
-  window.MVLTabs = { store, catalog };
+  window.MVLTabs = Object.assign(window.MVLTabs || {}, { store, catalog });
 })();

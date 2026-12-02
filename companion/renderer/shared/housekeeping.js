@@ -33,7 +33,7 @@
   function availability() {
     if (document.documentElement.dataset.adhdLowStimulation === 'on') return 'quiet';
     if (document.hidden || !document.hasFocus() || document.fullscreenElement) return 'busy';
-    if (document.querySelector('[data-cancel]:not(:disabled):not([hidden])')) return 'busy';
+    if (document.querySelector('[data-active-build="true"], [data-cancel]:not(:disabled):not([hidden])')) return 'busy';
     const interruptions = document.querySelectorAll('dialog[open], .takeover, [aria-modal="true"], [aria-busy="true"], [role="alertdialog"]');
     if ([...interruptions].some(el => el.getClientRects().length)) return 'busy';
     if ([...document.querySelectorAll('audio, video')].some(el => !el.paused && !el.ended)) return 'busy';

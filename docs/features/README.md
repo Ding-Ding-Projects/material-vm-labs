@@ -2,6 +2,8 @@
 
 [Set a housekeeping reminder](housekeeping-reminders.md)
 
+[Arrange your workspace](docked-workspaces.md)
+
 Every feature Material VM Labs has or plans, grouped by area, with an honest status.
 
 | Status | Meaning |

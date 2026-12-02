@@ -1,0 +1,18 @@
+{
+  "repository": "https://github.com/Ding-Ding-Projects/dockview-material",
+  "revision": "020974734536782fcd1b5cf2d4b1d5200360e303",
+  "branch": "material",
+  "package": "packages/dockview-core",
+  "entry": "src/material/index.ts",
+  "license": "MIT",
+  "licenseBlob": "7ec9c34314180c0f160839b8fdc80f74d0c2dadd",
+  "tools": {
+    "esbuild": "0.27.7",
+    "sass-embedded": "1.100.0"
+  },
+  "hashes": {
+    "dockview.js": "e4dcfc3648d2924533ed7ce05e97267954c95811ad0b004876d6bc912a672ac1",
+    "dockview.css": "e041da1b10c80e0ded5b2237b2d39821c904a0251e33ac99c96e00384c3cf0a9",
+    "LICENCE.md": "1d56757fdc06c9b33c0f80821efe4f4b11960dd7fb6544232cff61752101f513"
+  }
+}
