@@ -84,14 +84,14 @@
     }
     async function drawBedrock(box) {
       if (!api.bedrockVersions) { box.innerHTML = S.unavailable('Bedrock provisioning unavailable', 'Open the desktop manager to create a native Bedrock instance.'); return; }
-      box.textContent = 'Reading the official distribution catalogue…';
+      box.textContent = 'Reading the official distribution catalogueâ€¦';
       const reply = await api.bedrockVersions();
       if (!reply.ok || !reply.versions.length) {
         box.innerHTML = S.unavailable('No compatible Bedrock distribution', reply.error || 'An official x86-64 Windows or supported Ubuntu build is required.');
         return;
       }
       box.innerHTML = `<p>Choose an official native distribution. The catalogue lists current stable and preview versions. The studio records the archive SHA-256 after downloading over HTTPS. The vendor catalogue supplies no independent digest.</p>
-        ${S.sel('channel','Distribution',reply.versions[0].channel,reply.versions.map(row => [row.channel,row.channel + ' · ' + row.version]))}
+        ${S.sel('channel','Distribution',reply.versions[0].channel,reply.versions.map(row => [row.channel,row.channel + ' Â· ' + row.version]))}
         ${S.txt('name','Server name','Bedrock server','Shown in this studio.', 'maxlength="60"')}
         <button type="button" class="btn" data-terms>Read vendor download terms</button>
         ${S.sw('accepted','Accept the vendor terms for this one instance',false,'Review the terms before downloading.')}
@@ -104,7 +104,7 @@
         if (!selectedVersion || !agree.checked) return;
         button.disabled = true; agree.disabled = true;
         const status = box.querySelector('[role="status"]');
-        status.textContent = 'Downloading and checking the distribution archive…';
+        status.textContent = 'Downloading and checking the distribution archiveâ€¦';
         try {
           const result = await api.bedrockCreate({ name: S.value(box,'name').trim(), version: selectedVersion.version, channel: selectedVersion.channel, personAccepted: true });
           if (!result.ok) { status.textContent = result.error; return; }
@@ -151,14 +151,14 @@
       return drawWorld(s, panel);
     }
     async function drawPlayers(server, panel) {
-      panel.innerHTML = `<h4>Players and permissions</h4><p>Edit a stopped server’s saved player lists. Allowlist enforcement is configured in Settings.</p>
+      panel.innerHTML = `<h4>Players and permissions</h4><p>Edit a stopped serverâ€™s saved player lists. Allowlist enforcement is configured in Settings.</p>
         ${S.sel('group', 'Player list', 'allowlist', [['allowlist','Allowlist'], ['operators','Operators'], ['bans','Banned players']])}
         <div data-editor></div>`;
       const box = panel.querySelector('[data-editor]');
       let serial = 0;
       async function load() {
         const current = ++serial, group = S.value(panel, 'group');
-        box.textContent = 'Reading player list…';
+        box.textContent = 'Reading player listâ€¦';
         const r = await api.readPlayers({ id: server.id, group });
         if (current !== serial) return;
         if (!r.ok) { box.textContent = r.error; return; }
@@ -216,7 +216,7 @@
         if (action === 'stop' && !(await ctx.confirm({ action: 'Stop remote service', affected: server.name + ' on ' + profile }))) return;
         const controls = [...panel.querySelectorAll('button,select')];
         controls.forEach(control => { control.disabled = true; });
-        state.textContent = 'Contacting ' + profile + '…';
+        state.textContent = 'Contacting ' + profile + 'â€¦';
         try {
           const reply = await api.sshService({ id: server.id, profile, target, action });
           state.textContent = reply.ok ? profile + ': ' + reply.state : reply.error;
@@ -225,7 +225,7 @@
       };
     }
     async function drawPlugins(server, panel) {
-      panel.innerHTML = '<h4>Paper plugins</h4><p>Choose a JAR from a publisher you trust. Plugins run with the server’s permissions when it next starts. Check the publisher’s version and licence before importing.</p><button type="button" class="btn" data-plugin>Import plugin JAR</button><p role="status" data-message></p><ul data-plugins></ul>';
+      panel.innerHTML = '<h4>Paper plugins</h4><p>Choose a JAR from a publisher you trust. Plugins run with the serverâ€™s permissions when it next starts. Check the publisherâ€™s version and licence before importing.</p><button type="button" class="btn" data-plugin>Import plugin JAR</button><p role="status" data-message></p><ul data-plugins></ul>';
       const list = panel.querySelector('[data-plugins]');
       const message = panel.querySelector('[data-message]');
       const button = panel.querySelector('[data-plugin]');
@@ -257,7 +257,7 @@
       const controls = [...panel.querySelectorAll('button,select')];
       async function operate(action) {
         controls.forEach(control => { control.disabled = true; });
-        result.textContent = { inspect: 'Checking appliance status…', host: 'Starting the appliance…', export: 'Preparing export…' }[action];
+        result.textContent = { inspect: 'Checking appliance statusâ€¦', host: 'Starting the applianceâ€¦', export: 'Preparing exportâ€¦' }[action];
         try {
           const args = { id: server.id, arch: S.value(panel, 'arch') };
           if (action === 'host') args.bindAddress = S.value(panel, 'bind');
@@ -275,7 +275,7 @@
           if (typeof reply.health === 'string') lines.push(reply.health);
           if (typeof reply.address === 'string') lines.push(reply.address);
           for (const item of reply.outputs || []) {
-            lines.push(item.name + ' · ' + fmtBytes(item.bytes) + ' · SHA-256 ' + item.sha256);
+            lines.push(item.name + ' Â· ' + fmtBytes(item.bytes) + ' Â· SHA-256 ' + item.sha256);
           }
           result.textContent = lines.join(' ');
         } catch (error) {
