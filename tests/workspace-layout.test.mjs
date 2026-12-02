@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const {decode} = createRequire(import.meta.url)('../companion/renderer/shared/workspace-layout.js');
 const destinations = new Map([['article', {title: 'Local article'}], ['build', {title: 'Build'}]]);
@@ -35,4 +37,20 @@ test('malformed, duplicate, unknown-only and oversized layouts are rejected', ()
   const tooDeep = saved(); let node = tooDeep.layout.grid.root;
   for (let i = 0; i < 32; i++) { node.data = [{type: 'branch', data: []}]; node = node.data[0]; }
   assert.throws(() => decode(tooDeep, destinations));
+});
+
+test('a legacy project migrates once and newly offered tabs open without reviving closed tabs', () => {
+  const data = new Map();
+  const localStorage = {getItem: k => data.get(k) ?? null, setItem: (k,v) => data.set(k,v)};
+  const context = vm.createContext({window: {}, localStorage});
+  vm.runInContext(readFileSync(new URL('../companion/renderer/shared/tabs.js', import.meta.url),'utf8'), context);
+  const {store} = context.window.MVLTabs;
+  const legacy = store('manager', ['inventory','settings']);
+  legacy.close('settings');
+  const owner = store('manager:first', ['inventory','settings'], 'manager');
+  assert.equal(owner.isOpen('settings'), false);
+  const added = store('manager:first', ['inventory','settings','updates'], 'manager');
+  assert.deepEqual([...added.openPages()], ['inventory','updates']);
+  const independent = store('manager:second', ['inventory','settings','updates'], 'manager');
+  assert.equal(independent.isOpen('settings'), true);
 });
