@@ -3,6 +3,7 @@
 // streams long operations live, reads receipts from the state root, and embeds the documentation site reader and the build bay.
 const { app, BrowserWindow, ipcMain, shell, clipboard, Tray, Menu, nativeImage, dialog } = require('electron');
 const fs = require('node:fs');
+const locations = require('../shared/data-locations');
 const path = require('node:path');
 const { root } = require('../shared/repo');
 // Squirrel.Windows runs the app with --squirrel-* during install, update and uninstall. Handle those
@@ -53,6 +54,9 @@ const { root } = require('../shared/repo');
   process.squirrelEvent = true;
   return true;
 })();
+
+const primaryInstance = !process.squirrelEvent && locations.configure(app, 'manager', process.argv.slice(1), locations.nativeRecovery);
+if (primaryInstance) locations.register(ipcMain, app);
 
 // Data an uninstall of an older build moved out of the way comes back before anything reads it.
 if (!process.squirrelEvent && process.platform === 'win32' && process.env.LOCALAPPDATA) {
@@ -171,6 +175,11 @@ function readMedia() {
 
 function createWindow() {
   settings = readSettings();
+  const appearance = locations.readAppearance(app);
+  if (appearance) {
+    settings.theme = appearance.theme;
+    settings.reduceMotion = appearance.reduceMotion;
+  }
   registerDocs(app);
   dimsum.register(ipcMain, app);
   require('../shared/safety-ipc').register(ipcMain, app);
@@ -467,8 +476,8 @@ function createWindow() {
   makeWindow();
 }
 
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
+if (!primaryInstance) {
+  if (!process.squirrelEvent) app.quit();
 } else {
   // A second launch reopens the window; a second launch with --quit asks the running copy to quit
   // (the same confirmed path as Quit in the notification area).

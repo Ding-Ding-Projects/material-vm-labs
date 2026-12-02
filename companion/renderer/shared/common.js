@@ -26,9 +26,9 @@
     if (mql) mql.addEventListener('change', () => { if (document.documentElement.dataset.themePref === 'system') applyTheme('system'); });
     return document.documentElement.dataset.theme;
   }
-  function setTheme(t) { store.set('mvl-theme', t); applyTheme(t); }
+  function setTheme(t) { store.set('mvl-theme', t); applyTheme(t); window.MVLDataLocations?.changed(); }
   function setSeed(name) { store.set('mvl-seed', name); return applySeed(name); }
-  function setReduceMotion(on) { store.set('mvl-reduce-motion', String(!!on)); if (on) document.documentElement.dataset.reduceMotion = 'true'; else delete document.documentElement.dataset.reduceMotion; }
+  function setReduceMotion(on) { store.set('mvl-reduce-motion', String(!!on)); if (on) document.documentElement.dataset.reduceMotion = 'true'; else delete document.documentElement.dataset.reduceMotion; window.MVLDataLocations?.changed(); }
   function toggleTheme() {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     setTheme(next);
@@ -66,6 +66,7 @@
       dlg = document.createElement('dialog');
       dlg.id = 'settingsDialog'; dlg.className = 'm3-dialog'; dlg.setAttribute('aria-labelledby', 'settingsDialogTitle');
       dlg.innerHTML = '<h2 id="settingsDialogTitle">Settings</h2><section class="dlg-sec"><h3>Appearance</h3><div data-app></div></section><section class="dlg-sec" data-lang></section><section class="dlg-sec" data-funny></section><section class="dlg-sec" data-narr></section><section class="dlg-sec"><h3>Dim sum</h3><div data-dimsum></div></section><section class="dlg-sec" data-vocab></section><section class="dlg-sec" data-motion></section><section class="dlg-sec"><h3>Notifications and sounds</h3><div data-notify></div></section><div class="dlg-actions"><button type="button" class="btn" data-close>Close</button></div>';
+      if (window.MVLDataLocations) dlg.querySelector('.dlg-actions').before(window.MVLDataLocations.control());
       dlg.querySelector('[data-app]').append(appearanceControls());
       if (window.MVLI18n) dlg.querySelector('[data-lang]').append(window.MVLI18n.control());
       if (window.MVLFunny) dlg.querySelector('[data-funny]').append(window.MVLFunny.control());

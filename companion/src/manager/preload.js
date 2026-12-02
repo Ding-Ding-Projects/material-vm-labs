@@ -100,3 +100,15 @@ contextBridge.exposeInMainWorld('mvlEditor', {
   downloadVsCode: () => ipcRenderer.invoke('editor:download-vscode')
 });
 contextBridge.exposeInMainWorld('mvlGuidance', { provenance: () => ipcRenderer.invoke('guidance:provenance') });
+
+contextBridge.exposeInMainWorld('mvlLocations', {
+  read: () => ipcRenderer.invoke('locations:read'),
+  readAppearance: () => ipcRenderer.invoke('locations:appearance-read'),
+  saveAppearance: value => ipcRenderer.invoke('locations:appearance-save', value),
+  exportAppearance: value => ipcRenderer.invoke('locations:appearance-export', value),
+  choose: (kind, mode, lang) => ipcRenderer.invoke('locations:choose', kind, mode, lang),
+  reset: (kind, mode, lang) => ipcRenderer.invoke('locations:reset', kind, mode, lang),
+  cancel: () => ipcRenderer.invoke('locations:cancel'),
+  restartOnClose: () => ipcRenderer.invoke('locations:restart-on-close'),
+  removePrevious: () => ipcRenderer.invoke('locations:remove-previous')
+});

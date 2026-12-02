@@ -985,6 +985,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   });
   $('#sFolder', P.settings).addEventListener('click', () => api.openFolder('root'));
   $('#sNet', P.settings).addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) saveSettings({ defaultNet: b.dataset.n }); });
+  if (window.MVLDataLocations) $('#sAppearance', P.settings).closest('section').after(window.MVLDataLocations.control());
   $('#sAppearance', P.settings).append(window.MVL.appearanceControls((p) => { if ('theme' in p || 'reduceMotion' in p) saveSettings(p); }));
   $('#sVocab', P.settings).append(window.MVLVocab.control());
   if (window.MVLI18n) $('#sLang', P.settings).append(window.MVLI18n.control());

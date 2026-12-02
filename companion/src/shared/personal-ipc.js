@@ -35,6 +35,7 @@ function validate(rec) {
 }
 
 function register(ipcMain, app, getWindows) {
+  // School mode applies to every profile and workspace of the installation.
   const dir = path.join(app.getPath('appData'), SHARED_DIR_NAME);
   const file = path.join(dir, FILE_NAME);
   const windows = typeof getWindows === 'function' ? getWindows : () => require('electron').BrowserWindow.getAllWindows();
@@ -70,6 +71,7 @@ function register(ipcMain, app, getWindows) {
     catch { watcher = null; }
   }
   watch();
+  app.once?.('will-quit', () => { watcher?.close(); clearTimeout(timer); });
 
   ipcMain.removeHandler('personal:school-read');
   ipcMain.handle('personal:school-read', () => Object.assign(read(), { watching: !!watcher }));

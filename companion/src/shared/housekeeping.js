@@ -58,7 +58,7 @@ function openStore(file, clock = Date.now) {
 function register(ipcMain, app) {
   let store;
   ipcMain.handle('housekeeping:update', async (event, action, value) => {
-    if (!store) store = openStore(path.join(app.getPath('appData'), 'Material VM Labs Shared', 'reminders.sqlite'));
+    if (!store) store = openStore(path.join(require('./data-locations').sharedDirectory(app), 'reminders.sqlite'));
     if (action === 'claim' && value === 'ready') {
       const win = require('electron').BrowserWindow.fromWebContents(event.sender);
       const state = store.update('read');
