@@ -104,7 +104,11 @@
         position: group ? { referenceGroup: group, direction: 'within', index: group.panels.length } : undefined });
     }
     let resetIds, resetActive;
-    const locale = window.MVLI18n?.mode() || 'en';
+    const materialLocale = () => {
+      const mode = window.MVLI18n?.mode() || 'en'; return mode === 'bi' ? 'en-yue' : mode;
+    };
+    const materialTheme = () => document.documentElement.dataset.theme === 'dark' ?
+      window.MaterialDockview.themeMaterialDark : window.MaterialDockview.themeMaterial;
     const dock = window.MaterialDockview.createMaterialDockview(dockEl, {
       personId: identity, storage: {
         getItem(key) {
@@ -115,14 +119,14 @@
         },
         setItem: (key, value) => localStorage.setItem(key, value),
         removeItem: key => localStorage.removeItem(key)
-      }, locale: locale === 'bi' ? 'en-yue' : locale,
+      }, locale: materialLocale(),
       commands: defaults => defaults.map(command => command.id !== 'closeOthers' ? command : {
         ...command, run(ctx) {
           const ids = ctx.panel.group.panels.filter(panel => panel !== ctx.panel && !ctx.locks.isLocked(panel.id)).map(panel => panel.id);
           reviewDrafts(ids).then(keep => { if (keep && api.getPanel(ctx.panel.id)) command.run(ctx); });
         }
       }),
-      dockview: { createComponent() {
+      dockview: { theme: materialTheme(), createComponent() {
         const element = document.createElement('div'); element.className = 'workspace-pane';
         return { element, init(p) {
           const model = models.get(p.api.id);
@@ -159,6 +163,8 @@
       }
     });
     const api = dock.api;
+    new MutationObserver(() => api.updateOptions({ theme: materialTheme() }))
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     const portable = () => window.MVLWorkspaceLayout.decode({
       version: 1, layout: dock.compact?.wideLayout || api.toJSON(), pinned: dock.pins.toJSON(), locked: dock.locks.toJSON()
     }, models);
@@ -242,7 +248,9 @@
       for (const [id, text, enabled] of custom) { const option = new Option(title(text), id); option.disabled = !enabled; arrange.add(option); }
       if (p) {
         const ctx = { api, panel: p, pins: dock.pins, locks: dock.locks };
-        for (const command of dock.commands) {
+        const labels = window.MaterialDockview.getMaterialLabels(materialLocale()).commands;
+        const localized = [...window.MaterialDockview.createMaterialTabCommands(labels), ...window.MaterialDockview.createMaterialNavigationCommands(labels)];
+        for (const command of localized) {
           if (command.id === 'splitRight') continue;
           const option = new Option(command.label(ctx), 'cmd:' + command.id); option.disabled = !command.enabled(ctx); arrange.add(option);
         }
@@ -307,7 +315,10 @@
     }, true);
     dock.compact?.onDidChange(menu);
     api.onDidLayoutChange(menu);
-    window.MVLI18n?.onChange(() => { for (const [el, label] of refs) el.textContent = title(label); menu(); });
+    window.MVLI18n?.onChange(() => {
+      for (const [el, label] of refs) el.textContent = title(label);
+      arrange.setAttribute('aria-label', title('Arrange tabs')); groupPicker.setAttribute('aria-label', title('Active group')); menu();
+    });
     const fit = () => { if (dockEl.clientWidth && dockEl.clientHeight) api.layout(dockEl.clientWidth, dockEl.clientHeight); };
     new ResizeObserver(fit).observe(dockEl);
     window.addEventListener('pagehide', () => dock.layouts?.save());

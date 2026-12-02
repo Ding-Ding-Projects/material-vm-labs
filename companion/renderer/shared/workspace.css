@@ -1,6 +1,6 @@
 .workspace-host { min-width: 0; }
 .workspace-tools { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; padding: .4rem 0; }
-.workspace-tools select, .workspace-tools .btn { min-height: 48px; max-width: 100%; }
+.workspace-host .workspace-tools :is(select, .btn) { min-height: 48px; max-width: 100%; }
 .workspace-tools select { color: inherit; background: var(--md-sys-color-surface-container, Canvas); border-radius: 12px; padding-inline: .6rem; }
 .workspace-dock { height: max(28rem, calc(100dvh - 11rem)); min-width: 0; }
 .workspace-pane { height: 100%; overflow: hidden; padding: 1rem; box-sizing: border-box; color: var(--ink, CanvasText); }
@@ -10,4 +10,11 @@
 @media (max-width: 600px) {
  .workspace-pane { padding: .5rem; }
  .workspace-dock { height: max(24rem, calc(100dvh - 14rem)); }
+}
+
+.reading-pane.reader .rnav { display: none; }
+.workspace-host .dv-material-tab-close { min-height: 48px; min-width: 48px; }
+.workspace-host button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: -3px; }
+@media (prefers-reduced-motion: reduce) {
+  .workspace-host *, .workspace-host *::after, .workspace-host *::before { animation-duration: 0s !important; transition-duration: 0s !important; }
 }

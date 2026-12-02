@@ -50,7 +50,7 @@
 </div>`;
     const sections = rail ? [...root.querySelectorAll('.bhead,.bphases,.blive')] : [];
     // Closed or moved panels still receive events from this one build controller.
-    const q = selector => root.querySelector(selector) || sections.map(el => el.querySelector(selector)).find(Boolean);
+    const q = selector => sections.map(el => el.querySelector(selector)).find(Boolean) || root.querySelector(selector);
     let workspace;
     const log = q('[data-log]'), phases = q('.phases'), verdict = q('[data-verdict]'), bar = q('.bar');
     if (cellsEl) cellsEl.innerHTML = ACTIONS.map(([id, l], i) => `<button type="button" class="tab" data-act="${id}" aria-pressed="${id === action}"><b>${i + 1}</b><span class="lbl">${l}</span></button>`).join('');
@@ -74,6 +74,7 @@
     function ringIcon(color, frac) { return ring(30, frac, color, ''); }
     function setVerdict(text, cls) { verdict.textContent = text; verdict.className = 'chipst ' + (cls || ''); }
     function setRunning(on) {
+      root.dataset.activeBuild = String(on);
       running = on; goBtn.disabled = on; cancelBtn.disabled = !on;
       for (const b of actBtns) b.disabled = on;
       if (on) { startedAt = Date.now(); timer = setInterval(tick, 500); tick(); } else { clearInterval(timer); timer = null; }
@@ -144,7 +145,7 @@
           identity: 'build:' + (i.repo || 'bundled'), initial: 'actions', destinations
         });
       }
-      if (i.running) { running = true; goBtn.disabled = true; cancelBtn.disabled = false; setVerdict('Running ' + i.running, 'cyan'); }
+      if (i.running) { root.dataset.activeBuild = 'true'; running = true; goBtn.disabled = true; cancelBtn.disabled = false; setVerdict('Running ' + i.running, 'cyan'); }
     });
   }
   window.MvlBuildPanel = { mount };
