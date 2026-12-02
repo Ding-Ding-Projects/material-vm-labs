@@ -1,0 +1,15 @@
+[Unit]
+Description=Material VM Labs Minecraft server
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/material-vm-labs
+ExecStart=/bin/bash /opt/material-vm-labs/start-server.sh
+RemainAfterExit=yes
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target
