@@ -50,7 +50,7 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{Binding MachineName}" FontFamily="{StaticResource DisplayFont}" FontSize="20" TextWrapping="NoWrap"
                                        VerticalAlignment="Center"/>
-                            <TextBlock Text="{Binding Overall, StringFormat={}{0}% complete}" Foreground="{StaticResource Primary}" FontWeight="SemiBold" FontSize="14"
+                            <TextBlock Text="{Binding OverallLabel}" Foreground="{StaticResource Primary}" FontWeight="SemiBold" FontSize="14"
                                        Margin="16,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap"/>
                             <TextBlock Text="{Binding Created}" Foreground="{StaticResource OnSurfaceVariant}" FontSize="12" Margin="12,0,0,0"
                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
@@ -70,7 +70,7 @@
                     <Border x:Name="SidePanel" Grid.Column="0" Background="{StaticResource SurfaceContainerLow}" Padding="12,44,12,20">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Bottom" Margin="16,12,16,0" FontSize="12" Foreground="{StaticResource OnSurfaceVariant}" LineHeight="17"
-                                       Text="Close Setup any time: the installs run in their own task and Setup picks up where they are."/>
+                                       Text="{DynamicResource SetupTextCloseSetupanytimetheinstallsrunintheirowntaskandSetuppicksupwheretheyare}"/>
                             <StackPanel>
                                 <TextBlock Text="{Binding MachineName}" FontFamily="{StaticResource DisplayFont}" FontSize="24" Margin="16,0,16,0"
                                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
@@ -87,13 +87,13 @@
                                                        VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                         </Grid>
                                         <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="Setting up your lab machine" FontSize="16" FontWeight="SemiBold" LineHeight="22"/>
-                                            <TextBlock Text="Overall progress" Foreground="{StaticResource OnSurfaceVariant}" FontSize="12" Margin="0,4,0,0"/>
+                                            <TextBlock Text="{DynamicResource SetupTextSettingupyourlabmachine}" FontSize="16" FontWeight="SemiBold" LineHeight="22"/>
+                                            <TextBlock Text="{DynamicResource SetupTextOverallprogress}" Foreground="{StaticResource OnSurfaceVariant}" FontSize="12" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
 
-                                <TextBlock Text="Tools" Foreground="{StaticResource OnSurfaceVariant}" FontSize="14" FontWeight="SemiBold" Margin="16,0,16,8"/>
+                                <TextBlock Text="{DynamicResource SetupTextTools}" Foreground="{StaticResource OnSurfaceVariant}" FontSize="14" FontWeight="SemiBold" Margin="16,0,16,8"/>
                                 <ItemsControl ItemsSource="{Binding Tools}" ItemTemplate="{StaticResource ToolRow}" Focusable="False"/>
                             </StackPanel>
                         </DockPanel>
@@ -122,14 +122,14 @@
                                 </Viewbox>
                                 <TextBlock Grid.Column="1" Text="{Binding BannerText}" Foreground="{StaticResource OnSurface}" FontSize="14" LineHeight="20" Margin="16,0"
                                            VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
-                                <Button Grid.Column="2" Content="Got it" Command="{Binding DismissCommand}" Style="{StaticResource TextButton}"
-                                        AutomationProperties.Name="Dismiss the resumed notice"/>
+                                <Button Grid.Column="2" Content="{DynamicResource SetupTextGotit}" Command="{Binding DismissCommand}" Style="{StaticResource TextButton}"
+                                        AutomationProperties.Name="{DynamicResource SetupTextDismisstheresumednotice}"/>
                             </Grid>
                         </Border>
 
                         <!-- Stepper: a track segment, a marker (number or check) and the title per step. -->
                         <ItemsControl Grid.Row="1" ItemsSource="{Binding Steps}" KeyboardNavigation.TabNavigation="Continue" Margin="-6,0,-6,12"
-                                      AutomationProperties.Name="Steps" Focusable="False">
+                                      AutomationProperties.Name="{DynamicResource SetupTextSteps}" Focusable="False">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
@@ -199,7 +199,7 @@
                                         <ProgressBar Style="{StaticResource LinearProgress}" Value="{Binding Progress, Mode=OneWay}"
                                                      Tag="{Binding Sweep, Mode=OneWay}" Margin="0,8,0,10"
                                                      Visibility="{Binding ShowProgress, Converter={StaticResource B2V}}"
-                                                     AutomationProperties.Name="Install progress"/>
+                                                     AutomationProperties.Name="{DynamicResource SetupTextInstallprogress}"/>
                                     </StackPanel>
                                 </Border>
 
@@ -234,8 +234,8 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Content="Back" Command="{Binding BackCommand}" Style="{StaticResource OutlinedButton}"/>
-                            <Button Grid.Column="2" Content="Skip this step" Command="{Binding SkipCommand}" Style="{StaticResource TextButton}" Margin="0,0,8,0"
+                            <Button Grid.Column="0" Content="{DynamicResource SetupTextBack}" Command="{Binding BackCommand}" Style="{StaticResource OutlinedButton}"/>
+                            <Button Grid.Column="2" Content="{DynamicResource SetupTextSkipthisstep}" Command="{Binding SkipCommand}" Style="{StaticResource TextButton}" Margin="0,0,8,0"
                                     Visibility="{Binding CanSkip, Converter={StaticResource B2V}}"/>
                             <Button Grid.Column="3" Content="{Binding NextLabel}" Command="{Binding NextCommand}" Style="{StaticResource FilledButton}"/>
                         </Grid>
@@ -263,7 +263,7 @@
                                     </Canvas>
                                 </Viewbox>
                             </Border>
-                            <TextBlock Text="Installed" Foreground="{StaticResource Success}" FontSize="14" FontWeight="SemiBold" TextAlignment="Center" Margin="0,16,0,0"/>
+                            <TextBlock Text="{DynamicResource SetupTextInstalled}" Foreground="{StaticResource Success}" FontSize="14" FontWeight="SemiBold" TextAlignment="Center" Margin="0,16,0,0"/>
                             <TextBlock Text="{Binding Takeover.Headline}" FontFamily="{StaticResource DisplayFont}" FontSize="32"
                                        TextAlignment="Center" Margin="0,4,0,20"/>
 
@@ -271,22 +271,22 @@
                                 <StackPanel>
                                     <Grid MinHeight="40" Visibility="{Binding Takeover.HasVersion, Converter={StaticResource B2V}}">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Version" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
+                                        <TextBlock Text="{DynamicResource SetupTextVersion}" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
                                         <TextBlock Grid.Column="1" Text="{Binding Takeover.Version}" FontFamily="{StaticResource MonoFont}" FontSize="14" VerticalAlignment="Center"/>
                                     </Grid>
                                     <Grid MinHeight="40">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Command" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
+                                        <TextBlock Text="{DynamicResource SetupTextCommand}" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
                                         <TextBlock Grid.Column="1" Text="{Binding Takeover.Command}" FontFamily="{StaticResource MonoFont}" FontSize="14" VerticalAlignment="Center"/>
                                     </Grid>
                                     <Grid MinHeight="40">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Exit code" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
+                                        <TextBlock Text="{DynamicResource SetupTextExitcode}" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
                                         <TextBlock Grid.Column="1" Text="{Binding Takeover.ExitCode}" FontFamily="{StaticResource MonoFont}" FontSize="14" VerticalAlignment="Center"/>
                                     </Grid>
                                     <Grid MinHeight="40">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Finished at" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
+                                        <TextBlock Text="{DynamicResource SetupTextFinishedat}" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
                                         <TextBlock Grid.Column="1" Text="{Binding Takeover.Time}" FontFamily="{StaticResource MonoFont}" FontSize="14" VerticalAlignment="Center"/>
                                     </Grid>
                                 </StackPanel>
@@ -295,9 +295,9 @@
                             <TextBlock Text="{Binding Takeover.Summary}" Foreground="{StaticResource OnSurfaceVariant}" FontSize="14" Margin="0,16,0,0"/>
                             <Grid Margin="0,24,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Closes by itself in 6 s, or press Esc." Foreground="{StaticResource OnSurfaceVariant}" FontSize="12"
+                                <TextBlock Text="{DynamicResource SetupTextClosesbyitselfin6sorpressEsc}" Foreground="{StaticResource OnSurfaceVariant}" FontSize="12"
                                            VerticalAlignment="Center"/>
-                                <Button x:Name="KeepGoingButton" Grid.Column="1" Content="Keep going" Command="{Binding DismissTakeoverCommand}"
+                                <Button x:Name="KeepGoingButton" Grid.Column="1" Content="{DynamicResource SetupTextKeepgoing}" Command="{Binding DismissTakeoverCommand}"
                                         Style="{StaticResource FilledButton}"/>
                             </Grid>
                         </StackPanel>
@@ -325,7 +325,7 @@
                                     </Viewbox>
                                 </Border>
                                 <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="Install stopped" Foreground="{StaticResource OnErrorContainer}" FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{DynamicResource SetupTextInstallstopped}" Foreground="{StaticResource OnErrorContainer}" FontSize="14" FontWeight="SemiBold"/>
                                     <TextBlock Text="{Binding Takeover.Headline}" Foreground="{StaticResource OnSurface}" FontFamily="{StaticResource DisplayFont}" FontSize="32"
                                                LineHeight="40" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -338,25 +338,25 @@
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                 <Border Grid.Column="0" CornerRadius="12" Background="{StaticResource Surface}" Padding="16,12" Margin="0,0,8,8">
                                     <StackPanel>
-                                        <TextBlock Text="Failing step" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
+                                        <TextBlock Text="{DynamicResource SetupTextFailingstep}" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
                                         <TextBlock Text="{Binding Takeover.Command}" FontFamily="{StaticResource MonoFont}" FontSize="14" Margin="0,6,0,0"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Column="1" CornerRadius="12" Background="{StaticResource Surface}" Padding="16,12" Margin="0,0,8,8">
                                     <StackPanel>
-                                        <TextBlock Text="Exit code" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
+                                        <TextBlock Text="{DynamicResource SetupTextExitcode}" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
                                         <TextBlock Text="{Binding Takeover.ExitCode}" FontFamily="{StaticResource MonoFont}" FontSize="14" Margin="0,6,0,0"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Column="2" CornerRadius="12" Background="{StaticResource Surface}" Padding="16,12" Margin="0,0,0,8">
                                     <StackPanel>
-                                        <TextBlock Text="Attempts" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
+                                        <TextBlock Text="{DynamicResource SetupTextAttempts}" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
                                         <TextBlock Text="{Binding Takeover.Attempts}" FontFamily="{StaticResource MonoFont}" FontSize="14" Margin="0,6,0,0"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Row="1" Grid.ColumnSpan="3" CornerRadius="12" Background="{StaticResource Surface}" Padding="16,12">
                                     <StackPanel>
-                                        <TextBlock Text="What Setup recorded" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
+                                        <TextBlock Text="{DynamicResource SetupTextWhatSetuprecorded}" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}"/>
                                         <TextBlock Text="{Binding Takeover.Detail}" FontFamily="{StaticResource MonoFont}" FontSize="14" Margin="0,6,0,0"/>
                                     </StackPanel>
                                 </Border>
@@ -364,10 +364,10 @@
 
                             <Border Grid.Row="2" CornerRadius="12" Background="{StaticResource SurfaceContainerLowest}" Padding="16,12" Margin="0,8,0,16">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top" Text="Last log lines" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}" Margin="0,0,0,8"/>
+                                    <TextBlock DockPanel.Dock="Top" Text="{DynamicResource SetupTextLastloglines}" Style="{StaticResource DetailLabel}" Foreground="{StaticResource OnSurfaceVariant}" Margin="0,0,0,8"/>
                                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                                         <TextBlock Text="{Binding Takeover.Log}" Foreground="{StaticResource OnSurface}" FontFamily="{StaticResource MonoFont}" FontSize="13" LineHeight="20"
-                                                   AutomationProperties.Name="Last lines of the install log"/>
+                                                   AutomationProperties.Name="{DynamicResource SetupTextLastlinesoftheinstalllog}"/>
                                     </ScrollViewer>
                                 </DockPanel>
                             </Border>
@@ -376,14 +376,14 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="RetryButton" Grid.Column="0" Content="Retry the install" Command="{Binding RetryTakeoverCommand}"
+                                <Button x:Name="RetryButton" Grid.Column="0" Content="{DynamicResource SetupTextRetrytheinstall}" Command="{Binding RetryTakeoverCommand}"
                                         Style="{StaticResource ErrorFilledButton}" Margin="0,0,8,0"/>
-                                <Button Grid.Column="1" Content="Open the full log" Command="{Binding OpenLogCommand}" Style="{StaticResource OutlinedButton}"
+                                <Button Grid.Column="1" Content="{DynamicResource SetupTextOpenthefulllog}" Command="{Binding OpenLogCommand}" Style="{StaticResource OutlinedButton}"
                                         Foreground="{StaticResource OnErrorContainer}" BorderBrush="{StaticResource OnErrorContainer}"/>
-                                <Button Grid.Column="3" Content="Dismiss" Command="{Binding DismissTakeoverCommand}" Style="{StaticResource TextButton}"
+                                <Button Grid.Column="3" Content="{DynamicResource SetupTextDismiss}" Command="{Binding DismissTakeoverCommand}" Style="{StaticResource TextButton}"
                                         Foreground="{StaticResource OnErrorContainer}"/>
                             </Grid>
-                            <TextBlock Grid.Row="4" Text="Stays until you choose. The other installs keep running." Foreground="{StaticResource OnErrorContainer}"
+                            <TextBlock Grid.Row="4" Text="{DynamicResource SetupTextStaysuntilyouchooseTheotherinstallskeeprunning}" Foreground="{StaticResource OnErrorContainer}"
                                        FontSize="12" Margin="0,12,0,0"/>
                         </Grid>
                     </Border>
@@ -392,22 +392,29 @@
 
             <!-- ============ own window buttons (always on top; the strip above is the drag area) ============ -->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,8,0" Panel.ZIndex="20">
+                <ComboBox x:Name="LanguagePicker" Margin="0,0,12,0" VerticalAlignment="Center"
+                          shell:WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="{DynamicResource SetupTextLanguage}"
+                          IsEnabled="{Binding IsEnabled, ElementName=MainGrid}" SelectionChanged="OnLanguageChanged">
+                    <ComboBoxItem Tag="en" Content="English"/>
+                    <ComboBoxItem Tag="yue" Content="廣東話"/>
+                    <ComboBoxItem Tag="bi" Content="Bilingual · 雙語"/>
+                </ComboBox>
                 <Button x:Name="MinButton" Style="{StaticResource WinButton}" Margin="0,0,4,0" Click="OnMinimize"
-                        shell:WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Minimize">
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="{DynamicResource SetupTextMinimize}">
                     <Viewbox Width="12" Height="12">
                         <Canvas Width="24" Height="24"><Path Data="M5,12 L19,12" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                                               StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Canvas>
                     </Viewbox>
                 </Button>
                 <Button x:Name="MaxButton" Style="{StaticResource WinButton}" Margin="0,0,4,0" Click="OnMaximize"
-                        shell:WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Maximize">
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="{DynamicResource SetupTextMaximize}">
                     <Viewbox Width="11" Height="11">
                         <Canvas Width="24" Height="24"><Path x:Name="MaxIcon" Data="M8,5 L16,5 Q19,5 19,8 L19,16 Q19,19 16,19 L8,19 Q5,19 5,16 L5,8 Q5,5 8,5 Z"
                                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2.4"/></Canvas>
                     </Viewbox>
                 </Button>
                 <Button x:Name="CloseButton" Style="{StaticResource WinCloseButton}" Click="OnCloseWindow"
-                        shell:WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Close Setup">
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="{DynamicResource SetupTextCloseSetup}">
                     <Viewbox Width="12" Height="12">
                         <Canvas Width="24" Height="24"><Path Data="M6,6 L18,18 M18,6 L6,18" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                                               StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Canvas>

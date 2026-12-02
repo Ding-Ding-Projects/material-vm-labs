@@ -1,4 +1,4 @@
-using System.ComponentModel;
+using MaterialVmLabsSetup.Localization;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
@@ -11,7 +11,7 @@ namespace MaterialVmLabsSetup;
 
 public partial class MainWindow : Window
 {
-    readonly MainViewModel _vm = new();
+    readonly MainViewModel _vm;
     bool _compact;
     bool _overlayOpen;
     IInputElement? _restoreFocus;
@@ -19,9 +19,14 @@ public partial class MainWindow : Window
     const string MaxGlyph = "M8,5 L16,5 Q19,5 19,8 L19,16 Q19,19 16,19 L8,19 Q5,19 5,16 L5,8 Q5,5 8,5 Z";
     const string RestoreGlyph = "M9,9 L9,7 Q9,5 11,5 L17,5 Q19,5 19,7 L19,13 Q19,15 17,15 L15,15 M5,11 Q5,9 7,9 L13,9 Q15,9 15,11 L15,17 Q15,19 13,19 L7,19 Q5,19 5,17 Z";
 
-    public MainWindow()
+    public MainWindow() : this(new MainViewModel()) { }
+
+    internal MainWindow(MainViewModel viewModel)
     {
+        _vm = viewModel;
         InitializeComponent();
+        RefreshLanguage();
+        LanguagePicker.SelectedIndex = SetupLanguage.Mode switch { "yue" => 1, "bi" => 2, _ => 0 };
         // Fit small guest screens (a fresh VM is often 1024x768): never start larger than the work area.
         var wa = SystemParameters.WorkArea;
         Width = Math.Min(Width, Math.Max(MinWidth, wa.Width - 16));
@@ -39,6 +44,20 @@ public partial class MainWindow : Window
         Closing += (_, _) => _vm.OnClosing();
         PreviewKeyDown += OnPreviewKeyDown;
         Loaded += (_, _) => ApplyLayout();
+    }
+
+    void RefreshLanguage()
+    {
+        SetupLanguage.UpdateWindowResources(Resources);
+        Language = System.Windows.Markup.XmlLanguage.GetLanguage(SetupLanguage.Mode == "yue" ? "zh-HK" : "en");
+    }
+
+    void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (LanguagePicker.SelectedItem is not ComboBoxItem { Tag: string mode } || mode == SetupLanguage.Mode) return;
+        _vm.SetLanguage(mode);
+        RefreshLanguage();
+        OnStateChanged();
     }
 
     // ---- window chrome ----
@@ -59,7 +78,7 @@ public partial class MainWindow : Window
         bool max = WindowState == WindowState.Maximized;
         RootGrid.Margin = max ? SystemParameters.WindowResizeBorderThickness : new Thickness(0);
         MaxIcon.Data = Geometry.Parse(max ? RestoreGlyph : MaxGlyph);
-        System.Windows.Automation.AutomationProperties.SetName(MaxButton, max ? "Restore" : "Maximize");
+        System.Windows.Automation.AutomationProperties.SetName(MaxButton, SetupLanguage.Text(max ? "Restore" : "Maximize"));
     }
 
     // Under 900 px the side panel folds into a compact top app bar above the content.

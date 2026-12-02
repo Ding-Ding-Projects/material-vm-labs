@@ -1,3 +1,4 @@
+using static MaterialVmLabsSetup.Localization.SetupLanguage;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
@@ -96,7 +97,7 @@ public sealed class StepItem : ObservableBase
     public Brush TitleBrush { get => _titleBrush; set => Set(ref _titleBrush, value); }
     public Brush RowBg { get => _rowBg; set => Set(ref _rowBg, value); }
     public Brush BarBrush { get => _bar; set => Set(ref _bar, value); }
-    public string AutomationName => $"Step {Index + 1}, {Title}, {Sub}";
+    public string AutomationName => Format("Step {0}, {1}, {2}", Index + 1, Title, Sub);
 }
 
 public sealed record RowItem(string Label, string Value, Brush Dot, Brush ValueBrush, bool Pulse = false);
@@ -136,19 +137,19 @@ public sealed class ToolCell : ObservableBase
         switch (status)
         {
             case "done":
-                State = string.IsNullOrWhiteSpace(version) ? "installed" : version!;
+                State = string.IsNullOrWhiteSpace(version) ? Text("installed") : version!;
                 Fill = 1; Color = Palette.Success; StateBrush = Palette.Success; RowBg = Palette.Clear; Pulse = false;
                 break;
             case "running":
-                State = "installing";
+                State = Text("installing");
                 Fill = 0.5; Color = Palette.Primary; StateBrush = Palette.Primary; RowBg = Palette.SecondaryContainer; Pulse = Motion.On;
                 break;
             case "failed":
-                State = "failed";
+                State = Text("failed");
                 Fill = 0.4; Color = Palette.Error; StateBrush = Palette.Error; RowBg = Palette.Clear; Pulse = false;
                 break;
             default:
-                State = "waiting";
+                State = Text("waiting");
                 Fill = 0; Color = Palette.Outline; StateBrush = Palette.OnSurfaceVariant; RowBg = Palette.Clear; Pulse = false;
                 break;
         }

@@ -60,3 +60,7 @@ A crash writes `setup-crash.log` beside the state file and shows a message inste
 `App.xaml(.cs)` startup and `--first-run`; `MainWindow.xaml(.cs)` view; `ViewModels/` (`MainViewModel`,
 bindable items); `Services/` (`StateService`, `ProcessRunner`, `SignInService`, `LogTail`); `Controls/` (`RingProgress`); `Models/SetupState.cs`.
 Build output (`bin/`, `obj/`, `out/`) is ignored.
+
+## Display language
+
+Choose **English**, **廣東話** or **Bilingual · 雙語** in the window's title bar. The selection updates the current step immediately and is saved with setup progress for the next launch. Commands, paths, versions and actual log output retain their original spelling. The selector works with the keyboard and identifies the active language to assistive technology.
