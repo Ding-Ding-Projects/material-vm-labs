@@ -195,14 +195,18 @@ function register(ipcMain, app) {
     const modulePath = path.join(__dirname, 'minecraft-appliance.js');
     if (!fs.existsSync(modulePath)) throw new Error('The appliance component is unavailable in this build.');
     const service = require(modulePath);
-    async function inspect() {
-      const inspected = await service.inspectAppliance(options);
-      const interfaces = (Array.isArray(inspected.interfaces) ? inspected.interfaces : [])
-        .filter(item => item && typeof item.name === 'string' && item.name.length <= 200 && core.privateLanAddress(item.address))
+    async function interfaces() {
+      if (typeof service.listApplianceBindings !== 'function') return [];
+      const inventory = await service.listApplianceBindings();
+      if (!inventory.ok || !Array.isArray(inventory.bindings)) return [];
+      return inventory.bindings
+        .filter(item => item?.scope === 'lan' && typeof item.name === 'string' && item.name.length <= 200 && core.privateLanAddress(item.address))
         .map(({ name, address }) => ({ name, address }));
-      return { ...inspected, interfaces };
     }
-    if (action === 'inspect') return inspect();
+    if (action === 'inspect') {
+      const [inspected, available] = await Promise.all([service.inspectAppliance(options), interfaces()]);
+      return { ...inspected, interfaces: available };
+    }
     if (applianceJobs.has(server.id)) throw new Error('An appliance operation is already in progress for this server.');
     applianceJobs.add(server.id);
     try {
@@ -218,8 +222,8 @@ function register(ipcMain, app) {
       }
       options.bindAddress = request.bindAddress || '127.0.0.1';
       if (options.bindAddress !== '127.0.0.1') {
-        const checked = await inspect();
-        if (!checked.ok || !checked.interfaces.some(item => item.address === options.bindAddress)) {
+        const available = await interfaces();
+        if (!available.some(item => item.address === options.bindAddress)) {
           throw new Error('The selected LAN interface is no longer available. Check status and select it again.');
         }
       }
