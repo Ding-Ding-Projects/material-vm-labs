@@ -55,7 +55,7 @@ const { root } = require('../shared/repo');
   return true;
 })();
 
-const primaryInstance = !process.squirrelEvent && locations.configure(app, 'manager', process.argv.slice(1));
+const primaryInstance = !process.squirrelEvent && locations.configure(app, 'manager', process.argv.slice(1), locations.nativeRecovery);
 if (primaryInstance) locations.register(ipcMain, app);
 
 // Data an uninstall of an older build moved out of the way comes back before anything reads it.

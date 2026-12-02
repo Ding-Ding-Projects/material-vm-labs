@@ -99,7 +99,19 @@ function resolveChoice(session, kind, choice) {
   return ownedDirectory(choice[kind], name, false);
 }
 
-function readSelection(session, verify = true) {
+function nativeRecovery({ kind, folder, reason }) {
+  const { dialog } = require('electron');
+  const save = kind === 'save';
+  const buttons = save ? ['Retry the original folder', 'Use default save folder', 'Quit'] : ['Retry the original folder', 'Quit'];
+  const choice = dialog.showMessageBoxSync({ type: 'warning', title: 'Data location unavailable',
+    message: save ? 'The selected save folder could not be opened.' : 'The selected profile could not be opened.',
+    detail: folder + '\n' + reason + '\nReconnect the original location, then choose Retry.',
+    buttons, defaultId: buttons.length - 1, cancelId: buttons.length - 1 });
+  if (choice === 0) return 'retry';
+  return save && choice === 1 ? 'default' : 'quit';
+}
+
+function readSelection(session, verify = true, recover) {
   const controlPath = path.join(session.parent, session.controlName);
   if (exists(controlPath)) {
     const control = ownedDirectory(session.parent, session.controlName);
@@ -134,15 +146,34 @@ function readSelection(session, verify = true) {
       }
       for (const kind of ['profile', 'save']) {
         if (!Object.hasOwn(choice, kind)) continue;
-        session.current[kind] = resolveChoice(session, kind, choice);
-        session.choice[kind] = choice[kind];
+        try {
+          session.current[kind] = resolveChoice(session, kind, choice);
+          session.choice[kind] = choice[kind];
+        } catch (error) {
+          if (!verify || !recover) throw error;
+          const action = recover({ kind, folder: choice[kind], reason: error.message });
+          if (action === 'retry') {
+            session.current[kind] = resolveChoice(session, kind, choice);
+            session.choice[kind] = choice[kind];
+          } else if (action === 'default' && kind === 'save') {
+            const next = { ...choice };
+            delete next.save;
+            delete next.transfer;
+            writeSelection(session, next, null);
+            session.notice = 'Using the default save folder as requested. The previous files are retained.';
+          } else if (action === 'quit') {
+            return false;
+          } else {
+            throw error;
+          }
+        }
       }
       if (session.verifiedTransfer) writeSelection(session, session.choice, null);
     }
   }
 }
 
-function configure(app, role, argv) {
+function configure(app, role, argv, recover) {
   if (!roles.has(role)) throw new Error('Unknown companion.');
   const selected = workspaceArgument(argv);
   let parent = app.getPath('appData');
@@ -175,7 +206,7 @@ function configure(app, role, argv) {
     session.primary = app.requestSingleInstanceLock();
     if (!session.primary) return false;
   }
-  readSelection(session);
+  if (readSelection(session, true, recover) === false) return false;
   session.activeChoice = { ...session.choice };
   if (session.choice.profile && session.current.profile !== profile) requireSwitchable(profile);
   if (selected || role !== 'manager' || session.choice.profile) app.setPath('userData', session.current.profile);
@@ -395,4 +426,4 @@ function register(ipcMain, app, desktop = require('electron')) {
   ipcMain.handle('locations:reset', (event, kind, mode, language) => change(event, kind, mode, language, true));
 }
 
-module.exports = { configure, register, select, settled, state, applyDownloads, cancelPending, removePrevious, readAppearance, saveAppearance, sharedDirectory, workspaceArgument };
+module.exports = { configure, nativeRecovery, register, select, settled, state, applyDownloads, cancelPending, removePrevious, readAppearance, saveAppearance, sharedDirectory, workspaceArgument };

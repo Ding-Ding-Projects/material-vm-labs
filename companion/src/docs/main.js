@@ -2,7 +2,7 @@
 // documentation site reader: Electron main process (the standalone Docs exe). Everything is bundled, no network is ever used.
 const { app, BrowserWindow, shell } = require('electron');
 const locations = require('../shared/data-locations');
-const primaryInstance = locations.configure(app, 'docs', process.argv.slice(1));
+const primaryInstance = locations.configure(app, 'docs', process.argv.slice(1), locations.nativeRecovery);
 if (primaryInstance) locations.register(require('electron').ipcMain, app);
 const path = require('node:path');
 const { root } = require('../shared/repo');

@@ -328,3 +328,26 @@ test('a replaced active output folder is never adopted or recreated by a later s
   assert.throws(()=>locations.saveAppearance(app,'save',value));
   assert.deepEqual(fs.readdirSync(folder),[]);
 });
+test('an unavailable save destination returns to the default only after an explicit recovery choice', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-recover-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const dest = path.join(root, 'selected');
+  fs.mkdirSync(dest);
+  const first = mockApp(root);
+  locations.configure(first, 'build', ['--workspace-folder',root]);
+  const selected = locations.select(first, 'save',dest);
+  fs.renameSync(selected.next.save, selected.next.save+'.disconnected');
+  const retry = () => locations.configure(mockApp(root),'build',['--workspace-folder',root], ()=>'quit');
+  assert.throws(retry,/unavailable/);
+  const second = mockApp(root);
+  locations.configure(second,'build',['--workspace-folder',root], choice => {
+    assert.equal(choice.kind,'save');
+    assert.equal(choice.folder,dest);
+    return 'default';
+  });
+  assert.equal(locations.state(second).current.save, selected.defaults.save);
+  assert.ok(fs.existsSync(selected.next.save+'.disconnected'));
+  const third = mockApp(root);
+  locations.configure(third,'build',['--workspace-folder',root]);
+  assert.equal(locations.state(third).current.save,selected.defaults.save);
+});

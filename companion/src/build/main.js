@@ -2,7 +2,7 @@
 // lab machine build GUI: Electron main process (the standalone Build exe).
 const { app, BrowserWindow } = require('electron');
 const locations = require('../shared/data-locations');
-const primaryInstance = locations.configure(app, 'build', process.argv.slice(1));
+const primaryInstance = locations.configure(app, 'build', process.argv.slice(1), locations.nativeRecovery);
 if (primaryInstance) locations.register(require('electron').ipcMain, app);
 const path = require('node:path');
 const { root } = require('../shared/repo');
