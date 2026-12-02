@@ -217,6 +217,8 @@ function validateApplianceRequest(request, needsArchitecture) {
 }
 
 const ALLOWED = {
+  listPlugins: id => need(validServerId(id), 'Select a managed Paper server.'),
+  importPlugin: id => need(validServerId(id), 'Select a managed Paper server.'),
   applianceInspect: request => validateApplianceRequest(request, false),
   applianceExport: request => validateApplianceRequest(request, true),
   applianceHost: request => validateApplianceRequest(request, true),

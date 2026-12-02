@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import core from '../companion/src/shared/minecraft-core.js';
+import plugins from '../companion/src/shared/minecraft-plugins.js';
+
+test('studio appliance requests accept only owned server IDs and supported image architectures', () => {
+  for (const action of ['applianceHost', 'applianceExport']) {
+    for (const arch of ['amd64', 'arm64']) core.validateRequest(action, { id: 'demo', arch });
+    for (const request of [{ id: '../demo', arch: 'amd64' }, { id: 'demo', arch: 'x86' }, { id: 'demo', arch: 'amd64', outputPath: 'elsewhere' }]) {
+      assert.throws(() => core.validateRequest(action, request));
+    }
+  }
+  core.validateRequest('applianceInspect', { id: 'demo' });
+  assert.throws(() => core.validateRequest('applianceInspect', { id: 'demo', arch: 'amd64' }));
+});
+
+test('Paper plugin installation publishes complete JARs and preserves existing files', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'mvl-plugin-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const server = path.join(root, 'server');
+  await fs.mkdir(server);
+  const source = path.join(root, 'example.jar');
+  const bytes = core.createZip([{ name: 'plugin.yml', data: Buffer.from('name: Example') }]);
+  await fs.writeFile(source, bytes);
+  const result = await plugins.installPlugin(server, source);
+  assert.equal(result.bytes, bytes.length);
+  assert.match(result.sha256, /^[a-f0-9]{64}$/);
+  assert.deepEqual(await plugins.listPlugins(server), ['example.jar']);
+  await assert.rejects(plugins.installPlugin(server, source), /already uses/);
+  await fs.writeFile(source, core.createZip([{ name: 'other.txt', data: Buffer.from('no descriptor') }]));
+  await assert.rejects(plugins.installPlugin(server, source), /no Paper or Bukkit/);
+  assert.deepEqual(await fs.readFile(path.join(server, 'plugins', 'example.jar')), bytes);
+});

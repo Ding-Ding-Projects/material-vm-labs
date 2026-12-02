@@ -153,6 +153,22 @@ function register(ipcMain, app) {
   }
 
   const h = {};
+  const plugins = require('./minecraft-plugins');
+  const paperDirectory = id => {
+    const record = meta(id);
+    if (record.id !== id || record.flavour !== 'paper') throw new Error('Select a managed Paper server.');
+    return sdir(id);
+  };
+  h.listPlugins = async id => ({ ok: true, names: await plugins.listPlugins(paperDirectory(id)) });
+  h.importPlugin = async (id, event) => {
+    const directory = paperDirectory(id);
+    const choice = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
+      title: 'Choose a trusted Paper plugin', filters: [{ name: 'Plugin archive', extensions: ['jar'] }], properties: ['openFile']
+    });
+    if (choice.canceled || !choice.filePaths.length) return { ok: false, cancelled: true, error: 'Import cancelled.' };
+    if (running.has(id)) throw new Error('Stop the server before installing a plugin.');
+    return { ok: true, plugin: await plugins.installPlugin(directory, choice.filePaths[0]) };
+  };
   const applianceJobs = new Set();
   async function appliance(action, request, event) {
     const server = meta(request.id);

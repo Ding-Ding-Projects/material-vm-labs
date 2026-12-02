@@ -38,7 +38,7 @@
       if (view === 'new') return drawNew();
       const s = servers.find((x) => x.id === selected); if (!s) { main.innerHTML = '<p class="sys-meta">Pick a server or create a new one.</p>'; return; }
       main.innerHTML = `<h3>${esc(s.name)}</h3><div data-stabs></div>`;
-      const t = S.subtabs([{ id: 'overview', label: 'Overview' }, { id: 'console', label: 'Console' }, { id: 'settings', label: 'Settings' }, { id: 'world', label: 'World generator' }, ...(api.applianceInspect ? [{ id: 'appliance', label: 'Host and export' }] : [])], (id, panel) => drawServerTab(s, id, panel), 'Server sections');
+      const t = S.subtabs([{ id: 'overview', label: 'Overview' }, { id: 'console', label: 'Console' }, { id: 'settings', label: 'Settings' }, { id: 'world', label: 'World generator' }, ...(s.flavour === 'paper' && api.importPlugin ? [{ id: 'plugins', label: 'Plugins' }] : []), ...(api.applianceInspect ? [{ id: 'appliance', label: 'Host and export' }] : [])], (id, panel) => drawServerTab(s, id, panel), 'Server sections');
       main.querySelector('[data-stabs]').append(t.el); t.select('overview');
     }
 
@@ -114,8 +114,29 @@
       if (id === 'overview') return drawOverview(s, panel);
       if (id === 'console') return drawConsole(s, panel);
       if (id === 'settings') return drawSettings(s, panel);
+      if (id === 'plugins') return drawPlugins(s, panel);
       if (id === 'appliance') return drawAppliance(s, panel);
       return drawWorld(s, panel);
+    }
+    async function drawPlugins(server, panel) {
+      panel.innerHTML = '<h4>Paper plugins</h4><p>Choose a JAR from a publisher you trust. Plugins run with the server’s permissions when it next starts. Check the publisher’s version and licence before importing.</p><button type="button" class="btn" data-plugin>Import plugin JAR</button><p role="status" data-message></p><ul data-plugins></ul>';
+      const list = panel.querySelector('[data-plugins]');
+      const message = panel.querySelector('[data-message]');
+      const button = panel.querySelector('[data-plugin]');
+      async function refresh() {
+        const result = await api.listPlugins(server.id);
+        if (!result.ok) { message.textContent = result.error; return; }
+        list.innerHTML = result.names.length ? result.names.map(name => '<li>' + esc(name) + '</li>').join('') : '<li>No plugin JARs installed.</li>';
+      }
+      button.onclick = async () => {
+        button.disabled = true;
+        try {
+          const result = await api.importPlugin(server.id);
+          message.textContent = result.ok ? result.plugin.name + ' installed. SHA-256 ' + result.plugin.sha256 : result.error;
+          if (result.ok) await refresh();
+        } finally { button.disabled = false; }
+      };
+      await refresh();
     }
     function drawAppliance(server, panel) {
       panel.innerHTML = `<h4>Bootable server appliance</h4>
@@ -165,7 +186,7 @@
         <section class="card"><h3>Java and memory</h3>${javaList.length ? S.sel('java', 'Java runtime', s.javaPath || (fits[0] && fits[0].path) || javaList[0].path, javaList.map((j) => [j.path, `Java ${j.major}: ${j.path}${s.javaMajor && j.major < s.javaMajor ? ' (too old for this version)' : ''}`])) : '<p class="warn">No Java runtime was found on this computer. Install Java' + (s.javaMajor ? ' ' + s.javaMajor + ' or newer' : '') + ', then press Detect Java.</p>'}
         ${S.num('mem', 'Maximum memory', s.memMb, 512, 262144, 256, 'The most memory the server may use.', 'MB')}<div class="sys-row"><button type="button" class="btn sm" data-act="detect">Detect Java</button><button type="button" class="btn sm" data-act="saveruntime">Save</button></div></section>
         <div class="sys-row"><button type="button" class="btn primary" data-act="start" ${running ? 'disabled' : ''}>Start</button><button type="button" class="btn" data-act="stop" ${running ? '' : 'disabled'}>Stop</button><button type="button" class="btn danger" data-act="kill" ${running ? '' : 'disabled'}>Force stop</button><button type="button" class="btn" data-act="backup" ${running ? 'disabled' : ''}>Back up world</button><button type="button" class="btn" data-act="folder">Open folder</button><button type="button" class="btn danger" data-act="remove" ${running ? 'disabled' : ''}>Remove server</button></div>
-        <details class="sys-details"><summary>Not built yet</summary><ul class="sys-meta"><li>Players, operators, allowlist and bans editors.</li><li>Plugin, mod and pack installers.</li><li>Restoring a backup, version switching and rollback.</li><li>Scheduled restarts and resource monitoring.</li></ul></details>`;
+        <details class="sys-details"><summary>Not built yet</summary><ul class="sys-meta"><li>Players, operators, allowlist and bans editors.</li><li>Mod and pack installers; plugin updates and removal.</li><li>Restoring a backup, version switching and rollback.</li><li>Scheduled restarts and resource monitoring.</li></ul></details>`;
       S.wireSteppers(panel);
       const ok = panel.querySelector('[data-k="eulaok"]'); if (ok) ok.addEventListener('change', () => { panel.querySelector('[data-act="accepteula"]').disabled = !ok.checked; });
       panel.onclick = async (e) => {
