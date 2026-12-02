@@ -121,9 +121,9 @@ Status: **In progress**. All three apps start; the remaining work is in the sect
 
 ### First-run setup wizard in every app
 
-On first launch each app runs a short wizard that performs the real setup steps (checking the
-hypervisor, fetching media, putting the CLI on PATH), shows each result, supports Back, Next, skip
-and resume, and finishes in the main workspace. The Guest Setup app already works this way.
+The manager, documentation reader and build companion each start their own setup flow when needed.
+Guest Setup has a separate wizard inside the virtual machine. A fresh packaged run of each
+companion still needs to confirm its setup actions, saved progress and return to the workspace.
 
 Status: **In progress**.
 
@@ -163,8 +163,8 @@ The installed manager checks the release feed at startup and every 4 hours, veri
 the package hashes, and shows a non-blocking banner with the version, a release-notes link, a clear
 note that the files are unsigned, and Restart to install update or Later. A build that is still
 being made shows as "Update coming soon" with its real stages ([article](update-coming-soon.md)).
-Built and tested; it still needs wiring into the manager's start-up and a unique package version
-per release.
+The manager registers the update handler at startup. Releases have distinct package versions.
+Applying a staged update and reopening the installed manager still need an end-to-end check.
 
 Status: **In progress**. [Full article](automatic-updates.md).
 
@@ -601,9 +601,9 @@ Status: **Shipped**. [Full article](build-entry-points.md).
 
 ### One-command fresh build and run
 
-`.\build.bat --run` on a completely fresh Windows install fetches every dependency from pinned
-sources, builds, checks the output against the committed source, and then launches the app. The
-launch checks are built; `build.bat` still has to read the `--run` flag.
+`.\build.bat --run` builds and passes control to the launch script after the build succeeds.
+The script checks that the output matches the committed source before opening it. Acquiring all
+dependencies and launching the resulting manager on a fresh Windows install still need verification.
 
 Status: **In progress**. [Full article](fresh-build-and-run.md).
 

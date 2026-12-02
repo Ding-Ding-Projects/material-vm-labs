@@ -22,25 +22,26 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 ### Windows domain lab
 - [x] Windows Server 2025 domain controller from a domain name, with a guided wizard (proven on VMware Workstation 26)
 - [x] Domain controller tree on the Machines page, with disabled actions until the controller is ready
-- [ ] Windows 11 sub machines joined to the domain (proven), with the Configuration Manager client when a site exists (not yet proven)
+- [ ] Verify a freshly joined Windows 11 member with Configuration Manager and Exchange in the same lab. The December 1 VMware run joined a new member and installed its Configuration Manager client. Current VirtualBox client enrollment and combined mail delivery need a fresh run.
 - [x] Domain users and passwords in the app (proven against a real domain controller)
 - [ ] One-click Exchange Server SE (installed and delivering mail on 2026-12-01 after several tries; one clean run from start to finish is still to do)
 - [ ] One-click Configuration Manager primary site (finished through the app on 2026-12-01 after repeated retries and fixes; a clean first run with every fix in place is not yet proven)
 - [ ] Encrypted golden images built on GitHub's public runners (proven end to end with a test image from the app on 2026-12-01; the Configuration Manager image was built, downloaded and used for a domain controller the same day; the Configuration Manager role on it installed in 32.5 minutes; an Exchange image, a public download page, releases and an encrypted report that the app hosts in a container or opens as a desktop app were added, the latter proven with the test image)
   - [ ] Verify in a live Windows Server build that the public workflow log and metadata contain only fixed status text and build metrics, and that the encrypted report retains guest diagnostics from a successful and a failed run.
-  - [ ] Verify the no-publication workflow in live runs for the deterministic sample, Configuration Manager and Exchange.
+  - [x] Check the 300 MiB deterministic sample byte for byte on the hosted verification workflow. The [December 2 run](https://github.com/DingDingChae/mvl-golden-images/actions/runs/46841559212) passed the disk check and skipped publication.
+  - [ ] Verify both Windows Server image kinds on the hosted verification workflow and boot a newly provisioned lab from a verified disk.
 - [ ] Downloads that wait out dropped Wi-Fi with no time limit (built and tested locally; not yet tested by pulling the Wi-Fi during a real install)
 - [ ] Software Center catalog of every installable public Ding Ding Projects app, from the App Store's published install rules (39 apps offered on 2026-12-01; a domain user sees all 39 and one was installed by the site)
 - [x] Personal wording keeps host names, paths and identifiers literal
 
 ### Apps and windows
-- [ ] Material 3 companions (manager, docs reader, build GUI) redesigned from the Claude Design canvases (in progress; the manager's main process has a syntax error to fix first)
-- [ ] First-run setup wizard in every app (in progress: Guest Setup only)
+- [ ] Verify every redesigned screen in the packaged manager, documentation reader and build companion against its design reference.
+- [ ] Verify first-run setup, save and resume in each packaged companion. The manager, documentation reader and build companion all invoke their onboarding entrypoint. Guest Setup has a separate in-guest wizard.
 - [ ] Custom Material 3 title bar and window controls in the Electron apps (in progress)
 - [ ] Separate destinations with working navigation everywhere (in progress)
 - [ ] Truthful empty states and real actions checked on every screen (in progress)
 - [x] Offline documentation inside the apps
-- [ ] Update checks, update banner and "Update coming soon" (in progress: built and tested, start-up wiring and a unique package version per release remain)
+- [ ] Verify update discovery, staging and application across consecutive installed releases. The manager registers the update handler at startup and the publisher gives each release a distinct package version.
 - [ ] Version and build time on the first screen (in progress: site done, app line waits for its script tag)
 - [ ] Rename the app (planned)
 
@@ -114,7 +115,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 
 ### Build, install and updates
 - [x] `build.bat` and `build-installer.bat` with silent modes
-- [ ] `.\build.bat --run` on a fresh Windows install (in progress: launch checks built; `build.bat` flag remains)
+- [ ] Exercise `.\build.bat --run` on a fresh Windows install. The batch entrypoint accepts the flag and calls the verified-launch script after a successful build.
 - [ ] `download-dependencies.bat` and `.sh` (in progress: Node.js pinned and verified; Git and .NET detected only)
 - [x] Unsigned Squirrel.Windows installer
 - [ ] Everything bundled and proven offline (in progress)
@@ -133,4 +134,4 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [x] `AGENTS.md`, `HANDOFF.md` and `CLOSEOUT_PROMPT.md`
 
 ## Not yet verified
-- Every Shipped item above on a real Windows host from a built release; none has a recorded check yet.
+- A complete release-level run covering every applicable feature on each surface. The feature articles and handoff identify individual source checks, packaged runs and lab-machine results with their actual scope.
