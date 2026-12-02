@@ -19,7 +19,7 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
   mvl client <sub-machine>        install the Configuration Manager client on a machine that joined before the site existed, and prove the site manages it
   mvl role <dc> exchange|configmgr|catalog [--org "Corp Lab"] [--site LAB]   one-click Exchange Server SE or Configuration Manager; catalog fills Software Center with every public Ding Ding Projects app
   mvl golden setup [--repo name] [--password-stdin]   make or reuse a public repository for encrypted golden image builds (GitHub CLI); the images' Administrator password on standard input
-  mvl golden build [test|configmgr|exchange]   build on GitHub's runner; only ciphertext only this PC can open is published
+  mvl golden build [test|configmgr|exchange] [--verify-only]   build and publish ciphertext, or verify without publishing
   mvl golden follow [test|configmgr|exchange]  follow a build still running on GitHub again (after the app closed or the PC restarted)
   mvl golden open <kind> --from <folder>   decrypt an image whose parts you downloaded yourself
   mvl golden report <kind> get [--from path] | host | stop | desktop | status   the full build report: decrypt it, host it in a container, or open it as a desktop app
@@ -149,7 +149,7 @@ try {
                     if (Has-Flag 'password-stdin') { $pw = [Console]::In.ReadLine(); if (-not $pw) { throw 'No password on standard input.' } }
                     Out-Result (Initialize-MvlGoldenRepo -Name (Get-Opt 'repo' 'material-vm-labs-golden') -AdministratorPassword $pw)
                 }
-                'build' { Out-Result (Start-MvlGoldenBuild -Kind $kind) }
+                'build' { Out-Result (Start-MvlGoldenBuild -Kind $kind -VerifyOnly:(Has-Flag 'verify-only')) }
                 'follow' { Out-Result (Resume-MvlGoldenBuild -Kind $kind) }
                 'download' { Out-Result (Save-MvlGoldenImage -Kind $kind -SkipHashes:($Argv -contains '--skip-hashes')) }
                 'open' { $from = Get-Opt 'from' ''; if (-not $from) { throw 'usage: mvl golden open <kind> --from <folder>' }; Out-Result (Open-MvlGoldenFiles -Kind $kind -From $from) }
@@ -177,7 +177,7 @@ try {
                     & (Get-Module MaterialVmLabs) { param($k, $r) Set-MvlGoldenRunRecord -Kind $k -Run $r } $kind ([pscustomobject]@{ databaseId = [long]$id; url = "https://github.com/$($st.repo)/actions/runs/$id" })
                     Out-Result (Get-MvlGoldenState)
                 }
-                default { throw 'usage: mvl golden setup [--repo name] | build [test|configmgr|exchange] | follow [test|configmgr|exchange] | download [test|configmgr|exchange] [--skip-hashes] | status' }
+                default { throw 'usage: mvl golden setup [--repo name] | build [test|configmgr|exchange] [--verify-only] | follow [test|configmgr|exchange] | download [test|configmgr|exchange] [--skip-hashes] | status' }
             }
         }
         'users' {

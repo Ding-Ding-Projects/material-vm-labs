@@ -17,6 +17,10 @@
 一出事就停，或者虛擬機入面成個鐘冇動靜都會停。
 公開 workflow 記錄會顯示經過時間、磁碟檔案大小同固定狀態訊息。虛擬機嘅串列埠記錄同最後可用嘅畫面，只會放入加密建置報告發佈。
 
+### 只驗證建置，唔發佈
+
+設定或者更新建置 repository 之後，執行 `mvl golden build test --verify-only`，亦可以將 `test` 換成 `configmgr` 或者 `exchange`。喺 GitHub Actions，就執行 **Golden image**，揀映像類型，再開啟 **Verify locally on the runner without publishing**。測試映像會逐個 byte 同預期資料比對。Windows 映像會用臨時嘅虛擬機設定密碼，檢查 VMDK，再用臨時密鑰喺 runner 加密同解密，比對大小同 SHA-256。結果摘要會顯示類型、做過嘅檢查、大小同 SHA-256。runner 會刪走工作檔，唔會發佈映像、報告、release 或者更新下載頁。
+
 **Exchange 映像**係同一個 Windows Server，裝齊所有 Windows 更新、Exchange 要嘅 Windows 功能同 runtime，同埋 Exchange 安裝檔。撳 **Build the Exchange image** 建置，**Download the Exchange image** 下載，精靈就會有**由 Exchange 映像開始**。每個黃金映像只會幫返佢為咗而建嘅角色。
 
 ## 下載頁

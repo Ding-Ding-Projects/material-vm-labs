@@ -41,6 +41,16 @@ The build stops at the first failure, or when nothing happens inside the virtual
 The public workflow log shows time, disk growth and fixed status messages. The guest serial log and
 last available guest screen are published only inside the encrypted build report.
 
+### Verify a build without publishing
+
+After setting up or refreshing the build repository, run `mvl golden build test --verify-only`
+or substitute `configmgr` or `exchange`. In GitHub Actions, run **Golden image**, select the kind
+and turn on **Verify locally on the runner without publishing**. The test kind checks the
+deterministic sample byte for byte. The Windows builds use a temporary guest setup credential, check
+the generated VMDK, and verify the size and SHA-256 after an authenticated local round trip with a
+temporary encryption key. The run summary shows the kind, checks, size and SHA-256. The runner deletes
+its working files, and this mode publishes no image, report, release or download page update.
+
 ## The download page
 
 Every build also updates a public download page on the build repository's GitHub Pages site (its address is

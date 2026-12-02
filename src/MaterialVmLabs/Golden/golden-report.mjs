@@ -135,7 +135,7 @@ details{background:#26232b;border-radius:24px;padding:4px 20px;margin:12px 0}sum
 
 // Public metadata comes from workflow steps and generated image metadata, never guest diagnostics.
 export function makeMeta(jobs, { env, imageDir, ownerPem }) {
-  const job = (jobs.jobs || []).find((j) => j.name === 'build') || (jobs.jobs || [])[0] || { steps: [] };
+  const job = (jobs.jobs || []).find((j) => /(?:^| \/ )build$/.test(j.name)) || (jobs.jobs || [])[0] || { steps: [] };
   const steps = (job.steps || []).filter((s) => s.completed_at && s.conclusion !== 'skipped').map((s) => ({ name: s.name, start: s.started_at, end: s.completed_at, conclusion: s.conclusion }));
   const failed = steps.find((s) => s.conclusion === 'failure');
   const conclusion = env.JOB_STATUS === 'success' ? 'success' : 'failure';
@@ -155,7 +155,8 @@ export function collectBuilds(releases, runs, readJson) {
   const out = [];
   for (const kind of ['configmgr', 'exchange']) {
     const rel = releases.filter((r) => !r.draft && !r.prerelease && new RegExp(`^golden-${kind}-\\d+$`).test(r.tag_name)).sort((a, b) => String(b.published_at).localeCompare(String(a.published_at)))[0];
-    const last = runs.filter((r) => r.display_title === `Golden image ${kind}` && r.status === 'completed').sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+    const publishTitle = new RegExp(`^Golden image ${kind}(?: \\[([a-f0-9]{32})\\])?$`);
+    const last = runs.filter((r) => publishTitle.test(r.display_title) && r.status === 'completed').sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
     let good = null;
     const asset = rel && rel.assets.find((x) => x.name === 'build.json');
     if (asset) { try { good = readJson(asset); } catch { good = null; } }

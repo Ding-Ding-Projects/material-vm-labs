@@ -89,16 +89,21 @@ function Initialize-MvlGoldenRepo {
     }
     $key = Get-MvlGoldenKey
     $files = [ordered]@{
-        '.github/workflows/golden-image.yml' = Join-Path $script:MvlModuleRoot 'Golden\template\golden-image.yml'
+        '.github/workflows/golden-build-worker.yml' = Join-Path $script:MvlModuleRoot 'Golden\template\golden-image.yml'
+        'golden/verify-image.sh'             = Join-Path $script:MvlModuleRoot 'Golden\template\verify-image.sh'
         'golden/golden-crypto.mjs'           = Join-Path $script:MvlModuleRoot 'Golden\golden-crypto.mjs'
         'golden/golden-report.mjs'           = Join-Path $script:MvlModuleRoot 'Golden\golden-report.mjs'
         'golden/report-desktop.cjs'          = Join-Path $script:MvlModuleRoot 'Golden\template\report-desktop.cjs'
         'golden/golden-prep.ps1'             = Join-Path $script:MvlModuleRoot 'Golden\template\golden-prep.ps1'
         'golden/golden-autounattend.xml'     = Join-Path $script:MvlModuleRoot 'Golden\template\golden-autounattend.xml'
+        '.github/workflows/golden-image.yml' = Join-Path $script:MvlModuleRoot 'Golden\template\golden-dispatch.yml'
         'README.md'                          = Join-Path $script:MvlModuleRoot 'Golden\template\README.md'
     }
     foreach ($k in $files.Keys) {
-        Set-MvlGoldenFile -Repo $repo -Path $k -Bytes ([IO.File]::ReadAllBytes($files[$k])) -Message "Update $k from Material VM Labs"
+        $bytes = if ($k.EndsWith('.sh')) {
+            [Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText($files[$k]).Replace("`r`n", "`n"))
+        } else { [IO.File]::ReadAllBytes($files[$k]) }
+        Set-MvlGoldenFile -Repo $repo -Path $k -Bytes $bytes -Message "Update $k from Material VM Labs"
         Write-MvlPhase "Wrote $k." ok
     }
     Invoke-MvlGh -Arguments @('secret', 'set', 'MVL_GOLDEN_PUBLIC_KEY', '--repo', $repo) -StandardInput $key.publicKey | Out-Null
@@ -174,8 +179,9 @@ function Get-MvlGoldenActiveRun {
 function Watch-MvlGoldenRun {
     # Follows a run to its end, reporting each finished step. Safe to stop and start again at any time:
     # nothing here changes the run, and the record in golden.json is only cleared once it has finished.
-    param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][string]$Kind, [Parameter(Mandatory)]$Run)
-    Write-MvlPhase "Following $($Run.url). The build keeps running on GitHub if this app is closed or the PC restarts; the app picks it up again when it opens."
+    param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][string]$Kind, [Parameter(Mandatory)]$Run, [switch]$VerifyOnly)
+    if ($VerifyOnly) { Write-MvlPhase "Following verification at $($Run.url). The run keeps going if this command closes." }
+    else { Write-MvlPhase "Following $($Run.url). The build keeps running on GitHub if this app is closed or the PC restarts; the app picks it up again when it opens." }
     $seen = @{}
     while ($true) {
         # Following never gives up on GitHub being unwell (seen 2026-12-01: one bad answer ended it after 50
@@ -196,8 +202,15 @@ function Watch-MvlGoldenRun {
             }
         }
         if ($v.status -eq 'completed') {
-            Set-MvlGoldenRunRecord -Kind $Kind -Clear -Conclusion $v.conclusion
+            if (-not $VerifyOnly) { Set-MvlGoldenRunRecord -Kind $Kind -Clear -Conclusion $v.conclusion }
             if ($v.conclusion -ne 'success') { throw "The golden image build ended with '$($v.conclusion)': $($Run.url)" }
+            if ($VerifyOnly) {
+                if (-not @($v.jobs | ForEach-Object { $_.steps } | Where-Object { $_.name -ceq 'Verify the generated disk' -and $_.conclusion -ceq 'success' }).Count) {
+                    throw "Verification completed without a successful disk-check step: $($Run.url)"
+                }
+                Write-MvlPhase "The $Kind golden image was verified without publishing: $($Run.url)" ok
+                return [pscustomobject]@{ repo = $State.repo; kind = $Kind; runId = $Run.databaseId; url = $Run.url; verifyOnly = $true; verified = $true }
+            }
             Write-MvlPhase "The $Kind golden image build finished: $($Run.url)" ok
             return [pscustomobject]@{ repo = $State.repo; kind = $Kind; runId = $Run.databaseId; url = $Run.url }
         }
@@ -208,27 +221,32 @@ function Watch-MvlGoldenRun {
 function Start-MvlGoldenBuild {
     # Starts the workflow on the public runner and follows it. If a build of this kind is already running
     # (started before the app was closed or the PC restarted), it is followed instead of starting another.
-    param([ValidateSet('test', 'configmgr', 'exchange')][string]$Kind = 'test')
+    param([ValidateSet('test', 'configmgr', 'exchange')][string]$Kind = 'test', [switch]$VerifyOnly)
     $s = Get-MvlGoldenState
     if (-not $s) { throw 'Set up golden image builds first (mvl golden setup).' }
-    if ($Kind -ne 'test' -and -not ($s.PSObject.Properties['adminPassword'] -and $s.adminPassword)) { throw 'Set up golden image builds again with your Administrator password first; a Windows image needs it.' }
-    $active = Get-MvlGoldenActiveRun -Kind $Kind
+    if (-not $VerifyOnly -and $Kind -ne 'test' -and -not ($s.PSObject.Properties['adminPassword'] -and $s.adminPassword)) { throw 'Set up golden image builds again with your Administrator password first; a Windows image needs it.' }
+    $active = if (-not $VerifyOnly) { Get-MvlGoldenActiveRun -Kind $Kind }
     if ($active) {
         Write-MvlPhase "A $Kind build is already running on GitHub; following it instead of starting another." ok
         return (Watch-MvlGoldenRun -State $s -Kind $Kind -Run $active)
     }
-    $since = (Get-Date).ToUniversalTime().AddSeconds(-5)
-    Invoke-MvlGh -Arguments @('workflow', 'run', 'golden-image.yml', '--repo', $s.repo, '-f', "kind=$Kind") | Out-Null
+    $requestId = [guid]::NewGuid().ToString('N')
+    $title = if ($VerifyOnly) { "Golden image $Kind verify [$requestId]" } else { "Golden image $Kind [$requestId]" }
+    $arguments = @('workflow', 'run', 'golden-image.yml', '--repo', $s.repo, '-f', "kind=$Kind", '-f', "request_id=$requestId")
+    if ($VerifyOnly) { $arguments += '-f', 'verify_only=true' }
+    Invoke-MvlGh -Arguments $arguments | Out-Null
     Write-MvlPhase "Started the $Kind golden image build on $($s.repo)."
     $run = $null
     for ($i = 0; $i -lt 30 -and -not $run; $i++) {
         Start-Sleep -Seconds 4
-        $list = (Invoke-MvlGh -Arguments @('run', 'list', '--repo', $s.repo, '--workflow', 'golden-image.yml', '--event', 'workflow_dispatch', '--limit', '5', '--json', 'databaseId,createdAt,url')).StdOut | ConvertFrom-Json
-        $run = @($list | Where-Object { ([datetime]$_.createdAt).ToUniversalTime() -ge $since } | Sort-Object createdAt -Descending) | Select-Object -First 1
+        $list = (Invoke-MvlGh -Arguments @('run', 'list', '--repo', $s.repo, '--workflow', 'golden-image.yml', '--event', 'workflow_dispatch', '--limit', '30', '--json', 'databaseId,displayTitle,url')).StdOut | ConvertFrom-Json
+        $matchingRuns = @($list | Where-Object { $_.displayTitle -ceq $title })
+        if ($matchingRuns.Count -gt 1) { throw "More than one GitHub run matched the dispatched $Kind request." }
+        if ($matchingRuns.Count -eq 1) { $run = $matchingRuns[0] }
     }
     if (-not $run) { throw "The build was requested but no run appeared on $($s.repo) within two minutes." }
-    Set-MvlGoldenRunRecord -Kind $Kind -Run $run
-    return (Watch-MvlGoldenRun -State (Get-MvlGoldenState) -Kind $Kind -Run $run)
+    if (-not $VerifyOnly) { Set-MvlGoldenRunRecord -Kind $Kind -Run $run }
+    return (Watch-MvlGoldenRun -State $s -Kind $Kind -Run $run -VerifyOnly:$VerifyOnly)
 }
 
 function Resume-MvlGoldenBuild {

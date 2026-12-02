@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { joinVocabulary, renderReport, renderPage, redact, parseMarks, findProblems, loadVocabulary, applyVocabulary, minutes, human } from '../src/MaterialVmLabs/Golden/golden-report.mjs';
+import { collectBuilds, joinVocabulary, renderReport, renderPage, redact, parseMarks, findProblems, loadVocabulary, applyVocabulary, minutes, human } from '../src/MaterialVmLabs/Golden/golden-report.mjs';
 import { decrypt, encrypt, keygen } from '../src/MaterialVmLabs/Golden/golden-crypto.mjs';
 
 const ok = { kind: 'configmgr', conclusion: 'success', runId: 1, runUrl: 'https://example.invalid/1', keyId: 'abc', commit: 'deadbeef', startedUtc: '2026-12-01T13:51:22Z', finishedUtc: '2026-12-01T15:33:46Z',
@@ -138,4 +138,30 @@ test('the workflow routes guest diagnostics only through encrypted report public
   assert.doesNotMatch(workflow, /actions\/upload-artifact@/);
   assert.match(workflow, /golden-report\.mjs" site bundle\/site --meta meta\.json --logs logs[\s\S]*tar -cf report\.tar -C bundle \./);
   assert.match(publish, /encrypt report\.tar out-report[\s\S]*\(cd out-report && oras push/);
+});
+
+test('verify-only receives read permissions and no publishing credentials or output steps', () => {
+  const readTemplate = (name) => readFileSync(new URL(`../src/MaterialVmLabs/Golden/template/${name}`, import.meta.url), 'utf8');
+  const dispatch = readTemplate('golden-dispatch.yml');
+  const worker = readTemplate('golden-image.yml');
+  const script = readTemplate('verify-image.sh');
+  const verify = dispatch.split('  verify:')[1].split('  publish:')[0];
+  assert.match(verify, /if: inputs\.verify_only[\s\S]*contents: read[\s\S]*verify_only: true/);
+  assert.doesNotMatch(verify, /\bwrite\b|\bsecrets\b/);
+  for (const name of ['Owner key', 'Install oras', 'Prepare guest setup credential', 'Collect the last screen', 'Pack the image', 'Encrypt to the owner key', 'Publish the ciphertext', 'Report details', 'Report as a web page', 'Encrypt and publish the report', 'Release for manual download']) {
+    assert.match(worker.split(`- name: ${name}`)[1].split('\n      - ')[0], /if:[^\r\n]*!inputs\.verify_only/, name);
+  }
+  assert.match(worker.split('  page:')[1], /if: always\(\) && !inputs\.verify_only/);
+  assert.match(worker, /Verify the generated disk\s+if: inputs\.verify_only/);
+  assert.match(worker, /Remove verification files\s+if: always\(\) && inputs\.verify_only/);
+  assert.match(script, /checktest image\.bin[\s\S]*qemu-img check -f vmdk[\s\S]*encrypt "\$disk"[\s\S]*decrypt verify-parts[\s\S]*restored_sha[\s\S]*GITHUB_STEP_SUMMARY/);
+});
+
+test('the public downloads track publish runs and ignore verify-only runs', () => {
+  const nonce = 'f'.repeat(32);
+  const runs = [
+    { display_title: `Golden image exchange verify [${nonce}]`, status: 'completed', conclusion: 'failure', created_at: '2026-12-02T14:00:00Z', html_url: 'verify' },
+    { display_title: `Golden image configmgr [${nonce}]`, status: 'completed', conclusion: 'failure', created_at: '2026-12-02T13:00:00Z', html_url: 'publish' },
+  ];
+  assert.deepEqual(collectBuilds([], runs, () => {}), { builds: [{ kind: 'configmgr', conclusion: 'failure', runUrl: 'publish' }] });
 });

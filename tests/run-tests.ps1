@@ -658,7 +658,8 @@ Check 'the golden image Administrator password is checked and only ever reaches 
     $weak = try { & $mod { Assert-MvlServerPassword 'short' }; $false } catch { $true }
     $weak -and ($b -match 'Assert-MvlServerPassword \$AdministratorPassword') -and
     ($b -match "'secret', 'set', 'MVL_GOLDEN_ADMIN_PASSWORD', '--repo', \`$repo\) -StandardInput \`$AdministratorPassword") -and
-    ($w -match 'secrets\.MVL_GOLDEN_ADMIN_PASSWORD') -and ($w -match 'add-mask::\$pw') -and ($w -notmatch 'openssl rand') -and
+    ($w -match 'secrets\.MVL_GOLDEN_ADMIN_PASSWORD') -and ($w -match 'add-mask::\$pw') -and
+    ($w -match '(?s)Generate a temporary guest setup credential\s+if: inputs\.kind != ''test'' && inputs\.verify_only.*?openssl rand') -and
     ($cli -match "op === 'golden-setup' \|\|") -and ($cli -match "if \(p\.secret\) a\.push\('--password-stdin'\)")
 }
 
@@ -746,6 +747,48 @@ Check 'following a golden build rides out server errors and stops only for a rea
     $r.runId -eq 1
 }
 
+Check 'golden dispatch follows only the exact kind, mode and request it started' {
+    $mod = Get-Module MaterialVmLabs
+    & $mod {
+        $script:recorded = 0
+        function Get-MvlGoldenState { [pscustomobject]@{ repo = 'owner/builder'; adminPassword = $true } }
+        function Get-MvlGoldenActiveRun { }
+        function Set-MvlGoldenRunRecord { $script:recorded++ }
+        function Start-Sleep { }
+        function Write-MvlPhase { }
+        function Invoke-MvlGh {
+            param([string[]]$Arguments)
+            if ($Arguments[0] -eq 'workflow') {
+                $script:verify = $Arguments -contains 'verify_only=true'
+                $script:nonce = ($Arguments -clike 'request_id=*').Substring('request_id='.Length)
+                $script:kind = ($Arguments -clike 'kind=*').Substring('kind='.Length)
+                return
+            }
+            if ($Arguments[1] -eq 'list') {
+                $prefix = "Golden image $script:kind" + $(if ($script:verify) { ' verify' })
+                $otherMode = if ($script:verify) { "Golden image $script:kind" } else { "Golden image $script:kind verify" }
+                return [pscustomobject]@{ StdOut = @(
+                    @{ databaseId = 10; displayTitle = "$prefix [$('f' * 32)]"; url = 'other-request' },
+                    @{ databaseId = 11; displayTitle = "$otherMode [$script:nonce]"; url = 'other-mode' },
+                    @{ databaseId = 12; displayTitle = "Golden image exchange [$script:nonce]"; url = 'other-kind' },
+                    @{ databaseId = 13; displayTitle = "$prefix [$script:nonce]"; url = 'requested' }
+                ) | ConvertTo-Json -Compress }
+            }
+            if ($Arguments[2] -ne '13') { throw 'Followed a different request.' }
+            $step = if ($script:hideProof) { 'skipped' } else { 'success' }
+            [pscustomobject]@{ ExitCode = 0; StdOut = "{`"status`":`"completed`",`"conclusion`":`"success`",`"jobs`":[{`"steps`":[{`"name`":`"Verify the generated disk`",`"number`":1,`"status`":`"completed`",`"conclusion`":`"$step`"}]}]}" }
+        }
+        $script:hideProof = $false
+        $verify = Start-MvlGoldenBuild -Kind configmgr -VerifyOnly
+        if (-not ($verify.verified -and $verify.runId -eq 13 -and $verify.kind -eq 'configmgr' -and $script:recorded -eq 0)) { return $false }
+        $publish = Start-MvlGoldenBuild -Kind configmgr
+        if (-not ($publish.runId -eq 13 -and $script:recorded -eq 2)) { return $false }
+        $script:hideProof = $true
+        try { $null = Start-MvlGoldenBuild -Kind configmgr -VerifyOnly; return $false }
+        catch { return $_.Exception.Message -match 'without a successful disk-check step' }
+    }
+}
+
 Check 'a machine from a golden image gets answers without a disk wipe and no installation disc' {
     $mod = Get-Module MaterialVmLabs
     $pw = & $mod { New-MvlPassword }
@@ -798,8 +841,9 @@ Check 'a golden image only shortens the role it was built for, and both images a
         Set-Content -LiteralPath $f -Value '{"version":1,"kind":"exchange"}'; $ex = (& $sb exchange), (& $sb configmgr)
     } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
     $w = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-image.yml')
+    $d = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-dispatch.yml')
     $p = Get-Content -Raw -LiteralPath (Join-Path $root 'src\MaterialVmLabs\Golden\template\golden-prep.ps1')
-    (-not $none) -and ("$old" -eq 'True False') -and ("$ex" -eq 'True False') -and ($w -match 'options: \[test, configmgr, exchange\]') -and ($w -notmatch "kind == 'configmgr'") -and
+    (-not $none) -and ("$old" -eq 'True False') -and ("$ex" -eq 'True False') -and ($d -match 'options: \[test, configmgr, exchange\]') -and ($w -notmatch "kind == 'configmgr'") -and
     ($w -match 'kind\.txt') -and ($w -match 'golden-%s\.vmdk') -and ($p -match 'Install-Updates\) -gt 0') -and ($p -match 'StartComponentCleanup') -and ($p -match 'kind = \$kind')
 }
 

@@ -1,5 +1,4 @@
-name: Golden image
-run-name: Golden image ${{ inputs.kind }}
+name: Golden image worker
 
 # Builds a lab golden image on this public runner and publishes it only as ciphertext. The image is
 # encrypted to the owner's public key (the MVL_GOLDEN_PUBLIC_KEY secret, set by Material VM Labs); the
@@ -14,23 +13,16 @@ run-name: Golden image ${{ inputs.kind }}
 #   exchange   The same, with everything Exchange Server needs instead: its Windows features, the runtimes,
 #              its media, and every Windows update.
 on:
-  workflow_dispatch:
+  workflow_call:
     inputs:
       kind:
         description: Which image to build
         required: true
-        default: test
-        type: choice
-        options: [test, configmgr, exchange]
-
-permissions:
-  contents: write   # the release that holds the encrypted parts
-  packages: write   # the same parts as a package
-  actions: read     # this run's own step times, for the report
-
-concurrency:
-  group: golden-${{ inputs.kind }}
-  cancel-in-progress: false
+        type: string
+      verify_only:
+        description: Verify the image without publishing it
+        type: boolean
+        default: false
 
 env:
   ORAS_VERSION: 1.4.0
@@ -46,7 +38,17 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Prepare workspace
+        env:
+          KIND: ${{ inputs.kind }}
+        run: |
+          case "$KIND" in test|configmgr|exchange) ;; *) echo "::error::Unknown image kind."; exit 1 ;; esac
+          mkdir -m 700 -p "$WORK/out"
+          chmod 700 "$WORK"
       - name: Owner key
+        if: "!inputs.verify_only"
         env:
           MVL_GOLDEN_PUBLIC_KEY: ${{ secrets.MVL_GOLDEN_PUBLIC_KEY }}
         run: |
@@ -55,6 +57,7 @@ jobs:
           printf '%s\n' "$MVL_GOLDEN_PUBLIC_KEY" > "$WORK/owner.pem"
           openssl pkey -pubin -in "$WORK/owner.pem" -noout
       - name: Install oras ${{ env.ORAS_VERSION }}
+        if: "!inputs.verify_only"
         run: |
           curl -fsSL -o "$RUNNER_TEMP/oras.tgz" "https://github.com/oras-project/oras/releases/download/v${ORAS_VERSION}/oras_${ORAS_VERSION}_linux_amd64.tar.gz"
           echo "${ORAS_SHA256}  $RUNNER_TEMP/oras.tgz" | sha256sum -c -
@@ -115,18 +118,29 @@ jobs:
           get cfg/mvl/vc_redist.x64.exe 'https://aka.ms/vs/17/release/vc_redist.x64.exe'
           get cfg/mvl/vc_redist.x86.exe 'https://aka.ms/vs/17/release/vc_redist.x86.exe'
           ls -l win.iso sql.iso cfg/mvl
-      - name: Build media
-        if: inputs.kind != 'test'
+      - name: Prepare guest setup credential
+        if: inputs.kind != 'test' && !inputs.verify_only
         env:
           MVL_GOLDEN_ADMIN_PASSWORD: ${{ secrets.MVL_GOLDEN_ADMIN_PASSWORD }}
         run: |
-          cd "$WORK"
-          # The owner's own Administrator password, set from Material VM Labs as a repository secret. It
-          # goes only into this runner's copy of the answer file, which is packed into the build disc and
-          # deleted; GitHub masks it in the log.
           pw="$MVL_GOLDEN_ADMIN_PASSWORD"
           if [ -z "$pw" ]; then echo "::error::The MVL_GOLDEN_ADMIN_PASSWORD secret is missing. Set up golden images again from Material VM Labs with an Administrator password."; exit 1; fi
           echo "::add-mask::$pw"
+          umask 077
+          printf '%s' "$pw" > "$WORK/setup-password"
+      - name: Generate a temporary guest setup credential
+        if: inputs.kind != 'test' && inputs.verify_only
+        run: |
+          umask 077
+          pw="Aa1!$(openssl rand -hex 24)"
+          echo "::add-mask::$pw"
+          printf '%s' "$pw" > "$WORK/setup-password"
+      - name: Build media
+        if: inputs.kind != 'test'
+        run: |
+          cd "$WORK"
+          pw=$(<setup-password)
+          rm -f setup-password
           enc() { printf '%s' "$1" | iconv -f UTF-8 -t UTF-16LE | base64 -w0; }
           a=$(enc "${pw}AdministratorPassword"); l=$(enc "${pw}Password")
           echo "::add-mask::$a"; echo "::add-mask::$l"
@@ -140,6 +154,8 @@ jobs:
       - name: Install and prepare Windows Server
         if: inputs.kind != 'test'
         timeout-minutes: 300
+        env:
+          VERIFY_ONLY: ${{ inputs.verify_only }}
         run: |
           exec > >(tee -a "$WORK/runner.log") 2>&1
           cd "$WORK"
@@ -171,19 +187,27 @@ jobs:
             if [ $(( $(date +%s) - moved )) -gt 3600 ]; then why='stalled'; fi
             if [ -n "$why" ]; then
               # Wake the display before the picture, then stop at once instead of waiting for the time limit.
-              for k in shift shift; do echo "sendkey $k" | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true; sleep 3; done
-              echo 'screendump screen.ppm' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true
-              sleep 2; kill "$qpid" || true; wait "$qpid" 2>/dev/null || true; break
+              if [ "$VERIFY_ONLY" != true ]; then
+                for k in shift shift; do echo "sendkey $k" | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true; sleep 3; done
+                echo 'screendump screen.ppm' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true
+                sleep 2
+              fi
+              kill "$qpid" || true; wait "$qpid" 2>/dev/null || true; break
             fi
             mins=$(( ($(date +%s) - start) / 60 ))
-            if [ $((mins % 10)) -eq 0 ] && [ "$mins" != "${last:-x}" ]; then last=$mins; echo "(${mins} min, image file $(du -h disk.vmdk | cut -f1))"; echo 'screendump screen.ppm' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true; fi
+            if [ $((mins % 10)) -eq 0 ] && [ "$mins" != "${last:-x}" ]; then
+              last=$mins
+              echo "(${mins} min, image file $(du -h disk.vmdk | cut -f1))"
+              if [ "$VERIFY_ONLY" != true ]; then echo 'screendump screen.ppm' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true; fi
+            fi
           done
-          if grep -q 'GOLDEN-FAILED' serial.log; then echo "::error::Image preparation failed in the guest. See the encrypted build report."; exit 1; fi
-          if [ "$why" = 'stalled' ]; then echo "::error::The guest showed no progress for an hour. See the encrypted build report."; exit 1; fi
-          if ! grep -q 'GOLDEN-READY' serial.log; then echo "::error::The guest stopped before the image was ready. See the encrypted build report."; exit 1; fi
+          if grep -q 'GOLDEN-FAILED' serial.log; then echo "::error::Image preparation failed in the guest."; exit 1; fi
+          if [ "$why" = 'stalled' ]; then echo "::error::The guest showed no progress for an hour."; exit 1; fi
+          if ! grep -q 'GOLDEN-READY' serial.log; then echo "::error::The guest stopped before the image was ready."; exit 1; fi
+          if ! wait "$qpid"; then echo "::error::The virtualization process did not exit successfully."; exit 1; fi
           echo "The image was generalized and shut down."
       - name: Collect the last screen for the encrypted report
-        if: always() && inputs.kind != 'test'
+        if: always() && inputs.kind != 'test' && !inputs.verify_only
         run: |
           if [ ! -d "$WORK" ]; then exit 0; fi
           cd "$WORK"
@@ -196,8 +220,18 @@ jobs:
             rm -f screen.png
             echo "::warning::The last guest screen could not be included in the encrypted report."
           fi
+      - name: Verify the generated disk
+        if: inputs.verify_only
+        env:
+          KIND: ${{ inputs.kind }}
+        run: bash golden/verify-image.sh
+      - name: Remove verification files
+        if: always() && inputs.verify_only
+        run: |
+          # This fixed workspace belongs exclusively to the current hosted job.
+          rm -rf -- /home/runner/golden
       - name: Pack the image
-        if: inputs.kind != 'test'
+        if: inputs.kind != 'test' && !inputs.verify_only
         run: |
           exec > >(tee -a "$WORK/runner.log") 2>&1
           cd "$WORK"
@@ -213,6 +247,7 @@ jobs:
 
       # ---------- both kinds ----------
       - name: Encrypt to the owner key
+        if: "!inputs.verify_only"
         run: |
           exec > >(tee -a "$WORK/runner.log") 2>&1
           node golden/golden-crypto.mjs encrypt "$IMAGE" "$WORK/out" "$WORK/owner.pem" "${CHUNK:-1073741824}"
@@ -223,6 +258,7 @@ jobs:
           big=$(find "$WORK/out" -type f -size +2097151k)
           if [ -n "$big" ]; then echo "::error::These parts are 2 GiB or more: $big"; exit 1; fi
       - name: Publish the ciphertext
+        if: "!inputs.verify_only"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -237,7 +273,7 @@ jobs:
 
       # ---------- the report, made for every build, also a failed one ----------
       - name: Report details
-        if: always()
+        if: always() && !inputs.verify_only
         env:
           GH_TOKEN: ${{ github.token }}
           JOB_STATUS: ${{ job.status }}
@@ -252,7 +288,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" > "$WORK/jobs.json"
           node golden/golden-report.mjs meta "$WORK/meta.json" --jobs "$WORK/jobs.json" --image "$WORK/out" --owner "$WORK/owner.pem"
       - name: Report as a web page, a container image and a desktop app
-        if: always()
+        if: always() && !inputs.verify_only
         env:
           GOLDEN_REDACT: ${{ secrets.MVL_GOLDEN_ADMIN_PASSWORD }}
           GOLDEN_VOCABULARY_1: ${{ secrets.MVL_GOLDEN_VOCABULARY_1 }}
@@ -284,7 +320,7 @@ jobs:
           tar -cf report.tar -C bundle .
           ls -l bundle
       - name: Encrypt and publish the report
-        if: always()
+        if: always() && !inputs.verify_only
         env:
           GH_TOKEN: ${{ github.token }}
           KIND: ${{ inputs.kind }}
@@ -299,7 +335,7 @@ jobs:
           (cd out-report && oras push "${ref}:run-${GITHUB_RUN_ID}" --artifact-type application/vnd.materialvmlabs.golden.v1 $(ls | sort | sed 's/$/:application\/octet-stream/' | tr '\n' ' ') && oras tag "${ref}:run-${GITHUB_RUN_ID}" latest)
           (cd out-report && zip -q -0 "../golden-report-$KIND.zip" *)
       - name: Release for manual download
-        if: success()
+        if: success() && !inputs.verify_only
         env:
           GH_TOKEN: ${{ github.token }}
           KIND: ${{ inputs.kind }}
@@ -314,7 +350,7 @@ jobs:
 
   page:
     needs: build
-    if: always() && inputs.kind != 'none'
+    if: always() && !inputs.verify_only
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

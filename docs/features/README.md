@@ -45,6 +45,7 @@ Lab images built on GitHub's free public runners in a repository of your GitHub 
 to a key that never leaves your PC, published only as ciphertext and opened by the app
 (`mvl golden`). A Check download hashes switch is on by default. Guest serial logs and the last
 available guest screenshot are delivered only in the encrypted build report.
+The opt-in verification mode checks all three image kinds without publishing.
 
 Status: **In progress**. [Full article](golden-images.md).
 
