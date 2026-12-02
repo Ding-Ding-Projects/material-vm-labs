@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { joinVocabulary, renderReport, renderPage, redact, parseMarks, findProblems, loadVocabulary, applyVocabulary, minutes, human } from '../src/MaterialVmLabs/Golden/golden-report.mjs';
+import { decrypt, encrypt, keygen } from '../src/MaterialVmLabs/Golden/golden-crypto.mjs';
 
 const ok = { kind: 'configmgr', conclusion: 'success', runId: 1, runUrl: 'https://example.invalid/1', keyId: 'abc', commit: 'deadbeef', startedUtc: '2026-12-01T13:51:22Z', finishedUtc: '2026-12-01T15:33:46Z',
   steps: [{ name: 'Pack the image', start: '2026-12-01T15:21:08Z', end: '2026-12-01T15:26:44Z' }], image: { bytes: 19653001216, sha256: 'a'.repeat(64), parts: 15, encryptedBytes: 16099525892 } };
@@ -55,3 +61,81 @@ test('a vocabulary split over several secrets is joined back in order', () => {
   assert.match(renderReport(ok, {}, loadVocabulary(joinVocabulary(env))), /parcel story/);
 });
 test('times and sizes read naturally', () => { assert.equal(minutes(45), '45 s'); assert.equal(minutes(600), '10 min'); assert.equal(human(16099525892), '16.1 GB'); });
+
+test('public metadata and the download page exclude guest diagnostics on success and failure', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'mvl-golden-report-'));
+  try {
+    const reportCli = fileURLToPath(new URL('../src/MaterialVmLabs/Golden/golden-report.mjs', import.meta.url));
+    const logs = path.join(dir, 'logs');
+    const out = path.join(dir, 'out');
+    const jobs = path.join(dir, 'jobs.json');
+    const meta = path.join(dir, 'meta.json');
+    const site = path.join(dir, 'site');
+    const guestText = 'synthetic guest diagnostic';
+    const simulatedSecret = 'synthetic-private-value';
+    const serial = `GOLDEN 09:00:00 stage 0 starting\nGOLDEN 09:02:28 GOLDEN-FAILED ${guestText} ${simulatedSecret}\n`;
+    const screen = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2sAAAAASUVORK5CYII=', 'base64');
+    mkdirSync(logs);
+    mkdirSync(out);
+    writeFileSync(path.join(logs, 'machine.log'), serial);
+    writeFileSync(path.join(logs, 'last-screen.png'), screen);
+    writeFileSync(path.join(out, 'golden.manifest.json'), '{}');
+    writeFileSync(path.join(out, 'golden.image.json'), JSON.stringify({ bytes: 42, sha256: ok.image.sha256 }));
+    writeFileSync(path.join(out, 'golden.part.0000'), 'test');
+    const env = { ...process.env, KIND: 'configmgr', GITHUB_RUN_ID: '1', GITHUB_SERVER_URL: 'https://example.invalid', GITHUB_REPOSITORY: 'owner/builder', GITHUB_SHA: ok.commit, GOLDEN_REDACT: simulatedSecret };
+    for (const conclusion of ['success', 'failure']) {
+      writeFileSync(jobs, JSON.stringify({ jobs: [{ name: 'build', started_at: ok.startedUtc, steps: [{ name: 'Install and prepare Windows Server', started_at: ok.startedUtc, completed_at: ok.finishedUtc, conclusion }] }] }));
+      const output = execFileSync(process.execPath, [reportCli, 'meta', meta, '--jobs', jobs, '--image', out, '--logs', logs], { env: { ...env, JOB_STATUS: conclusion }, encoding: 'utf8' });
+      const publicData = readFileSync(meta, 'utf8');
+      const build = JSON.parse(publicData);
+      assert.equal(build.conclusion, conclusion);
+      assert.equal(build.reason, conclusion === 'success' ? '' : 'The step "Install and prepare Windows Server" failed.');
+      assert.deepEqual(build.image, conclusion === 'success' ? { bytes: 42, sha256: ok.image.sha256, parts: 1, encryptedBytes: 4 } : null);
+      assert.doesNotMatch(output + publicData + renderPage({ builds: [build] }), /synthetic|machine\.log|last-screen\.png/);
+    }
+
+    const output = execFileSync(process.execPath, [reportCli, 'site', site, '--meta', meta, '--logs', logs], { env, encoding: 'utf8' });
+    assert.doesNotMatch(output, /synthetic|last-screen\.png/);
+    const details = JSON.parse(readFileSync(path.join(site, 'report.json'), 'utf8'));
+    const reportLog = readFileSync(path.join(site, 'logs', 'machine.log'), 'utf8');
+    const reportHtml = readFileSync(path.join(site, 'index.html'), 'utf8');
+    const reportScreen = readFileSync(path.join(site, 'last-screen.png'));
+    assert.equal(details.reason, `${guestText} [removed]`);
+    assert.equal(reportLog, serial.replace(simulatedSecret, '[removed]'));
+    assert.match(reportHtml, /last-screen\.png/);
+    assert.deepEqual(reportScreen, screen);
+
+    const keys = keygen();
+    const bundle = path.join(dir, 'fixture-bundle');
+    const encrypted = path.join(dir, 'encrypted');
+    const restored = path.join(dir, 'restored');
+    const contents = Buffer.from(JSON.stringify({ details, reportLog, reportScreen }));
+    writeFileSync(bundle, contents);
+    await encrypt(bundle, encrypted, keys.publicKey, 64 * 1024);
+    assert.doesNotMatch(readFileSync(path.join(encrypted, 'golden.part.0000'), 'latin1'), /synthetic guest diagnostic/);
+    await decrypt(path.join(encrypted, 'golden.manifest.json'), restored, keys.privateKey);
+    assert.deepEqual(readFileSync(restored), contents);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the workflow routes guest diagnostics only through encrypted report publication', () => {
+  const workflow = readFileSync(new URL('../src/MaterialVmLabs/Golden/template/golden-image.yml', import.meta.url), 'utf8');
+  const install = workflow.split('- name: Install and prepare Windows Server')[1].split('- name: Collect the last screen')[0];
+  const screen = workflow.split('- name: Collect the last screen')[1].split('- name: Pack the image')[0];
+  const details = workflow.split('- name: Report details')[1].split('- name: Report as a web page')[0];
+  const publish = workflow.split('- name: Encrypt and publish the report')[1].split('- name: Release for manual download')[0];
+  assert.match(install, /-serial file:serial\.log .* > qemu\.log 2>&1/);
+  assert.match(install, /min, image file/);
+  assert.match(install, /grep -q 'GOLDEN-READY' serial\.log/);
+  assert.doesNotMatch(install, /\b(?:cat|head|tail)\b|grep (?!-q\b)/);
+  assert.match(screen, /if: always\(\)/);
+  assert.match(screen, /convert screen\.ppm screen\.png >\/dev\/null 2>&1/);
+  assert.match(details, /serial\.log".*> "\$WORK\/logs\/machine\.log"/);
+  assert.match(details, /screen\.png" "\$WORK\/logs\/last-screen\.png"/);
+  assert.doesNotMatch(details, /golden-report\.mjs meta[^\r\n]*--logs|cat "\$WORK\/meta\.json"/);
+  assert.doesNotMatch(workflow, /actions\/upload-artifact@/);
+  assert.match(workflow, /golden-report\.mjs" site bundle\/site --meta meta\.json --logs logs[\s\S]*tar -cf report\.tar -C bundle \./);
+  assert.match(publish, /encrypt report\.tar out-report[\s\S]*\(cd out-report && oras push/);
+});

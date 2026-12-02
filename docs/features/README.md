@@ -43,7 +43,8 @@ Status: **In progress**. [Full article](domain-lab.md).
 
 Lab images built on GitHub's free public runners in a repository of your GitHub account, encrypted
 to a key that never leaves your PC, published only as ciphertext and opened by the app
-(`mvl golden`). A Check download hashes switch is on by default.
+(`mvl golden`). A Check download hashes switch is on by default. Guest serial logs and the last
+available guest screenshot are delivered only in the encrypted build report.
 
 Status: **In progress**. [Full article](golden-images.md).
 

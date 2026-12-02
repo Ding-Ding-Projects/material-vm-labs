@@ -15,6 +15,7 @@
 **Configuration Manager 映像**係一般化咗嘅 Windows Server 2025 評估版，入面已經有齊 runtime、Windows ADK、準備好嘅 SQL Server 2022 Developer 同 Configuration Manager 檔案。撳 **Build the Configuration Manager image**（GitHub runner 大約 100 分鐘），再撳 **Download the Configuration Manager image**。落到呢部電腦之後，網域控制器精靈就會有**由黃金映像開始**（或者 `mvl dc <name> --domain corp.lab.test --golden`），部機直接由嗰隻碟開始，唔使再裝 Windows。唔會插安裝碟，所以冇嘢可以洗走佢。之後 Configuration Manager 角色會跳過映像已經有嘅嘢。暫時淨係支援 VMware。想將映像放去多啲位嘅碟就設定 `MVL_GOLDEN_DIR`。
 
 一出事就停，或者虛擬機入面成個鐘冇動靜都會停。
+公開 workflow 記錄會顯示經過時間、磁碟檔案大小同固定狀態訊息。虛擬機嘅串列埠記錄同最後可用嘅畫面，只會放入加密建置報告發佈。
 
 **Exchange 映像**係同一個 Windows Server，裝齊所有 Windows 更新、Exchange 要嘅 Windows 功能同 runtime，同埋 Exchange 安裝檔。撳 **Build the Exchange image** 建置，**Download the Exchange image** 下載，精靈就會有**由 Exchange 映像開始**。每個黃金映像只會幫返佢為咗而建嘅角色。
 
@@ -24,7 +25,7 @@
 
 ## 建置報告
 
-每次建置，失敗嘅都計，都會留低一份用同一條密鑰加密嘅完整報告：細節、runner 同虛擬機入面每一步嘅時間線、每個 log 全文（可以搜尋）、log 入面搵到嘅所有問題，同埋虛擬機停低嗰陣最後嘅畫面。整報告之前會喺每個 log 刪走 Administrator 密碼。喺媒體頁嘅**建置報告**：
+每次建置，失敗嘅都計，都會留低一份用同一條密鑰加密嘅完整報告：細節、runner 同虛擬機入面每一步嘅時間線、每個 log 全文（可以搜尋）、log 入面搵到嘅所有問題，同埋有擷取到嘅最後一張虛擬機畫面。整報告之前會喺每個 log 刪走 Administrator 密碼。喺媒體頁嘅**建置報告**：
 
 - **喺呢度寄存報告**：下載同解密最新嘅報告，載入 Docker，用自己一個唯讀、冇額外權限嘅容器行，再顯示佢喺區網嘅地址，有**開啟**、**複製連結**同**停止**。地址顯示之前會先檢查過，而且用真正網絡卡嘅地址，唔會用 VPN 嘅。
 - **開桌面版報告**：用一個細細嘅桌面 app 開同一份報告。

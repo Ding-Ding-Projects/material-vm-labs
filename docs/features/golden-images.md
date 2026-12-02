@@ -38,6 +38,8 @@ runtimes Exchange needs, and the Exchange media. Build it with **Build the Excha
 shortens the role it was built for.
 
 The build stops at the first failure, or when nothing happens inside the virtual machine for an hour.
+The public workflow log shows time, disk growth and fixed status messages. The guest serial log and
+last available guest screen are published only inside the encrypted build report.
 
 ## The download page
 
@@ -52,7 +54,7 @@ file in one folder and choose **Open downloaded files** on the Media page (`mvl 
 
 Every build, failed ones included, leaves a full report encrypted to the same key: the details, a timeline
 of every step on the runner and inside the machine, every log in full with search, every problem found in
-the logs, and the machine's last screen when it stopped. The Administrator password is removed from every
+the logs, and the last guest screen when one was captured. The Administrator password is removed from every
 log before the report is made. Under **Build reports** on the Media page:
 
 - **Host the report here** downloads and decrypts the newest report, loads it into Docker and runs it in its

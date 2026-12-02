@@ -13,7 +13,7 @@
 # The exchange kind has Exchange's Windows features, runtimes and media instead, and every Windows update.
 #
 # The script survives restarts: it re-runs at each sign-in from a Run key and keeps a stage file.
-# Progress goes to COM1, which the build runner prints. The last lines are GOLDEN-READY (about to
+# Progress goes to COM1 for the encrypted build report. The last lines are GOLDEN-READY (about to
 # generalize) or GOLDEN-FAILED with the reason; the runner accepts the image only for the first.
 $ErrorActionPreference = 'Stop'
 $root = 'C:\MaterialVmLabs'

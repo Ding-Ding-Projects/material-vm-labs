@@ -155,7 +155,7 @@ jobs:
             -drive file=cfg.iso,media=cdrom,readonly=on,if=none,id=cd1 -device ide-cd,drive=cd1,bus=ide.1 \
             "${sqldisc[@]}" \
             -netdev user,id=n0 -device e1000e,netdev=n0 \
-            -serial file:serial.log -monitor unix:mon.sock,server,nowait &
+            -serial file:serial.log -monitor unix:mon.sock,server,nowait > qemu.log 2>&1 &
           qpid=$!
           # The Windows disc asks for a key press before it boots; answer it for the first minute.
           for i in $(seq 1 60); do sleep 1; echo 'sendkey ret' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true; done
@@ -163,7 +163,7 @@ jobs:
           while kill -0 "$qpid" 2>/dev/null; do
             sleep 30
             n=$(wc -l < serial.log)
-            if [ "$n" -gt "$shown" ]; then tail -n +"$((shown + 1))" serial.log | tr -d '\r' | grep GOLDEN || true; shown=$n; moved=$(date +%s); fi
+            if [ "$n" -gt "$shown" ]; then shown=$n; moved=$(date +%s); fi
             # The disk growing by 64 MiB is progress too: long downloads and installs print nothing.
             now=$(du -m disk.vmdk | cut -f1)
             if [ "$now" -ge $((size + 64)) ]; then size=$now; moved=$(date +%s); fi
@@ -178,27 +178,24 @@ jobs:
             mins=$(( ($(date +%s) - start) / 60 ))
             if [ $((mins % 10)) -eq 0 ] && [ "$mins" != "${last:-x}" ]; then last=$mins; echo "(${mins} min, image file $(du -h disk.vmdk | cut -f1))"; echo 'screendump screen.ppm' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true; fi
           done
-          tail -n +"$((shown + 1))" serial.log | tr -d '\r' | grep GOLDEN || true
-          if grep -q 'GOLDEN-FAILED' serial.log; then echo "::error::The image preparation failed inside Windows; see the GOLDEN lines above."; exit 1; fi
-          if [ "$why" = 'stalled' ]; then echo "::error::Nothing happened inside the virtual machine for an hour; the last GOLDEN line above is where it stopped."; exit 1; fi
-          if ! grep -q 'GOLDEN-READY' serial.log; then echo "::error::The virtual machine stopped before the image was ready."; exit 1; fi
+          if grep -q 'GOLDEN-FAILED' serial.log; then echo "::error::Image preparation failed in the guest. See the encrypted build report."; exit 1; fi
+          if [ "$why" = 'stalled' ]; then echo "::error::The guest showed no progress for an hour. See the encrypted build report."; exit 1; fi
+          if ! grep -q 'GOLDEN-READY' serial.log; then echo "::error::The guest stopped before the image was ready. See the encrypted build report."; exit 1; fi
           echo "The image was generalized and shut down."
-      - name: Last screen (on failure)
-        if: failure() && inputs.kind != 'test'
+      - name: Collect the last screen for the encrypted report
+        if: always() && inputs.kind != 'test'
         run: |
+          if [ ! -d "$WORK" ]; then exit 0; fi
           cd "$WORK"
-          echo 'screendump screen.ppm' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true
-          sleep 2
-          if [ -f screen.ppm ]; then convert screen.ppm screen.png; fi
-          pkill qemu-system-x86 || true
-      - name: Keep the last screen (on failure)
-        if: failure() && inputs.kind != 'test'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: last-screen
-          path: ${{ env.WORK }}/screen.png
-          if-no-files-found: ignore
-          retention-days: 3
+          if [ -S mon.sock ]; then
+            echo 'screendump screen.ppm' | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true
+            sleep 2
+            pkill qemu-system-x86 || true
+          fi
+          if [ -s screen.ppm ] && ! convert screen.ppm screen.png >/dev/null 2>&1; then
+            rm -f screen.png
+            echo "::warning::The last guest screen could not be included in the encrypted report."
+          fi
       - name: Pack the image
         if: inputs.kind != 'test'
         run: |
@@ -248,12 +245,12 @@ jobs:
         run: |
           mkdir -p "$WORK/logs" "$WORK/bundle" "$WORK/out"
           if [ -f "$WORK/serial.log" ]; then tr -d '\r\000' < "$WORK/serial.log" > "$WORK/logs/machine.log"; fi
+          if [ -f "$WORK/qemu.log" ]; then cp "$WORK/qemu.log" "$WORK/logs/qemu.log"; fi
           if [ -f "$WORK/runner.log" ]; then cp "$WORK/runner.log" "$WORK/logs/runner.log"; fi
           if [ -f "$WORK/screen.png" ]; then cp "$WORK/screen.png" "$WORK/logs/last-screen.png"; fi
           ls "$WORK/logs" >/dev/null && { uname -a; df -h /; free -h; nproc; qemu-system-x86_64 --version 2>/dev/null | head -1; } > "$WORK/logs/runner-details.txt" 2>&1 || true
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" > "$WORK/jobs.json"
-          node golden/golden-report.mjs meta "$WORK/meta.json" --jobs "$WORK/jobs.json" --image "$WORK/out" --logs "$WORK/logs" --owner "$WORK/owner.pem"
-          cat "$WORK/meta.json"
+          node golden/golden-report.mjs meta "$WORK/meta.json" --jobs "$WORK/jobs.json" --image "$WORK/out" --owner "$WORK/owner.pem"
       - name: Report as a web page, a container image and a desktop app
         if: always()
         env:
