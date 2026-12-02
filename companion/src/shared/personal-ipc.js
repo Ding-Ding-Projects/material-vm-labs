@@ -35,7 +35,7 @@ function validate(rec) {
 }
 
 function register(ipcMain, app, getWindows) {
-  const dir = path.join(app.getPath('appData'), SHARED_DIR_NAME);
+  const dir = require('./data-locations').sharedDirectory(app);
   const file = path.join(dir, FILE_NAME);
   const windows = typeof getWindows === 'function' ? getWindows : () => require('electron').BrowserWindow.getAllWindows();
 

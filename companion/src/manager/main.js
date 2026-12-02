@@ -3,6 +3,7 @@
 // streams long operations live, reads receipts from the state root, and embeds the documentation site reader and the build bay.
 const { app, BrowserWindow, ipcMain, shell, clipboard, Tray, Menu, nativeImage, dialog } = require('electron');
 const fs = require('node:fs');
+require('../shared/data-locations').configure(app, 'manager', process.argv.slice(1));
 const path = require('node:path');
 const { root } = require('../shared/repo');
 // Squirrel.Windows runs the app with --squirrel-* during install, update and uninstall. Handle those
