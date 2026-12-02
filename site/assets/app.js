@@ -354,7 +354,7 @@
       { title: 'Toggle regex search', sub: rx.on ? 'Regex mode is on' : 'Regex mode is off', run: () => { setRegex(!rx.on); setTimeout(() => q.focus(), 0); } },
     ];
     for (const a of actions) if (ok(a.title + ' ' + a.sub + ' action')) out.push(Object.assign({ group: 'Actions' }, a));
-    for (const p of INDEX.pages) if (ok(p.title + ' ' + (p.crumb || '') + ' page')) out.push({ group: 'Pages', title: p.title, sub: p.crumb || 'Page', kind: p.kind === 'article' ? 'Article' : 'Page', run: () => go(hrefOf(p.url)) });
+    for (const p of INDEX.pages) if (ok(p.title + ' ' + window.MVLRouteLabels.pageLabel(p) + ' ' + (p.crumb || '') + ' page')) out.push({ group: 'Pages', title: window.MVLRouteLabels.pageLabel(p), sub: p.crumb || 'Page', kind: p.kind === 'article' ? 'Article' : 'Page', run: () => go(hrefOf(p.url)) });
     if (terms.length) {
       for (const s of INDEX.sections) {
         if (!s.id) continue;

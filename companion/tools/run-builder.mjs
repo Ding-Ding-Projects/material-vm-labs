@@ -3,7 +3,7 @@
 //   docs      -> single portable exe of the documentation site reader
 //   build     -> single portable exe of the build GUI
 //   installer -> unsigned Squirrel.Windows installer of the manager (which contains the docs reader and build bay too)
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, Platform, Arch } from 'electron-builder';
@@ -21,9 +21,20 @@ const common = {
   publish: null
 };
 
+const reportResources = [{ from: '../src/MaterialVmLabs', to: 'report-wording', filter: [
+  'Private/Common.ps1', 'Private/Golden.ps1', 'Private/GoldenReport.ps1', 'Golden/golden-local-words.mjs'
+] }];
+
+if (mode === 'manager' || mode === 'installer') {
+  for (const resource of reportResources[0].filter) {
+    if (!existsSync(join(root, reportResources[0].from, resource))) throw new Error('Required local report backend is missing: ' + resource);
+  }
+}
+
 const configs = {
   manager: {
     ...common,
+    extraResources: reportResources,
     appId: 'com.dingdingprojects.materialvmlabs.manager',
     productName: 'Material VM Labs',
     extraMetadata: { version, main: 'src/manager/main.js' },
@@ -48,6 +59,7 @@ const configs = {
   },
   installer: {
     ...common,
+    extraResources: reportResources,
     appId: 'com.dingdingprojects.materialvmlabs',
     productName: 'MaterialVmLabs',
     extraMetadata: { version, main: 'src/manager/main.js' },

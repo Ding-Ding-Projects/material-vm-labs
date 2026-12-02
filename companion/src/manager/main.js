@@ -183,7 +183,7 @@ function createWindow() {
   registerDocs(app);
   dimsum.register(ipcMain, app);
   require('../shared/safety-ipc').register(ipcMain, app);
-  require('../shared/housekeeping').register(require('electron').ipcMain, app); require('../shared/personal-ipc').register(ipcMain, app);
+  require('../shared/status-report-ipc').register(require('electron').ipcMain); require('../shared/public-status').register(require('electron').ipcMain); require('../shared/housekeeping').register(require('electron').ipcMain, app); require('../shared/personal-ipc').register(ipcMain, app);
   require('../shared/base64-ipc').register(ipcMain, app);
   require('../shared/ollama-ipc').register(ipcMain, app); require('../shared/minecraft-ipc').register(ipcMain, app); require('../shared/vdisk-ipc').register(ipcMain, app);
   const b = registerBuild(app, () => win);
@@ -252,6 +252,10 @@ function createWindow() {
     return { ...settings, resolvedRoot: stateRoot() };
   });
   ipcMain.handle('mvl:run', (_e, op, params, id, label) => {
+    if (op === 'golden-report' && ['host','desktop'].includes(params?.what) &&
+        !require('./report-wording').compatibleReportBackend(app,b.getRepoDir())) {
+      return {ok:false,error:'Update the selected checkout to the matching local report backend before opening this report.'};
+    }
     const jobId = typeof id === 'string' ? id : null;
     return runner.run(op, params, { id: jobId, label: typeof label === 'string' ? label.slice(0, 160) : '', onLine: jobId ? (l) => send('mvl:line', { id: jobId, ...l }) : null });
   });
@@ -306,12 +310,16 @@ function createWindow() {
     catch (e) { return { ok: false, error: `the CLI finished but the screenshot file is unreadable: ${e.message}` }; }
   });
   ipcMain.handle('mvl:copy', (_e, text) => { clipboard.writeText(String(text).slice(0, 500)); return true; });
-  // A hosted build report is opened only at a private-network or local address with a port.
-  ipcMain.handle('mvl:open-report', (_e, url) => {
-    const m = /^http:\/\/((?:10|127)\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):(\d{2,5})\/$/.exec(String(url));
-    if (!m) return false;
-    shell.openExternal(m[0]);
-    return true;
+  ipcMain.handle('mvl:report-wording', async (event, clear, mode) => {
+    if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame || typeof clear !== 'boolean') return {ok:false};
+    try { return await require('./report-wording').setWording({clear, mode, app, dialog, win}); }
+    catch { return {ok:false}; }
+  });
+  ipcMain.handle('mvl:open-report', async (event, url) => {
+    if (!win || event.sender !== win.webContents || typeof url !== 'string') return false;
+    const match = /^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})\/$/.exec(url);
+    if (!match || Number(match[1]) > 65535) return false;
+    try { await shell.openExternal(url); return true; } catch { return false; }
   });
   ipcMain.handle('mvl:pick-folder', async (event) => {
     if (!win || event.sender !== win.webContents) return '';

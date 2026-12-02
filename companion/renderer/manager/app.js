@@ -186,9 +186,9 @@
     onMount(scrim.firstElementChild, close);
     return close;
   }
-  function confirmSheet({ title, body, label, danger, typeName }) {
+  function confirmSheet({ title, body, label, danger, typeName, detail }) {
     return new Promise((resolve) => {
-      openSheet(`<h2>${esc(title)}</h2><p class="muted" style="margin:0">${esc(body)}</p>${typeName ? `<label class="field">Type <b class="mono">${esc(typeName)}</b> to confirm<input data-t class="mono" autocomplete="off" spellcheck="false"></label>` : ''}<div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-no>Keep it</button><button type="button" class="btn ${danger ? 'danger' : 'primary'}" data-yes ${typeName ? 'disabled' : ''}>${esc(label)}</button></div>`, (el, cl) => {
+      openSheet(`<h2>${esc(title)}</h2><p class="muted" style="margin:0">${esc(body)}</p>${detail ? `<code data-vocab-skip>${esc(detail)}</code>` : ''}${typeName ? `<label class="field">Type <b class="mono">${esc(typeName)}</b> to confirm<input data-t class="mono" autocomplete="off" spellcheck="false"></label>` : ''}<div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-no>Keep it</button><button type="button" class="btn ${danger ? 'danger' : 'primary'}" data-yes ${typeName ? 'disabled' : ''}>${esc(label)}</button></div>`, (el, cl) => {
         const yes = $('[data-yes]', el);
         const t = $('[data-t]', el);
         if (t) t.addEventListener('input', () => { yes.disabled = t.value !== typeName; });
@@ -780,9 +780,8 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     <p class="small" style="margin:0">Built on GitHub's free public runners in a repository of your GitHub account. Each image is encrypted to a key that never leaves this PC, so only ciphertext is published and only this PC can open it.</p>
     <p class="small" role="status" id="goldenStatus">Reading the golden image setup…</p>
     <label class="field">Repository name<input id="goldenRepo" value="material-vm-labs-golden" autocomplete="off" spellcheck="false"></label>
-    <label class="field">Administrator password for the images<input id="goldenPw" type="password" autocomplete="new-password" spellcheck="false"></label>
-    <label class="field">Confirm password<input id="goldenPw2" type="password" autocomplete="new-password" spellcheck="false"></label>
-    <p class="small" style="margin:0" id="goldenPwNote" aria-live="polite"></p>
+    <p class="small">Each image build generates its own temporary guest setup credential.</p>
+    <button type="button" class="btn" id="goldenRefresh">Refresh builder status</button>
     <label class="row" style="gap:8px"><input type="checkbox" id="goldenCheckHashes" checked> Check download hashes</label>
     <p class="small" style="margin:0" id="goldenHashNote"></p>
     <div class="row"><button type="button" class="btn primary" id="goldenSetup">Set up golden image builds</button><button type="button" class="btn cyan" id="goldenBuild">Build a test image</button><button type="button" class="btn cyan" id="goldenDownload">Download and check the test image</button></div>
@@ -791,10 +790,10 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     <p class="small" style="margin:0">The Exchange image is Windows Server 2025 (evaluation) with every Windows update, the Windows features and runtimes Exchange needs, and the Exchange media already in place.</p>
     <div class="row"><button type="button" class="btn cyan" id="goldenBuildEx">Build the Exchange image</button><button type="button" class="btn cyan" id="goldenDownloadEx">Download the Exchange image</button></div>
     <h3 style="margin:0">Build reports</h3>
-    <p class="small" style="margin:0">Every detail, log and problem of a build, decrypted on this PC. Host it as a web page in its own container, or open it as a desktop app.</p>
+    <p class="small" style="margin:0">Every detail, log and problem of a build, decrypted on this PC. Open a neutral report on loopback on this PC, or use the private desktop viewer. Authenticated HTTPS is required for LAN reporting and is currently unavailable.</p>
     <div id="goldenReports" style="display:grid;gap:12px"></div>
     <h3 style="margin:0">Your own wording in the report</h3>
-    <p class="small" style="margin:0">A personal vocabulary file is stored as an encrypted repository secret and used only inside the encrypted report. The public download page keeps its normal wording.</p>
+    <p class="small" style="margin:0">Selected wording is protected on this PC and applied after decryption when the private desktop report opens. The container report and downloads keep their original wording.</p>
     <div class="row"><button type="button" class="btn" id="goldenWords">Use a vocabulary file</button><button type="button" class="btn" id="goldenWordsClear">Remove it</button><button type="button" class="btn" id="goldenOpenFiles">Open downloaded files</button></div>`;
   P.media.append(golden);
   const goldenHash = $('#goldenCheckHashes', golden);
@@ -802,37 +801,31 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   const hashNote = () => { $('#goldenHashNote', golden).textContent = goldenHash.checked ? 'Every downloaded part is checked against its published SHA-256.' : 'Download hashes are not checked. Each part is still authenticated when it is decrypted, so a changed part is still refused.'; };
   goldenHash.addEventListener('change', () => { localStorage.setItem('mvl.golden.checkHashes', goldenHash.checked ? 'on' : 'off'); hashNote(); });
   hashNote();
-  // The password is checked here against the Windows Server rules (the same ones as the domain
-  // controller wizard) and must be typed twice. It is never stored by the app: it goes once, on
-  // standard input, to the GitHub CLI, which keeps it as an encrypted repository secret.
-  const goldenPw = $('#goldenPw', golden), goldenPw2 = $('#goldenPw2', golden);
-  const pwState = () => {
-    const pw = goldenPw.value, c = window.MVLDomainLab.pwChecks(pw);
-    if (!pw && !goldenPw2.value) return { ok: true, empty: true, note: 'Leave both empty to keep the password set before. A Windows image needs one.' };
-    if (!c.len) return { ok: false, note: 'The password needs 8 to 127 characters.' };
-    if (!c.mix) return { ok: false, note: 'Use at least three of: capital letters, small letters, digits, symbols.' };
-    if (pw !== goldenPw2.value) return { ok: false, note: 'The two passwords do not match yet.' };
-    return { ok: true, note: 'The passwords match and meet the Windows Server rules.' };
-  };
-  const showPw = () => { $('#goldenPwNote', golden).textContent = pwState().note; };
-  goldenPw.addEventListener('input', showPw); goldenPw2.addEventListener('input', showPw);
-  showPw();
   const goldenFollowing = new Set();
   async function refreshGolden() {
     const r = await cli('golden-status', {});
     const st = $('#goldenStatus', golden);
-    if (!r.ok) { st.textContent = r.error || 'Could not read the golden image setup.'; return; }
-    const d = r.data || {};
-    const hasPw = !!(d.setup && d.setup.adminPassword);
-    st.textContent = d.setup
-      ? `This PC's key ${d.keyId}. Builds run in ${d.setup.repo}${hasPw ? ', with your Administrator password set' : ', without an Administrator password yet'}.`
-      : `This PC's key ${d.keyId}. Not set up yet: set up golden image builds to make the repository.`;
-    for (const id of ['#goldenBuild', '#goldenDownload', '#goldenDownloadCm', '#goldenDownloadEx']) $(id, golden).disabled = !d.setup;
-    $('#goldenBuildCm', golden).disabled = $('#goldenBuildEx', golden).disabled = !hasPw;
-    if (d.setup && d.setup.repo) $('#goldenRepo', golden).value = d.setup.repo.split('/').pop();
+    const setup = r.ok && r.data && r.data.setup;
+    const registered = !!(setup && typeof setup.repo === 'string' && REPO_RE.test(setup.repo));
+    const ready = registered && setup.builderProtocol === 2 && setup.guestSetup === 'per-run';
+    st.replaceChildren();
+    if (registered) {
+      const name = document.createElement('code'); name.dataset.vocabSkip = ''; name.textContent = setup.repo;
+      st.append(name, ' ');
+      $('#goldenRepo', golden).value = setup.repo.split('/')[1];
+    }
+    const message = document.createElement('span');
+    message.textContent = !r.ok ? 'Builder status unavailable. Refresh builder status to retry.' : !registered ?
+      'Register a repository with Set up golden image builds.' : ready ?
+      'Builder protocol 2 is ready. Guest setup runs separately for each build.' :
+      'Refresh the registered repository with Set up golden image builds before starting another build.';
+    st.append(message);
+    for (const id of ['#goldenBuild', '#goldenBuildCm', '#goldenBuildEx']) $(id, golden).disabled = !ready;
+    for (const id of ['#goldenDownload', '#goldenDownloadCm', '#goldenDownloadEx']) $(id, golden).disabled = !registered;
+    if (!registered) return;
     // A build keeps running on GitHub while this app is closed or the PC restarts. When the app finds
     // one it is not following yet (it opened again, or the follow stopped), it picks it back up.
-    const builds = (d.setup && d.setup.builds) || {};
+    const builds = setup.builds || {};
     for (const kind of Object.keys(builds)) {
       if (!/^(test|configmgr|exchange)$/.test(kind) || goldenFollowing.has(kind)) continue;
       goldenFollowing.add(kind);
@@ -843,15 +836,13 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
       });
     }
   }
+  for (const id of ['#goldenBuild','#goldenBuildCm','#goldenBuildEx','#goldenDownload','#goldenDownloadCm','#goldenDownloadEx']) $(id,golden).disabled = true;
+  $('#goldenRefresh', golden).addEventListener('click', () => { refreshGolden(); REPORTS.forEach(([kind]) => refreshReport(kind)); });
   $('#goldenSetup', golden).addEventListener('click', async () => {
     const repo = $('#goldenRepo', golden).value.trim();
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(repo)) { toast('The repository name may hold letters, digits, dots, hyphens and underscores.', 'error'); return; }
-    const pw = pwState();
-    if (!pw.ok) { toast(pw.note, 'error'); goldenPw.focus(); return; }
-    if (!(await confirmSheet({ title: 'Set up golden image builds?', body: `This uses the GitHub CLI to create (or reuse) a public repository named ${repo} in your GitHub account, writes the build workflow and scripts, and sets this PC's public key${pw.empty ? '' : ' and your Administrator password'} as repository secrets. The private key stays on this PC.`, label: 'Set up' }))) return;
+    if (!(await confirmSheet({ title: 'Set up golden image builds?', body: "The GitHub CLI creates or refreshes this public builder repository with protocol 2 and this PC's public encryption key.", detail: repo, label: 'Set up' }))) return;
     const params = { repo };
-    if (!pw.empty) params.secret = goldenPw.value;
-    goldenPw.value = ''; goldenPw2.value = ''; showPw();
     startJob('Set up golden image builds', 'golden-setup', params, { okText: 'Golden image builds are set up.', after: refreshGolden });
   });
   $('#goldenBuild', golden).addEventListener('click', () => {
@@ -861,7 +852,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     startJob('Download and check the test golden image', 'golden-download', { kind: 'test', skipHashes: !goldenHash.checked }, { okText: 'The test golden image decrypted on this PC and matched byte for byte.' });
   });
   $('#goldenBuildCm', golden).addEventListener('click', async () => {
-    if (!(await confirmSheet({ title: 'Build the Configuration Manager image?', body: 'GitHub\'s runner downloads Windows Server 2025 (evaluation), SQL Server 2022 Developer, the Windows ADK and Configuration Manager from Microsoft, installs them unattended in a virtual machine with your Administrator password, generalizes the result and publishes it encrypted to this PC\'s key. It takes two to four hours and can be left running.', label: 'Build' }))) return;
+    if (!(await confirmSheet({ title: 'Build the Configuration Manager image?', body: 'GitHub\'s runner downloads Windows Server 2025 (evaluation), SQL Server 2022 Developer, the Windows ADK and Configuration Manager from Microsoft, installs them using a temporary credential generated for this build, generalizes the result and publishes it encrypted to this PC\'s key. It takes two to four hours and can be left running.', label: 'Build' }))) return;
     goldenFollowing.add('configmgr');
     startJob('Build the Configuration Manager golden image on GitHub (2 to 4 hours)', 'golden-build', { kind: 'configmgr' }, { okText: 'The Configuration Manager golden image was built and published as ciphertext.', after: () => { goldenFollowing.delete('configmgr'); refreshGolden(); } });
   });
@@ -869,7 +860,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     startJob('Download the Configuration Manager golden image', 'golden-download', { kind: 'configmgr', skipHashes: !goldenHash.checked }, { okText: 'The Configuration Manager golden image is on this PC and matches its build.' });
   });
   $('#goldenBuildEx', golden).addEventListener('click', async () => {
-    if (!(await confirmSheet({ title: 'Build the Exchange image?', body: 'GitHub\'s runner downloads Windows Server 2025 (evaluation) and Exchange Server from Microsoft, installs Windows with your Administrator password, every Windows update and everything Exchange needs, generalizes the result and publishes it encrypted to this PC\'s key. It takes two to four hours and can be left running.', label: 'Build' }))) return;
+    if (!(await confirmSheet({ title: 'Build the Exchange image?', body: 'GitHub\'s runner downloads Windows Server 2025 (evaluation) and Exchange Server from Microsoft, installs Windows with a temporary credential generated for this build, applies updates and prepares Exchange, generalizes the result and publishes it encrypted to this PC\'s key. It takes two to four hours and can be left running.', label: 'Build' }))) return;
     goldenFollowing.add('exchange');
     startJob('Build the Exchange golden image on GitHub (2 to 4 hours)', 'golden-build', { kind: 'exchange' }, { okText: 'The Exchange golden image was built and published as ciphertext.', after: () => { goldenFollowing.delete('exchange'); refreshGolden(); } });
   });
@@ -879,36 +870,44 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   // ---- build reports ----
   const REPORTS = [['configmgr', 'Configuration Manager'], ['exchange', 'Exchange Server'], ['test', 'Test image']];
   const reportBox = $('#goldenReports', golden);
-  reportBox.innerHTML = REPORTS.map(([k, n]) => `<div class="card" data-rep="${k}" style="display:grid;gap:10px"><strong>${n}</strong><p class="small" role="status" data-state style="margin:0">Checking…</p><div class="row" data-link hidden><code data-url style="overflow-wrap:anywhere"></code><button type="button" class="btn primary" data-go="open">Open</button><button type="button" class="btn" data-go="copy">Copy link</button><button type="button" class="btn" data-go="stop">Stop</button></div><div class="row" data-acts><button type="button" class="btn cyan" data-go="host">Host the report here</button><button type="button" class="btn" data-go="desktop">Open the desktop report</button><button type="button" class="btn" data-go="get">Download the newest report</button></div></div>`).join('');
+  reportBox.innerHTML = REPORTS.map(([k, n]) => `<div class="card" data-rep="${k}" style="display:grid;gap:10px"><strong>${n}</strong><p class="small" role="status" data-state style="margin:0">Checking…</p><div class="row" data-link hidden><code data-url style="overflow-wrap:anywhere"></code><button type="button" class="btn primary" data-go="open">Open on this PC</button><button type="button" class="btn" data-go="copy">Copy this PC’s loopback link</button></div><div class="row" data-acts><button type="button" class="btn" data-go="stop" hidden>Stop</button><button type="button" class="btn cyan" data-go="host">Host on this PC only</button><button type="button" class="btn" data-go="desktop">Open the desktop report</button><button type="button" class="btn" data-go="get">Download the newest report</button></div></div>`).join('');
   async function refreshReport(kind) {
     const el = reportBox.querySelector(`[data-rep="${kind}"]`); const r = await cli('golden-report', { kind, what: 'status' });
     const d = (r.ok && r.data) || {};
-    $('[data-state]', el).textContent = !r.ok ? (r.error || 'Could not read the report state.') : d.running ? `Run ${d.runId}, hosted on this PC.` : d.downloaded ? `Run ${d.runId} is on this PC.` : 'Not downloaded yet.';
-    $('[data-link]', el).hidden = !d.running; $('[data-url]', el).textContent = d.url || ''; $('[data-go="host"]', el).hidden = !!d.running;
+    const safeUrl = typeof d.url === 'string' && /^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})\/$/.exec(d.url);
+    const local = !!(d.running && safeUrl && Number(safeUrl[1]) <= 65535);
+    const state = $('[data-state]', el);
+    state.replaceChildren();
+    if (/^\d{1,20}$/.test(String(d.runId || ''))) { const run = document.createElement('code'); run.textContent = String(d.runId); state.append(run, ' '); }
+    const message = document.createElement('span');
+    message.textContent = !r.ok ? 'Could not read the report state.' : local ? 'Hosted on loopback on this PC.' :
+      d.running ? 'The reported address is not a supported loopback address.' : d.downloaded ? 'Downloaded on this PC.' : 'Not downloaded yet.';
+    state.append(message);
+    $('[data-go="stop"]', el).hidden = !d.running;
+    $('[data-link]', el).hidden = !local; $('[data-url]', el).textContent = local ? d.url : ''; $('[data-go="host"]', el).hidden = !!d.running;
+
   }
   reportBox.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-go]'); if (!b) return;
     const el = b.closest('[data-rep]'), kind = el.dataset.rep, name = REPORTS.find((x) => x[0] === kind)[1], what = b.dataset.go, url = $('[data-url]', el).textContent;
+    if ((what === 'open' || what === 'copy') && !url) return;
     if (what === 'open') { if (!(await api.openReport(url))) toast('The link could not be opened.', 'error'); return; }
     if (what === 'copy') { await api.copy(url); toast('Link copied'); return; }
     const label = { host: 'Host the report of ', stop: 'Stop the report of ', desktop: 'Open the desktop report of ', get: 'Download the report of ' }[what] + name;
     b.disabled = true;
-    await startJob(label, 'golden-report', { kind, what }, { okText: { host: 'The report is hosted. Use Open on the Media page.', stop: 'The report is stopped.', desktop: 'The desktop report is open.', get: 'The report is on this PC.' }[what], after: () => refreshReport(kind) });
+    await startJob(label, 'golden-report', { kind, what }, { okText: { host: 'The report is hosted on loopback on this PC.', stop: 'The report is stopped.', desktop: 'The desktop report is open.', get: 'The report is on this PC.' }[what], after: () => refreshReport(kind) });
     b.disabled = false;
   });
   REPORTS.forEach(([k]) => refreshReport(k));
-  $('#goldenWordsClear', golden).addEventListener('click', () => startJob('Remove the report vocabulary', 'golden-words', { clear: true }, { okText: 'Reports use their normal wording from the next build.' }));
-  $('#goldenWords', golden).addEventListener('click', () => {
-    const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json';
-    f.addEventListener('change', async () => {
-      const file = f.files[0]; if (!file) return;
-      if (file.size > 2 * 1024 * 1024) { toast('The vocabulary file is larger than 2 MB.', 'error'); return; }
-      const text = await file.text();
-      try { JSON.parse(text); } catch { toast('That is not a valid JSON file.', 'error'); return; }
-      startJob('Store the report vocabulary', 'golden-words', { secret: text }, { okText: 'The vocabulary is stored as an encrypted repository secret.' });
-    });
-    f.click();
-  });
+  async function wording(clear) {
+    const result = await api.reportWording(clear, window.MVLI18n?.mode() || 'en');
+    if (result.cancelled) return;
+    if (!result.ok) { toast(result.unavailable ? 'Update the manager to use the local report wording backend.' : 'Could not update the local report wording.', 'error'); return; }
+    toast(clear ? 'Original wording will be used the next time the private desktop report opens.' :
+      'Local wording will be used the next time the private desktop report opens.', 'success');
+  }
+  $('#goldenWordsClear', golden).onclick = () => wording(true);
+  $('#goldenWords', golden).onclick = () => wording(false);
   $('#goldenOpenFiles', golden).addEventListener('click', async () => {
     const picked = await api.pickFolder(); if (!picked) return;
     const r = await api.goldenFolder(picked);

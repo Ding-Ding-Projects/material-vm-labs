@@ -71,6 +71,10 @@
   // Tool files load here, in order, so adding a tool never needs a page edit. "only" limits a file to one app.
   const APP = /\/(manager|docs|build)\/index\.html/.exec(location.pathname);
   const FILES = [
+    { css: '../shared/public-status.css' },
+    { js: '../shared/public-status-model.js' },
+    { js: '../shared/public-status-view.js' },
+    { js: '../shared/tools/public-status-tool.js' },
     { css: '../shared/tools/manager-p1.css', only: ['docs', 'build'] },
     { js: '../shared/tools/manager-p1-zh-hk.js', only: ['docs', 'build'] },
     { js: '../shared/tools/manager-p1-dates.js', only: ['docs', 'build'] },

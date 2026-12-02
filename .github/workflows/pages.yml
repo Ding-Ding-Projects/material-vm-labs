@@ -23,6 +23,7 @@ jobs:
     if: "!cancelled() && github.ref == 'refs/heads/main' && !(needs.select-runner.result == 'success' && needs.select-runner.outputs.group == 'mvl-public-build')"
     permissions:
       contents: read
+      actions: read
       pages: read
     runs-on: ubuntu-24.04
     steps: &build-steps
@@ -40,6 +41,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Collect public build and release observations
+        if: github.repository == 'Ding-Ding-Projects/material-vm-labs' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/public-status.mjs
       - name: Install build tools
         run: npm ci
       - name: Install Chromium for the PDF edition
@@ -57,6 +63,7 @@ jobs:
     if: "!cancelled() && github.ref == 'refs/heads/main' && needs.select-runner.result == 'success' && needs.select-runner.outputs.group == 'mvl-public-build'"
     permissions:
       contents: read
+      actions: read
       pages: read
     runs-on:
       group: mvl-public-build

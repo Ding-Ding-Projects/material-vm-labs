@@ -54,6 +54,11 @@
     identity: 'published:' + base.pathname, initial,
     initialOpen: pages.filter(page => !status.closed.includes(page.url)).map(page => page.url),
     destinations: pages.map(destination),
+    extraDestinations() {
+      const statusPage = index.pages.find(page => page.url === 'status.html');
+      return statusPage ? [{id:'public-status',label:window.MVLRouteLabels.pageLabel(statusPage),group:'Information',state:'Page',
+        run: () => location.assign(new URL(statusPage.url, base))}] : [];
+    },
     onActivate(id) { if (workspace && id && !visiting) address(id); }
   });
   function updateTabTitles() {

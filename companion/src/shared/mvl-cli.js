@@ -65,7 +65,7 @@ function buildArgs(op, p) {
     case 'golden-setup': {
       const a = ['golden', 'setup'];
       if (p.repo) a.push('--repo', need(/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/, p.repo, 'repository name'));
-      if (p.secret) a.push('--password-stdin');
+      if (Object.keys(p).some(key => key !== 'repo')) fail('golden setup accepts only a repository name');
       return a;
     }
     case 'golden-build': return ['golden', 'build', need(/^(test|configmgr|exchange)$/, p.kind || 'test', 'image kind')];
@@ -81,7 +81,7 @@ function buildArgs(op, p) {
       if (p.from) a.push('--from', need(/^[A-Za-z]:\\[^\x00-\x1f"<>|?*]{0,300}$/, p.from, 'report file or folder'));
       return a;
     }
-    case 'golden-words': if (!p.clear && !p.secret) fail('the vocabulary file is required'); return p.clear ? ['golden', 'words', '--clear'] : ['golden', 'words'];
+    case 'golden-words': return fail('use the local desktop report wording picker');
     case 'role': {
       const a = ['role', need(NAME, p.name, 'domain controller name'), need(/^(exchange|configmgr|catalog)$/, p.role, 'role')];
       if (p.org) a.push('--org', need(/^[A-Za-z0-9][A-Za-z0-9 -]{0,63}$/, p.org, 'organization name'));
@@ -278,7 +278,7 @@ function createRunner({ getRepoDir, getStateRoot, getResolvedRoot }) {
       };
       feed(child.stdout, 'out', lines); feed(child.stderr, 'err', errLines);
       // Secrets go on standard input only; the buffer is zeroed as soon as it has been written.
-      const secret = typeof (params && params.secret) === 'string' && params.secret && (op === 'runner-add' || op === 'user-add' || op === 'user-reset' || op === 'golden-setup' || op === 'golden-words' || ((op === 'new' || op === 'dc') && !params.randomPassword)) ? params.secret : '';
+      const secret = typeof (params && params.secret) === 'string' && params.secret && (op === 'runner-add' || op === 'user-add' || op === 'user-reset' || ((op === 'new' || op === 'dc') && !params.randomPassword)) ? params.secret : '';
       if (secret) {
         const buf = Buffer.from(secret + '\n', 'utf8');
         child.stdin.on('error', () => {});

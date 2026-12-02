@@ -145,6 +145,7 @@ ${items.length ? `<ul class="notify-list">${items.map((i) => `<li class="notify-
       takeover(b.dataset.demo, sample);
     });
     if (window.MVLReminder) box.append(window.MVLReminder.control());
+    if (window.MVLReporting) box.append(window.MVLReporting.controls(true));
     sync();
     return box;
   }
