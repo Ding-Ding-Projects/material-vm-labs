@@ -32,7 +32,7 @@
 
 指令：`mvl golden report <kind> get | host | stop | desktop | status`。
 
-**自己嘅用詞。** **使用用詞檔**會將個人用詞檔存做加密嘅 repository secret（`MVL_GOLDEN_VOCABULARY`，壓縮咗）。由下次建置開始，報告自己嘅文字會用你啲詞；log、指令、路徑同數字保持原樣，公開頁永遠唔會用。**移除**會刪走個 secret。
+**自己嘅用詞。** **使用用詞檔**會將個人用詞檔存做加密嘅 repository secret（`MVL_GOLDEN_VOCABULARY_1`，壓縮咗，一個唔夠就分開最多八個）。由下次建置開始，報告自己嘅文字會用你啲詞；log、指令、路徑同數字保持原樣，公開頁永遠唔會用。**移除**會刪走個 secret。
 
 ## 加密點運作
 

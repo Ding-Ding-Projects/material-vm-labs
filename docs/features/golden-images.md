@@ -65,7 +65,7 @@ log before the report is made. Under **Build reports** on the Media page:
 From the command line: `mvl golden report <kind> get | host | stop | desktop | status`.
 
 **Your own wording.** **Use a vocabulary file** stores a personal vocabulary file as an encrypted repository
-secret (`MVL_GOLDEN_VOCABULARY`, packed to fit). From the next build the report uses its words for the report's
+secret (`MVL_GOLDEN_VOCABULARY_1`, packed, and split over up to eight secrets when one is not enough). From the next build the report uses its words for the report's
 own text; logs, commands, paths and numbers keep their real wording, and the public page never uses it.
 **Remove it** deletes the secret.
 

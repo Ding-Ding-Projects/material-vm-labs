@@ -821,10 +821,16 @@ Check 'a report vocabulary is checked, fits a repository secret and only ever go
         function Invoke-MvlGh { param([string[]]$Arguments, [string]$StandardInput, [switch]$AllowFailure) $script:seen += , @(($Arguments -join ' '), $StandardInput); [pscustomobject]@{ ExitCode = 0; StdOut = ''; StdErr = '' } }
         function Write-MvlPhase { }
         $ok = (Set-MvlGoldenWords -Json '{"schemaVersion":1,"entries":{"build report":"parcel story"}}').words -eq 1
-        $inArgs = $script:seen[0][0] -match 'parcel|H4sI'
+        $sets = @($script:seen | Where-Object { $_[0] -like 'secret set *' })
+        $inArgs = [bool](@($script:seen | Where-Object { $_[0] -match 'parcel|H4sI' }).Count)
+        # Too big for one secret: split in order, and joined back it is the same text.
+        $text = 'x' * 100005
+        $parts = Split-MvlText $text
+        $split = ($parts.Count -eq 3) -and (($parts -join '') -eq $text) -and ($parts[0].Length -eq 46000)
+        $script:seen = @($sets)
         $bad = try { Set-MvlGoldenWords -Json 'nope' | Out-Null; $false } catch { $_.Exception.Message -match 'not a valid JSON' }
         $empty = try { Set-MvlGoldenWords -Json '{"entries":{}}' | Out-Null; $false } catch { $true }
-        $ok -and (-not $inArgs) -and ($script:seen[0][1].Length -gt 20) -and $bad
+        $ok -and $split -and (-not $inArgs) -and ($sets.Count -eq 1) -and ($sets[0][0] -match 'MVL_GOLDEN_VOCABULARY_1 ') -and ($sets[0][1].Length -gt 20) -and $bad
     }
 }
 

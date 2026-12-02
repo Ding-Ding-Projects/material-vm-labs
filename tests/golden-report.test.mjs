@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
-import { renderReport, renderPage, redact, parseMarks, findProblems, loadVocabulary, applyVocabulary, minutes, human } from '../src/MaterialVmLabs/Golden/golden-report.mjs';
+import { joinVocabulary, renderReport, renderPage, redact, parseMarks, findProblems, loadVocabulary, applyVocabulary, minutes, human } from '../src/MaterialVmLabs/Golden/golden-report.mjs';
 
 const ok = { kind: 'configmgr', conclusion: 'success', runId: 1, runUrl: 'https://example.invalid/1', keyId: 'abc', commit: 'deadbeef', startedUtc: '2026-12-01T13:51:22Z', finishedUtc: '2026-12-01T15:33:46Z',
   steps: [{ name: 'Pack the image', start: '2026-12-01T15:21:08Z', end: '2026-12-01T15:26:44Z' }], image: { bytes: 19653001216, sha256: 'a'.repeat(64), parts: 15, encryptedBytes: 16099525892 } };
@@ -47,5 +47,11 @@ test('the public page shows what can be downloaded and says so when nothing can'
   const html = renderPage({ builds: [{ ...ok, files: [{ name: 'golden.part.0000', size: 1073741824, url: 'https://example.invalid/p' }], releaseUrl: 'https://example.invalid/r' }, { kind: 'exchange', conclusion: 'failure', runUrl: 'https://example.invalid/2' }] });
   assert.match(html, /golden\.part\.0000/); assert.match(html, /There is nothing to download from this build/); assert.match(html, /Last build failed/);
   assert.ok(!/logs?\//.test(html)); assert.equal(html.split('See the build run').length - 1, 2); assert.equal(html.split('Open the download').length - 1, 1);
+});
+test('a vocabulary split over several secrets is joined back in order', () => {
+  const packed = gzipSync(Buffer.from(JSON.stringify({ entries: { 'build report': 'parcel story' } }))).toString('base64');
+  const env = { GOLDEN_VOCABULARY_1: packed.slice(0, 10), GOLDEN_VOCABULARY_2: packed.slice(10, 20), GOLDEN_VOCABULARY_3: packed.slice(20), GOLDEN_VOCABULARY_5: 'ignored after a gap' };
+  assert.equal(joinVocabulary(env), packed);
+  assert.match(renderReport(ok, {}, loadVocabulary(joinVocabulary(env))), /parcel story/);
 });
 test('times and sizes read naturally', () => { assert.equal(minutes(45), '45 s'); assert.equal(minutes(600), '10 min'); assert.equal(human(16099525892), '16.1 GB'); });

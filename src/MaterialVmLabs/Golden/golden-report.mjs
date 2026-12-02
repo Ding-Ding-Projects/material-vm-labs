@@ -31,6 +31,12 @@ export function redact(text, secrets) {
   for (const s of secrets) if (s && s.length >= 3) out = out.split(s).join('[removed]');
   return out;
 }
+// A vocabulary too big for one repository secret is split over GOLDEN_VOCABULARY_1, _2, ... in order.
+export function joinVocabulary(env) {
+  let all = env.GOLDEN_VOCABULARY || '';
+  for (let i = 1; i <= 8 && env['GOLDEN_VOCABULARY_' + i]; i++) all += env['GOLDEN_VOCABULARY_' + i];
+  return all;
+}
 export function loadVocabulary(packed) {
   if (!packed) return [];
   let j;
@@ -177,7 +183,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     }
     meta.reason = redact(meta.reason || '', secrets);
     writeFileSync(path.join(out, 'report.json'), JSON.stringify(meta, null, 2));
-    writeFileSync(path.join(out, 'index.html'), renderReport(meta, logs, loadVocabulary(process.env.GOLDEN_VOCABULARY), pictures));
+    writeFileSync(path.join(out, 'index.html'), renderReport(meta, logs, loadVocabulary(joinVocabulary(process.env)), pictures));
     console.log(`report: ${Object.keys(logs).length} logs, ${findProblems(meta, logs).length} problems`);
   } else if (cmd === 'meta' && out) {
     const dir = arg('logs'), pem = arg('owner');

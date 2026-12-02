@@ -258,7 +258,14 @@ jobs:
         if: always()
         env:
           GOLDEN_REDACT: ${{ secrets.MVL_GOLDEN_ADMIN_PASSWORD }}
-          GOLDEN_VOCABULARY: ${{ secrets.MVL_GOLDEN_VOCABULARY }}
+          GOLDEN_VOCABULARY_1: ${{ secrets.MVL_GOLDEN_VOCABULARY_1 }}
+          GOLDEN_VOCABULARY_2: ${{ secrets.MVL_GOLDEN_VOCABULARY_2 }}
+          GOLDEN_VOCABULARY_3: ${{ secrets.MVL_GOLDEN_VOCABULARY_3 }}
+          GOLDEN_VOCABULARY_4: ${{ secrets.MVL_GOLDEN_VOCABULARY_4 }}
+          GOLDEN_VOCABULARY_5: ${{ secrets.MVL_GOLDEN_VOCABULARY_5 }}
+          GOLDEN_VOCABULARY_6: ${{ secrets.MVL_GOLDEN_VOCABULARY_6 }}
+          GOLDEN_VOCABULARY_7: ${{ secrets.MVL_GOLDEN_VOCABULARY_7 }}
+          GOLDEN_VOCABULARY_8: ${{ secrets.MVL_GOLDEN_VOCABULARY_8 }}
           KIND: ${{ inputs.kind }}
         run: |
           cd "$WORK"

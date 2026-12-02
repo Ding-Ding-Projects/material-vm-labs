@@ -160,14 +160,27 @@ function Open-MvlGoldenFiles {
     return (Save-MvlGoldenImage -Kind $Kind -AlreadyDownloaded)
 }
 
+$script:MvlWordsSlots = 8          # MVL_GOLDEN_VOCABULARY_1 to _8
+$script:MvlWordsSlotSize = 46000   # a repository secret holds 48 KB
+
+function Split-MvlText {
+    # Pure: cuts a packed vocabulary into secret-sized pieces, in order.
+    param([Parameter(Mandatory)][string]$Text, [int]$Size = $script:MvlWordsSlotSize)
+    $out = @(); for ($i = 0; $i -lt $Text.Length; $i += $Size) { $out += $Text.Substring($i, [math]::Min($Size, $Text.Length - $i)) }
+    return , $out
+}
+
 function Set-MvlGoldenWords {
     # Keeps a personal vocabulary as an encrypted repository secret; only the encrypted report uses it.
     param([string]$Json, [switch]$Clear)
     $s = Get-MvlGoldenState
     if (-not $s) { throw 'Set up golden image builds first (mvl golden setup).' }
+    # Every slot, and the single secret of earlier versions, is removed before new words go in.
+    foreach ($n in @('MVL_GOLDEN_VOCABULARY') + (1..$script:MvlWordsSlots | ForEach-Object { "MVL_GOLDEN_VOCABULARY_$_" })) {
+        $r = Invoke-MvlGh -Arguments @('secret', 'delete', $n, '--repo', $s.repo) -AllowFailure
+        if ($r.ExitCode -ne 0 -and "$($r.StdErr)" -notmatch '404|not found|Not Found') { throw "The vocabulary could not be removed: $($r.StdErr.Trim())" }
+    }
     if ($Clear) {
-        $r = Invoke-MvlGh -Arguments @('secret', 'delete', 'MVL_GOLDEN_VOCABULARY', '--repo', $s.repo) -AllowFailure
-        if ($r.ExitCode -ne 0 -and $r.StdErr -notmatch '404|not found') { throw "The vocabulary could not be removed: $($r.StdErr.Trim())" }
         Write-MvlPhase 'Reports use their normal wording again, from the next build.' ok
         return [pscustomobject]@{ words = 0 }
     }
@@ -179,8 +192,9 @@ function Set-MvlGoldenWords {
     $gz = New-Object IO.Compression.GZipStream($ms, [IO.Compression.CompressionMode]::Compress)
     $b = [Text.Encoding]::UTF8.GetBytes($Json); $gz.Write($b, 0, $b.Length); $gz.Close()
     $packed = [Convert]::ToBase64String($ms.ToArray())
-    if ($packed.Length -gt 48000) { throw 'The vocabulary does not fit a repository secret (48 KB when packed).' }
-    Invoke-MvlGh -Arguments @('secret', 'set', 'MVL_GOLDEN_VOCABULARY', '--repo', $s.repo) -StandardInput $packed | Out-Null
-    Write-MvlPhase "Stored $count words as an encrypted repository secret. Only the encrypted report uses them, from the next build; the public page keeps its normal wording." ok
-    return [pscustomobject]@{ words = $count }
+    $pieces = Split-MvlText $packed
+    if ($pieces.Count -gt $script:MvlWordsSlots) { throw "The vocabulary needs $($pieces.Count) repository secrets when packed; $script:MvlWordsSlots is the most a build reads." }
+    for ($i = 0; $i -lt $pieces.Count; $i++) { Invoke-MvlGh -Arguments @('secret', 'set', "MVL_GOLDEN_VOCABULARY_$($i + 1)", '--repo', $s.repo) -StandardInput $pieces[$i] | Out-Null }
+    Write-MvlPhase "Stored $count words as $($pieces.Count) encrypted repository secret$(if ($pieces.Count -ne 1) { 's' }). Only the encrypted report uses them, from the next build; the public page keeps its normal wording." ok
+    return [pscustomobject]@{ words = $count; secrets = $pieces.Count }
 }
