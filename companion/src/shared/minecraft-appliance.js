@@ -103,10 +103,194 @@ async function exportAppliance(input) {
   }
 }
 
-async function hostAppliance(input) {
+// The two short files travel only on the private host instance's FAT12 setup disk.
+function setupDisk(version) {
+  const disk = Buffer.alloc(1440 * 1024);
+  disk.set([0xeb, 0x3c, 0x90]);
+  disk.write('MSDOS5.0', 3);
+  disk.writeUInt16LE(512, 11);
+  disk[13] = 1;
+  disk.writeUInt16LE(1, 14);
+  disk[16] = 2;
+  disk.writeUInt16LE(224, 17);
+  disk.writeUInt16LE(2880, 19);
+  disk[21] = 0xf0;
+  disk.writeUInt16LE(9, 22);
+  disk.writeUInt16LE(18, 24);
+  disk.writeUInt16LE(2, 26);
+  disk[38] = 0x29;
+  disk.write('MVLSETUP   FAT12   ', 43);
+  disk.writeUInt16LE(0xaa55, 510);
+  for (const offset of [512, 5120]) disk.set([0xf0, 0xff, 0xff, 0xff, 0xff, 0xff], offset);
+  const root = 19 * 512;
+  disk.write('MVLSETUP   ', root);
+  disk[root + 11] = 8;
+  for (const [index, [name, content]] of [['EULA    TXT', 'eula=true\n'], ['VERSION TXT', version]].entries()) {
+    const entry = root + (index + 1) * 32;
+    disk.write(name, entry);
+    disk[entry + 11] = 0x20;
+    disk.writeUInt16LE(index + 2, entry + 26);
+    disk.writeUInt32LE(content.length, entry + 28);
+    disk.write(content, (33 + index) * 512);
+  }
+  return disk;
+}
+
+const net = require('node:net');
+const { promisify } = require('node:util');
+const execFile = promisify(require('node:child_process').execFile);
+const delay = promisify(setTimeout);
+const active = new Map();
+
+async function vbox(args, timeout = 30000) {
+  const binary = process.platform === 'win32'
+    ? path.join(process.env.ProgramFiles, 'Oracle', 'VirtualBox', 'VBoxManage.exe')
+    : 'VBoxManage';
+  const { stdout } = await execFile(binary, args, { timeout, maxBuffer: 1024 * 1024, windowsHide: true });
+  return stdout;
+}
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const port = server.address().port;
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+function varint(bytes, at) {
+  let value = 0;
+  for (let i = 0; i < 5; i++) {
+    if (at + i >= bytes.length) return null;
+    const byte = bytes[at + i];
+    value += (byte & 127) * (2 ** (7 * i));
+    if (!(byte & 128)) return { value, next: at + i + 1 };
+  }
+  throw Error('Invalid server status frame');
+}
+
+function serverHealth(port, version) {
+  return new Promise(resolve => {
+    const socket = net.connect(port, '127.0.0.1');
+    const timer = setTimeout(() => finish(false), 1800);
+    const chunks = [];
+    let length = 0;
+    function finish(result) { clearTimeout(timer); socket.destroy(); resolve(result); }
+    socket.once('error', () => finish(false));
+    socket.once('end', () => finish(false));
+    socket.once('connect', () => {
+      const host = Buffer.from('localhost');
+      const info = Buffer.from([0, 0xff, 0xff, 0xff, 0xff, 0x0f, host.length]);
+      const handshake = Buffer.concat([info, host, Buffer.from([port >> 8, port & 255, 1])]);
+      socket.write(Buffer.concat([Buffer.from([handshake.length]), handshake, Buffer.from([1, 0])]));
+    });
+    socket.on('data', chunk => {
+      length += chunk.length;
+      if (length > 1024 * 1024) return finish(false);
+      chunks.push(chunk);
+      try {
+        const data = Buffer.concat(chunks, length);
+        const packet = varint(data, 0);
+        if (!packet || data.length < packet.next + packet.value) return;
+        if (data[packet.next] !== 0) return finish(false);
+        const string = varint(data, packet.next + 1);
+        if (!string || string.next + string.value !== packet.next + packet.value) return finish(false);
+        const status = JSON.parse(data.toString('utf8', string.next, string.next + string.value));
+        finish(status.version?.name === version && Number.isInteger(status.players?.max));
+      } catch { finish(false); }
+    });
+  });
+}
+
+async function healthResult(instance, version, reportProgress, waitMs) {
+  const end = Date.now() + waitMs;
+  do {
+    if (await serverHealth(instance.port, version)) {
+      return { ok: true, state: 'running', address: '127.0.0.1:' + instance.port,
+        health: 'minecraft-status-verified', instanceId: instance.uuid };
+    }
+    if (Date.now() >= end) break;
+    reportProgress?.({ state: 'starting', message: 'Waiting for the selected Minecraft version to answer.' });
+    await delay(4000);
+  } while (Date.now() <= end);
+  return { ok: false, state: 'starting', health: 'unverified', instanceId: instance.uuid,
+    error: 'The VM started. Its selected Minecraft version has not answered a status request. Retry to check this instance.' };
+}
+
+async function launch(input) {
+  const { userData, id, version, arch, serverDirectory, reportProgress } = input;
+  if (arch !== 'amd64') throw Error('Use the exported Raspberry Pi image on a compatible Raspberry Pi.');
+  if (!path.isAbsolute(userData) || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id) ||
+      !/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(version)) throw Error('Invalid server identity or version.');
+  const expected = path.join(userData, 'minecraft', 'servers', id);
+  if (path.resolve(serverDirectory) !== expected || path.relative(await fs.realpath(path.join(userData, 'minecraft', 'servers')), await fs.realpath(serverDirectory)) !== id) {
+    throw Error('The requested server is outside its managed directory.');
+  }
+  const metadata = JSON.parse(await fs.readFile(path.join(expected, 'mvl-server.json'), 'utf8'));
+  if (metadata.id !== id || metadata.version !== version || metadata.flavour !== 'vanilla' || metadata.javaMajor !== 21) {
+    throw Error('This appliance requires a managed vanilla server whose metadata specifies Java 21.');
+  }
+  const eula = await fs.readFile(path.join(expected, 'eula.txt'), 'utf8').catch(() => '');
+  if (!/^\s*eula\s*=\s*true\s*$/im.test(eula)) throw Error('Accept the Minecraft EULA for this server before hosting it.');
+  await vbox(['--version']);
   const inventory = await inspectAppliance(input);
   if (!inventory.ok) return inventory;
-  return { ok: false, state: 'unavailable', health: 'unverified', error: 'No managed appliance host is configured.' };
+  const parent = path.join(userData, 'minecraft-appliance-instances');
+  await fs.mkdir(parent, { recursive: true, mode: 0o700 });
+  const dir = path.join(parent, id);
+  const receipt = path.join(dir, 'instance.json');
+  try {
+    await fs.mkdir(dir, { mode: 0o700 });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    const previous = JSON.parse(await fs.readFile(receipt, 'utf8').catch(() => {
+      throw Error('A previous setup is incomplete. Inspect its retained instance directory.');
+    }));
+    const info = await vbox(['showvminfo', previous.uuid, '--machinereadable']);
+    if (previous.version !== version || !info.includes('VMState="running"')) {
+      throw Error('The retained instance is stopped, changed or incomplete. Inspect it in VirtualBox before retrying.');
+    }
+    return healthResult(previous, version, reportProgress, 0);
+  }
+
+  const uuid = randomUUID();
+  const disk = path.join(dir, 'server.img');
+  const osDrive = path.join(dir, 'system.vdi');
+  const seed = path.join(dir, 'setup.img');
+  const setupDrive = path.join(dir, 'setup.vdi');
+  const port = await freePort();
+  const instance = { uuid, version, id, port };
+  await fs.writeFile(receipt, JSON.stringify(instance), { flag: 'wx', mode: 0o600 });
+  reportProgress?.({ state: 'preparing', message: 'Verifying the private instance disk.' });
+  const exported = await exportAppliance({ ...input, outputPath: disk });
+  if (!exported.ok) throw Error(exported.error);
+  await fs.writeFile(seed, setupDisk(version), { flag: 'wx', mode: 0o600 });
+  await vbox(['convertfromraw', disk, osDrive, '--format', 'VDI'], 600000);
+  await vbox(['convertfromraw', seed, setupDrive, '--format', 'VDI']);
+  await fs.unlink(disk);
+  await fs.unlink(seed);
+  await vbox(['createvm', '--name', 'mvl-minecraft-' + uuid, '--uuid', uuid, '--ostype', 'Ubuntu_64',
+    '--basefolder', dir, '--register']);
+  await vbox(['modifyvm', uuid, '--memory', '4096', '--cpus', '2', '--firmware', 'efi', '--nic1', 'nat',
+    '--natpf1', 'minecraft,tcp,127.0.0.1,' + port + ',,25565']);
+  await vbox(['storagectl', uuid, '--name', 'Appliance SATA', '--add', 'sata', '--controller', 'IntelAhci']);
+  for (const [slot, medium] of [[0, osDrive], [1, setupDrive]]) {
+    await vbox(['storageattach', uuid, '--storagectl', 'Appliance SATA', '--port', String(slot), '--device', '0',
+      '--type', 'hdd', '--medium', medium]);
+  }
+  await vbox(['startvm', uuid, '--type', 'headless'], 90000);
+  return healthResult(instance, version, reportProgress, 120000);
+}
+
+async function hostAppliance(input) {
+  const key = JSON.stringify([input?.userData, input?.id]);
+  if (active.has(key)) return active.get(key);
+  const job = launch(input).catch(error => ({ ok: false, error: error.message, state: 'unavailable', health: 'unverified' }));
+  active.set(key, job);
+  try { return await job; } finally { active.delete(key); }
 }
 
 module.exports = { inspectAppliance, exportAppliance, hostAppliance };

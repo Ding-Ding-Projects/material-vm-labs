@@ -16,8 +16,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [amd64, arm64]
-    runs-on: ubuntu-24.04
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env:
       LIBGUESTFS_BACKEND: direct
@@ -29,9 +33,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y libguestfs-tools qemu-system-x86 ovmf xz-utils
-          sudo chmod +r /boot/vmlinuz-*
+
       - name: Build from pinned Raspberry Pi or PC release
-        run: python3 appliance/build.py "$IMAGE_ARCH" "$IMAGE_VERSION" output
+        run: |
+          sudo env LIBGUESTFS_BACKEND=direct python3 appliance/build.py "$IMAGE_ARCH" "$IMAGE_VERSION" output
+          sudo chown -R "$(id -u):$(id -g)" output
       - name: Boot a private copy of the PC disk without accepting server terms
         if: matrix.arch == 'amd64'
         run: bash appliance/boot-smoke.sh output/server.img

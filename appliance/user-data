@@ -2,10 +2,6 @@
 users: []
 disable_root: true
 ssh_pwauth: false
-package_update: true
-packages:
-  - docker.io
-  - docker-compose-v2
 runcmd:
   - [systemctl, daemon-reload]
   - [systemctl, enable, --now, docker.service]

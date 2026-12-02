@@ -4,7 +4,7 @@ import json
 import lzma
 import os
 import re
-import shutil
+import platform
 import subprocess
 import tempfile
 from pathlib import Path
@@ -30,6 +30,8 @@ def digest(file):
 def build(arch, version, out, cached=None):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}", version):
         raise ValueError("Invalid appliance version")
+    if platform.machine() not in ({"x86_64", "AMD64"} if arch == "amd64" else {"aarch64", "arm64"}):
+        raise ValueError("Build each guest on a matching Linux host for offline package installation")
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         stage = Path(tmp)
@@ -74,6 +76,10 @@ def build(arch, version, out, cached=None):
             if run(*common, "-m", fat, "is-file", "/user-data", capture_output=True).stdout.strip() == "true":
                 run(*common, "-m", fat, "upload", str(ROOT / "user-data"), "/user-data", ":",
                     "upload", str(meta), "/meta-data")
+        run("virt-customize", "--format", "raw", "-a", str(disk), "--network",
+            "--install", "docker.io,docker-compose-v2",
+            "--run-command", "docker --version && docker compose version",
+            "--run-command", "systemctl enable docker.service material-minecraft.service")
         receipt = dict(arch=arch, version=version, format="raw", bytes=disk.stat().st_size,
                        sha256=digest(disk), base=name, baseSha256=checksum)
         (product / "image.json").write_text(json.dumps(receipt, indent=2) + "\n")
