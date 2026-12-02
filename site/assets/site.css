@@ -525,3 +525,11 @@ html[data-lang="bi"] .toc > [data-lang-body="yue"] { margin-top: 1rem; }
 
 /* print: the PDF script uses its own styles; this keeps a printed page readable. */
 @media print { .topbar, .rail, .footer, .toc, .skip, .copy-btn { display: none !important; } main { padding: 0; } }
+
+.has-reading-workspace .tabstrip { display: none; }
+.published-workspace { min-width: 0; padding: 1rem var(--gutter); }
+.published-workspace .workspace-content { margin: 0; padding: 1rem; min-width: 0; }
+.has-reading-workspace .scrim { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #0007; }
+.has-reading-workspace .tabcat { padding: 1rem; background: var(--c-surface); border-radius: 1rem; max-height: 90dvh; overflow: auto; }
+.has-reading-workspace .tabcat .row { display: flex; align-items: center; gap: .5rem; }
+.has-reading-workspace .tabcat .grow { flex: 1; }

@@ -241,6 +241,10 @@
     };
   }
 
+  if (document.currentScript?.hasAttribute('data-search-only')) {
+    window.MVL = Object.assign(window.MVL || {}, { esc, makeSearch });
+    return;
+  }
   window.MVL = { esc, initTheme, toggleTheme, applyTheme, setTheme, setSeed, setReduceMotion, appearanceControls, settingsDialog, toast, ring, logo, makeSearch };
   const addBell = () => { const r = document.querySelector('.rail .rail-grow'); if (r && window.MVLNotify && !document.querySelector('.notify-bell')) r.after(window.MVLNotify.bell()); };
   if (document.readyState !== 'loading') setTimeout(addBell); else document.addEventListener('DOMContentLoaded', addBell);

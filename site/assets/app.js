@@ -408,28 +408,34 @@
   });
 
   // ---------- copy buttons ----------
-  for (const pre of $$('main pre')) {
-    let card = pre.closest('.code-card');
-    if (!card) {
-      card = document.createElement('div');
-      card.className = 'code-card';
-      const lang = ($('code', pre) || pre).className.match(/language-(\w+)/);
-      card.innerHTML = `<span class="code-label">${lang && /^(bat|cmd)$/.test(lang[1]) ? 'Command prompt' : lang ? esc(lang[1]) : 'Example'}</span>`;
-      pre.replaceWith(card);
-      card.append(pre);
+  function attachCopyButtons(container) {
+    for (const pre of container.querySelectorAll('pre')) {
+      if (pre.closest('.code-card')?.querySelector('.copy-btn')) continue;
+      let card = pre.closest('.code-card');
+      if (!card) {
+        card = document.createElement('div');
+        card.className = 'code-card';
+        const lang = ($('code', pre) || pre).className.match(/language-(\w+)/);
+        card.innerHTML = `<span class="code-label">${lang && /^(bat|cmd)$/.test(lang[1]) ? 'Command prompt' : lang ? esc(lang[1]) : 'Example'}</span>`;
+        pre.replaceWith(card);
+        card.append(pre);
+      }
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'copy-btn';
+      b.textContent = 'Copy';
+      b.setAttribute('aria-label', 'Copy: ' + ($('.code-label', card) ? $('.code-label', card).textContent : 'code'));
+      b.addEventListener('click', async () => {
+        const text = ($('code', pre) || pre).textContent;
+        try { await navigator.clipboard.writeText(text); toast('Copied to the clipboard'); }
+        catch { toast('Copy is not available here; select the text instead'); }
+      });
+      card.append(b);
     }
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'copy-btn';
-    b.textContent = 'Copy';
-    b.setAttribute('aria-label', 'Copy: ' + ($('.code-label', card) ? $('.code-label', card).textContent : 'code'));
-    b.addEventListener('click', async () => {
-      const text = ($('code', pre) || pre).textContent;
-      try { await navigator.clipboard.writeText(text); toast('Copied to the clipboard'); }
-      catch { toast('Copy is not available here; select the text instead'); }
-    });
-    card.append(b);
   }
+  window.MVLArticleCopy = attachCopyButtons;
+  const mainContent = $('main');
+  if (mainContent) attachCopyButtons(mainContent);
 
   // ---------- on this page: highlight the section being read ----------
   const tocLinks = $$('.toc a');

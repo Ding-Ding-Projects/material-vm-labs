@@ -90,5 +90,5 @@
     return { close, search };
   }
 
-  window.MVLTabs = { store, catalog };
+  window.MVLTabs = Object.assign(window.MVLTabs || {}, { store, catalog });
 })();
