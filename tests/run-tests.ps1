@@ -103,10 +103,31 @@ Check 'VirtualBox screen recognition separates the live DVD prompt from expired 
         }
         $bitmap.Save($path)
         if ((& $mod { Get-MvlScreenKind $args[0] } $path) -ne 'prompt') { return $false }
+        $scaled = [Drawing.Bitmap]::new(800, 600)
+        $scaleGraphics = [Drawing.Graphics]::FromImage($scaled)
+        try {
+            $scaleGraphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+            $scaleGraphics.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::Half
+            $scaleGraphics.DrawImage($bitmap, 0, 0, 800, 600)
+            $scaled.Save($path)
+            if ((& $mod { Get-MvlScreenKind $args[0] } $path) -ne 'prompt') { return $false }
+            $scaleGraphics.DrawImageUnscaled($bitmap, 0, 0)
+            $scaled.Save($path)
+            if ((& $mod { Get-MvlScreenKind $args[0] } $path) -ne 'prompt') { return $false }
+        } finally { $scaleGraphics.Dispose(); $scaled.Dispose() }
         $graphics.FillRectangle([Drawing.Brushes]::Gray, 0, 102, 370, 12)
         $graphics.FillRectangle([Drawing.Brushes]::Gray, 0, 121, 420, 14)
         $bitmap.Save($path)
         if ((& $mod { Get-MvlScreenKind $args[0] } $path) -ne 'expired') { return $false }
+        $scaled = [Drawing.Bitmap]::new(1280, 960)
+        $scaleGraphics = [Drawing.Graphics]::FromImage($scaled)
+        try {
+            $scaleGraphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+            $scaleGraphics.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::Half
+            $scaleGraphics.DrawImage($bitmap, 0, 0, 1280, 960)
+            $scaled.Save($path)
+            if ((& $mod { Get-MvlScreenKind $args[0] } $path) -ne 'expired') { return $false }
+        } finally { $scaleGraphics.Dispose(); $scaled.Dispose() }
         $graphics.Clear([Drawing.Color]::DarkBlue)
         $bitmap.Save($path)
         return ((& $mod { Get-MvlScreenKind $args[0] } $path) -eq 'setup')

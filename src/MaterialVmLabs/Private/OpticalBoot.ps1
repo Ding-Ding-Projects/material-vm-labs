@@ -5,60 +5,82 @@ function Get-MvlScreenKind {
     Add-Type -AssemblyName System.Drawing
     $frame = [Drawing.Bitmap]::new($Path)
     try {
-        if ($frame.Width -lt 620 -or $frame.Height -lt 400) { return 'unknown' }
+        $native = Get-MvlOpticalFrameKind $frame
+        if ($native -in @('setup', 'expired') -or ($frame.Width -eq 1024 -and $frame.Height -eq 768)) { return $native }
+        if ($frame.Width -lt 320 -or $frame.Height -lt 240) { return $native }
 
-        # Microsoft EFI optical media prints this line in a 12-pixel monospace grid.
-        # Test every character cell, including the empty spaces, independent of its countdown dots.
-        $promptText = 'Press any key to boot from CD or DVD'
-        $prompt = $true
-        for ($cell = 0; $cell -lt $promptText.Length; $cell++) {
-            $ink = 0
-            $left = 32 + 12 * $cell
-            for ($x = $left; $x -lt $left + 12; $x += 2) {
-                for ($y = 18; $y -le 36; $y += 2) {
-                    $c = $frame.GetPixel($x, $y)
-                    if ($c.R -gt 190 -and $c.G -gt 190 -and $c.B -gt 190) { $ink++ }
-                }
-            }
-            if (($promptText[$cell] -eq ' ' -and $ink -ne 0) -or ($promptText[$cell] -ne ' ' -and $ink -lt 4)) {
-                $prompt = $false
-                break
-            }
-        }
-
-        # EFI preserves its expired white DVD prompt above the two dim BdsDxe lines.
-        # The firmware lines start at the far left and must occupy two separate row bands.
-        $bands = 0
-        $rowsWithInk = 0
-        for ($y = 86; $y -le 155; $y++) {
-            $ink = 0
-            for ($x = 0; $x -lt 430; $x += 4) {
-                $c = $frame.GetPixel($x, $y)
-                if ($c.R -gt 80 -and $c.G -gt 80 -and $c.B -gt 80 -and $c.R -eq $c.G -and $c.G -eq $c.B) { $ink++ }
-            }
-            if ($ink -ge 20) { $rowsWithInk++ }
-            else {
-                if ($rowsWithInk -ge 5) { $bands++ }
-                $rowsWithInk = 0
-            }
-        }
-        if ($rowsWithInk -ge 5) { $bands++ }
-
-        $body = 0
-        $setupBackground = 0
-        for ($y = 160; $y -lt $frame.Height; $y += 12) {
-            for ($x = 0; $x -lt $frame.Width; $x += 12) {
-                $c = $frame.GetPixel($x, $y)
-                if ($c.R -gt 75 -or $c.G -gt 75 -or $c.B -gt 75) { $body++ }
-                if ($c.B -gt 70 -and $c.B -gt $c.G + 25 -and $c.B -gt $c.R + 12) { $setupBackground++ }
-            }
-        }
-        if ($body -lt 8 -and $bands -eq 2) { return 'expired' }
-        if ($setupBackground -gt $frame.Width * ($frame.Height - 160) / 360) { return 'setup' }
-        if ($body -ge 8) { return 'busy' }
-        if ($prompt -and $bands -eq 0) { return 'prompt' }
-        return 'unknown'
+        # Firmware can keep the same physical font across modes, or scale the whole view.
+        # Check both layouts, giving the firmware error priority over any live-looking line.
+        $normalized = [Drawing.Bitmap]::new(1024, 768)
+        try {
+            $graphics = [Drawing.Graphics]::FromImage($normalized)
+            try {
+                $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+                $graphics.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::Half
+                $graphics.DrawImage($frame, 0, 0, $normalized.Width, $normalized.Height)
+            } finally { $graphics.Dispose() }
+            $scaled = Get-MvlOpticalFrameKind $normalized
+            if ($scaled -in @('expired', 'setup', 'prompt')) { return $scaled }
+            return $native
+        } finally { $normalized.Dispose() }
     } finally { $frame.Dispose() }
+}
+
+function Get-MvlOpticalFrameKind {
+    param([Parameter(Mandatory)][Drawing.Bitmap]$Frame)
+    if ($frame.Width -lt 620 -or $frame.Height -lt 400) { return 'unknown' }
+
+    # Microsoft EFI optical media prints this line in a 12-pixel monospace grid.
+    # Test every character cell, including the empty spaces, independent of its countdown dots.
+    $promptText = 'Press any key to boot from CD or DVD'
+    $prompt = $true
+    for ($cell = 0; $cell -lt $promptText.Length; $cell++) {
+        $ink = 0
+        $left = 32 + 12 * $cell
+        for ($x = $left; $x -lt $left + 12; $x += 2) {
+            for ($y = 18; $y -le 36; $y += 2) {
+                $c = $frame.GetPixel($x, $y)
+                if ($c.R -gt 190 -and $c.G -gt 190 -and $c.B -gt 190) { $ink++ }
+            }
+        }
+        if (($promptText[$cell] -eq ' ' -and $ink -ne 0) -or ($promptText[$cell] -ne ' ' -and $ink -lt 4)) {
+            $prompt = $false
+            break
+        }
+    }
+
+    # EFI preserves its expired white DVD prompt above the two dim BdsDxe lines.
+    # The firmware lines start at the far left and must occupy two separate row bands.
+    $bands = 0
+    $rowsWithInk = 0
+    for ($y = 86; $y -le 155; $y++) {
+        $ink = 0
+        for ($x = 0; $x -lt 430; $x += 4) {
+            $c = $frame.GetPixel($x, $y)
+            if ($c.R -gt 80 -and $c.G -gt 80 -and $c.B -gt 80 -and $c.R -eq $c.G -and $c.G -eq $c.B) { $ink++ }
+        }
+        if ($ink -ge 20) { $rowsWithInk++ }
+        else {
+            if ($rowsWithInk -ge 5) { $bands++ }
+            $rowsWithInk = 0
+        }
+    }
+    if ($rowsWithInk -ge 5) { $bands++ }
+
+    $body = 0
+    $setupBackground = 0
+    for ($y = 160; $y -lt $frame.Height; $y += 12) {
+        for ($x = 0; $x -lt $frame.Width; $x += 12) {
+            $c = $frame.GetPixel($x, $y)
+            if ($c.R -gt 75 -or $c.G -gt 75 -or $c.B -gt 75) { $body++ }
+            if ($c.B -gt 70 -and $c.B -gt $c.G + 25 -and $c.B -gt $c.R + 12) { $setupBackground++ }
+        }
+    }
+    if ($body -lt 8 -and $bands -eq 2) { return 'expired' }
+    if ($setupBackground -gt $frame.Width * ($frame.Height - 160) / 360) { return 'setup' }
+    if ($body -ge 8) { return 'busy' }
+    if ($prompt -and $bands -eq 0) { return 'prompt' }
+    return 'unknown'
 }
 
 function Start-MvlVboxOpticalSetup {

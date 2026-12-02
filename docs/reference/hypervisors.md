@@ -34,7 +34,8 @@ restart, which `mvl` never does for you).
 
 For a new optical installation on VirtualBox, `mvl` starts checking the guest screen while
 `VBoxManage startvm` is still running. It sends one key on a fresh Windows DVD prompt and stops
-sending input before Setup. If EFI reports no bootable device, the job stops early and keeps the
+sending input before Setup. The watcher recognizes both fixed-size and scaled firmware text.
+If EFI reports no bootable device, the job stops early and keeps the
 guest and last boot frame for inspection. Verify the attached Microsoft installation DVD before
 retrying with a fresh lab machine name. This leaves Secure Boot and the virtual TPM in place.
 
