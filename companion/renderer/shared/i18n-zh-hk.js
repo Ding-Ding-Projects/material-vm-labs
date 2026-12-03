@@ -284,6 +284,8 @@
     'self-hosted runner steps': '自架 runner 步驟',
     'self-hosted runner name': '自架 runner 名',
     'screenshot': '截圖',
+    'Screenshot': '截圖',
+    'Screenshot of the guest screen': '客體畫面截圖',
     'gh signed in': 'gh 登入咗',
     'Bundled offline': '已經打包，離線都用得',
     'bundled': '已經打包',

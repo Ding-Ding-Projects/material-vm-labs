@@ -21,6 +21,26 @@
   {
    "id": "phone",
    "name": "Phone boards"
+  },
+  {
+   "id": "forms",
+   "name": "Forms: inline info, modern fields"
+  },
+  {
+   "id": "empty",
+   "name": "Empty states"
+  },
+  {
+   "id": "onboarding",
+   "name": "First-run setup"
+  },
+  {
+   "id": "motion",
+   "name": "Dramatic moments"
+  },
+  {
+   "id": "components",
+   "name": "Material 3 Expressive components"
   }
  ],
  "boards": {
@@ -60,13 +80,61 @@
    "title": "Machines on a phone",
    "page": "phone",
    "is_interactive": true
+  },
+  "CreateSheet.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 760,
+   "h": 900,
+   "title": "Create machine sheet: inline info icons, wrapping system choice",
+   "page": "forms",
+   "is_interactive": true
+  },
+  "EmptyStates.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 560,
+   "title": "Empty states with a reason and a next step",
+   "page": "empty"
+  },
+  "Onboarding.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "First-run setup, every app",
+   "page": "onboarding"
+  },
+  "Motion.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 720,
+   "title": "Dramatic moments: drifting shapes, sheet arrival, live sweep, step burst",
+   "page": "motion",
+   "is_interactive": true
+  },
+  "Components.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 620,
+   "title": "Material 3 Expressive: button groups, switch, press shapes",
+   "page": "components",
+   "is_interactive": true
   }
  },
  "order": [
   "Main.dc.html",
   "MachinesPolish.dc.html",
   "OsBadges.dc.html",
-  "MachinesPhone.dc.html"
+  "MachinesPhone.dc.html",
+  "CreateSheet.dc.html",
+  "EmptyStates.dc.html",
+  "Onboarding.dc.html",
+  "Motion.dc.html",
+  "Components.dc.html"
  ],
  "notes": {
   "t_tabs": {
@@ -99,7 +167,7 @@
    "w": 360,
    "page": "machines",
    "fill": "blue",
-   "text": "Machines page, wide.\n\nShows: one OS badge per system (no more one terminal glyph for every Linux), running badges breathe, filter chips get a check when selected, summary counts become one segmented meter, raw ids (hyperv, ubuntu-desktop) become real names.\n\nTry: filter chips, Tweaks stage (loaded / loading / empty), seed, dark, motion.\n\nStands for: renderMachines() in manager/app.js + mvl.css/manager.css. Unbuilt: nothing beyond these styles; packaged app screenshots still to take on Windows."
+   "text": "Machines page, wide.\n\nShows: Material shapes drifting behind the heading, a light sweep on running addresses, one OS badge per system (no more one terminal glyph for every Linux), running badges breathe, filter chips get a check when selected, summary counts become one segmented meter, raw ids (hyperv, ubuntu-desktop) become real names.\n\nTry: filter chips, Tweaks stage (loaded / loading / empty), seed, dark, motion.\n\nStands for: renderMachines() in manager/app.js + mvl.css/manager.css. Unbuilt: nothing beyond these styles; packaged app screenshots still to take on Windows."
   },
   "s_badges": {
    "x": 3220,
@@ -124,6 +192,86 @@
    "page": "phone",
    "fill": "blue",
    "text": "Machines at 390 px.\n\nShows: chips scroll in one row, the summary meter stays one line, cards keep the OS badge and live power dot, actions wrap under the address.\n\nTry: Tweaks seed, dark, motion.\n\nStands for the manager at its narrowest window. Not yet checked on a real phone-width window of the packaged app."
+  },
+  "t_forms": {
+   "x": 0,
+   "y": -300,
+   "text": "Forms: inline info, modern fields",
+   "kind": "title1",
+   "maxW": 1220,
+   "page": "forms"
+  },
+  "s_create": {
+   "x": 840,
+   "y": 0,
+   "w": 360,
+   "page": "forms",
+   "fill": "blue",
+   "text": "Create machine sheet (and every guided form: Settings, Runners, Media).\n\nShows: the info button moves onto the label row instead of sitting alone on its own line; fields become rounded outlined boxes with a focus glow, not the older underline; the system choice wraps as chips so Ubuntu Desktop 24.04 and Domain controller are never cut off.\n\nTry: pick a system (the note below changes), Tweaks seed, dark, motion.\n\nStands for guidance.css + mvl.css .field + the .seg picker. Unverified in the packaged app."
+  },
+  "t_empty": {
+   "x": 0,
+   "y": -300,
+   "text": "Empty states",
+   "kind": "title1",
+   "maxW": 1880,
+   "page": "empty"
+  },
+  "s_empty": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "empty",
+   "fill": "blue",
+   "text": "Empty states (Receipts, Runners, a search with no match).\n\nShows: a floating icon tile with a soft halo above the heading, so an empty page reads as calm and intended, not broken.\n\nTry: Tweaks seed, dark, motion (float and halo stop).\n\nStands for the .empty block in mvl.css. The action buttons are what the page already offers; none is invented."
+  },
+  "t_onb": {
+   "x": 0,
+   "y": -300,
+   "text": "First-run setup",
+   "kind": "title1",
+   "maxW": 1880,
+   "page": "onboarding"
+  },
+  "s_onb": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "onboarding",
+   "fill": "blue",
+   "text": "First-run setup (manager, Build and Docs apps).\n\nShows: the card fits its content instead of a tall empty white panel, tiles gain an icon and lift on hover, the progress bar fills on arrival, the current step is a filled square.\n\nTry: Tweaks seed, dark, motion.\n\nStands for onboarding.css. Same steps and words as today."
+  },
+  "t_motion": {
+   "x": 0,
+   "y": -300,
+   "text": "Dramatic moments",
+   "kind": "title1",
+   "maxW": 1880,
+   "page": "motion"
+  },
+  "s_motion": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "motion",
+   "fill": "blue",
+   "text": "Dramatic moments, every app.\n\nShows: Material shapes drifting behind every page heading; sheets rising over a blurred page; a light sweep along a running machine's address; a finished setup step popping with one ring.\n\nTry: Replay, Tweaks seed, dark, motion (motion off stills every one; the still frame still reads).\n\nStands for polish.css. Each has a cause; none hides content or blocks input. Unverified in the packaged app."
+  },
+  "t_comp": {
+   "x": 0,
+   "y": -300,
+   "text": "Material 3 Expressive components",
+   "kind": "title1",
+   "maxW": 1880,
+   "page": "components"
+  },
+  "s_comp": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "components",
+   "fill": "blue",
+   "text": "Material 3 Expressive across all elements.\n\nShows: two- and three-choice pickers as connected button groups (selected morphs to a full pill); switches carry a check on the handle; buttons square off on press; cards round when pointed at; one focus ring; theme-coloured selection and scrollbars.\n\nTry: pick a network, flip the switch, press the buttons. Tweaks seed, dark, motion.\n\nStands for polish.css over mvl.css."
   }
  },
  "designSystems": []

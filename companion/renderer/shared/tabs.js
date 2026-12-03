@@ -71,7 +71,7 @@
         if (i.group !== group) { group = i.group; h += `<div class="tabcat-group" role="presentation">${esc(group || '')}</div>`; }
         h += `<button type="button" class="tabcat-item" role="option" aria-selected="false" data-id="${esc(i.id)}" data-n="${n}" tabindex="${n === 0 ? 0 : -1}">${i.icon || ''}<span class="grow">${esc(i.label)}</span><span class="pill ${i.closed ? 'amber' : 'lime'}">${esc(i.state || (i.closed ? 'Closed' : 'Open'))}</span></button>`;
       });
-      list.innerHTML = h || '<div class="empty"><h2>No destination matches</h2><p>Try fewer words, or switch search mode.</p></div>';
+      list.innerHTML = h || '<div class="empty" data-glyph="search"><h2>No destination matches</h2><p>Try fewer words, or switch search mode.</p></div>';
     }
     function pick(id) { close(); o.onPick(id); }
     list.addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) pick(b.dataset.id); });

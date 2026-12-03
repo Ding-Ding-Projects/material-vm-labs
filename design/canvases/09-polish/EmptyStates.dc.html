@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Empty states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;display=swap">
+<style>
+body{margin:0}
+.es *{box-sizing:border-box}
+.es button{font:inherit;cursor:pointer}
+@keyframes esIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes esFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes esHalo{0%{transform:scale(.85);opacity:.7}100%{transform:scale(1.35);opacity:0}}
+.es .in{animation:esIn .5s cubic-bezier(.2,0,0,1) both}
+.es .float{animation:esFloat 4s ease-in-out infinite}
+.es .halo{animation:esHalo 3s ease-out infinite}
+.es.still *,.es.still *::before,.es.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.es *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="es {{stillClass}}" style="width:1440px;height:560px;font-family:'Roboto Flex',system-ui,sans-serif;background:{{bg}};color:{{ink}};padding:40px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">
+  <sc-for list="{{cards}}" as="c" hint-placeholder-count="3">
+    <section class="in" aria-label="{{c.title}}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:40px 32px;border-radius:32px;background:{{surfLow}};text-align:center;animation-delay:{{c.delay}}">
+      <span class="float" aria-hidden="true" style="position:relative;width:96px;height:96px;display:grid;place-items:center">
+        <span class="halo" style="position:absolute;inset:0;border-radius:50%;background:{{c.halo}}"></span>
+        <span style="position:relative;width:88px;height:88px;border-radius:{{c.shape}};background:{{c.tile}};color:{{c.tileInk}};display:grid;place-items:center">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{c.glyph}}"></path></svg>
+        </span>
+      </span>
+      <h2 style="margin:6px 0 0;font-size:26px;line-height:32px;font-weight:760;letter-spacing:-.01em">{{c.title}}</h2>
+      <p style="margin:0;max-width:340px;font-size:15px;line-height:22px;color:{{mute}}">{{c.body}}</p>
+      <button type="button" style="margin-top:6px;height:48px;padding:0 22px;border:0;border-radius:24px;background:{{c.btnBg}};color:{{c.btnInk}};font-weight:650;font-size:15px">{{c.action}}</button>
+    </section>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#6750A4","options":["#6750A4","#006A6A","#0061A4","#984061"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.props.seed ?? '#6750A4', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, pct, b) => 'color-mix(in srgb, ' + a + ' ' + pct + '%, ' + b + ')';
+    const bg = d ? '#141316' : '#fffbff';
+    const defs = [
+      ['No receipts yet', 'A receipt is written for every fresh-host build, bound to the exact commit. Run a fresh build from a machine.', 'Open Machines', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', '28px', s],
+      ['No runner on duty', 'Pick a private repository and a machine, and the runner starts taking jobs.', 'Put a runner to work', 'M3 12h4l2-6 4 12 2-6h6', '50%', '#00696b'],
+      ['No machine matches', 'Try fewer words, or switch the search to plain text.', 'Clear the search', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4M8 11h6', '28px 44px 28px 44px', '#7d5700']
+    ];
+    const cards = defs.map(([title, body, action, glyph, shape, tone], i) => ({
+      title, body, action, glyph, shape, tile: mix(tone, d ? 40 : 18, bg), tileInk: d ? '#fff' : mix(tone, 75, '#000'),
+      halo: mix(tone, d ? 25 : 14, 'transparent'), btnBg: i === 0 ? s : 'transparent', btnInk: i === 0 ? '#fff' : (d ? mix(s, 40, '#fff') : s),
+      delay: (i * 0.08).toFixed(2) + 's'
+    }));
+    return { stillClass: m ? '' : 'still', bg, ink: d ? '#e6e1e6' : '#1c1b1e', mute: d ? '#cac4cf' : '#5f5a66', surfLow: d ? '#1c1b1e' : '#f7f2f7', cards };
+  }
+}
+</script>
+</body>
+</html>

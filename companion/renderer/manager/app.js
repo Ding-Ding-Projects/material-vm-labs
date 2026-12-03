@@ -479,15 +479,15 @@
     renderHero(ms); filterCounts(ms);
     const lastEl = $('#gLast', P.machines), cards = $('#gCards', P.machines), err = $('#gError', P.machines);
     err.innerHTML = state.loadError ? `<div class="errbox" role="alert">${esc(state.loadError)}</div>` : '';
-    if (ms === null) { lastEl.textContent = ''; cards.innerHTML = '<div class="empty"><h2>Loading machines</h2><p>' + emptyText('Asking the CLI for every lab machine...') + '</p></div>'; return; }
+    if (ms === null) { lastEl.textContent = ''; cards.innerHTML = '<div class="empty" data-glyph="load"><h2>Loading machines</h2><p>' + emptyText('Asking the CLI for every lab machine...') + '</p></div>'; return; }
     const last = state.receipts.find((x) => x.kind !== 'install' && x.verdict);
     lastEl.innerHTML = last ? '<span>Last fresh build</span>: <span>' + esc(last.verdict) + '</span>' : '<span>No fresh build yet</span>';
     lastEl.className = 'mnote' + (last ? (last.verdict === 'passed' ? ' ok' : ' bad') : '');
     if (machineSearch.invalid()) { cards.innerHTML = '<div class="errbox">That regex pattern is not valid, so nothing was filtered.</div>'; return; }
     const list = visibleMachines();
     if (machineSearch.active()) machineSearch.setStatus(list.length + ' of ' + ms.length + ' machines');
-    if (!ms.length) { cards.innerHTML = '<div class="empty"><h2>No machines yet</h2><p>' + emptyText('Create a fresh Windows 11 machine. It installs unattended from official media and takes about 13 minutes.') + '</p><p><button type="button" class="btn primary" data-act="create">+ Create your first machine</button></p></div>'; return; }
-    if (!list.length) { cards.innerHTML = '<div class="empty"><h2>No machine matches</h2><p>' + emptyText('Try fewer words, or switch search mode.') + '</p></div>'; return; }
+    if (!ms.length) { cards.innerHTML = '<div class="empty" data-glyph="machine"><h2>No machines yet</h2><p>' + emptyText('Create a fresh Windows 11 machine. It installs unattended from official media and takes about 13 minutes.') + '</p><p><button type="button" class="btn primary" data-act="create">+ Create your first machine</button></p></div>'; return; }
+    if (!list.length) { cards.innerHTML = '<div class="empty" data-glyph="search"><h2>No machine matches</h2><p>' + emptyText('Try fewer words, or switch search mode.') + '</p></div>'; return; }
     const seen = new Set(seenCards);
     // Domain controllers hold their sub machines as a tree; everything else stays a flat list.
     const cardFor = (m, role) => {
@@ -664,7 +664,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   }
   function buildMachine(el, name) {
     el.innerHTML = `<div class="mhead"><button type="button" class="iconbtn tonal" data-back aria-label="Back to Machines"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button><span class="osb" data-osb aria-hidden="true"></span><div class="mh-id"><h1 class="mname" data-mname></h1><span class="small" data-msub></span></div><div class="mh-state"><span class="pill" data-pill></span><span class="chips" data-chips></span></div>
-<div class="mh-acts"><button type="button" class="btn primary" data-d="power">Start</button><button type="button" class="btn" data-d="share" hidden>Shared folder</button><button type="button" class="btn" data-d="reset">Reset to baseline</button><button type="button" class="btn" data-d="shot">screenshot</button><button type="button" class="btn" data-d="export">Export details</button><button type="button" class="btn danger" data-d="scrap">Scrap</button></div></div>
+<div class="mh-acts"><button type="button" class="btn primary" data-d="power">Start</button><button type="button" class="btn" data-d="share" hidden>Shared folder</button><button type="button" class="btn" data-d="reset">Reset to baseline</button><button type="button" class="btn" data-d="shot">Screenshot</button><button type="button" class="btn" data-d="export">Export details</button><button type="button" class="btn danger" data-d="scrap">Scrap</button></div></div>
 <div class="cols mcols">
 <section class="card hero-ip" aria-label="Connect"><span class="eyebrow">Connect</span><div class="row" style="align-items:baseline;gap:12px"><span class="ipbig" data-ip>no address</span><button type="button" class="btn sm" data-d="copy" aria-label="Copy the IP address">Copy</button><button type="button" class="btn sm" data-d="ip">Refresh</button></div>
 <div class="row"><button type="button" class="btn big" data-d="rdp">Remote Desktop</button><span class="small" data-rdphint style="max-width:260px"></span></div>
@@ -678,7 +678,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
 <section class="card" aria-label="self-hosted runners"><span class="eyebrow">self-hosted runners</span><p class="muted" style="margin:0;font-size:14px">Private repositories only. Paste the registration token; it goes to the CLI on standard input and never touches a file.</p>
 <label class="field">Private repository<input data-f="ghrepo" class="mono" placeholder="owner/name" autocomplete="off" spellcheck="false"></label><label class="field">Labels (optional, comma separated)<input data-f="ghlabels" class="mono" autocomplete="off"></label><label class="field">Registration token<input data-f="ghtoken" type="password" class="mono" placeholder="kept in memory only" autocomplete="off"></label>
 <div class="errbox" data-gherr hidden></div><div class="row"><button type="button" class="btn amber" data-d="hire">Host a self-hosted runner</button></div><div class="runlist" data-gh></div></section>
-<section class="card" aria-label="screenshot" data-shotcard hidden><span class="eyebrow">screenshot</span><p class="small" data-shotinfo></p><img class="shotimg" alt="screenshot of the guest screen" data-shotimg></section>
+<section class="card" aria-label="Screenshot" data-shotcard hidden><span class="eyebrow">Screenshot</span><p class="small" data-shotinfo></p><img class="shotimg" alt="Screenshot of the guest screen" data-shotimg></section>
 <section class="card" aria-label="Details"><span class="eyebrow">Details</span><dl class="kv" data-kv></dl></section>
 </div>`;
     const ui = { el, repo: $('[data-f=repo]', el), net: null, entry: 'build' };
@@ -702,7 +702,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
       if (act === 'ip') { const r = await cli('ip', { name }); if (r.ok && r.data && r.data.ip) { m.IP = r.data.ip; updateMachine(name); } else toast('IP: ' + (r.error || 'no address'), 'error'); return; }
       if (act === 'shot') {
         d.disabled = true; d.textContent = 'Capturing…';
-        const r = await api.shot(name); d.disabled = false; d.textContent = 'screenshot';
+        const r = await api.shot(name); d.disabled = false; d.textContent = 'Screenshot';
         const card = $('[data-shotcard]', el); card.hidden = false;
         if (r.ok) { $('[data-shotimg]', el).src = r.dataUrl; $('[data-shotinfo]', el).textContent = `Saved ${r.file} (${bytes(r.bytes)})`; $('[data-shotimg]', el).hidden = false; }
         else { $('[data-shotimg]', el).hidden = true; $('[data-shotinfo]', el).textContent = 'screenshot failed: ' + r.error; }
@@ -799,8 +799,8 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     if (recSearch.invalid()) { list.innerHTML = '<div class="errbox">That regex pattern is not valid, so nothing was filtered.</div>'; return; }
     let rs = state.receipts;
     if (recSearch.active()) { rs = rs.filter((r) => recSearch.test(receiptText(r))); recSearch.setStatus(rs.length + ' of ' + state.receipts.length + ' receipts'); }
-    if (!state.receipts.length) { list.innerHTML = '<div class="empty"><h2>No receipts yet</h2><p>' + emptyText('A receipt is written for every fresh-host build, bound to the exact commit. Run a fresh build from a machine.') + '</p></div>'; return; }
-    if (!rs.length) { list.innerHTML = '<div class="empty"><h2>No receipt matches</h2></div>'; return; }
+    if (!state.receipts.length) { list.innerHTML = '<div class="empty" data-glyph="receipt"><h2>No receipts yet</h2><p>' + emptyText('A receipt is written for every fresh-host build, bound to the exact commit. Run a fresh build from a machine.') + '</p></div>'; return; }
+    if (!rs.length) { list.innerHTML = '<div class="empty" data-glyph="search"><h2>No receipt matches</h2></div>'; return; }
     list.innerHTML = rs.map((r) => {
       const c = r.verdict === 'passed' ? 'lime' : 'red';
       const sf = r.dependencies ? `dependencies acquired: ${r.dependencies.folders || 0} new folders (${r.dependencies.megabytes || 0} MB), ${r.dependencies.tools} tools on PATH, ${r.dependencies.programs} programs, ${r.dependencies.choco} Chocolatey packages` : '';

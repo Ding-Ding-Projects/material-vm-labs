@@ -101,19 +101,176 @@ p.mvl-provenance[data-state="unavailable"], .mvl-provenance.mvl-provenance[data-
   background: var(--md-sys-color-outline-variant); box-shadow: 0 0 0 3px var(--md-sys-color-surface-container-low);
 }
 .mcard .osb .osb-dot.on { background: var(--ok, #2e7d32); animation: pl-ring 2.2s ease-out infinite; }
-.mcard .osb .osb-dot.busy { background: conic-gradient(var(--md-sys-color-primary) 0 72%, var(--md-sys-color-primary-container) 0); animation: pl-spin 1.2s linear infinite; }
+.mcard .osb .osb-dot.busy { background: conic-gradient(var(--md-sys-color-primary) 0 33%, var(--md-sys-color-tertiary) 0 66%, var(--ok, #2e7d32) 0); animation: pl-spin 1.2s linear infinite; }
 @keyframes pl-ring { 0% { box-shadow: 0 0 0 3px var(--md-sys-color-surface-container-low), 0 0 0 3px color-mix(in srgb, var(--ok, #2e7d32) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 3px var(--md-sys-color-surface-container-low), 0 0 0 11px transparent; } }
 @keyframes pl-spin { to { transform: rotate(360deg); } }
 .mcard { transition: box-shadow var(--fade), transform .2s var(--ease, ease); }
 .mcard:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgb(0 0 0 / .10); }
 .mcard:hover .osb { transform: rotate(-6deg) scale(1.05); transition: transform .3s var(--ease, ease); }
 
+/* ---------- Guided forms: the info button sits on the label row, not on a line of its own ---------- */
+.gd-wrap { position: relative; }
+.gd-wrap > .gd-entry { position: absolute; z-index: 1; margin: 0; top: -9px; right: -6px; }
+.gd-wrap > .gd-entry .gd-info.iconbtn { position: relative; width: 36px; height: 36px; min-width: 36px; border-radius: 18px; transition: background-color var(--fade); }
+.gd-wrap > .gd-entry .gd-info.iconbtn:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent); }
+.gd-wrap > .gd-entry .gd-info.iconbtn::after { content: ""; position: absolute; inset: -6px; } /* 48 px target */
+.gd-wrap > .gd-entry .gd-info svg { width: 18px; height: 18px; }
+/* Controls without a label row (switch rows, pickers): the button sits at the row's right edge. */
+.gd-wrap:not(:has(> .field)) > .gd-entry { top: 8px; right: -4px; }
+.gd-wrap:not(:has(> .field)) > .gd-host + *:not(.card) { margin-right: 44px; }
+.gd-wrap:has(> .gd-host + .card) > .gd-entry { top: 14px; right: 14px; }
+
+/* ---------- Fields: rounded outlined boxes with a focus glow ---------- */
+.field input, .field select, .field textarea {
+  border-radius: 16px; background: var(--md-sys-color-surface-container-low);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant);
+}
+.field input:hover, .field select:hover, .field textarea:hover { box-shadow: inset 0 0 0 1px var(--md-sys-color-outline); }
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 2px var(--md-sys-color-primary), 0 0 0 4px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
+}
+
+/* ---------- Pickers with four or more choices wrap as chips instead of cutting labels off ---------- */
+.seg:not(.sm):has(> button:nth-child(4)) { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; background: transparent; }
+.seg:not(.sm):has(> button:nth-child(4)) > button {
+  flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px;
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); font: 600 14px/16px var(--body);
+}
+.seg:not(.sm):has(> button:nth-child(4)) > button[aria-pressed="true"] {
+  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); box-shadow: none; border-radius: 22px; padding-left: 12px;
+}
+
+/* ---------- Empty states: a floating icon tile with a soft halo ---------- */
+.empty[data-glyph] p { max-width: 560px; }
+.empty[data-glyph] { display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 32px; }
+.empty[data-glyph]::before {
+  content: ""; width: 88px; height: 88px; margin-bottom: 14px; border-radius: 28px; flex: none;
+  background-color: var(--md-sys-color-primary-container);
+  background-image: var(--empty-glyph); background-repeat: no-repeat; background-position: center; background-size: 40px;
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+  animation: pl-float 4s ease-in-out infinite;
+}
+.empty[data-glyph="search"]::before { border-radius: 28px 44px 28px 44px; background-color: var(--md-sys-color-tertiary-container); box-shadow: 0 0 0 10px color-mix(in srgb, var(--md-sys-color-tertiary) 8%, transparent); }
+.empty[data-glyph="runner"]::before { border-radius: 50%; }
+.empty[data-glyph="load"]::before { animation: pl-float 4s ease-in-out infinite, pl-breathe 1.6s ease-in-out infinite; }
+.empty[data-glyph="receipt"] { --empty-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322005d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'/%3E%3C/svg%3E"); }
+.empty[data-glyph="machine"], .empty[data-glyph="load"] { --empty-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322005d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v11H4zM8 20h8M12 16v4'/%3E%3C/svg%3E"); }
+.empty[data-glyph="runner"] { --empty-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322005d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l2-6 4 12 2-6h6'/%3E%3C/svg%3E"); }
+.empty[data-glyph="doc"] { --empty-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322005d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l3 3v15H6zM9 11h6M9 15h6'/%3E%3C/svg%3E"); }
+.empty[data-glyph="search"] { --empty-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2331101d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4M8 11h6'/%3E%3C/svg%3E"); }
+[data-theme="dark"] .empty[data-glyph]::before { background-color: var(--md-sys-color-primary); }
+[data-theme="dark"] .empty[data-glyph="search"]::before { background-color: var(--md-sys-color-tertiary); }
+@keyframes pl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes pl-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+
+/* ---------- First-run setup: the card fits its content, tiles get an icon and lift ---------- */
+.onb-card { min-height: 0; }
+.onb-bar > i { transform-origin: left; animation: pl-fill .9s var(--ease, ease) both; }
+@keyframes pl-fill { from { transform: scaleX(0); } }
+.onb-step[aria-current="step"] .onb-dot { border-radius: 10px; }
+.onb-tiles { counter-reset: onbt; }
+.onb-tile { counter-increment: onbt; gap: 8px; padding: 20px; border-radius: 24px; transition: transform .25s var(--ease, ease), box-shadow .25s; }
+.onb-tile:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgb(0 0 0 / .10); }
+.onb-tile::before {
+  content: counter(onbt); width: 40px; height: 40px; margin-bottom: 4px; display: grid; place-items: center;
+  border-radius: 14px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);
+  font: 800 16px/1 var(--display);
+}
+.onb-tile:nth-child(2)::before { border-radius: 50%; background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
+.onb-tile:nth-child(3)::before { border-radius: 14px 22px 14px 22px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+
+/* ---------- Material 3 Expressive finish for every element ---------- */
+/* Pickers of two or three choices become a connected button group: full outer corners, tight inner
+   corners, and the selected choice morphs to a full pill. */
+.seg:not(.sm):not(:has(> button:nth-child(4))) { gap: 2px; padding: 0; background: transparent; border-radius: 0; }
+.seg:not(.sm):not(:has(> button:nth-child(4))) > button {
+  background: var(--md-sys-color-surface-container-highest); border-radius: 8px;
+  transition: border-radius .35s cubic-bezier(.34, 1.4, .64, 1), background-color var(--fade), color var(--fade);
+}
+.seg:not(.sm):not(:has(> button:nth-child(4))) > button:first-child { border-radius: 24px 8px 8px 24px; }
+.seg:not(.sm):not(:has(> button:nth-child(4))) > button:last-child { border-radius: 8px 24px 24px 8px; }
+.seg:not(.sm):not(:has(> button:nth-child(4))) > button[aria-pressed="true"] { border-radius: 24px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.seg:not(.sm):not(:has(> button:nth-child(4))) > button:active:not(:disabled) { border-radius: 14px; }
+.seg button[aria-pressed="true"]::before { content: ""; display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* Switches: a check mark rides the handle when on. */
+input[role="switch"]::after { content: ""; position: absolute; top: 10px; left: 31px; width: 16px; height: 16px; opacity: 0; transform: scale(.4); background: var(--md-sys-color-primary); transition: opacity var(--fade), transform var(--morph);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+input[role="switch"]:checked::after { opacity: 1; transform: none; }
+/* Cards respond to the pointer with a shape change, as Expressive surfaces do. */
+.card:hover { border-radius: 28px; }
+/* One focus indicator everywhere a component has not drawn its own. */
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+/* Text selection and scrollbars in the theme's colours. */
+::selection { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+* { scrollbar-width: thin; scrollbar-color: var(--md-sys-color-outline-variant) transparent; }
+
+/* ---------- Dramatic moments: each one has a cause, none hides content or blocks input ---------- */
+/* Page heads: a cluster of Material shapes drifts slowly behind the right side of the heading. */
+.phead { position: relative; isolation: isolate; z-index: 2; } /* above the cards, so the floating Create machine button inside it stays on top */
+/* Three Material shapes in three theme colours, each drifting on its own path and speed. */
+.phead::after, .phead .ttl::after, .phead .ttl::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+}
+.phead::after {
+  top: -58px; right: 40px; width: 150px; height: 150px; opacity: .6;
+  background: var(--md-sys-color-primary-container);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50%204c6%200%209%206%2015%207s12-3%2016%201%201%2011%205%2016%2010%207%2010%2014-6%209-7%2015%203%2012-1%2016-11%201-16%205-7%2010-14%2010-9-6-15-7-12%203-16-1-1-11-5-16S4%2057%204%2050s6-9%207-15-3-12%201-16%2011-1%2016-5S43%204%2050%204z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50%204c6%200%209%206%2015%207s12-3%2016%201%201%2011%205%2016%2010%207%2010%2014-6%209-7%2015%203%2012-1%2016-11%201-16%205-7%2010-14%2010-9-6-15-7-12%203-16-1-1-11-5-16S4%2057%204%2050s6-9%207-15-3-12%201-16%2011-1%2016-5S43%204%2050%204z'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: pl-drift 26s ease-in-out infinite alternate, pl-spin-slow 60s linear infinite;
+}
+.phead .ttl::after {
+  top: 34px; right: 150px; width: 128px; height: 54px; opacity: .55;
+  background: var(--md-sys-color-tertiary-container);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 60'%3E%3Crect width='140' height='60' rx='30'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 60'%3E%3Crect width='140' height='60' rx='30'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: pl-drift-b 19s ease-in-out infinite alternate;
+}
+.phead .ttl::before {
+  top: -30px; right: -8px; width: 52px; height: 52px; border-radius: 50%; opacity: .6;
+  background: var(--ok-bg, var(--md-sys-color-secondary-container));
+  animation: pl-drift-c 14s ease-in-out infinite alternate;
+}
+@keyframes pl-drift { 0% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(-28px, 12px) rotate(6deg); } 100% { transform: translate(-8px, -10px) rotate(-4deg); } }
+@keyframes pl-drift-b { 0% { transform: translate(0, 0) rotate(-14deg); } 100% { transform: translate(36px, -14px) rotate(8deg); } }
+@keyframes pl-drift-c { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(-30px, 22px) scale(1.25); } }
+@keyframes pl-spin-slow { to { rotate: 360deg; } }
+@media (max-width: 720px) { .phead::after { width: 96px; height: 96px; right: 8px; } .phead .ttl::after { display: none; } }
+
+/* Sheets arrive over a blurred page and rise into place. */
+.scrim { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: pl-fade .28s ease both; }
+.scrim > .sheet { animation: pl-rise .5s var(--ease, cubic-bezier(.2,0,0,1)) both; }
+@keyframes pl-fade { from { opacity: 0; } }
+@keyframes pl-rise { from { opacity: 0; transform: translateY(28px) scale(.97); } }
+
+/* A running machine's address row carries a slow light sweep: the machine is live. */
+.mcard :has(> .ip.mono) { position: relative; overflow: hidden; }
+.mcard :has(> .ip.mono)::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--ok, #2e7d32) 16%, transparent) 42%, color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent) 52%, color-mix(in srgb, var(--md-sys-color-tertiary) 14%, transparent) 62%, transparent 78%);
+  transform: translateX(-100%); animation: pl-sweep 3.6s ease-in-out infinite;
+}
+@keyframes pl-sweep { 0%, 15% { transform: translateX(-100%); } 75%, 100% { transform: translateX(100%); } }
+
+/* The active tab pops into its pill when it changes. */
+.dockview-theme-material .dv-tab.dv-active-tab { animation: pl-tab .32s var(--ease, cubic-bezier(.2,0,0,1)) both; }
+@keyframes pl-tab { from { transform: scale(.92); } }
+
+/* Setup: a finished step's dot pops and sends out one ring. */
+.onb-dot.ok { position: relative; animation: pl-pop .45s cubic-bezier(.34,1.56,.64,1) both; }
+.onb-dot.ok::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 0 var(--ok, #2e7d32); animation: pl-burst .9s ease-out .1s both; }
+@keyframes pl-pop { from { transform: scale(.4); } }
+@keyframes pl-burst { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok, #2e7d32) 70%, transparent), 0 0 0 0 color-mix(in srgb, var(--md-sys-color-primary) 60%, transparent), 0 0 0 0 color-mix(in srgb, var(--md-sys-color-tertiary) 60%, transparent); } to { box-shadow: 0 0 0 10px transparent, 0 0 0 18px transparent, 0 0 0 26px transparent; } }
+
 /* ---------- Motion off and reduced motion ---------- */
-:root[data-motion="off"] :is(.fchip, .mcard, .osb, .osb-dot, .hmeter i, .dv-tab, .dv-material-tab-close, .workspace-tools select),
-:root[data-motion="off"] :is(.fchip, .osb-dot)::before { animation: none !important; transition: none !important; }
-:root[data-motion="off"] .mcard:hover, :root[data-motion="off"] .mcard:hover .osb { transform: none; }
+:root[data-motion="off"] :is(.fchip, .mcard, .osb, .osb-dot, .hmeter i, .onb-tile, .onb-bar > i, .gd-info, .dv-tab, .dv-material-tab-close, .workspace-tools select),
+:root[data-motion="off"] :is(.fchip, .osb-dot, .empty)::before,
+:root[data-motion="off"] :is(.phead, .phead .ttl, .onb-dot, .mcard *)::after, :root[data-motion="off"] .phead .ttl::before,
+:root[data-motion="off"] :is(.scrim, .scrim > .sheet, .onb-dot, .dv-tab) { animation: none !important; transition: none !important; }
+:root[data-motion="off"] :is(.mcard, .onb-tile):hover, :root[data-motion="off"] .mcard:hover .osb { transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.fchip, .mcard, .osb, .osb-dot, .hmeter i, .dv-tab, .dv-material-tab-close, .workspace-tools select),
-  .fchip::before { animation: none !important; transition: none !important; }
-  .mcard:hover, .mcard:hover .osb { transform: none; }
+  :is(.fchip, .mcard, .osb, .osb-dot, .hmeter i, .onb-tile, .onb-bar > i, .gd-info, .dv-tab, .dv-material-tab-close, .workspace-tools select),
+  .fchip::before, .empty::before, .phead::after, .phead .ttl::after, .phead .ttl::before, .onb-dot::after, .mcard *::after, .scrim, .scrim > .sheet, .onb-dot { animation: none !important; transition: none !important; }
+  .mcard:hover, .mcard:hover .osb, .onb-tile:hover { transform: none; }
 }

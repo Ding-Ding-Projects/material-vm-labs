@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dramatic moments</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0}
+.mo *{box-sizing:border-box}
+.mo button{font:inherit;cursor:pointer}
+@keyframes moDrift{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(-28px,12px) rotate(6deg)}100%{transform:translate(-8px,-10px) rotate(-4deg)}}
+@keyframes moFade{from{opacity:0}}
+@keyframes moRise{from{opacity:0;transform:translateY(28px) scale(.97)}}
+@keyframes moSweep{0%,15%{transform:translateX(-100%)}75%,100%{transform:translateX(100%)}}
+@keyframes moPop{from{transform:scale(.4)}}
+@keyframes moBurst{from{box-shadow:0 0 0 0 var(--okRing),0 0 0 0 var(--r2),0 0 0 0 var(--r3)}to{box-shadow:0 0 0 10px transparent,0 0 0 18px transparent,0 0 0 26px transparent}}
+@keyframes moIn{from{opacity:0;transform:translateY(14px)}}
+.mo .drift{animation:moDrift 26s ease-in-out infinite alternate}
+.mo .fade{animation:moFade .28s ease both}
+.mo .rise{animation:moRise .5s cubic-bezier(.2,0,0,1) both}
+.mo .sweep{animation:moSweep 3.6s ease-in-out infinite}
+.mo .pop{animation:moPop .45s cubic-bezier(.34,1.56,.64,1) both}
+.mo .burst{animation:moBurst .9s ease-out .1s both}
+.mo .in{animation:moIn .5s cubic-bezier(.2,0,0,1) both}
+.mo.still *,.mo.still *::before,.mo.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.mo *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="mo {{stillClass}}" style="width:1440px;height:720px;font-family:'Roboto Flex',system-ui,sans-serif;background:{{bg}};color:{{ink}};padding:40px;display:flex;flex-direction:column;gap:20px;--okRing:{{okRing}};--r2:{{r2}};--r3:{{r3}}">
+  <div style="display:flex;align-items:center;gap:16px">
+    <span style="flex:1;font-size:15px;color:{{mute}}">Four moments, each with a cause. Replay runs them again.</span>
+    <button type="button" onClick="{{replay}}" style="height:48px;padding:0 22px;border:0;border-radius:24px;background:{{seed}};color:#fff;font-weight:650;font-size:15px">Replay</button>
+  </div>
+  <sc-if value="{{show}}" hint-placeholder-val="{{ true }}">
+  <div style="flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:20px">
+    <section class="in" aria-label="Page heading backdrop" style="position:relative;overflow:hidden;isolation:isolate;padding:28px;border-radius:32px;background:{{surfLow}}">
+      <svg class="drift" aria-hidden="true" viewBox="0 0 360 200" width="360" height="200" style="position:absolute;z-index:-1;top:-30px;right:-24px;opacity:.6;fill:{{shape}}"><g transform="translate(150 10) scale(1.7)"><path d="M50 4c6 0 9 6 15 7s12-3 16 1 1 11 5 16 10 7 10 14-6 9-7 15 3 12-1 16-11 1-16 5-7 10-14 10-9-6-15-7-12 3-16-1-1-11-5-16S4 57 4 50s6-9 7-15-3-12 1-16 11-1 16-5S43 4 50 4z"></path></g><rect x="20" y="110" width="130" height="56" rx="28" transform="rotate(-14 85 138)" fill="{{shape2}}"></rect><circle cx="96" cy="46" r="22" fill="{{shape3}}"></circle></svg>
+      <span style="font-size:12px;font-weight:700;letter-spacing:.12em;color:{{eyebrow}}">LAB MACHINES ON THIS PC</span>
+      <h2 style="margin:6px 0 0;font-size:40px;font-weight:760;letter-spacing:-.02em">Machines</h2>
+      <p style="margin:10px 0 0;font-size:14px;color:{{mute}}">Page headings: shapes drift slowly behind the right side.</p>
+    </section>
+    <section class="in" aria-label="Sheet arrival" style="position:relative;overflow:hidden;border-radius:32px;background:{{surfLow}};animation-delay:.06s">
+      <div style="position:absolute;inset:0;padding:28px;display:flex;flex-direction:column;gap:10px;opacity:.9">
+        <div style="height:14px;width:40%;border-radius:7px;background:{{bar}}"></div><div style="height:14px;width:70%;border-radius:7px;background:{{bar}}"></div><div style="height:14px;width:55%;border-radius:7px;background:{{bar}}"></div>
+      </div>
+      <div class="fade" style="position:absolute;inset:0;background:rgba(0,0,0,.3);backdrop-filter:blur(6px)"></div>
+      <div class="rise" role="dialog" aria-label="Create a machine" style="position:absolute;left:48px;right:48px;top:36px;padding:22px;border-radius:28px;background:{{sheet}};box-shadow:0 12px 40px rgba(0,0,0,.24)">
+        <b style="font-size:22px">Create a machine</b>
+        <p style="margin:6px 0 0;font-size:14px;color:{{mute}}">Sheets rise in over a blurred page.</p>
+      </div>
+    </section>
+    <section class="in" aria-label="Live address" style="padding:28px;border-radius:32px;background:{{surfLow}};display:flex;flex-direction:column;justify-content:center;gap:12px;animation-delay:.12s">
+      <div style="position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;height:56px;padding:0 18px;border-radius:16px;background:{{surfHigh}}">
+        <span style="width:12px;height:12px;border-radius:6px;background:{{ok}}"></span>
+        <span style="flex:1;font-family:'Roboto Mono',monospace;font-size:20px">192.168.50.21</span>
+        <span style="font-size:12px;font-weight:600;color:{{mute}}">NAT</span>
+        <span class="sweep" aria-hidden="true" style="position:absolute;inset:0;background:linear-gradient(100deg,transparent 25%,{{sweepCol}} 42%,{{sweep2}} 52%,{{sweep3}} 62%,transparent 78%)"></span>
+      </div>
+      <p style="margin:0;font-size:14px;color:{{mute}}">A running machine's address row carries a slow light sweep.</p>
+    </section>
+    <section class="in" aria-label="Step done" style="padding:28px;border-radius:32px;background:{{surfLow}};display:flex;flex-direction:column;justify-content:center;gap:16px;animation-delay:.18s">
+      <div style="display:flex;align-items:center;gap:14px">
+        <span class="pop" style="position:relative;width:40px;height:40px;border-radius:20px;display:grid;place-items:center;background:{{okBg}};color:{{okInk}}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+          <span class="burst" style="position:absolute;inset:0;border-radius:20px"></span>
+        </span>
+        <div style="display:flex;flex-direction:column"><b style="font-size:17px">First machine</b><span style="font-size:13px;color:{{mute}}">Done</span></div>
+      </div>
+      <p style="margin:0;font-size:14px;color:{{mute}}">Setup: a finished step's dot pops and sends out one ring.</p>
+    </section>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#6750A4","options":["#6750A4","#006A6A","#0061A4","#984061"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":720}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { show: true }; }
+  renderVals() {
+    const s = this.props.seed ?? '#6750A4', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, pct, b) => 'color-mix(in srgb, ' + a + ' ' + pct + '%, ' + b + ')';
+    const bg = d ? '#141316' : '#fffbff', ok = d ? '#7bd88a' : '#2e7d32';
+    return {
+      stillClass: m ? '' : 'still', bg, ink: d ? '#e6e1e6' : '#1c1b1e', mute: d ? '#cac4cf' : '#5f5a66', seed: s,
+      surfLow: d ? '#1c1b1e' : '#f7f2f7', surfHigh: d ? '#2b292d' : '#ece7eb', sheet: d ? '#2b292d' : '#fdf8fd', bar: d ? '#363438' : '#e6e1e6',
+      shape: mix(s, d ? 45 : 28, bg), shape2: mix('#984061', d ? 45 : 22, bg), shape3: mix('#2e7d32', d ? 45 : 26, bg), eyebrow: d ? mix(s, 45, '#fff') : s, ok, okBg: d ? '#2e7d32' : '#b1f2a9', okInk: d ? '#fff' : '#002204',
+      okRing: mix(ok, 70, 'transparent'), r2: mix(s, 60, 'transparent'), r3: mix('#984061', 60, 'transparent'), sweepCol: mix(ok, 18, 'transparent'), sweep2: mix(s, 16, 'transparent'), sweep3: mix('#984061', 16, 'transparent'), show: this.state.show,
+      replay: () => { this.setState({ show: false }); setTimeout(() => this.setState({ show: true }), 60); }
+    };
+  }
+}
+</script>
+</body>
+</html>

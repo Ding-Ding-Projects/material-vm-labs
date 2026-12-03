@@ -74,7 +74,7 @@
         });
         h += '</div>';
       } else if (!data.docs.length) {
-        h += '<div class="empty"><h2>No documentation bundled</h2><p>Rebuild after the docs folder exists.</p></div>';
+        h += '<div class="empty" data-glyph="doc"><h2>No documentation bundled</h2><p>Rebuild after the docs folder exists.</p></div>';
       }
       if (readme) h += `<h2>README</h2><div class="article">${readme.html}</div>`;
       const rest = ['HANDOFF.md', 'ROADMAP.md', 'CHANGELOG.md'].map((i) => byId.get(i)).filter(Boolean);
@@ -123,7 +123,7 @@
       }
       search.setStatus(results.length + ' article' + (results.length === 1 ? '' : 's') + (truncated ? ' (stopped at the safety bound)' : ''));
       let h = `<h1>Search results</h1><p class="small">${search.isRegex() ? 'Regex' : 'Plain text'} search for <code>${esc(term)}</code></p>`;
-      if (!results.length) h += '<div class="empty"><h2>No article matches</h2><p>Try fewer words, or switch search mode.</p></div>';
+      if (!results.length) h += '<div class="empty" data-glyph="search"><h2>No article matches</h2><p>Try fewer words, or switch search mode.</p></div>';
       for (const r of results) {
         const text = r.d.text, i = r.inTitle && !r.m ? 0 : (r.m.index || 0), len = Math.max((r.m[0] || '').length, 1);
         const s = Math.max(0, i - 60), e = Math.min(text.length, i + len + 100);

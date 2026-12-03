@@ -87,6 +87,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Panels that fit, resize and move (in progress)
 - [x] Calm Machines page: compact top bar, always-visible filter chips, cards with one action row and one filled action (design/canvases/04-manager-calm)
 - [ ] Polish pass on generic-looking elements: workspace menu buttons, tab pill with quiet Close, one badge per system with a live power dot, filter chip check, segmented summary meter, version notice chip (design/canvases/09-polish; built in the source, not yet checked in a packaged Windows build)
+- [ ] Material 3 Expressive pass on every shared element: inline info buttons, outlined fields, connected button groups, wrapping pickers, switch checks, icon empty states, fitted first-run setup, colourful drifting heading shapes, sheet arrival, live address sweep (design/canvases/09-polish; built in the source, not yet checked in a packaged Windows build)
 - [ ] Collapsible search rows on the other pages (planned; the Machines filter chips stay visible by design)
 - [ ] Accessibility tools menu (in progress: site text size and motion)
 - [ ] Phone and tablet layout for the site, checked on real devices (in progress)

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Expressive components</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;display=swap">
+<style>
+body{margin:0}
+.cp *{box-sizing:border-box}
+.cp button{font:inherit;cursor:pointer}
+.cp .grp{transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),background .2s,color .2s}
+.cp .grp:active{border-radius:14px!important}
+.cp .b{transition:border-radius .25s cubic-bezier(.2,0,0,1),transform .25s}
+.cp .b:active{border-radius:12px!important;transform:scale(.97)}
+.cp .knob{transition:left .3s cubic-bezier(.34,1.4,.64,1),width .2s,height .2s,top .2s}
+.cp .card{transition:border-radius .3s cubic-bezier(.2,0,0,1)}
+.cp .card:hover{border-radius:28px!important}
+@keyframes cpIn{from{opacity:0;transform:translateY(14px)}}
+.cp .in{animation:cpIn .5s cubic-bezier(.2,0,0,1) both}
+.cp.still *,.cp.still *::before,.cp.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.cp *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="cp {{stillClass}}" style="width:1440px;height:620px;font-family:'Roboto Flex',system-ui,sans-serif;background:{{bg}};color:{{ink}};padding:40px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+  <section class="card in" style="padding:28px;border-radius:32px;background:{{surfLow}};display:flex;flex-direction:column;gap:16px">
+    <b style="font-size:17px">Connected button group</b>
+    <div role="group" aria-label="Network" style="display:flex;gap:2px">
+      <sc-for list="{{nets}}" as="n" hint-placeholder-count="3">
+        <button type="button" class="grp" aria-pressed="{{n.pressed}}" onClick="{{n.pick}}" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;border:0;border-radius:{{n.r}};background:{{n.bg}};color:{{n.ink}};font-weight:650;font-size:14px">
+          <sc-if value="{{n.on}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>{{n.label}}
+        </button>
+      </sc-for>
+    </div>
+    <span style="font-size:14px;color:{{mute}}">Outer corners full, inner corners tight; the chosen one morphs to a full pill. Was: one grey track with a sliding square.</span>
+  </section>
+  <section class="card in" style="padding:28px;border-radius:32px;background:{{surfLow}};display:flex;flex-direction:column;gap:16px;animation-delay:.06s">
+    <b style="font-size:17px">Switch with a check on the handle</b>
+    <button type="button" role="switch" aria-checked="{{onStr}}" aria-label="Reduce motion" onClick="{{toggle}}" style="display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 4px;border:0;background:transparent;color:inherit;font-size:16px;text-align:left">
+      Reduce motion
+      <span style="position:relative;width:56px;height:34px;border-radius:17px;background:{{track}};box-shadow:{{trackRing}}">
+        <span class="knob" style="position:absolute;top:{{kTop}}px;left:{{kLeft}}px;width:{{kSize}}px;height:{{kSize}}px;border-radius:14px;background:{{knob}};display:grid;place-items:center">
+          <sc-if value="{{on}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{seed}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+        </span>
+      </span>
+    </button>
+    <span style="font-size:14px;color:{{mute}}">The handle grows when pressed and carries a check when on.</span>
+  </section>
+  <section class="card in" style="padding:28px;border-radius:32px;background:{{surfLow}};display:flex;flex-direction:column;gap:16px;animation-delay:.12s">
+    <b style="font-size:17px">Buttons change shape on press</b>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+      <button type="button" class="b" style="height:48px;padding:0 22px;border:0;border-radius:24px;background:{{seed}};color:#fff;font-weight:650;font-size:14px">Start</button>
+      <button type="button" class="b" style="height:48px;padding:0 22px;border:0;border-radius:24px;background:{{tonal}};color:{{onTonal}};font-weight:650;font-size:14px">Reset to baseline</button>
+      <button type="button" class="b" style="height:48px;padding:0 22px;border:0;border-radius:24px;background:transparent;box-shadow:inset 0 0 0 1px {{outline}};color:{{seedInk}};font-weight:650;font-size:14px">Screenshot</button>
+    </div>
+    <span style="font-size:14px;color:{{mute}}">Press any button: the pill squares off, then springs back. Cards round their corners when pointed at. One focus ring everywhere.</span>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#6750A4","options":["#6750A4","#006A6A","#0061A4","#984061"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":620}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { net: 'nat', on: true }; }
+  renderVals() {
+    const s = this.props.seed ?? '#6750A4', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, pct, b) => 'color-mix(in srgb, ' + a + ' ' + pct + '%, ' + b + ')';
+    const bg = d ? '#141316' : '#fffbff', ink = d ? '#e6e1e6' : '#1c1b1e', on = this.state.on;
+    const defs = [['nat', 'NAT', '24px 8px 8px 24px'], ['bridged', 'Bridged', '8px'], ['hostonly', 'Host-only', '8px 24px 24px 8px']];
+    const nets = defs.map(([id, label, r]) => { const sel = this.state.net === id; return { label, on: sel, pressed: String(sel), r: sel ? '24px' : r,
+      bg: sel ? s : (d ? '#363438' : '#e6e1e6'), ink: sel ? '#fff' : ink, pick: () => this.setState({ net: id }) }; });
+    return {
+      stillClass: m ? '' : 'still', bg, ink, mute: d ? '#cac4cf' : '#5f5a66', seed: s, surfLow: d ? '#1c1b1e' : '#f7f2f7', nets,
+      on, onStr: String(on), toggle: () => this.setState({ on: !on }),
+      track: on ? s : (d ? '#363438' : '#e6e1e6'), trackRing: on ? 'none' : 'inset 0 0 0 2px ' + (d ? '#948f99' : '#7a757f'),
+      knob: on ? '#fff' : (d ? '#948f99' : '#7a757f'), kSize: on ? 24 : 16, kTop: on ? 5 : 9, kLeft: on ? 27 : 9,
+      tonal: mix(s, d ? 38 : 18, bg), onTonal: d ? '#fff' : mix(s, 65, '#000'), outline: d ? '#948f99' : '#7a757f', seedInk: d ? mix(s, 40, '#fff') : s
+    };
+  }
+}
+</script>
+</body>
+</html>

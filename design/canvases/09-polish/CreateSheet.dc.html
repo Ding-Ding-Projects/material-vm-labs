@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Create a machine sheet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0}
+.cs *{box-sizing:border-box}
+.cs button{font:inherit;color:inherit;cursor:pointer}
+.cs input{font:inherit;color:inherit}
+.cs .fld{transition:box-shadow .18s}
+.cs .fld:focus-within{box-shadow:inset 0 0 0 2px var(--acc),0 0 0 4px var(--glow)!important}
+.cs .info:hover{background:var(--hov)}
+.cs .opt{transition:background .2s,color .2s,box-shadow .2s}
+@keyframes csIn{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes csFade{from{opacity:0}to{opacity:1}}
+.cs .sheet{animation:csIn .5s cubic-bezier(.2,0,0,1) both}
+.cs .scrim{animation:csFade .3s both}
+.cs.still *,.cs.still *::before,.cs.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.cs *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="cs {{stillClass}}" style="position:relative;width:760px;height:900px;overflow:hidden;font-family:'Roboto Flex',system-ui,sans-serif;background:{{page}};color:{{ink}};--acc:{{seed}};--glow:{{glow}};--hov:{{hover}}">
+  <div class="scrim" style="position:absolute;inset:0;background:rgba(0,0,0,.32)"></div>
+  <div class="sheet" role="dialog" aria-label="Create a machine" style="position:absolute;left:40px;top:32px;width:680px;padding:32px;border-radius:32px;background:{{surf}};box-shadow:0 12px 40px rgba(0,0,0,.24);display:flex;flex-direction:column;gap:22px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span style="font-size:12px;font-weight:700;letter-spacing:.12em;color:{{eyebrow}}">NEW LAB MACHINE</span>
+      <h2 style="margin:0;font-size:30px;line-height:36px;font-weight:760;letter-spacing:-.02em">Create a machine</h2>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+      <sc-for list="{{fields}}" as="f" hint-placeholder-count="2">
+        <label style="display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:650;color:{{mute}}">
+          <span style="display:flex;align-items:center;justify-content:space-between;height:24px">{{f.label}}
+            <button type="button" class="info" aria-label="About {{f.label}}" style="width:32px;height:32px;margin-right:-6px;border:0;border-radius:16px;background:transparent;display:grid;place-items:center;color:{{seedInk}};transition:background .15s">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.01"></path></svg>
+            </button>
+          </span>
+          <span class="fld" style="display:flex;align-items:center;height:52px;padding:0 6px 0 16px;border-radius:16px;background:{{fieldBg}};box-shadow:inset 0 0 0 1px {{outline}}">
+            <input value="{{f.value}}" aria-label="{{f.label}}" style="flex:1;min-width:0;border:0;background:transparent;outline:0;font-size:16px;font-family:{{f.font}}">
+            <button type="button" aria-label="Clear {{f.label}}" style="width:40px;height:40px;border:0;border-radius:20px;background:transparent;display:grid;place-items:center;color:{{mute}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+          </span>
+        </label>
+      </sc-for>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <span style="display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:650;color:{{mute}}">System
+        <button type="button" class="info" aria-label="About System" style="width:32px;height:32px;margin-right:-6px;border:0;border-radius:16px;background:transparent;display:grid;place-items:center;color:{{seedInk}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.01"></path></svg></button>
+      </span>
+      <div role="group" aria-label="System" style="display:flex;flex-wrap:wrap;gap:8px">
+        <sc-for list="{{systems}}" as="o" hint-placeholder-count="5">
+          <button type="button" class="opt" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 {{o.padL}}px;border:0;border-radius:22px;background:{{o.bg}};color:{{o.ink}};box-shadow:{{o.ring}};font-weight:600;font-size:14px">
+            <sc-if value="{{o.on}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+            {{o.label}}
+          </button>
+        </sc-for>
+      </div>
+      <span style="font-size:14px;color:{{mute}}">{{note}}</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <sc-for list="{{toggles}}" as="t" hint-placeholder-count="2">
+        <div style="display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 8px 8px 16px;border-radius:18px;background:{{fieldBg}}">
+          <span role="switch" aria-checked="true" aria-label="{{t.label}}" style="position:relative;flex:none;width:52px;height:32px;border-radius:16px;background:{{seed}}"><span style="position:absolute;top:4px;left:24px;width:24px;height:24px;border-radius:12px;background:#fff"></span></span>
+          <span style="flex:1;font-size:15px;line-height:21px">{{t.label}}</span>
+          <button type="button" class="info" aria-label="About {{t.label}}" style="width:32px;height:32px;border:0;border-radius:16px;background:transparent;display:grid;place-items:center;color:{{seedInk}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.01"></path></svg></button>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px">
+      <button type="button" style="height:48px;padding:0 22px;border:0;border-radius:24px;background:transparent;color:{{seedInk}};font-weight:650;font-size:15px">Cancel</button>
+      <button type="button" style="height:48px;padding:0 24px;border:0;border-radius:24px;background:{{seed}};color:#fff;font-weight:650;font-size:15px">Create machine</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#6750A4","options":["#6750A4","#006A6A","#0061A4","#984061"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":760,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sys: 'windows' }; }
+  renderVals() {
+    const s = this.props.seed ?? '#6750A4', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, pct, b) => 'color-mix(in srgb, ' + a + ' ' + pct + '%, ' + b + ')';
+    const surf = d ? '#1c1b1e' : '#fdf8fd', ink = d ? '#e6e1e6' : '#1c1b1e', mute = d ? '#cac4cf' : '#5f5a66';
+    const notes = { windows: 'Unattended Windows 11 Enterprise Evaluation, about 13 minutes.', ubuntu: 'Official cloud image with Docker, ready in a few minutes. VMware only.', desktop: 'Installs Ubuntu Desktop. Sign in through the hypervisor console after provisioning.', debian: 'Official cloud image with Docker, ready in a few minutes. VMware only.', dc: 'Windows Server 2025 promoted to a domain controller.' };
+    const defs = [['windows', 'Windows 11'], ['ubuntu', 'Ubuntu 24.04'], ['desktop', 'Ubuntu Desktop 24.04'], ['debian', 'Debian 13'], ['dc', 'Domain controller']];
+    const systems = defs.map(([id, label]) => {
+      const on = this.state.sys === id;
+      return { label, on, pressed: String(on), padL: on ? 12 : 16, pick: () => this.setState({ sys: id }),
+        bg: on ? mix(s, d ? 40 : 18, surf) : 'transparent', ink: on ? (d ? '#fff' : mix(s, 70, '#000')) : ink,
+        ring: on ? 'none' : 'inset 0 0 0 1px ' + (d ? '#49454e' : '#cac4cf') };
+    });
+    return {
+      stillClass: m ? '' : 'still', page: d ? '#141316' : '#fffbff', surf, ink, mute, seed: s,
+      seedInk: d ? mix(s, 40, '#fff') : s, eyebrow: d ? mix(s, 45, '#fff') : s, glow: mix(s, 18, 'transparent'),
+      hover: mix(s, 10, 'transparent'), fieldBg: d ? '#2b292d' : '#f2ecf1', outline: d ? '#49454e' : '#cac4cf',
+      fields: [{ label: 'Name', value: 'proof-1', font: "'Roboto Mono',monospace" }, { label: 'Project', value: 'general', font: 'inherit' }],
+      systems, note: notes[this.state.sys],
+      toggles: [{ label: 'Preinstall tools and Codex (Git, Chocolatey, GitHub CLI, Codex desktop and CLI)' }, { label: 'Share a folder with this PC and open it here' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

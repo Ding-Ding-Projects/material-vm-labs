@@ -21,6 +21,10 @@ body{margin:0}
 .mp .tbtn:hover{background:var(--hov)}
 @keyframes mpIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes mpRing{0%{box-shadow:0 0 0 0 var(--ring)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes mpDrift{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(-28px,12px) rotate(6deg)}100%{transform:translate(-8px,-10px) rotate(-4deg)}}
+@keyframes mpLight{0%,15%{transform:translateX(-100%)}75%,100%{transform:translateX(100%)}}
+.mp .drift{animation:mpDrift 26s ease-in-out infinite alternate}
+.mp .light{animation:mpLight 3.6s ease-in-out infinite}
 @keyframes mpSweep{from{background-position:-200% 0}to{background-position:200% 0}}
 .mp .in{animation:mpIn .5s cubic-bezier(.2,0,0,1) both}
 .mp .live{animation:mpRing 2.2s ease-out infinite}
@@ -31,7 +35,8 @@ body{margin:0}
 </helmet>
 <div class="mp {{stillClass}}" style="min-height:1040px;font-family:'Roboto Flex',system-ui,sans-serif;background:{{bg}};color:{{ink}};padding:40px 48px;--hov:{{hover}};--ring:{{ringCol}};--sk1:{{sk1}};--sk2:{{sk2}}">
   <div style="max-width:1344px;margin:0 auto;display:flex;flex-direction:column;gap:24px">
-    <div class="in" style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 32px">
+    <div class="in" style="position:relative;isolation:isolate;display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 32px">
+      <svg class="drift" aria-hidden="true" viewBox="0 0 360 200" width="360" height="200" style="position:absolute;z-index:-1;top:-40px;right:-24px;opacity:.55;fill:{{shape}}"><g transform="translate(150 10) scale(1.7)"><path d="M50 4c6 0 9 6 15 7s12-3 16 1 1 11 5 16 10 7 10 14-6 9-7 15 3 12-1 16-11 1-16 5-7 10-14 10-9-6-15-7-12 3-16-1-1-11-5-16S4 57 4 50s6-9 7-15-3-12 1-16 11-1 16-5S43 4 50 4z"></path></g><rect x="20" y="110" width="130" height="56" rx="28" transform="rotate(-14 85 138)" fill="{{shape2}}"></rect><circle cx="96" cy="46" r="22" fill="{{shape3}}"></circle></svg>
       <div style="display:flex;flex-direction:column;gap:4px">
         <span style="font-size:12px;font-weight:700;letter-spacing:.12em;color:{{eyebrow}}">LAB MACHINES ON THIS PC</span>
         <h1 style="margin:0;font-size:40px;line-height:44px;font-weight:760;letter-spacing:-.02em">Machines</h1>
@@ -89,9 +94,10 @@ body{margin:0}
               <div class="skel" style="height:48px;border-radius:14px"></div>
             </sc-if>
             <sc-if value="{{m.loaded}}" hint-placeholder-val="{{ true }}">
-              <div style="display:flex;align-items:center;gap:12px;height:48px;padding:0 8px 0 16px;border-radius:14px;background:{{surfHigh}}">
+              <div style="position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;height:48px;padding:0 8px 0 16px;border-radius:14px;background:{{surfHigh}}">
                 <span style="flex:1;font-family:'Roboto Mono',monospace;font-size:{{m.ipSize}}px;color:{{m.ipInk}}">{{m.ip}}</span>
                 <span style="font-size:12px;font-weight:600;color:{{mute}}">{{m.net}}</span>
+                <sc-if value="{{m.live}}" hint-placeholder-val="{{ false }}"><span class="light" aria-hidden="true" style="position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,{{sweepCol}} 50%,transparent 70%)"></span></sc-if>
               </div>
             </sc-if>
             <div style="display:flex;align-items:center;gap:4px;padding-top:4px;border-top:1px solid {{line}}">
@@ -147,7 +153,7 @@ class Component extends DCLogic {
         ipSize: st === 'running' ? 18 : 14, ipInk: st === 'running' ? ink : mute,
         main: st === 'running' ? (r[1] === 'windows' || r[1] === 'dc' ? 'Remote Desktop' : 'SSH') : st === 'creating' ? 'Cancel' : 'Start',
         mainBg: st === 'creating' ? surfHigh : s, mainInk: st === 'creating' ? ink : '#fff',
-        loading: stage === 'loading', loaded: stage !== 'loading', delay: (0.08 + i * 0.05).toFixed(2) + 's'
+        live: st === 'running', loading: stage === 'loading', loaded: stage !== 'loading', delay: (0.08 + i * 0.05).toFixed(2) + 's'
       };
     });
     const chipDefs = [['all', 'All', 5], ['running', 'Running', 2], ['runner', 'Runners', 0]];
@@ -160,7 +166,7 @@ class Component extends DCLogic {
     return {
       stillClass: m ? '' : 'still', bg, ink, mute, surfLow, surfHigh, seed: s, seedInk: d ? mix(s, 40, '#fff') : s,
       eyebrow: d ? mix(s, 45, '#fff') : s, hover: mix(s, 10, 'transparent'), ringCol: mix(ok, 55, 'transparent'),
-      okCol: ok, idleCol: idle, line: d ? '#2b292d' : '#e6e1e6', sk1: surfHigh, sk2: d ? '#363438' : '#f7f2f7',
+      okCol: ok, idleCol: idle, shape: mix(s, d ? 45 : 28, bg), shape2: mix('#984061', d ? 45 : 22, bg), shape3: mix('#2e7d32', d ? 45 : 26, bg), sweepCol: mix(ok, 16, 'transparent'), line: d ? '#2b292d' : '#e6e1e6', sk1: surfHigh, sk2: d ? '#363438' : '#f7f2f7',
       chips, cards, isEmpty: stage === 'empty', showCards: stage !== 'empty'
     };
   }
