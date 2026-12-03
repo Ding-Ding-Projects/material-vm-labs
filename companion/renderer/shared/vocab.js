@@ -171,7 +171,7 @@
     live.textContent = ''; setTimeout(() => { live.textContent = text; }, 50);
     const el = document.createElement('div');
     el.className = 'vocab-celebrate'; el.setAttribute('aria-hidden', 'true'); el.setAttribute('data-vocab-skip', '');
-    el.innerHTML = '<div class="vocab-celebrate-card"><span class="vocab-celebrate-over">Level up</span><strong></strong></div>';
+    el.innerHTML = '<div class="vocab-celebrate-card"><strong></strong></div>';
     el.querySelector('strong').textContent = text;
     document.body.append(el);
     requestAnimationFrame(() => el.classList.add('in'));
