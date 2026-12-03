@@ -31,3 +31,5 @@ Both old tips remain available on their original branches. Seven integrated link
 have been retired after a verified archive. Keep the roadmap factual and report physical and emulated
 results separately. See the project handoff issue 3 for external updates.
 ```
+
+Verify graphical sign-in and baseline restore for the Ubuntu Desktop 24.04 guest profile on VMware and VirtualBox. Use the Linux guide for the creation command.

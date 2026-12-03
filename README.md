@@ -197,3 +197,5 @@ unsigned releases with their hashes, line counts and a labelled time estimate; a
 only when the person chooses to.
 
 </details>
+
+For a graphical Ubuntu guest, see [Create an Ubuntu Desktop guest](docs/getting-started/linux.md#create-an-ubuntu-desktop-guest).

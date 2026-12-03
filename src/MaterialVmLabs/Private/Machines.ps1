@@ -43,7 +43,7 @@ function New-MvlMachine {
         # official sign-ins, and a shared folder opened on this PC; "agent" stays bare for fresh-host tests.
         [ValidateSet('you', 'agent')][string]$For = 'agent',
         [switch]$Tools, [switch]$NoTools, [switch]$Share, [switch]$NoShare, [switch]$NoOpenShare,
-        [ValidateSet('windows', 'ubuntu', 'debian')][string]$Os = 'windows'
+        [ValidateSet('windows', 'ubuntu', 'ubuntu-desktop', 'debian')][string]$Os = 'windows'
     )
     if ($Os -ne 'windows') {
         $la = @{ Name = $Name; Os = $Os; Project = $Project; Network = $Network; Password = $Password; RandomPassword = $RandomPassword

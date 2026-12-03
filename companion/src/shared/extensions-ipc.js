@@ -198,7 +198,7 @@ function buildInput(hook, permissions, context) {
     const p = c.plan; if (!p || typeof p !== 'object') return { ok: false, error: 'there is no machine plan to check' };
     input = {
       plan: {
-        name: str(p.name, 60), project: str(p.project, 80), os: ['windows', 'ubuntu', 'debian'].includes(p.os) ? p.os : null, hypervisor: ['auto', 'vmware', 'virtualbox'].includes(p.hv) ? p.hv : null,
+        name: str(p.name, 60), project: str(p.project, 80), os: ['windows', 'ubuntu', 'ubuntu-desktop', 'debian'].includes(p.os) ? p.os : null, hypervisor: ['auto', 'vmware', 'virtualbox'].includes(p.hv) ? p.hv : null,
         memoryMB: num(p.mem), cpus: num(p.cpus), network: ['nat', 'bridged', 'hostonly'].includes(p.net) ? p.net : null, guestUser: str(p.user, 40),
         usesDefaultSignIn: !!p.usesDefaultSignIn, forWhom: p.for === 'agent' ? 'agent' : 'you', requireTpm: !!p.requireTpm
       }

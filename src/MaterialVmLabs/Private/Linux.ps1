@@ -17,7 +17,8 @@ $script:MvlLinuxImages = @{
 
 function Get-MvlLinuxImage {
     <# Downloads the official cloud image once and verifies it against the publisher's checksum file. #>
-    param([Parameter(Mandatory)][ValidateSet('ubuntu', 'debian')][string]$Os, [switch]$Force)
+    param([Parameter(Mandatory)][ValidateSet('ubuntu', 'ubuntu-desktop', 'debian')][string]$Os, [switch]$Force)
+    if ($Os -eq 'ubuntu-desktop') { return Get-MvlLinuxImage -Os ubuntu -Force:$Force }
     $img = $script:MvlLinuxImages[$Os]
     $dir = Join-Path (Join-Path (Get-MvlHome) 'media') 'linux'
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
@@ -102,6 +103,13 @@ function New-MvlCloudInit {
     $seedDir = Join-Path $vmDir 'cidata'
     if (Test-Path -LiteralPath $seedDir) { Remove-Item -LiteralPath $seedDir -Recurse -Force }
     New-Item -ItemType Directory -Path $seedDir -Force | Out-Null
+    $desktopPackages = ''
+    $desktopCheck = ''
+    if ($State.os -eq 'ubuntu-desktop') {
+        $desktopPackages = 'ubuntu-desktop, '
+        if ($State.hypervisor -eq 'vmware') { $desktopPackages += 'open-vm-tools-desktop, ' }
+        $desktopCheck = '  - test -x /usr/sbin/gdm3 && test -f /usr/share/xsessions/ubuntu.desktop && systemctl set-default graphical.target || exit 1'
+    }
     $vmware = ($State.hypervisor -eq 'vmware')
     $share = ''
     if ($State.sharedFolder -and $vmware) {
@@ -129,12 +137,14 @@ chpasswd:
     - {name: $($State.userName), password: '$($Password -replace "'", "''")', type: text}
 ssh_pwauth: true
 package_update: true
-packages: [$(if ($vmware) { 'open-vm-tools, ' })curl, ca-certificates, git, nodejs, npm]
+packages: [${desktopPackages}$(if ($vmware) { 'open-vm-tools, ' })curl, ca-certificates, git, nodejs, npm]
 runcmd:
 $(if ($vmware) { "  - systemctl enable --now open-vm-tools || true`n" })  - curl -fsSL https://get.docker.com -o /tmp/get-docker.sh && sh /tmp/get-docker.sh
   - usermod -aG docker $($State.userName)
   - npm install -g @openai/codex
-$share  - mkdir -p /var/lib/mvl
+$share
+$desktopCheck
+  - mkdir -p /var/lib/mvl
   - sh -c 'printf "{\"docker\":\"%s\",\"codex\":\"%s\",\"node\":\"%s\"}\n" "`$(docker --version 2>/dev/null)" "`$(codex --version 2>/dev/null)" "`$(node --version 2>/dev/null)" > /var/lib/mvl/ready.json'
   - touch /etc/cloud/cloud-init.disabled
 $(if ($vmware) { '  - vmware-rpctool "info-set guestinfo.mvl.ready 1"' + "`n" + '  - sleep 20' + "`n" })  - poweroff
@@ -155,7 +165,7 @@ function New-MvlVmwareLinuxVm {
     $netType = switch ($State.network) { 'hostonly' { 'hostonly' } 'bridged' { 'bridged' } default { 'nat' } }
     $lines = @(
         '.encoding = "UTF-8"', 'config.version = "8"', 'virtualHW.version = "21"',
-        "displayName = `"mvl-$($State.name)`"", "guestOS = `"$($script:MvlLinuxImages[$State.os].GuestOS)`"",
+        "displayName = `"mvl-$($State.name)`"", "guestOS = `"$(if ($State.os -eq 'ubuntu-desktop') { 'ubuntu-64' } else { $script:MvlLinuxImages[$State.os].GuestOS })`"",
         'firmware = "efi"', "memsize = `"$($State.memoryMB)`"", "numvcpus = `"$($State.cpus)`"",
         'svga.present = "TRUE"', 'vmci0.present = "TRUE"', 'pciBridge0.present = "TRUE"'
     )
@@ -215,7 +225,7 @@ function Get-MvlFreeSshPort {
 function New-MvlLinuxMaterialVmLabs {
     <# Creates a Linux lab machine to a clean baseline: cloud image, cloud-init, Docker, Codex CLI. #>
     param(
-        [Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][ValidateSet('ubuntu', 'debian')][string]$Os,
+        [Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][ValidateSet('ubuntu', 'ubuntu-desktop', 'debian')][string]$Os,
         [string]$Project = 'general', [int]$MemoryMB = 4096, [int]$Cpus = 2, [int]$DiskGB = 40,
         [ValidateSet('nat', 'bridged', 'hostonly')][string]$Network = 'nat', [string]$UserName = 'mvlbuilder',
         [string]$Password, [switch]$RandomPassword, [ValidateSet('you', 'agent')][string]$For = 'agent',
@@ -240,7 +250,7 @@ function New-MvlLinuxMaterialVmLabs {
     $usingDefault = (-not $Password -and -not $RandomPassword)
     $pw = if ($Password) { $Password } elseif ($RandomPassword) { New-MvlPassword } else { '1234' }
     $state = [pscustomobject]@{
-        schema = 1; name = $Name; project = $Project; os = $Os; osLabel = $image.label
+        schema = 1; name = $Name; project = $Project; os = $Os; osLabel = $(if ($Os -eq 'ubuntu-desktop') { 'Ubuntu Desktop 24.04 LTS' } else { $image.label })
         hypervisor = $kind; hypervisorVersion = $hv.Version; hypervisorReason = $hv.Reason
         computerName = ('mvl-' + $Name).Substring(0, [Math]::Min(63, 4 + $Name.Length)); userName = $UserName; defaultPassword = $usingDefault
         memoryMB = $MemoryMB; cpus = $Cpus; diskGB = $DiskGB; network = $Network

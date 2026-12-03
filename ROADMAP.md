@@ -157,3 +157,5 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 
 ## Not yet verified
 - A complete release-level run covering every applicable feature on each surface. The feature articles and handoff identify individual source checks, packaged runs and lab-machine results with their actual scope.
+
+- [ ] Verify Ubuntu Desktop 24.04 graphical sign-in after provisioning and baseline restore on VMware and VirtualBox.

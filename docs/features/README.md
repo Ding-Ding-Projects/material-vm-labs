@@ -703,3 +703,5 @@ An `AGENTS.md` guide and a factual `HANDOFF.md` with what changed, how it was ch
 left, plus `CLOSEOUT_PROMPT.md` for the next person to pick up the open work.
 
 Status: **Shipped**. [Full article](handoff-and-contributor-guide.md).
+
+- [Create an Ubuntu Desktop guest](../getting-started/linux.md#create-an-ubuntu-desktop-guest)

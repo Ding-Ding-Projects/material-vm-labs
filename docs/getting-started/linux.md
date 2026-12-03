@@ -48,3 +48,7 @@ a machine with Docker and the CLI installed and nobody signed in.
   route on such a PC; the VirtualBox path needs a PC with Hyper-V off to be proved end to end.
 - The images are the "current" builds of each release, so two machines set up on different days
   may differ; the image hash is recorded in the machine's `vm.json`.
+
+## Create an Ubuntu Desktop guest
+
+Choose **Ubuntu Desktop 24.04** in the manager or run `mvl new desk-1 --os ubuntu-desktop --random-password`. First boot downloads the desktop packages and needs internet access. After provisioning, start the machine and open its hypervisor console to sign in with the guest account. SSH remains available.

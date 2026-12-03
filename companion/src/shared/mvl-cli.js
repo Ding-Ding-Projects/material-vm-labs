@@ -121,7 +121,7 @@ function buildArgs(op, p) {
       if (p.net) a.push('--net', need(/^(nat|bridged|hostonly)$/, p.net, 'network mode'));
       if (p.user) a.push('--user', need(USER, p.user, 'user name'));
       if (p.for !== undefined && p.for !== null && p.for !== '') a.push('--for', need(/^(you|agent)$/, p.for, 'owner'));
-      if (p.os) a.push('--os', need(/^(windows|ubuntu|debian)$/, p.os, 'system'));
+      if (p.os) a.push('--os', need(/^(windows|ubuntu|ubuntu-desktop|debian)$/, p.os, 'system'));
       if (typeof p.tools === 'boolean') a.push(p.tools ? '--tools' : '--no-tools');
       if (typeof p.share === 'boolean') a.push(p.share ? '--share' : '--no-share');
       if (p.requireTpm) a.push('--require-tpm');

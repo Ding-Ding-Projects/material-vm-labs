@@ -36,7 +36,7 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
   mvl new <name> [options]        create unattended to a clean baseline
         --project p --hv auto|vmware|virtualbox --mem 8192 --cpus 4 --disk 96 --net nat|bridged|hostonly --require-tpm
         --user mvlbuilder  --password-stdin (else the default guest password 1234)  --random-password
-        --os windows|ubuntu|debian (Ubuntu 24.04 / Debian 13 with Docker and the Codex CLI; VMware)
+        --os windows|ubuntu|ubuntu-desktop|debian (Ubuntu 24.04 / Debian 13 with Docker and the Codex CLI; VMware)
         --for you|agent (default: agent with --json, else you)  --tools/--no-tools  --share/--no-share  --no-open (do not open the shared folder here)
         "you": Git, Chocolatey, GitHub CLI, Codex desktop + CLI, the Setup app with the
         official sign-ins at first logon, and a shared folder opened here. "agent": bare, for fresh-host tests.

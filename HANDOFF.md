@@ -245,3 +245,5 @@ been checked.
 - **Licence**: there is no `LICENSE` file; choosing a licence is the owner's decision.
 - **Pinned Git and .NET digests**: the canonical download sites were not reachable from the
   environment used for this round.
+
+Ubuntu Desktop 24.04 is selectable in the manager and CLI. First boot uses the existing verified Noble cloud image and installs the desktop metapackage. Graphical sign-in and baseline restore still require live verification.
