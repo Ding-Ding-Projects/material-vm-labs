@@ -17,7 +17,18 @@
     docs: 'M5 4h10l4 4v12H5zM14 4v5h5', settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2', machine: 'M4 6h16v10H4zM9 20h6M12 16v4'
   };
   const PAL_ICON = 'M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8';
-  const OS_ICON = { windows: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', linux: 'M4 5h16v14H4zM8 10l3 2-3 2M13 15h4', duty: 'M3 12h4l2-6 4 12 2-6h6' };
+  const OS_ICON = { windows: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', linux: 'M4 5h16v14H4zM8 10l3 2-3 2M13 15h4', duty: 'M3 12h4l2-6 4 12 2-6h6',
+    dc: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01M12 10v4', ubuntu: 'M4 5h16v14H4zM8 10l3 2-3 2M13 15h4', desktop: 'M3 4h18v12H3zM8 20h8M12 16v4M7 8h6',
+    debian: 'M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1' };
+  // One badge per system the Create machine form offers, so a Debian runner never looks like an Ubuntu desktop.
+  const osVariant = (m, role) => {
+    if (!m) return '';
+    if (m.OS === 'windows' || !m.OS) return role === 'parent' || (m.Roles || []).length ? 'dc' : '';
+    return m.OS === 'ubuntu-desktop' ? 'desktop' : m.OS === 'debian' ? 'debian' : 'ubuntu';
+  };
+  const OS_LABEL = { windows: 'Windows 11', ubuntu: 'Ubuntu 24.04', 'ubuntu-desktop': 'Ubuntu Desktop 24.04', debian: 'Debian 13' };
+  const HV_LABEL = { hyperv: 'Hyper-V', 'hyper-v': 'Hyper-V', vmware: 'VMware', virtualbox: 'VirtualBox' };
+  const hvLabel = (h) => HV_LABEL[String(h || '').toLowerCase()] || h;
   const COPY_ICON = 'M9 9h11v11H9zM5 15H4V4h11v1';
   const MORE_ICON = 'M12 5h.01M12 12h.01M12 19h.01';
   const CHEV_ICON = 'M6 9l6 6 6-6';
@@ -385,7 +396,12 @@
     const run = ms.filter((m) => m.Power === 'running').length;
     const duty = ms.filter((m) => Number(m.Runners) > 0).length;
     const tiles = [['run', 'pc', run, 'running now'], ['idle', '', ms.length - run, 'idle'], ['duty', 'tc', duty, duty === 1 ? 'hosting a runner' : 'hosting runners'], ['all', '', ms.length, ms.length === 1 ? 'machine in total' : 'machines in total']];
-    if (!box.children.length) box.innerHTML = tiles.map(([id, c]) => `<div class="hnum ${c}" data-h="${id}"><span class="n tnum"></span><span class="l"></span></div>`).join('');
+    if (!box.children.length) box.innerHTML = '<div class="hmeter" role="img"><i class="run"></i><i class="idle"></i><i class="duty"></i></div>' + tiles.map(([id, c]) => `<div class="hnum ${c}" data-h="${id}"><span class="n tnum"></span><span class="l"></span></div>`).join('');
+    // One segmented meter carries the same counts as the numbers beside it; the numbers stay the accessible source.
+    const meter = $('.hmeter', box), total = Math.max(ms.length, 1);
+    meter.setAttribute('aria-label', `${run} running, ${ms.length - run} idle, ${duty} hosting runners`);
+    $('.run', meter).style.flexGrow = String(run / total); $('.idle', meter).style.flexGrow = String((ms.length - run) / total); $('.duty', meter).style.flexGrow = String(duty / total);
+    meter.hidden = !ms.length;
     for (const [id, , v, l] of tiles) {
       const t = $(`[data-h="${id}"]`, box), n = $('.n', t);
       n.textContent = String(v); $('.l', t).textContent = l;
@@ -477,9 +493,9 @@
     const cardFor = (m, role) => {
       const p = plan(m), meta = p.meta, busy = state.busy.has(key(m.Name)); const [ll, lc] = lastLine(m);
       const spec = [meta.memoryMB ? fmtGB(meta.memoryMB) : '', meta.cpus ? meta.cpus + ' vCPU' : ''].filter(Boolean).join(', ');
-      const hv = [isLinux(m) ? (meta.osLabel || m.OS) : '', m.Hypervisor === 'vmware' ? 'VMware' : m.Hypervisor === 'virtualbox' ? 'VirtualBox' : m.Hypervisor, meta.hypervisorVersion ? String(meta.hypervisorVersion).split(' ')[0] : '', meta.secureBoot ? 'Secure Boot' : ''].filter(Boolean).join(' · ');
+      const hv = [isLinux(m) ? (meta.osLabel || OS_LABEL[m.OS] || m.OS) : '', hvLabel(m.Hypervisor), meta.hypervisorVersion ? String(meta.hypervisorVersion).split(' ')[0] : '', meta.secureBoot ? 'Secure Boot' : ''].filter(Boolean).join(' · ');
       const ready = m.Status === 'ready'; const on = m.Power === 'running';
-      const os = p.duty ? 'duty' : isLinux(m) ? 'linux' : 'windows';
+      const os = p.duty ? 'duty' : isLinux(m) ? 'linux' : 'windows'; const osv = p.duty ? '' : osVariant(m, role);
       const nm = esc(m.Name);
       const ip = on && m.IP ? `<span class="ip mono">${esc(m.IP)}</span><button type="button" class="iconbtn" data-act="copy" data-n="${nm}" aria-label="Copy the IP address of ${nm}" title="Copy the IP address">${icon(COPY_ICON)}</button>` : `<span class="ip off">${on ? 'Waiting for an address' : 'Off, no address'}</span>`;
       const net = m.Network ? `<span class="tag">${esc(m.Network === 'hostonly' ? 'Host-only' : m.Network === 'nat' ? 'NAT' : m.Network.replace(/^./, (c) => c.toUpperCase()))}</span>` : '';
@@ -491,7 +507,7 @@
       const treeActs = site ? `<button type="button" class="btn t" data-act="client" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>Install client</button>` : role === 'parent' ? `<button type="button" class="btn t" data-act="member" data-n="${nm}" ${!ready ? 'disabled' : ''}>Add sub machine</button><button type="button" class="btn t" data-act="users" data-n="${nm}" ${!ready ? 'disabled' : ''}>Users</button><button type="button" class="btn t" data-act="roles" data-n="${nm}" ${!ready ? 'disabled' : ''}>Roles</button>` : '';
       const roleChips = role === 'parent' ? (m.Roles || []).map((r) => `<span class="chip"><i class="on"></i>${r === 'configmgr' ? 'Configuration Manager' : r === 'exchange' ? 'Exchange Server' : esc(r)}</span>`).join('') : '';
       const kidChips = role === 'child' ? `<span class="chip"><i class="${m.Joined ? 'on' : ''}"></i>${m.Joined ? 'Joined ' + esc(m.Domain || '') : 'Not joined yet'}</span><span class="chip"><i class="${m.ConfigMgrClient ? 'on' : ''}"></i>${m.ConfigMgrClient ? 'Configuration Manager client' : 'No Configuration Manager client'}</span>` : '';
-      return `<article class="mcard${role ? ' mt-' + role : ''}" aria-label="${nm}"${seen.has(key(m.Name)) ? ' data-seen' : ''}><div class="mc-top">${p1 ? p1.cardCheck(m.Name) : ''}<span class="osb ${os}" aria-hidden="true">${icon(OS_ICON[os])}</span><div class="mc-id"><button type="button" class="mname" data-act="open" data-n="${nm}" title="Open ${nm}">${nm}</button><span class="mc-sub"><span class="pill ${p.pill[1]}">${on || busy ? '<i class="dot" aria-hidden="true"></i>' : ''}${esc(p.pill[0])}</span><span class="small" title="${esc(m.Project || '')}">${esc(m.Project || '')}</span></span></div><button type="button" class="iconbtn" data-act="more" data-n="${nm}" aria-haspopup="menu" aria-label="More options for ${nm}" title="More options">${icon(MORE_ICON)}</button></div>
+      return `<article class="mcard${role ? ' mt-' + role : ''}" aria-label="${nm}"${seen.has(key(m.Name)) ? ' data-seen' : ''}><div class="mc-top">${p1 ? p1.cardCheck(m.Name) : ''}<span class="osb ${os} ${osv}" aria-hidden="true">${icon(OS_ICON[osv] || OS_ICON[os])}<i class="osb-dot${busy || m.Status === 'creating' ? ' busy' : on ? ' on' : ''}"></i></span><div class="mc-id"><button type="button" class="mname" data-act="open" data-n="${nm}" title="Open ${nm}">${nm}</button><span class="mc-sub"><span class="pill ${p.pill[1]}">${on || busy ? '<i class="dot" aria-hidden="true"></i>' : ''}${esc(p.pill[0])}</span><span class="small" title="${esc(m.Project || '')}">${esc(m.Project || '')}</span></span></div><button type="button" class="iconbtn" data-act="more" data-n="${nm}" aria-haspopup="menu" aria-label="More options for ${nm}" title="More options">${icon(MORE_ICON)}</button></div>
 <div class="ipbox">${ip}${net}</div>
 ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running operations panel has the live output.</span><div class="bar run"><i></i></div></div>' : ''}
 <div class="mc-facts"><span class="mc-last ${lc}">${esc(ll)}</span>${hv ? `<span>${esc(hv)}</span>` : ''}${spec ? `<span class="spec">${esc(spec)}</span>` : ''}</div>
@@ -739,8 +755,8 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     const pill = $('[data-pill]', el); pill.textContent = (on ? '● ' : '') + p.pill[0]; pill.className = 'pill ' + p.pill[1];
     $('[data-chips]', el).innerHTML = chipsFor(m);
     const os = p.duty ? 'duty' : isLinux(m) ? 'linux' : 'windows';
-    const osb = $('[data-osb]', el); osb.className = 'osb ' + os; osb.innerHTML = icon(OS_ICON[os]);
-    $('[data-msub]', el).textContent = [m.Project, isLinux(m) ? (meta.osLabel || m.OS) : 'Windows', [m.Hypervisor === 'vmware' ? 'VMware' : m.Hypervisor === 'virtualbox' ? 'VirtualBox' : m.Hypervisor, meta.hypervisorVersion ? String(meta.hypervisorVersion).split(' ')[0] : ''].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    const osv = p.duty ? '' : osVariant(m); const osb = $('[data-osb]', el); osb.className = ('osb ' + os + ' ' + osv).trim(); osb.innerHTML = icon(OS_ICON[osv] || OS_ICON[os]);
+    $('[data-msub]', el).textContent = [m.Project, isLinux(m) ? (meta.osLabel || OS_LABEL[m.OS] || m.OS) : 'Windows', [hvLabel(m.Hypervisor), meta.hypervisorVersion ? String(meta.hypervisorVersion).split(' ')[0] : ''].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     $('[data-d=share]', el).hidden = !shareOf(m);
     $('[data-ip]', el).textContent = on && m.IP ? m.IP : (on ? 'waiting for an address…' : 'off, no address');
     const pw = $('[data-d=power]', el); pw.textContent = on ? 'Stop' : 'Start'; pw.disabled = !ready || busy;
@@ -759,7 +775,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     rl.innerHTML = runs.length ? runs.slice(0, 6).map(runRow).join('') : '<div class="small">No fresh build run on this machine yet.</div>';
     const gh = $('[data-gh]', el); const rs = meta.runners || [];
     gh.innerHTML = rs.length ? rs.map((r) => `<div class="run"><span class="dot amber"></span><span class="what">${esc(r.repo || 'registered')}${r.labels ? ' · ' + esc(r.labels) : ''}</span>${r.repo ? `<button type="button" class="btn sm danger" data-ghrm="${esc(r.repo)}">Remove</button>` : ''}</div>`).join('') : '<div class="small">No self-hosted runner is registered on this machine.</div>';
-    const kv = [['State', p.pill[0] + ' · ' + (m.Status || '')], ['Project', m.Project], ['Hypervisor', [m.Hypervisor, meta.hypervisorVersion].filter(Boolean).join(' ')], ['Size', [meta.memoryMB ? fmtGB(meta.memoryMB) : '', meta.cpus ? meta.cpus + ' vCPU' : '', meta.diskGB ? meta.diskGB + ' GB disk' : ''].filter(Boolean).join(' · ')], ['Owner', OWNERS[ownerOf(m)]], ['Shared folder', shareOf(m) ? shareOf(m).hostPath + (shareOf(m).guestPath ? ' (guest: ' + shareOf(m).guestPath + ')' : '') : 'none'], ['Baseline', m.Baseline], ['Created', when(m.Created)]].filter(([, v]) => v);
+    const kv = [['State', p.pill[0] + ' · ' + (m.Status || '')], ['Project', m.Project], ['Hypervisor', [hvLabel(m.Hypervisor), meta.hypervisorVersion].filter(Boolean).join(' ')], ['Size', [meta.memoryMB ? fmtGB(meta.memoryMB) : '', meta.cpus ? meta.cpus + ' vCPU' : '', meta.diskGB ? meta.diskGB + ' GB disk' : ''].filter(Boolean).join(' · ')], ['Owner', OWNERS[ownerOf(m)]], ['Shared folder', shareOf(m) ? shareOf(m).hostPath + (shareOf(m).guestPath ? ' (guest: ' + shareOf(m).guestPath + ')' : '') : 'none'], ['Baseline', m.Baseline], ['Created', when(m.Created)]].filter(([, v]) => v);
     $('[data-kv]', el).innerHTML = kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   }
   function runRow(r) {

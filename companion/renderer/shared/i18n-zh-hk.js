@@ -792,6 +792,7 @@
   // Rules only see text that had no exact table entry.
   const R = [
     [/^(\d+) idle(?:, (\d+) running)?$/, (m) => `${n(m[1])} 部得閒` + (m[2] ? `，${n(m[2])} 部行緊` : '')],
+    [/^(\d+) running, (\d+) idle, (\d+) hosting runners$/, (m) => `${m[1]} 部行緊，${m[2]} 部得閒，${m[3]} 部養緊 runner`],
     [/^Machines: (\d+) running, (\d+) idle, (\d+) hosting a runner$/, (m) => `機器：${m[1]} 部行緊，${m[2]} 部得閒，${m[3]} 部養緊 runner`],
     [/^(\d+) of (\d+) (.+)$/, (m, t) => `${t(m[3])}：${m[2]} 個入面有 ${m[1]} 個啱`],
     [/^(\d+) receipts? in (.+)$/, (m) => `${m[2]} 入面有 ${m[1]} 張收據`],

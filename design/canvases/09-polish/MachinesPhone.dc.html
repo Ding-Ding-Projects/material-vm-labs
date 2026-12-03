@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Machines at phone width</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer}
+@keyframes phIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes phRing{0%{box-shadow:0 0 0 0 var(--ring)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.ph .in{animation:phIn .45s cubic-bezier(.2,0,0,1) both}
+.ph .live{animation:phRing 2.2s ease-out infinite}
+.ph.still *,.ph.still *::before,.ph.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.ph *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="ph {{stillClass}}" style="width:390px;height:844px;overflow:hidden;font-family:'Roboto Flex',system-ui,sans-serif;background:{{bg}};color:{{ink}};padding:20px 16px;display:flex;flex-direction:column;gap:14px;--ring:{{ringCol}}">
+  <div class="in" style="display:flex;align-items:center;gap:8px">
+    <h1 style="margin:0;flex:1;font-size:28px;line-height:34px;font-weight:760">Machines</h1>
+    <button type="button" aria-label="Create machine" style="width:48px;height:48px;border:0;border-radius:16px;background:{{seed}};color:#fff;display:grid;place-items:center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+    </button>
+  </div>
+  <div class="in" role="img" aria-label="2 running, 2 idle, 0 hosting runners" style="display:flex;flex-direction:column;gap:6px;animation-delay:.04s">
+    <div style="display:flex;height:8px;gap:3px;border-radius:4px;overflow:hidden"><span style="flex:2;background:{{okCol}}"></span><span style="flex:2;background:{{idleCol}}"></span></div>
+    <span style="font-size:13px;color:{{mute}}"><b style="color:{{ink}}">2</b> running now · <b style="color:{{ink}}">2</b> idle · <b style="color:{{ink}}">0</b> hosting runners</span>
+  </div>
+  <div class="in" style="display:flex;gap:8px;overflow-x:auto;animation-delay:.08s">
+    <button type="button" aria-pressed="true" style="flex:none;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 10px;border:0;border-radius:12px;background:{{chipOn}};color:{{chipOnInk}};font-weight:600;font-size:14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>All 4</button>
+    <button type="button" aria-pressed="false" style="flex:none;height:40px;padding:0 14px;border:0;border-radius:12px;background:transparent;box-shadow:inset 0 0 0 1px {{outline}};font-weight:600;font-size:14px">Running 2</button>
+    <button type="button" aria-pressed="false" style="flex:none;height:40px;padding:0 14px;border:0;border-radius:12px;background:transparent;box-shadow:inset 0 0 0 1px {{outline}};font-weight:600;font-size:14px">Runners 0</button>
+  </div>
+  <sc-for list="{{cards}}" as="m" hint-placeholder-count="4">
+    <article class="in" aria-label="{{m.name}}" style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:22px;background:{{surfLow}};animation-delay:{{m.delay}}">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span aria-hidden="true" style="position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:{{m.shape}};background:{{m.bBg}};color:{{m.bInk}}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{m.glyph}}"></path></svg>
+          <span class="{{m.liveClass}}" style="position:absolute;right:-3px;bottom:-3px;width:13px;height:13px;border-radius:7px;background:{{m.dot}};box-shadow:0 0 0 3px {{surfLow}}"></span>
+        </span>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+          <span style="font-size:18px;font-weight:680;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{m.name}}</span>
+          <span style="font-size:12px;color:{{mute}}">{{m.os}} · {{m.hv}}</span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span style="flex:1;min-width:150px;font-family:'Roboto Mono',monospace;font-size:{{m.ipSize}}px;color:{{m.ipInk}}">{{m.ip}}</span>
+        <button type="button" style="height:40px;padding:0 16px;border:0;border-radius:20px;background:{{m.mainBg}};color:{{m.mainInk}};font-weight:650;font-size:14px">{{m.main}}</button>
+      </div>
+    </article>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#6750A4","options":["#6750A4","#006A6A","#0061A4","#984061"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.props.seed ?? '#6750A4', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, pct, b) => 'color-mix(in srgb, ' + a + ' ' + pct + '%, ' + b + ')';
+    const bg = d ? '#141316' : '#fffbff', ink = d ? '#e6e1e6' : '#1c1b1e', mute = d ? '#cac4cf' : '#5f5a66';
+    const surfLow = d ? '#1c1b1e' : '#f7f2f7', surfHigh = d ? '#2b292d' : '#ece7eb';
+    const ok = d ? '#7bd88a' : '#2e7d32', idle = d ? '#5a5560' : '#c9c3cf';
+    const rows = [
+      ['win11-lab', 'Windows 11', 'Hyper-V', s, '14px', 'M3 5.5l7.5-1v7H3zM12.5 4.2L21 3v8.5h-8.5zM3 12.5h7.5v7L3 18.5zM12.5 12.5H21V21l-8.5-1.2z', 'running', '192.168.50.21', 'Remote Desktop'],
+      ['ubuntu-desk', 'Ubuntu Desktop', 'VirtualBox', '#a5451b', '24px 14px 24px 14px', 'M3 4h18v12H3zM8 20h8M12 16v4M7 8h6', 'running', '192.168.50.33', 'SSH'],
+      ['dc01', 'Domain controller', 'Hyper-V', '#7d5700', '10px', 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01M12 10v4', 'off', 'Off, no address', 'Start'],
+      ['ubuntu-runner', 'Ubuntu 24.04', 'VMware', '#a5451b', '14px 24px 14px 24px', 'M4 5h16v14H4zM8 10l3 2-3 2M13 15h4', 'creating', 'Installing, step 3 of 5', 'Cancel']
+    ];
+    const cards = rows.map((r, i) => {
+      const st = r[6];
+      return { name: r[0], os: r[1], hv: r[2], shape: r[4], glyph: r[5], ip: r[7], main: r[8],
+        bBg: mix(r[3], d ? 40 : 16, bg), bInk: d ? '#fff' : mix(r[3], 75, '#000'),
+        dot: st === 'running' ? ok : st === 'creating' ? s : idle, liveClass: st === 'running' ? 'live' : '',
+        ipSize: st === 'running' ? 16 : 13, ipInk: st === 'running' ? ink : mute,
+        mainBg: st === 'creating' ? surfHigh : s, mainInk: st === 'creating' ? ink : '#fff', delay: (0.12 + i * 0.05).toFixed(2) + 's' };
+    });
+    return { stillClass: m ? '' : 'still', bg, ink, mute, surfLow, seed: s, okCol: ok, idleCol: idle,
+      outline: d ? '#49454e' : '#cac4cf', chipOn: mix(s, d ? 40 : 18, bg), chipOnInk: d ? '#fff' : mix(s, 70, '#000'),
+      ringCol: mix(ok, 55, 'transparent'), cards };
+  }
+}
+</script>
+</body>
+</html>

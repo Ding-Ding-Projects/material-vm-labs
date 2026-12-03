@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workspace bar and tabs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0}
+.wb *{box-sizing:border-box}
+.wb button{font:inherit;color:inherit;cursor:pointer}
+.wb .tab:hover .x,.wb .tab:focus-within .x{opacity:1}
+.wb .tab:hover{background:var(--hov)}
+.wb .menu-item:hover{background:var(--hov)}
+.wb .mbtn:hover,.wb .newt:hover{filter:brightness(.96)}
+@keyframes wbIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes wbPop{from{opacity:0;transform:scale(.96) translateY(-6px)}to{opacity:1;transform:none}}
+.wb .in{animation:wbIn .42s cubic-bezier(.2,0,0,1) both}
+.wb .pop{animation:wbPop .22s cubic-bezier(.2,0,0,1) both;transform-origin:top left}
+.wb.still *,.wb.still *::before,.wb.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.wb *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="wb {{stillClass}}" style="width:1440px;height:460px;font-family:'Roboto Flex',system-ui,sans-serif;background:{{bg}};color:{{ink}};padding:28px 40px;display:flex;flex-direction:column;gap:20px;--hov:{{hover}}">
+  <div class="in" style="display:flex;align-items:center;gap:12px">
+    <span style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px 0 10px;border-radius:16px;background:{{chipBg}};color:{{chipInk}};font-size:13px;font-weight:600">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>
+      Dev build · no version stamp
+    </span>
+    <span style="font-size:13px;color:{{mute}}">Was: red text across the top of every window</span>
+  </div>
+
+  <div class="in" style="display:flex;align-items:center;gap:10px;animation-delay:.06s;position:relative">
+    <button type="button" class="newt" style="display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 20px 0 14px;border:0;border-radius:24px;background:{{tonal}};color:{{onTonal}};font-weight:650;font-size:15px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New tab
+    </button>
+    <button type="button" class="mbtn" aria-haspopup="menu" aria-expanded="{{menuOpenStr}}" onClick="{{toggleMenu}}" style="display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 14px 0 18px;border:0;border-radius:24px;background:{{surfHigh}};color:{{ink}};font-weight:600;font-size:15px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="2"></rect><rect x="13" y="4" width="8" height="7" rx="2"></rect><rect x="13" y="13" width="8" height="7" rx="2"></rect></svg>
+      Arrange tabs
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="transition:transform .2s;transform:rotate({{chevRot}}deg)"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+    <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+      <div class="pop" role="menu" aria-label="Arrange tabs" style="position:absolute;top:56px;left:150px;z-index:5;width:280px;padding:8px 0;border-radius:16px;background:{{menuBg}};box-shadow:0 8px 24px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.12)">
+        <sc-for list="{{menuItems}}" as="mi" hint-placeholder-count="6">
+          <button type="button" role="menuitem" class="menu-item" onClick="{{toggleMenu}}" style="display:flex;align-items:center;justify-content:space-between;width:100%;height:48px;padding:0 16px;border:0;background:transparent;text-align:left;font-size:15px;opacity:{{mi.op}}">
+            <span>{{mi.label}}</span><span style="font-family:'Roboto Mono',monospace;font-size:12px;color:{{mute}}">{{mi.key}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <span style="flex:1"></span>
+    <span style="font-size:13px;color:{{mute}}">Was: a browser-default select box with an OS chevron</span>
+  </div>
+
+  <div class="in" role="tablist" aria-label="Workspace tabs" style="position:relative;display:flex;align-items:center;gap:4px;height:56px;padding:4px;border-radius:28px;background:{{strip}};animation-delay:.12s">
+    <span aria-hidden="true" style="position:absolute;top:4px;left:{{pillLeft}}px;width:{{pillW}}px;height:48px;border-radius:24px;background:{{pill}};box-shadow:0 1px 3px rgba(0,0,0,.12);transition:left .38s cubic-bezier(.2,0,0,1),width .38s cubic-bezier(.2,0,0,1)"></span>
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="7">
+      <div class="tab" style="position:relative;z-index:1;display:flex;align-items:center;width:{{t.w}}px;height:48px;border-radius:24px;transition:background .15s">
+        <button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="flex:1;height:48px;border:0;background:transparent;padding:0 0 0 20px;text-align:left;font-size:15px;font-weight:{{t.wt}};color:{{t.color}}">{{t.label}}</button>
+        <button type="button" class="x" aria-label="Close {{t.label}}" title="Close {{t.label}} (Ctrl+W)" style="width:40px;height:40px;margin-right:4px;border:0;border-radius:20px;background:transparent;display:grid;place-items:center;color:{{t.color}};opacity:{{t.xop}};transition:opacity .15s">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+    </sc-for>
+  </div>
+  <div style="display:flex;gap:24px;font-size:13px;color:{{mute}}">
+    <span>Close shows on the active tab, and on hover or keyboard focus for the rest.</span>
+    <span>Was: “× Close” printed on all seven tabs on a flat grey band.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#6750A4","options":["#6750A4","#006A6A","#0061A4","#984061"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":460}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { active: 0, menu: false }; }
+  renderVals() {
+    const s = this.props.seed ?? '#6750A4', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, pct, b) => 'color-mix(in srgb, ' + a + ' ' + pct + '%, ' + b + ')';
+    const bg = d ? '#141316' : '#fffbff', ink = d ? '#e6e1e6' : '#1c1b1e';
+    const names = ['Machines', 'Runners', 'Receipts', 'Media', 'Build', 'Docs', 'Settings'];
+    const widths = [150, 136, 140, 120, 116, 112, 140];
+    let x = 4; const lefts = widths.map((w) => { const l = x; x += w + 4; return l; });
+    const a = this.state.active;
+    const tabs = names.map((label, i) => ({
+      label, w: widths[i], sel: String(i === a), wt: i === a ? 700 : 500,
+      color: i === a ? (d ? '#ffffff' : mix(s, 70, '#000')) : (d ? '#cac4cf' : '#49454e'),
+      xop: i === a ? 1 : 0, pick: () => this.setState({ active: i })
+    }));
+    const items = [['Split right', 'Ctrl+\\'], ['Split below', 'Ctrl+Shift+\\'], ['Move to next group', ''], ['Name tab group', ''], ['Restore closed tabs', 'Ctrl+Shift+T'], ['Reset layout', '']];
+    return {
+      stillClass: m ? '' : 'still', bg, ink, mute: d ? '#cac4cf' : '#625b6b',
+      hover: d ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.05)',
+      chipBg: mix(s, d ? 30 : 14, bg), chipInk: d ? '#e6e1e6' : mix(s, 55, '#000'),
+      tonal: mix(s, d ? 38 : 22, bg), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      surfHigh: d ? '#2b292d' : '#ece7eb', menuBg: d ? '#2b292d' : '#f7f2f7',
+      strip: d ? '#201f22' : '#f2ecf1', pill: d ? mix(s, 45, '#141316') : mix(s, 22, '#ffffff'),
+      pillLeft: lefts[a], pillW: widths[a], tabs,
+      menuOpen: this.state.menu, menuOpenStr: String(this.state.menu), chevRot: this.state.menu ? 180 : 0,
+      toggleMenu: () => this.setState({ menu: !this.state.menu }),
+      menuItems: items.map(([label, key], i) => ({ label, key, op: i === 2 ? 0.45 : 1 }))
+    };
+  }
+}
+</script>
+</body>
+</html>

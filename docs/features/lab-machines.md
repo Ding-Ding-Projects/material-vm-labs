@@ -23,6 +23,16 @@ mvl up proof-1 --project my-repo
 `--mem`, `--cpus`, `--disk`, `--net nat|bridged|hostonly`, `--user`, `--password-stdin`,
 `--random-password` and `--require-tpm`. In the manager, use **+ Create a new one**.
 
+## Reading the Machines page
+
+Each card's badge shows the system it runs: a window grid for Windows 11, stacked servers for a
+domain controller, a terminal for Ubuntu, a monitor for Ubuntu Desktop and rings for Debian. The
+dot on the badge is green and gently pulses while the machine is running, spins while it is being
+created or an operation is running, and stays grey when it is off. Hypervisors are written by name
+(Hyper-V, VMware, VirtualBox). Above the cards, one bar shows how many machines are running, idle
+and hosting runners, with the same counts as text beside it. The selected filter chip carries a
+check mark. With motion turned off, or reduced motion requested by the system, nothing moves.
+
 ## Settings
 
 Each machine keeps its own folder under `%LOCALAPPDATA%\MaterialVmLabs\vms\<name>` (change the

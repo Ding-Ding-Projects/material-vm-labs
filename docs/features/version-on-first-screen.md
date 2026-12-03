@@ -12,6 +12,9 @@ name. On the site home page it is the version, commit and commit time the site w
 written into the page by the site build and shown in your local time. It never uses the launch time,
 a file date or the clock. Missing metadata shows "unavailable".
 
+When the build carries no metadata, the apps show that as a quiet notice chip with an information
+icon rather than as error-coloured text, because a development build without a stamp is not a fault.
+
 ## Status and what is left
 
 The site line is built. The app line is built and shows on the manager's first screen once its script is added to each app. The app currently shows the build time; showing the commit time instead needs the build metadata to record it.

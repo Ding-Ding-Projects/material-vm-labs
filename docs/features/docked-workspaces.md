@@ -10,6 +10,11 @@ Open the article or panel you want to move, then choose **Arrange tabs → Split
 
 The reader shown here used the bundled document inventory. Across 48 combinations of two themes, three languages, four page zoom levels and widths of 360 and 1440 CSS pixels, its workspace toolbar stayed within the viewport with controls at least 48 CSS pixels high. It displayed one group on the narrow screen and restored two on the wider screen.
 
+The tab strip marks the open tab with a filled pill. Its **Close** button is always shown; on other
+tabs it appears when you point at the tab or reach it with the keyboard, and on touch screens it is
+always shown. **Arrange tabs** and the group selector are menu buttons that open the system menu,
+so the keyboard and screen readers work as before.
+
 ## Preserve a draft or reading position
 
 Closing a tab keeps its existing view available in that window. Reopen it through **New tab**. Each article keeps its own scroll position. Before a bulk layout action affects edited text, review the listed destinations and choose **Cancel** or **Keep drafts and continue**. Use the destination's own save action to keep an edit after quitting. Layout files contain geometry, destination identifiers and tab preferences. They do not serialize form fields or build commands.

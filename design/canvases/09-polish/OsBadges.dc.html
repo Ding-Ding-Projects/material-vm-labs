@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OS badge set</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;display=swap">
+<style>
+body{margin:0}
+.ob *{box-sizing:border-box}
+.ob .cell{transition:transform .3s cubic-bezier(.2,0,0,1)}
+.ob .cell:hover{transform:translateY(-3px)}
+@keyframes obIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes obRing{0%{box-shadow:0 0 0 0 var(--ring)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes obSpin{to{transform:rotate(360deg)}}
+.ob .in{animation:obIn .45s cubic-bezier(.2,0,0,1) both}
+.ob .live{animation:obRing 2.2s ease-out infinite}
+.ob .spin{animation:obSpin 1.2s linear infinite}
+.ob.still *,.ob.still *::before,.ob.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.ob *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="ob {{stillClass}}" style="width:1180px;height:560px;font-family:'Roboto Flex',system-ui,sans-serif;background:{{bg}};color:{{ink}};padding:36px 40px;display:flex;flex-direction:column;gap:20px;--ring:{{ringCol}}">
+  <div style="display:grid;grid-template-columns:180px repeat(3,minmax(0,1fr));gap:12px;font-size:13px;font-weight:700;letter-spacing:.08em;color:{{mute}}">
+    <span>SYSTEM</span><span>OFF</span><span>RUNNING</span><span>CREATING</span>
+  </div>
+  <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+    <div style="display:grid;grid-template-columns:180px repeat(3,minmax(0,1fr));gap:12px;align-items:center">
+      <span style="font-size:15px;font-weight:620">{{r.label}}</span>
+      <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="3">
+        <div class="cell in" style="display:flex;align-items:center;gap:12px;animation-delay:{{c.delay}}">
+          <span role="img" aria-label="{{r.label}}, {{c.state}}" style="position:relative;width:48px;height:48px;display:grid;place-items:center;border-radius:{{r.shape}};background:{{r.bBg}};color:{{r.bInk}};opacity:{{c.op}}">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.glyph}}"></path></svg>
+            <span class="{{c.cls}}" style="position:absolute;right:-3px;bottom:-3px;width:14px;height:14px;border-radius:7px;background:{{c.dot}};border:{{c.border}};box-shadow:0 0 0 3px {{bg}}"></span>
+          </span>
+          <span style="font-size:13px;color:{{mute}}">{{c.state}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#6750A4","options":["#6750A4","#006A6A","#0061A4","#984061"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":1180,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.props.seed ?? '#6750A4', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, pct, b) => 'color-mix(in srgb, ' + a + ' ' + pct + '%, ' + b + ')';
+    const bg = d ? '#141316' : '#fffbff', ok = d ? '#7bd88a' : '#2e7d32', idle = d ? '#5a5560' : '#c9c3cf';
+    const defs = [
+      ['Windows 11', s, '14px', 'M3 5.5l7.5-1v7H3zM12.5 4.2L21 3v8.5h-8.5zM3 12.5h7.5v7L3 18.5zM12.5 12.5H21V21l-8.5-1.2z'],
+      ['Domain controller', '#7d5700', '10px', 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01M12 10v4'],
+      ['Ubuntu 24.04', '#a5451b', '14px 24px 14px 24px', 'M4 5h16v14H4zM8 10l3 2-3 2M13 15h4'],
+      ['Ubuntu Desktop 24.04', '#a5451b', '24px 14px 24px 14px', 'M3 4h18v12H3zM8 20h8M12 16v4M7 8h6'],
+      ['Debian 13', '#a3214b', '50%', 'M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1'],
+      ['Runner on duty', '#00696b', '16px', 'M3 12h4l2-6 4 12 2-6h6']
+    ];
+    const rows = defs.map(([label, t, shape, glyph], i) => ({
+      label, shape, glyph, bBg: mix(t, d ? 40 : 16, bg), bInk: d ? '#fff' : mix(t, 75, '#000'),
+      cells: [
+        { state: 'Off', dot: idle, border: 'none', cls: '', op: 0.72, delay: (i * 0.04).toFixed(2) + 's' },
+        { state: 'Running', dot: ok, border: 'none', cls: 'live', op: 1, delay: (0.06 + i * 0.04).toFixed(2) + 's' },
+        { state: 'Creating', dot: 'conic-gradient(' + s + ' 0 72%, ' + mix(s, 25, bg) + ' 0)', border: 'none', cls: 'spin', op: 1, delay: (0.12 + i * 0.04).toFixed(2) + 's' }
+      ]
+    }));
+    return { stillClass: m ? '' : 'still', bg, ink: d ? '#e6e1e6' : '#1c1b1e', mute: d ? '#cac4cf' : '#5f5a66', ringCol: mix(ok, 55, 'transparent'), rows };
+  }
+}
+</script>
+</body>
+</html>

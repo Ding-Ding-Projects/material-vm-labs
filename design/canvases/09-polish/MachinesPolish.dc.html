@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Machines, polished</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0}
+.mp *{box-sizing:border-box}
+.mp button{font:inherit;color:inherit;cursor:pointer}
+.mp .card{transition:box-shadow .2s,transform .2s}
+.mp .card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.10)}
+.mp .card:hover .badge{transform:rotate(-6deg) scale(1.05)}
+.mp .badge{transition:transform .3s cubic-bezier(.2,0,0,1)}
+.mp .chip{transition:background .2s,box-shadow .2s,padding .2s}
+.mp .tbtn:hover{background:var(--hov)}
+@keyframes mpIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes mpRing{0%{box-shadow:0 0 0 0 var(--ring)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes mpSweep{from{background-position:-200% 0}to{background-position:200% 0}}
+.mp .in{animation:mpIn .5s cubic-bezier(.2,0,0,1) both}
+.mp .live{animation:mpRing 2.2s ease-out infinite}
+.mp .skel{background:linear-gradient(90deg,var(--sk1) 0%,var(--sk2) 50%,var(--sk1) 100%);background-size:200% 100%;animation:mpSweep 1.6s linear infinite}
+.mp.still *,.mp.still *::before,.mp.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.mp *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="mp {{stillClass}}" style="min-height:1040px;font-family:'Roboto Flex',system-ui,sans-serif;background:{{bg}};color:{{ink}};padding:40px 48px;--hov:{{hover}};--ring:{{ringCol}};--sk1:{{sk1}};--sk2:{{sk2}}">
+  <div style="max-width:1344px;margin:0 auto;display:flex;flex-direction:column;gap:24px">
+    <div class="in" style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 32px">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <span style="font-size:12px;font-weight:700;letter-spacing:.12em;color:{{eyebrow}}">LAB MACHINES ON THIS PC</span>
+        <h1 style="margin:0;font-size:40px;line-height:44px;font-weight:760;letter-spacing:-.02em">Machines</h1>
+      </div>
+      <div role="img" aria-label="2 running, 3 idle, 0 hosting runners" style="display:flex;flex-direction:column;gap:8px;min-width:280px">
+        <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;gap:3px">
+          <span style="flex:2;background:{{okCol}};border-radius:5px"></span>
+          <span style="flex:3;background:{{idleCol}};border-radius:5px"></span>
+        </div>
+        <div style="display:flex;gap:16px;font-size:13px;color:{{mute}}">
+          <span><b style="color:{{ink}}">2</b> running now</span><span><b style="color:{{ink}}">3</b> idle</span><span><b style="color:{{ink}}">0</b> hosting runners</span>
+        </div>
+      </div>
+      <span style="flex:1"></span>
+      <button type="button" style="display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 22px 0 16px;border:0;border-radius:16px;background:{{seed}};color:#fff;font-weight:650;font-size:15px;box-shadow:0 2px 6px rgba(0,0,0,.16)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Create machine
+      </button>
+    </div>
+
+    <div class="in" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;animation-delay:.05s">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+        <button type="button" class="chip" aria-pressed="{{c.pressed}}" onClick="{{c.pick}}" style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 {{c.padL}}px;border:0;border-radius:12px;background:{{c.bg}};box-shadow:{{c.ring}};color:{{c.ink}};font-weight:600;font-size:14px">
+          <sc-if value="{{c.on}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+          {{c.label}}<span style="font-family:'Roboto Mono',monospace;font-size:12px;opacity:.75">{{c.n}}</span>
+        </button>
+      </sc-for>
+      <span style="flex:1"></span>
+      <span style="font-size:13px;color:{{mute}}">Last fresh build: none yet</span>
+    </div>
+
+    <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+      <div class="in" style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:80px 24px;border-radius:28px;background:{{surfLow}};text-align:center">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="{{seed}}" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
+        <h2 style="margin:0;font-size:24px">No machines yet</h2>
+        <p style="margin:0;max-width:460px;color:{{mute}};font-size:15px;line-height:22px">Create a fresh Windows 11 machine. It installs unattended from official media and takes about 13 minutes.</p>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showCards}}" hint-placeholder-val="{{ true }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:16px">
+        <sc-for list="{{cards}}" as="m" hint-placeholder-count="5">
+          <article class="card in" aria-label="{{m.name}}" style="display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:24px;background:{{surfLow}};animation-delay:{{m.delay}}">
+            <div style="display:flex;align-items:center;gap:14px">
+              <span class="badge" aria-hidden="true" style="position:relative;width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:{{m.shape}};background:{{m.bBg}};color:{{m.bInk}}">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{m.glyph}}"></path></svg>
+                <span class="{{m.liveClass}}" style="position:absolute;right:-3px;bottom:-3px;width:14px;height:14px;border-radius:7px;background:{{m.dot}};box-shadow:0 0 0 3px {{surfLow}}"></span>
+              </span>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                <span style="font-size:20px;line-height:26px;font-weight:680">{{m.name}}</span>
+                <span style="font-size:13px;color:{{mute}}">{{m.os}} · {{m.hv}} · {{m.project}}</span>
+              </div>
+              <span style="display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:14px;background:{{m.pillBg}};color:{{m.pillInk}};font-size:13px;font-weight:650">{{m.state}}</span>
+            </div>
+            <sc-if value="{{m.loading}}" hint-placeholder-val="{{ false }}">
+              <div class="skel" style="height:48px;border-radius:14px"></div>
+            </sc-if>
+            <sc-if value="{{m.loaded}}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;align-items:center;gap:12px;height:48px;padding:0 8px 0 16px;border-radius:14px;background:{{surfHigh}}">
+                <span style="flex:1;font-family:'Roboto Mono',monospace;font-size:{{m.ipSize}}px;color:{{m.ipInk}}">{{m.ip}}</span>
+                <span style="font-size:12px;font-weight:600;color:{{mute}}">{{m.net}}</span>
+              </div>
+            </sc-if>
+            <div style="display:flex;align-items:center;gap:4px;padding-top:4px;border-top:1px solid {{line}}">
+              <button type="button" class="tbtn" style="height:40px;padding:0 14px;border:0;border-radius:20px;background:transparent;color:{{seedInk}};font-weight:600;font-size:14px">Open</button>
+              <button type="button" class="tbtn" style="height:40px;padding:0 14px;border:0;border-radius:20px;background:transparent;color:{{seedInk}};font-weight:600;font-size:14px">Reset</button>
+              <span style="flex:1"></span>
+              <button type="button" style="height:40px;padding:0 18px;border:0;border-radius:20px;background:{{m.mainBg}};color:{{m.mainInk}};font-weight:650;font-size:14px">{{m.main}}</button>
+            </div>
+          </article>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#6750A4","options":["#6750A4","#006A6A","#0061A4","#984061"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["loaded","loading","empty"],"default":"loaded"},"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { filter: 'all' }; }
+  renderVals() {
+    const s = this.props.seed ?? '#6750A4', d = this.props.dark ?? false, m = this.props.motion ?? true, stage = this.props.stage ?? 'loaded';
+    const mix = (a, pct, b) => 'color-mix(in srgb, ' + a + ' ' + pct + '%, ' + b + ')';
+    const bg = d ? '#141316' : '#fffbff', ink = d ? '#e6e1e6' : '#1c1b1e', mute = d ? '#cac4cf' : '#5f5a66';
+    const surfLow = d ? '#1c1b1e' : '#f7f2f7', surfHigh = d ? '#2b292d' : '#ece7eb';
+    const ok = d ? '#7bd88a' : '#2e7d32', idle = d ? '#5a5560' : '#c9c3cf';
+    const G = {
+      windows: 'M3 5.5l7.5-1v7H3zM12.5 4.2L21 3v8.5h-8.5zM3 12.5h7.5v7L3 18.5zM12.5 12.5H21V21l-8.5-1.2z',
+      dc: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01M12 10v4',
+      ubuntu: 'M4 5h16v14H4zM8 10l3 2-3 2M13 15h4',
+      desktop: 'M3 4h18v12H3zM8 20h8M12 16v4M7 8h6',
+      debian: 'M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1'
+    };
+    const tone = { windows: s, dc: '#7d5700', ubuntu: '#a5451b', desktop: '#a5451b', debian: '#a3214b' };
+    const shape = { windows: '14px', dc: '10px', ubuntu: '14px 24px 14px 24px', desktop: '24px 14px 24px 14px', debian: '50%' };
+    const label = { windows: 'Windows 11', dc: 'Domain controller', ubuntu: 'Ubuntu 24.04', desktop: 'Ubuntu Desktop 24.04', debian: 'Debian 13' };
+    const rows = [
+      ['win11-lab', 'windows', 'Hyper-V', 'installer-proof', 'running', '192.168.50.21', 'NAT'],
+      ['dc01', 'dc', 'Hyper-V', 'domain-lab', 'off', 'Off, no address', ''],
+      ['ubuntu-desk', 'desktop', 'VirtualBox', 'general', 'running', '192.168.50.33', 'Bridged'],
+      ['debian-ci', 'debian', 'VMware', 'runners', 'off', 'Off, no address', ''],
+      ['ubuntu-runner', 'ubuntu', 'VMware', 'runners', 'creating', 'Installing, step 3 of 5', '']
+    ];
+    const f = this.state.filter;
+    const shown = rows.filter((r) => f === 'all' || (f === 'running' && r[4] === 'running'));
+    const cards = shown.map((r, i) => {
+      const st = r[4], t = tone[r[1]];
+      return {
+        name: r[0], os: label[r[1]], hv: r[2], project: r[3], ip: r[5], net: r[6],
+        glyph: G[r[1]], shape: shape[r[1]], bBg: mix(t, d ? 40 : 16, bg), bInk: d ? '#fff' : mix(t, 75, '#000'),
+        dot: st === 'running' ? ok : st === 'creating' ? s : idle, liveClass: st === 'running' ? 'live' : '',
+        state: st === 'running' ? 'Running' : st === 'creating' ? 'Creating' : 'Off',
+        pillBg: st === 'running' ? mix(ok, d ? 30 : 16, bg) : st === 'creating' ? mix(s, d ? 34 : 16, bg) : surfHigh,
+        pillInk: st === 'running' ? (d ? '#b9f1c1' : '#1b5e20') : st === 'creating' ? (d ? '#fff' : mix(s, 70, '#000')) : mute,
+        ipSize: st === 'running' ? 18 : 14, ipInk: st === 'running' ? ink : mute,
+        main: st === 'running' ? (r[1] === 'windows' || r[1] === 'dc' ? 'Remote Desktop' : 'SSH') : st === 'creating' ? 'Cancel' : 'Start',
+        mainBg: st === 'creating' ? surfHigh : s, mainInk: st === 'creating' ? ink : '#fff',
+        loading: stage === 'loading', loaded: stage !== 'loading', delay: (0.08 + i * 0.05).toFixed(2) + 's'
+      };
+    });
+    const chipDefs = [['all', 'All', 5], ['running', 'Running', 2], ['runner', 'Runners', 0]];
+    const chips = chipDefs.map(([id, lbl, n]) => {
+      const on = f === id;
+      return { label: lbl, n, on, pressed: String(on), padL: on ? 10 : 16,
+        bg: on ? mix(s, d ? 40 : 18, bg) : 'transparent', ring: on ? 'none' : 'inset 0 0 0 1px ' + (d ? '#49454e' : '#cac4cf'),
+        ink: on ? (d ? '#fff' : mix(s, 70, '#000')) : ink, pick: () => this.setState({ filter: id }) };
+    });
+    return {
+      stillClass: m ? '' : 'still', bg, ink, mute, surfLow, surfHigh, seed: s, seedInk: d ? mix(s, 40, '#fff') : s,
+      eyebrow: d ? mix(s, 45, '#fff') : s, hover: mix(s, 10, 'transparent'), ringCol: mix(ok, 55, 'transparent'),
+      okCol: ok, idleCol: idle, line: d ? '#2b292d' : '#e6e1e6', sk1: surfHigh, sk2: d ? '#363438' : '#f7f2f7',
+      chips, cards, isEmpty: stage === 'empty', showCards: stage !== 'empty'
+    };
+  }
+}
+</script>
+</body>
+</html>

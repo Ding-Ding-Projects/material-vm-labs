@@ -16,6 +16,13 @@ mvl up proof-1 --project my-repo
 
 如果你淨係想開機，`mvl new` 接受同樣嘅選項：`--hv auto|vmware|virtualbox`、`--mem`、`--cpus`、`--disk`、`--net nat|bridged|hostonly`、`--user`、`--password-stdin`、`--random-password` 同 `--require-tpm`。喺 manager 入面就用 **+ Create a new one**（開一部新嘅）。
 
+## 睇 Machines 頁
+
+每張卡個徽章會顯示部機跑緊乜系統：Windows 11 係窗格，網域控制器係疊埋嘅伺服器，Ubuntu 係終端機，
+Ubuntu Desktop 係螢幕，Debian 係圓圈。徽章上面個點：部機行緊就係綠色、輕輕咁閃；建立緊或者做緊嘢就會轉；
+熄咗就係灰色。Hypervisor 用返佢個名（Hyper-V、VMware、VirtualBox）。卡上面有一條條，顯示幾多部行緊、
+得閒同養緊 runner，旁邊有同樣嘅數字。揀咗嘅篩選晶片有個剔。熄咗動畫，或者系統要求減少動態，就乜都唔會郁。
+
 ## 設定
 
 每部機喺 `%LOCALAPPDATA%\MaterialVmLabs\vms\<name>` 底下有自己嘅資料夾（用 `MVL_HOME` 或者 `--home` 可以改根目錄）。除非你揀咗自己嘅，否則客機帳戶預設係 `mvlbuilder`，密碼係 `1234`。

@@ -1,0 +1,130 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-03T23:02:59Z"
+ },
+ "title": "Material VM Labs polish",
+ "launch": {
+  "view": "canvas",
+  "page": "tabs"
+ },
+ "pages": [
+  {
+   "id": "tabs",
+   "name": "Workspace bar and tabs"
+  },
+  {
+   "id": "machines",
+   "name": "Machines Material 3 polish"
+  },
+  {
+   "id": "phone",
+   "name": "Phone boards"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 460,
+   "title": "Workspace bar: Material 3 menu button, tab pill, quiet close",
+   "page": "tabs",
+   "is_interactive": true
+  },
+  "MachinesPolish.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1040,
+   "title": "Machines: OS badges, filter chips, live power",
+   "page": "machines",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "OsBadges.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1180,
+   "h": 560,
+   "title": "OS badge set, every power stage",
+   "page": "machines",
+   "is_interactive": true
+  },
+  "MachinesPhone.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Machines on a phone",
+   "page": "phone",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "MachinesPolish.dc.html",
+  "OsBadges.dc.html",
+  "MachinesPhone.dc.html"
+ ],
+ "notes": {
+  "t_tabs": {
+   "x": 0,
+   "y": -300,
+   "text": "Workspace bar and tabs",
+   "kind": "title1",
+   "maxW": 1880,
+   "page": "tabs"
+  },
+  "s_main": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "tabs",
+   "fill": "blue",
+   "text": "Workspace bar (manager, every tab).\n\nShows: the raw browser <select> for Arrange tabs replaced by a Material 3 menu button with a real menu; the flat grey tab strip replaced by a tonal pill that slides to the active tab; Close only on the active tab and on hover/focus; the version line as a quiet tonal chip instead of red text.\n\nTry: click tabs (pill slides), hover a tab (close appears), open Arrange tabs. Tweaks: seed, dark, motion.\n\nStands for: workspace.js arrange/group pickers + dockview material tabs. Native select stays underneath for keyboard and screen readers. Not yet verified in the packaged Windows app."
+  },
+  "t_machines": {
+   "x": 0,
+   "y": -300,
+   "text": "Machines Material 3 polish",
+   "kind": "title1",
+   "maxW": 3220,
+   "page": "machines"
+  },
+  "s_polish": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "machines",
+   "fill": "blue",
+   "text": "Machines page, wide.\n\nShows: one OS badge per system (no more one terminal glyph for every Linux), running badges breathe, filter chips get a check when selected, summary counts become one segmented meter, raw ids (hyperv, ubuntu-desktop) become real names.\n\nTry: filter chips, Tweaks stage (loaded / loading / empty), seed, dark, motion.\n\nStands for: renderMachines() in manager/app.js + mvl.css/manager.css. Unbuilt: nothing beyond these styles; packaged app screenshots still to take on Windows."
+  },
+  "s_badges": {
+   "x": 3220,
+   "y": 0,
+   "w": 360,
+   "page": "machines",
+   "fill": "blue",
+   "text": "OS badge set.\n\nShows every system the Create machine form offers (Windows 11, Domain controller, Ubuntu, Ubuntu Desktop, Debian) plus runner duty, in off, running and creating.\n\nTry: Tweaks seed, dark, motion (running ring and creating sweep stop when motion is off).\n\nGeneric shapes only, no vendor logos. Stands for OS_ICON in manager/app.js."
+  },
+  "t_phone": {
+   "x": 0,
+   "y": -300,
+   "text": "Phone boards",
+   "kind": "title1",
+   "maxW": 900,
+   "page": "phone"
+  },
+  "s_phone": {
+   "x": 470,
+   "y": 0,
+   "w": 340,
+   "page": "phone",
+   "fill": "blue",
+   "text": "Machines at 390 px.\n\nShows: chips scroll in one row, the summary meter stays one line, cards keep the OS badge and live power dot, actions wrap under the address.\n\nTry: Tweaks seed, dark, motion.\n\nStands for the manager at its narrowest window. Not yet checked on a real phone-width window of the packaged app."
+  }
+ },
+ "designSystems": []
+}

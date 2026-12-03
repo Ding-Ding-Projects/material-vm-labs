@@ -1,0 +1,119 @@
+/* Polish pass for elements that still looked like browser or library defaults.
+   Design source: design/canvases/09-polish (workspace bar, machine cards, OS badges, phone width).
+   Material 3 tokens only; every animation stops with the motion setting and reduced motion. */
+
+/* ---------- Workspace bar: New tab, Arrange tabs, Active group ---------- */
+.workspace-tools { gap: 8px; padding: 8px 0; }
+.workspace-tools > .btn.sm {
+  height: 48px; padding: 0 20px; border: 0; border-radius: 24px;
+  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
+  font: 650 15px/48px var(--body); box-shadow: none;
+}
+.workspace-tools > .btn.sm::before {
+  content: ""; width: 18px; height: 18px; margin-right: 8px; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+/* A native select stays underneath (keyboard, screen readers, the platform menu); only its chrome changes. */
+.workspace-host .workspace-tools select, .workspace-tools select {
+  -webkit-appearance: none; appearance: none; border: 0; height: 48px; min-height: 48px;
+  padding: 0 44px 0 18px; border-radius: 24px; cursor: pointer;
+  background-color: var(--md-sys-color-surface-container-high); color: var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2349454e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; background-size: 18px;
+  font: 600 15px/48px var(--body); transition: background-color var(--fade);
+}
+[data-theme="dark"] .workspace-tools select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cac4cf' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+.workspace-tools select:hover { background-color: color-mix(in srgb, var(--ink) 8%, var(--md-sys-color-surface-container-high)); }
+.workspace-tools select option { font: 400 15px var(--body); }
+
+/* ---------- Tab strip: a tonal pill for the active tab, Close only where it is wanted ---------- */
+.dockview-theme-material .dv-tabs-and-actions-container {
+  height: 56px; padding: 4px; border: 0; border-radius: 28px; box-sizing: border-box;
+  background: var(--md-sys-color-surface-container);
+}
+.dockview-theme-material .dv-tab {
+  height: 48px; margin-right: 4px; border-radius: 24px; padding-left: 8px;
+  transition: background-color .2s var(--ease, ease), color .2s var(--ease, ease), box-shadow .2s;
+}
+.dockview-theme-material .dv-tab.dv-active-tab {
+  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
+  font-weight: 700; box-shadow: 0 1px 2px rgb(0 0 0 / .14);
+}
+.dockview-theme-material .dv-tab.dv-inactive-tab:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.dockview-theme-material .dv-tab .dv-material-tab-close { border-radius: 24px; transition: opacity .15s, background-color .15s; }
+/* The close button keeps its space and focus order; it only fades in. Touch screens always show it. */
+@media (hover: hover) {
+  .dockview-theme-material .dv-tab.dv-inactive-tab .dv-material-tab-close { opacity: 0; }
+  .dockview-theme-material .dv-tab.dv-inactive-tab:is(:hover, :focus-within, :focus-visible) .dv-material-tab-close { opacity: 1; }
+}
+
+/* ---------- Front-screen version line: a quiet chip, not an error ---------- */
+p.mvl-provenance[data-state="unavailable"], .mvl-provenance.mvl-provenance[data-state="unavailable"] {
+  display: block; position: relative; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 4px 0 8px;
+  min-height: 32px; padding: 6px 14px 6px 34px; border-radius: 16px;
+  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
+  font: 600 13px/20px var(--body);
+}
+.mvl-provenance.mvl-provenance[data-state="unavailable"]::before {
+  content: ""; position: absolute; left: 11px; top: 8px; width: 16px; height: 16px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v5M12 16h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v5M12 16h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---------- Machines at a glance: one segmented meter, counts as plain text ---------- */
+.phead .hero-nums { align-items: center; column-gap: 16px; row-gap: 8px; }
+.hero-nums .hmeter { display: flex; gap: 3px; flex: 1 0 100%; max-width: 360px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--md-sys-color-surface-container-high); }
+.hero-nums .hmeter i { display: block; min-width: 0; border-radius: 5px; transition: flex-grow .5s var(--ease, ease); }
+.hero-nums .hmeter i.run { background: var(--ok, #2e7d32); }
+.hero-nums .hmeter i.idle { background: var(--md-sys-color-outline-variant); }
+.hero-nums .hmeter i.duty { background: var(--md-sys-color-tertiary); }
+.hero-nums .hnum, .hero-nums .hnum.pc, .hero-nums .hnum.tc { height: auto; padding: 0; background: transparent; animation: none; }
+.hero-nums .hnum .n, .hero-nums .hnum .l { line-height: 20px; }
+
+/* ---------- Machine filter chips: a check on the selected one, 40 px targets ---------- */
+.fchip { height: 40px; padding: 0 16px; border-radius: 12px; font: 600 14px/16px var(--body); transition: background-color var(--fade), padding .2s var(--ease, ease); }
+.fchip[aria-pressed="true"] { padding-left: 10px; }
+.fchip[aria-pressed="true"]::before {
+  content: ""; width: 18px; height: 18px; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: pl-check .22s var(--ease, ease) both;
+}
+@keyframes pl-check { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- OS badges: one shape and tone per system, a live power dot ---------- */
+.osb { position: relative; }
+.mcard .osb, .mcard .osb.linux, .mcard .osb.duty { width: 48px; height: 48px; }
+.mcard .osb svg { width: 24px; height: 24px; }
+.osb.dc { border-radius: 10px; background: color-mix(in srgb, #7d5700 16%, var(--md-sys-color-surface)); color: color-mix(in srgb, #7d5700 75%, #000); }
+.osb.ubuntu { border-radius: 14px 24px 14px 24px; background: color-mix(in srgb, #a5451b 16%, var(--md-sys-color-surface)); color: color-mix(in srgb, #a5451b 75%, #000); }
+.osb.desktop { border-radius: 24px 14px 24px 14px; background: color-mix(in srgb, #a5451b 16%, var(--md-sys-color-surface)); color: color-mix(in srgb, #a5451b 75%, #000); }
+.osb.debian { border-radius: 50%; background: color-mix(in srgb, #a3214b 16%, var(--md-sys-color-surface)); color: color-mix(in srgb, #a3214b 75%, #000); }
+[data-theme="dark"] .osb:is(.dc, .ubuntu, .desktop, .debian) { color: #fff; }
+[data-theme="dark"] .osb.dc { background: color-mix(in srgb, #7d5700 40%, var(--md-sys-color-surface)); }
+[data-theme="dark"] .osb:is(.ubuntu, .desktop) { background: color-mix(in srgb, #a5451b 40%, var(--md-sys-color-surface)); }
+[data-theme="dark"] .osb.debian { background: color-mix(in srgb, #a3214b 40%, var(--md-sys-color-surface)); }
+.mcard .osb .osb-dot {
+  position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 7px;
+  background: var(--md-sys-color-outline-variant); box-shadow: 0 0 0 3px var(--md-sys-color-surface-container-low);
+}
+.mcard .osb .osb-dot.on { background: var(--ok, #2e7d32); animation: pl-ring 2.2s ease-out infinite; }
+.mcard .osb .osb-dot.busy { background: conic-gradient(var(--md-sys-color-primary) 0 72%, var(--md-sys-color-primary-container) 0); animation: pl-spin 1.2s linear infinite; }
+@keyframes pl-ring { 0% { box-shadow: 0 0 0 3px var(--md-sys-color-surface-container-low), 0 0 0 3px color-mix(in srgb, var(--ok, #2e7d32) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 3px var(--md-sys-color-surface-container-low), 0 0 0 11px transparent; } }
+@keyframes pl-spin { to { transform: rotate(360deg); } }
+.mcard { transition: box-shadow var(--fade), transform .2s var(--ease, ease); }
+.mcard:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgb(0 0 0 / .10); }
+.mcard:hover .osb { transform: rotate(-6deg) scale(1.05); transition: transform .3s var(--ease, ease); }
+
+/* ---------- Motion off and reduced motion ---------- */
+:root[data-motion="off"] :is(.fchip, .mcard, .osb, .osb-dot, .hmeter i, .dv-tab, .dv-material-tab-close, .workspace-tools select),
+:root[data-motion="off"] :is(.fchip, .osb-dot)::before { animation: none !important; transition: none !important; }
+:root[data-motion="off"] .mcard:hover, :root[data-motion="off"] .mcard:hover .osb { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.fchip, .mcard, .osb, .osb-dot, .hmeter i, .dv-tab, .dv-material-tab-close, .workspace-tools select),
+  .fchip::before { animation: none !important; transition: none !important; }
+  .mcard:hover, .mcard:hover .osb { transform: none; }
+}
