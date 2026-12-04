@@ -28,7 +28,9 @@
     "animation",
     "apps",
     "arrow_back",
+    "arrow_downward",
     "arrow_forward",
+    "arrow_upward",
     "article",
     "backspace",
     "badge",
@@ -93,6 +95,7 @@
     "more_vert",
     "neurology",
     "notifications",
+    "open_in_full",
     "open_in_new",
     "open_with",
     "palette",
@@ -138,14 +141,15 @@
     "tune",
     "undo",
     "verified_user",
+    "vertical_split",
     "volume_up",
     "warning",
     "widgets"
   ],
   "output": {
     "file": "MaterialSymbolsRounded-subset.woff2",
-    "bytes": 28080,
-    "sha256": "17bf32d8557241e39fec2fc9c88c2495abeecf1b41049afb516c8bb28369ca9b"
+    "bytes": 28352,
+    "sha256": "f6efad64b67afb87a4326d076f245cb5259cc5a3dc6c36c3cb91e27e18b3d82c"
   },
   "licenceSha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
 }

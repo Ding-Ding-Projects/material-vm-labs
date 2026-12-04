@@ -34,5 +34,5 @@
 .btn > .ms, .m3-btn > .ms { --ms-size: 20px; margin-inline-end: 2px; }
 .btn.sm > .ms { --ms-size: 18px; }
 .iconbtn > .ms, .tabnew > .ms, .mark > .ms { line-height: 1; }
-.tab .x > .ms { --ms-size: 18px; }
-.rail .tab > .ms { font-size: 24px; line-height: 1; }
+.tab .x > .ms.ms { font-size: 16px; width: auto; height: auto; padding: 0; background: none; }
+.rail .tab > .ms.ms { font-size: 24px; line-height: 1; }

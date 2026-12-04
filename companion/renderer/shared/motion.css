@@ -38,8 +38,8 @@
 
 /* Switches, tabs, progress, charts, live values */
 input[role="switch"], input[role="switch"]::before, .sw .trk, .sw .knob { transition-duration: var(--mv-switch-dur) !important; transition-timing-function: var(--mv-switch-ease) !important; }
-.rail .tab :is(svg, .ms), .rail .tab b, .tab, .seg button { transition: background-color var(--mv-tab-dur) var(--mv-tab-ease), color var(--mv-tab-dur) var(--mv-tab-ease), box-shadow var(--mv-tab-dur) var(--mv-tab-ease), border-radius var(--mv-tab-dur) var(--mv-tab-ease); }
-.rail:not(.has-ind) .tab[aria-selected="true"] :is(svg, .ms), .rail:not(.has-ind) .tab[aria-current="page"] b { animation: mv-indicator var(--mv-tab-dur) var(--mv-tab-ease) both; }
+.rail .tab > :is(svg, .ms), .rail .tab b, .tab, .seg button { transition: background-color var(--mv-tab-dur) var(--mv-tab-ease), color var(--mv-tab-dur) var(--mv-tab-ease), box-shadow var(--mv-tab-dur) var(--mv-tab-ease), border-radius var(--mv-tab-dur) var(--mv-tab-ease); }
+.rail:not(.has-ind) .tab[aria-selected="true"] > :is(svg, .ms), .rail:not(.has-ind) .tab[aria-current="page"] b { animation: mv-indicator var(--mv-tab-dur) var(--mv-tab-ease) both; }
 @keyframes mv-indicator { from { transform: scaleX(.4); } }
 .bar.run > i { animation: mv-wave calc(var(--mv-progress-dur) * 3 + 1ms) linear infinite; }
 .bar > i { transition: width var(--mv-progress-dur) var(--mv-progress-ease), background-color var(--mv-progress-dur) linear; }

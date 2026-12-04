@@ -58,7 +58,8 @@ else (function () {
   }
 
   // At most five quick buttons, each action once; registered items may ask for a quick button too.
-  const ICON_BY_LABEL = [[/^export/i, 'download'], [/copy/i, 'content_copy'], [/^close/i, 'close'], [/^(open|show)/i, 'open_in_new'], [/delete|remove|scrap/i, 'delete'],
+  const ICON_BY_LABEL = [[/remote desktop/i, 'desktop_windows'], [/\bssh\b/i, 'terminal'], [/screenshot/i, 'screenshot_monitor'], [/fresh build/i, 'rocket_launch'], [/shared folder/i, 'folder_open'],
+    [/unlock/i, 'lock_open'], [/^lock/i, 'lock'], [/appearance/i, 'palette'], [/new tab|every tab|tabs in bulk/i, 'tab'], [/markdown|article/i, 'description'], [/^export/i, 'download'], [/copy/i, 'content_copy'], [/^close/i, 'close'], [/^(open|show)/i, 'open_in_new'], [/delete|remove|scrap/i, 'delete'],
     [/settings history|history/i, 'history'], [/changelog/i, 'history_edu'], [/settings/i, 'settings'], [/^(start|run)/i, 'play_arrow'], [/^stop/i, 'stop'], [/reset/i, 'restart_alt'], [/select/i, 'checklist']];
   function arrange(items) {
     let quick = 0;
@@ -132,7 +133,8 @@ else (function () {
     // Keeps the whole menu on screen as the filter or its regex builder changes its height.
     function place() {
       if (!menu || !menu.isConnected) return;
-      const r = menu.getBoundingClientRect();
+      // Layout size, not the on-screen box: the opening animation scales the menu for a moment.
+      const r = { width: menu.offsetWidth, height: menu.offsetHeight };
       menu.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px';
       menu.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
     }

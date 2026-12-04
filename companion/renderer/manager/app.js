@@ -1112,8 +1112,9 @@ ${working}${failBox}
   // Context menu items for a machine card: the same actions as its buttons, with their shortcuts.
   if (window.MVLContext) window.MVLContext.register('.mcard', (card) => {
     const btn = (re) => [...card.querySelectorAll('button')].find((b) => re.test(b.textContent) && !b.disabled);
-    return [[/^Open$/, 'Open the machine', 'Enter'], [/Remote Desktop/, 'Remote Desktop', 'Ctrl+R'], [/^Start$/, 'Start', 'Ctrl+Shift+S'], [/^Stop$/, 'Stop', 'Ctrl+Shift+S'], [/^Reset$/, 'Reset to baseline', 'Ctrl+Shift+R'], [/Fresh build/, 'Fresh build', 'Ctrl+B']]
-      .map(([re, label, shortcut]) => { const b = btn(re); return b ? { label, shortcut, run: () => b.click() } : null; }).filter(Boolean);
+    // The first three are the menu's quick buttons (MenusNotify and QuickActions boards).
+    return [[/^Open$/, 'Open the machine', 'Enter', 'open_in_new', 'Open'], [/Remote Desktop/, 'Remote Desktop', 'Ctrl+R', 'desktop_windows', 'RDP'], [/^Start$/, 'Start', 'Ctrl+Shift+S', 'play_arrow', 'Start'], [/^Stop$/, 'Stop', 'Ctrl+Shift+S', 'stop_circle', 'Stop'], [/^Reset$/, 'Reset to baseline', 'Ctrl+Shift+R', 'restart_alt'], [/Fresh build/, 'Fresh build', 'Ctrl+B', 'rocket_launch']]
+      .map(([re, label, shortcut, icon, short]) => { const b = btn(re); return b ? { label, shortcut, icon, quick: !!short, short, run: () => b.click() } : null; }).filter(Boolean);
   });
   document.addEventListener('keydown', (e) => {
     const card = document.activeElement && document.activeElement.closest && document.activeElement.closest('.mcard'); if (!card || !e.ctrlKey) return;
