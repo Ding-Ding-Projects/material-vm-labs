@@ -200,7 +200,7 @@ ${allowAlpha ? `<div class="cpk-rail" data-cpk-alpha role="slider" tabindex="0" 
       if (alpha) { const o = $('[data-cpk-othumb]'); o.style.left = (st.a * 100) + '%'; o.style.background = P.format(c, 'hex8'); alpha.setAttribute('aria-valuenow', String(Math.round(st.a * 100))); alpha.setAttribute('aria-valuetext', `Opacity ${Math.round(st.a * 100)} percent`); alpha.style.setProperty('--cpk-solid', hex); }
       for (const s of [area, hue, alpha].filter(Boolean)) s.setAttribute('aria-disabled', String(isRb));
       for (const b of el.querySelectorAll('[data-cpk-fmt]')) b.setAttribute('aria-pressed', String(!isRb && b.dataset.cpkFmt === shown));
-      if (!fromText) { text.value = isRb ? 'Animated rainbow' : (P.format(c, shown === 'hex' && st.a < 1 ? 'hex8' : shown) || P.format(c, 'hex')); text.removeAttribute('aria-invalid'); }
+      if (!fromText) { text.value = isRb ? 'Rainbow' : (P.format(c, shown === 'hex' && st.a < 1 ? 'hex8' : shown) || P.format(c, 'hex')); text.removeAttribute('aria-invalid'); }
       $('[data-cpk-info]').textContent = isRb ? 'Animated rainbow. It is a special choice rather than a colour, so it is never saved into recent colours or favourites.'
         : 'Active space: ' + P.FORMATS[shown].label + '. Display gamut: sRGB.' + (shown === 'named' && !P.format(c, 'named') ? ' This colour has no CSS name.' : '');
       $('[data-cpk-speed]').hidden = !isRb;
@@ -249,6 +249,7 @@ ${allowAlpha ? `<div class="cpk-rail" data-cpk-alpha role="slider" tabindex="0" 
     keys(area, 'area'); keys(hue, 'hue'); keys(alpha, 'alpha');
     const BAD = 'That is not a colour this picker can read. Your text is kept; nothing changed. Try #E2583E, rgb(226 88 62), oklch(0.7 0.15 30) or a CSS name such as coral.';
     function commitText() {
+      if (allowRainbow && /^\s*rainbow\s*$/i.test(text.value)) { if (!isRb) set(RAINBOW); return true; }
       const p = P.parse(text.value), g = $('[data-cpk-gamut]');
       if (!p) { text.setAttribute('aria-invalid', 'true'); say(BAD); return false; }
       text.removeAttribute('aria-invalid');
@@ -262,7 +263,7 @@ ${allowAlpha ? `<div class="cpk-rail" data-cpk-alpha role="slider" tabindex="0" 
       isRb = false; setColour(p.color); changed(true); return true;
     }
     text.addEventListener('input', () => { const p = P.parse(text.value); if (p && P.inGamut(p.color)) commitText(); });
-    text.addEventListener('change', () => { if (!isRb || text.value !== 'Animated rainbow') commitText(); });
+    text.addEventListener('change', () => { if (allowRainbow && /^\s*rainbow\s*$/i.test(text.value)) { if (!isRb) set(RAINBOW); return; } commitText(); });
     function use() {
       if (document.activeElement === text && !isRb && text.value !== P.format(colour(), shown) && !commitText()) return;
       const v = value();
