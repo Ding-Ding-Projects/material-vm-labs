@@ -1,0 +1,29 @@
+[
+ {
+  "path": "companion/build/installer.targets",
+  "start_line": 412,
+  "end_line": 412,
+  "annotation_level": "failure",
+  "title": "",
+  "message": "MSB3073: The command \"squirrel --releasify\" exited with code 1.",
+  "raw_details": ""
+ },
+ {
+  "path": ".github",
+  "start_line": 38,
+  "end_line": 38,
+  "annotation_level": "failure",
+  "title": "",
+  "message": "Process completed with exit code 1.",
+  "raw_details": ""
+ },
+ {
+  "path": ".github",
+  "start_line": 1,
+  "end_line": 1,
+  "annotation_level": "warning",
+  "title": "",
+  "message": "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/setup-node@v4.",
+  "raw_details": ""
+ }
+]

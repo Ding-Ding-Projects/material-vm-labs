@@ -64,6 +64,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Separate destinations with working navigation everywhere (in progress)
 - [ ] Truthful empty states and real actions checked on every screen (in progress)
 - [ ] Offline documentation inside the apps (in progress: English articles are bundled and searchable offline; no check fails the build when an article or link target is missing from the bundle, and Cantonese articles are on the site only)
+- [ ] Watch "Update coming soon" build detail (jobs, steps, problems, console) in the installed app against a real in-flight release from waiting to published, and follow a real failed run to its failing line (in progress: built in the Updates tool with tests on recorded responses and renderer screenshots; GitHub publishes a running job's log only when the job finishes, so the console shows finished logs and says so)
 - [ ] Verify update discovery, staging and application across consecutive installed releases. The manager, build and documentation apps register the update handler at startup (only the installed manager can apply an update) and the publisher gives each release a distinct package version.
 - [x] Version and build time on the first screen (site and all three desktop apps; the app line loads through the shared tools host and shows the commit time when recorded; not yet checked in a packaged build)
 - [ ] Rename the app (in progress: built in the three desktop apps; not checked in a packaged build)

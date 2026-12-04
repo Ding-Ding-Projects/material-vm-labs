@@ -102,38 +102,43 @@
   }
 
   // ---------- coming soon ----------
-  const STATE_WORD = { waiting: 'Waiting', running: 'Running', done: 'Done', failed: 'Failed', skipped: 'Skipped' };
-  function comingHtml(s) {
-    const c = s.coming;
+  // With a build in flight, the rich build detail (records-run-detail.js) owns the block and keeps
+  // its own elements between updates, so the console keeps its scroll position and focus. Without
+  // one, only the honest offline and unknown states are shown; otherwise the block is absent.
+  function comingEmptyHtml(s) {
     const info = s.comingInfo || {};
-    if (!c) {
-      if (info.status === 'offline') return `<section class="ru-coming" aria-labelledby="ruComingT"><h3 id="ruComingT">Update coming soon</h3><p class="ru-muted">Build progress is unknown while offline. ${esc(info.reason || '')}</p></section>`;
-      if (info.status === 'unknown') return `<section class="ru-coming" aria-labelledby="ruComingT"><h3 id="ruComingT">Update coming soon</h3><p class="ru-muted">Build progress is unknown. ${esc(info.reason || '')}</p></section>`;
-      return ''; // no build in flight: the block is absent, not empty
+    if (info.status === 'offline') return `<section class="ru-coming" aria-labelledby="ruComingT"><h3 id="ruComingT">Update coming soon</h3><p class="ru-muted">Build progress is unknown while offline. ${esc(info.reason || '')}</p></section>`;
+    if (info.status === 'unknown') return `<section class="ru-coming" aria-labelledby="ruComingT"><h3 id="ruComingT">Update coming soon</h3><p class="ru-muted">Build progress is unknown. ${esc(info.reason || '')}</p></section>`;
+    return '';
+  }
+  let runDetail = null;
+  let detail = null;
+  let watching = false;
+  function setWatch(on) {
+    on = !!(on && api && typeof api.watchDetail === 'function');
+    if (on === watching) return;
+    watching = on;
+    if (api && typeof api.watchDetail === 'function') api.watchDetail(on).then((d) => { if (d !== undefined) setDetail(d); }).catch(() => {});
+  }
+  function paintComing() {
+    if (!mounted) return;
+    const host = mounted.querySelector('[data-ru-coming]');
+    if (!host) return;
+    const c = state && state.coming;
+    if (!c || !api || !window.MVLRunDetail) {
+      if (runDetail && runDetail.el.parentNode) runDetail.el.remove();
+      host.innerHTML = api && state ? comingEmptyHtml(state) : '';
+      setWatch(false);
+      return;
     }
-    const phase = {
-      building: c.stalled ? 'Taking much longer than usual; it may be stalled.' : 'Being built now.',
-      publishing: 'Built. Waiting for the release to be published.',
-      failed: 'This build failed, so it will not be offered. The version you have keeps working.',
-      replaced: 'A newer build replaced this one.',
-      unknown: 'Its state is unknown.'
-    }[c.phase] || '';
-    const doneN = c.stages.filter((x) => x.state === 'done' || x.state === 'skipped').length;
-    const total = c.stages.length;
-    const est = c.estimate ? `<p class="ru-est"><strong>Estimate:</strong> about ${esc(duration(c.estimate.leftMs))} left, from the median of the last ${esc(c.estimate.from)} successful builds (${esc(duration(c.estimate.typicalMs))}). It is an estimate, not a promise.</p>` : (c.phase === 'building' ? '<p class="ru-est"><strong>Estimate:</strong> not available yet: there are no earlier successful builds to compare with.</p>' : '');
-    const stages = c.stages.map((x) => `<li class="ru-stage" data-state="${esc(x.state)}"><span class="ru-dot" aria-hidden="true"></span><span class="ru-sname">${esc(x.name)}</span><span class="ru-sstate">${esc(STATE_WORD[x.state] || x.state)}</span></li>`).join('');
-    const contains = (c.contains || []).length ? `<details class="ru-contains"><summary>What it will contain (${c.contains.length})</summary><ul>${c.contains.map((m) => `<li data-i18n-skip>${esc(m)}</li>`).join('')}</ul></details>` : '';
-    return `<section class="ru-coming" aria-labelledby="ruComingT" data-phase="${esc(c.phase)}">
-      <h3 id="ruComingT">Update coming soon: build ${esc(c.build)}</h3>
-      <p class="ru-phase">${esc(phase)}${c.replacedFrom ? ` It replaced build ${esc(c.replacedFrom)}.` : ''}</p>
-      <dl class="kv ru-kv"><dt>Started</dt><dd data-i18n-skip>${esc(stamp(c.startedAt) || 'not started yet')}</dd><dt>Running for</dt><dd data-i18n-skip data-ru-elapsed="${esc(c.startedAt || '')}">${esc(c.elapsedMs != null ? duration(c.elapsedMs) : '')}</dd></dl>
-      ${est}
-      <div class="ru-bar" role="progressbar" aria-label="Build stages finished" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${doneN}" aria-valuetext="${doneN} of ${total} stages finished"><span style="--ru-p:${total ? doneN / total : 0}"></span></div>
-      <ol class="ru-stages" aria-label="Build stages">${stages}</ol>
-      ${contains}
-      <p class="ru-muted">Read from the public GitHub Actions record${info.checkedAt ? ` at ${esc(clock(info.checkedAt))}` : ''}. Nothing is downloaded or installed until the build is published.</p>
-      <div class="ru-actions"><button type="button" class="btn" data-ru="coming-refresh">Refresh build progress</button>${c.url ? '<button type="button" class="btn" data-ru="open-build">Open the build on GitHub</button>' : ''}</div>
-    </section>`;
+    if (!runDetail) runDetail = window.MVLRunDetail.create({ api, announce });
+    if (runDetail.el.parentNode !== host) { host.textContent = ''; host.append(runDetail.el); }
+    runDetail.update({ coming: c, info: state.comingInfo || {}, detail });
+    setWatch(document.visibilityState !== 'hidden');
+  }
+  function setDetail(d) {
+    detail = d || null;
+    if (runDetail && mounted && state && state.coming) runDetail.update({ detail });
   }
 
   // ---------- tool view ----------
@@ -142,8 +147,7 @@
     const d = describe(s);
     const pct = s.status === 'downloading' && s.total ? Math.min(100, Math.round(((s.received || 0) / s.total) * 100)) : null;
     const contains = s.offer && Array.isArray(s.offer.commits) && s.offer.commits.length ? `<details class="ru-contains"><summary>What changed (${s.offer.commits.length})</summary><ul>${s.offer.commits.map((m) => `<li data-i18n-skip>${esc(m)}</li>`).join('')}</ul></details>` : '';
-    return `
-      <p class="mvl-provenance-host" data-ru-prov></p>
+    return `<p class="mvl-provenance-host" data-ru-prov></p>
       <section class="card ru-card" aria-labelledby="ruStateT" data-status="${esc(s.status)}">
         <h3 id="ruStateT">${esc(d.title)}</h3>
         ${d.body ? `<p>${esc(d.body)}</p>` : ''}
@@ -154,22 +158,20 @@
         <div class="ru-actions">${actions(s).map(([k, label, cls]) => `<button type="button" class="btn ${cls}" data-ru="${k}">${esc(label)}</button>`).join('')}</div>
       </section>
       <div class="switch-row ru-switch"><label for="ruAuto">Check for and download updates automatically<span class="ru-muted"> Checks at startup and every 4 hours. Installing always waits for you.</span></label><input type="checkbox" role="switch" id="ruAuto" ${s.auto ? 'checked' : ''}></div>
-      ${comingHtml(s)}
-      <p class="ru-sr" aria-live="polite" data-ru-live></p>`;
+`;
   }
   function unavailableHtml() {
     return `<p class="mvl-provenance-host" data-ru-prov></p><section class="card ru-card" data-status="unavailable"><h3>Updates are unavailable in this window</h3><p>This window is not connected to the update service, so it cannot check, download or install anything. Updates run in the installed manager app.</p></section>`;
   }
   function paint() {
     if (!mounted) return;
-    const focusKey = document.activeElement && mounted.contains(document.activeElement) ? (document.activeElement.dataset.ru || document.activeElement.id) : null;
-    const live = mounted.querySelector('[data-ru-live]');
-    const liveText = live ? live.textContent : '';
-    mounted.innerHTML = api && state ? toolHtml(state) : unavailableHtml();
-    const prov = mounted.querySelector('[data-ru-prov]');
+    const top = mounted.querySelector('[data-ru-top]');
+    const focusKey = document.activeElement && top.contains(document.activeElement) ? (document.activeElement.dataset.ru || document.activeElement.id) : null;
+    top.innerHTML = api && state ? toolHtml(state) : unavailableHtml();
+    const prov = top.querySelector('[data-ru-prov]');
     if (prov && window.MVLProvenance) window.MVLProvenance.render(prov);
-    const nl = mounted.querySelector('[data-ru-live]'); if (nl) nl.textContent = liveText;
-    if (focusKey) { const f = mounted.querySelector(`[data-ru="${focusKey}"]`) || mounted.querySelector(`#${CSS.escape(focusKey)}`); if (f) f.focus(); }
+    if (focusKey) { const f = top.querySelector(`[data-ru="${focusKey}"]`) || top.querySelector(`#${CSS.escape(focusKey)}`); if (f) f.focus(); }
+    paintComing();
   }
   function onClick(e) {
     const b = e.target.closest('[data-ru]');
@@ -182,7 +184,7 @@
     else if (k === 'restart') restart();
     else if (k === 'later') later();
     else if (k === 'notes') api.openNotes();
-    else if (k === 'coming-refresh') api.refreshComing().then(set);
+    else if (k === 'coming-refresh') { api.refreshComing().then(set); if (typeof api.refreshDetail === 'function') api.refreshDetail().then(setDetail).catch(() => {}); }
     else if (k === 'open-build') api.openBuild();
   }
   function onChange(e) {
@@ -235,7 +237,7 @@
     const prevStatus = state && state.status;
     state = s;
     const running = s.coming && s.coming.stages ? (s.coming.stages.find((x) => x.state === 'running') || {}).name || '' : '';
-    if (s.coming && running !== lastRunning) { if (running) announce(`Build ${s.coming.build}: ${running} is running.`); lastRunning = running; }
+    if (s.coming && running !== lastRunning) { if (running && !detail) announce(`Build ${s.coming.build}: ${running} is running.`); lastRunning = running; }
     if (prevComing && !s.coming && s.status === 'available' && window.MVLNotify) window.MVLNotify.push({ kind: 'info', title: 'Update published', body: `Version ${versionLabel(s.offer)} is now available.` });
     if (prevStatus && prevStatus !== s.status && ['offline', 'invalid', 'corrupt', 'rolledback', 'error'].includes(s.status)) announce(describe(s).title);
     paint();
@@ -246,22 +248,26 @@
   // Elapsed time ticks from the recorded start; stages only change when the record changes.
   setInterval(() => {
     if (!mounted) return;
-    for (const el of mounted.querySelectorAll('[data-ru-elapsed]')) { const t = Date.parse(el.dataset.ruElapsed); if (Number.isFinite(t)) el.textContent = duration(Date.now() - t); }
+    for (const el of mounted.querySelectorAll('[data-ru-elapsed], [data-rd-since]')) { const t = Date.parse(el.dataset.ruElapsed || el.dataset.rdSince); if (Number.isFinite(t)) el.textContent = duration(Date.now() - t); }
   }, 1000);
 
   if (api) {
     api.state().then(set).catch(() => {});
     if (typeof api.onState === 'function') api.onState(set);
+    if (typeof api.detailState === 'function') api.detailState().then(setDetail).catch(() => {});
+    if (typeof api.onDetail === 'function') api.onDetail(setDetail);
   }
+  document.addEventListener('visibilitychange', () => { if (mounted && state && state.coming) setWatch(document.visibilityState !== 'hidden'); });
 
   function mount(el) {
     mounted = el;
     el.classList.add('ru-tool');
+    el.innerHTML = '<div class="ru-top" data-ru-top></div><div class="ru-coming-host" data-ru-coming></div><p class="ru-sr" aria-live="polite" data-ru-live></p>';
     el.addEventListener('click', onClick);
     el.addEventListener('change', onChange);
     paint();
   }
-  function unmount() { if (mounted) { mounted.removeEventListener('click', onClick); mounted.removeEventListener('change', onChange); } mounted = null; }
+  function unmount() { setWatch(false); if (mounted) { mounted.removeEventListener('click', onClick); mounted.removeEventListener('change', onChange); } mounted = null; }
 
   if (window.MVLTools) window.MVLTools.register({ id: 'updates', title: 'Updates', group: 'App', summary: 'Check for updates, install a staged update and see a build that is on its way.', mount, unmount });
   if (window.MVLPalette && api) window.MVLPalette.register({ id: 'updates-check', title: 'Check for updates', group: 'App', keywords: ['update', 'version', 'release'], run: () => { api.check().then(set); if (window.MVLTools) window.MVLTools.open('updates'); } });
