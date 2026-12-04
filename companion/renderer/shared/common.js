@@ -302,6 +302,13 @@
   window.MVL = { esc, initTheme, toggleTheme, applyTheme, setTheme, setSeed, setReduceMotion, appearanceControls, settingsDialog, getSettingsDialog, toast, ring, logo, makeSearch };
   const addBell = () => { const r = document.querySelector('.rail .rail-grow'); if (r && window.MVLNotify && !document.querySelector('.notify-bell')) r.after(window.MVLNotify.bell()); };
   if (document.readyState !== 'loading') setTimeout(addBell); else document.addEventListener('DOMContentLoaded', addBell);
+  // A folder picker for any path field. It uses the app's own native dialog through the preload
+  // bridge; an app without one reports unavailable, so callers hide their Browse button.
+  const pickFolderApi = () => (window.mvl && typeof window.mvl.pickFolder === 'function' ? window.mvl.pickFolder : null);
+  window.MVLPickFolder = Object.assign(async (opts) => {
+    const fn = pickFolderApi(); if (!fn) return '';
+    try { return (await fn(opts)) || ''; } catch { return ''; }
+  }, { available: () => !!pickFolderApi() });
   const boot = () => { if (window.MVLI18n) window.MVLI18n.init(); if (window.MVLVocab) window.MVLVocab.init(); };
   if (window.MVLVocab) boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();

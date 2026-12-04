@@ -280,8 +280,15 @@ ${details.length ? `<dl class="kv gd-details">${details.map(([k, v]) => `<dt>${e
       box.innerHTML = `<span class="small">${esc(p.label)}</span><div class="seg sm" role="group" aria-label="${esc(p.label)}">${Object.entries(p.options).map(([v, l]) => `<button type="button" data-q="${esc(v)}" aria-pressed="${v === cur}">${esc(l)}</button>`).join('')}</div><button type="button" class="btn sm primary" data-q-save>Save as default</button><span class="small gd-qmsg" role="status"></span>`;
       box.addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (b) box.querySelectorAll('[data-q]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
     } else {
-      box.innerHTML = `<label class="field grow" for="${id}">${esc(p.label)}<input id="${id}" class="mono" autocomplete="off" spellcheck="false"></label><button type="button" class="btn sm primary" data-q-save>Save</button><span class="small gd-qmsg" role="status"></span>`;
+      const canBrowse = p.browse === 'folder' && typeof window.MVLPickFolder === 'function' && window.MVLPickFolder.available();
+      box.innerHTML = `<label class="field grow" for="${id}">${esc(p.label)}<input id="${id}" class="mono" autocomplete="off" spellcheck="false"></label>${canBrowse ? '<button type="button" class="btn sm tonal" data-q-browse>Browse…</button>' : ''}<button type="button" class="btn sm primary" data-q-save>Save</button><span class="small gd-qmsg" role="status"></span>`;
       box.querySelector('input').value = currentSetting(p.key, p);
+      const browse = box.querySelector('[data-q-browse]');
+      if (browse) browse.addEventListener('click', async () => {
+        const inp = box.querySelector('input');
+        const picked = await window.MVLPickFolder({ title: 'Choose the state root folder', defaultPath: inp.value.trim() });
+        if (picked) { inp.value = picked; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); }
+      });
     }
     box.querySelector('[data-q-save]').addEventListener('click', async () => {
       const msg = box.querySelector('.gd-qmsg');

@@ -325,9 +325,13 @@ function createWindow() {
     if (!match || Number(match[1]) > 65535) return false;
     try { await shell.openExternal(url); return true; } catch { return false; }
   });
-  ipcMain.handle('mvl:pick-folder', async (event) => {
+  ipcMain.handle('mvl:pick-folder', async (event, opts) => {
     if (!win || event.sender !== win.webContents) return '';
-    const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Choose the folder with the downloaded files', properties: ['openDirectory'] });
+    // Optional title and starting folder, strictly checked: plain strings of bounded length only.
+    const o = opts && typeof opts === 'object' && !Array.isArray(opts) ? opts : {};
+    const title = typeof o.title === 'string' && o.title && o.title.length <= 120 && !/[\u0000-\u001f]/.test(o.title) ? o.title : 'Choose the folder with the downloaded files';
+    const start = typeof o.defaultPath === 'string' && o.defaultPath.length <= 1024 && !/[\u0000-\u001f]/.test(o.defaultPath) && path.isAbsolute(o.defaultPath) ? o.defaultPath : undefined;
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, { title, defaultPath: start, properties: ['openDirectory', 'createDirectory'] });
     return canceled ? '' : filePaths[0];
   });
   // Which image a folder of downloaded parts holds, read from its own small JSON file.

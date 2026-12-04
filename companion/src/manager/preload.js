@@ -16,7 +16,7 @@ contextBridge.exposeInMainWorld('mvl', {
   copy: (text) => ipcRenderer.invoke('mvl:copy', text),
   reportWording: (clear, mode) => ipcRenderer.invoke('mvl:report-wording', clear, mode),
   openReport: (url) => ipcRenderer.invoke('mvl:open-report', url),
-  pickFolder: () => ipcRenderer.invoke('mvl:pick-folder'),
+  pickFolder: (opts) => ipcRenderer.invoke('mvl:pick-folder', opts && typeof opts === 'object' ? { title: String(opts.title || ''), defaultPath: String(opts.defaultPath || '') } : undefined),
   goldenFolder: (dir) => ipcRenderer.invoke('mvl:golden-folder', dir),
   openFolder: (which) => ipcRenderer.invoke('mvl:open-folder', which),
   onLine: (cb) => ipcRenderer.on('mvl:line', (_e, p) => cb(p)),

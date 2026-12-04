@@ -327,6 +327,8 @@
     'Dismiss': '收埋',
     'Copy': '複製',
     'Copy the IP address': '複製 IP 地址',
+    'Browse…': '瀏覽…',
+    'Choose the state root folder': '揀狀態根目錄資料夾',
     'Refresh': '重新整理',
     'Retry': '再試',
     'Try again': '再試一次',

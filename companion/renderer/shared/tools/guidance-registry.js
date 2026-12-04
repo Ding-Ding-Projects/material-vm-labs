@@ -434,7 +434,7 @@
   // Messages and switches that point at a setting, with the quick-add field beside them.
   // key must equal the SETTINGS source key it writes (the test checks this).
   const POINTERS = [
-    { id: 'pointer.machines-empty', where: 'The Machines page when there are no machines', sel: '#panel-machines .empty', key: 'stateRoot', kind: 'text', label: 'Looking for machines in another folder? State root', check: 'checkStateRoot' },
+    { id: 'pointer.machines-empty', where: 'The Machines page when there are no machines', sel: '#panel-machines .empty', key: 'stateRoot', kind: 'text', label: 'Looking for machines in another folder? State root', check: 'checkStateRoot', browse: 'folder' },
     { id: 'pointer.receipts-empty', where: 'The Receipts page when there are no receipts', sel: '#panel-receipts .empty', key: 'stateRoot', kind: 'text', label: 'Receipts live under the state root. State root', check: 'checkStateRoot' },
     { id: 'pointer.create-network', where: 'The Network choice on the Create sheet, which starts from the Settings default (placed after its help line)', sel: '.create-sheet [data-nethelp]', key: 'defaultNet', kind: 'choice', label: 'Default network for new machines', options: NETS },
     // Build and docs apps: a pointer under the build phases and on the docs reader, writing through the

@@ -1038,7 +1038,7 @@ ${working}${failBox}
   MvlDocsReader.mount($('#docRoot', P.docs), window.mvlDocs);
 
   // ---------- Settings ----------
-  P.settings.innerHTML = `<div class="cols"><section class="card"><span class="eyebrow">State</span><label class="field">State root (machines, runs, media)<input id="sRoot" class="mono" autocomplete="off" spellcheck="false"></label><p class="small" id="sResolved"></p><div class="row"><button type="button" class="btn primary sm" id="sApply">Apply state root</button><button type="button" class="btn sm" id="sFolder">Open it</button></div><p class="small">Leave it empty to use MVL_HOME or %LOCALAPPDATA%\\MaterialVmLabs. Applying reloads the machine list.</p><div class="errbox" id="sErr" hidden></div></section>
+  P.settings.innerHTML = `<div class="cols"><section class="card"><span class="eyebrow">State</span><label class="field">State root (machines, runs, media)<input id="sRoot" class="mono" autocomplete="off" spellcheck="false"></label><p class="small" id="sResolved"></p><div class="row"><button type="button" class="btn tonal sm" id="sBrowse">Browse…</button><button type="button" class="btn primary sm" id="sApply">Apply state root</button><button type="button" class="btn sm" id="sFolder">Open it</button></div><p class="small">Leave it empty to use MVL_HOME or %LOCALAPPDATA%\\MaterialVmLabs. Applying reloads the machine list.</p><div class="errbox" id="sErr" hidden></div></section>
 <section class="card"><span class="eyebrow">New machines</span><div class="seg" role="group" aria-label="Default network" id="sNet">${NETS.map(([n, l]) => `<button type="button" data-n="${n}" aria-pressed="false">${l}</button>`).join('')}</div><p class="small">The network mode the Create sheet starts with. Bridged exposes the guest on your LAN.</p></section>
 <section class="card"><span class="eyebrow">Appearance</span><div id="sAppearance"></div></section>
 <section class="card" id="sLang"></section>
@@ -1091,6 +1091,12 @@ ${working}${failBox}
     err.hidden = true; await saveSettings({ stateRoot: v }); toast('State root applied'); reloadAll();
   });
   $('#sFolder', P.settings).addEventListener('click', () => api.openFolder('root'));
+  // Browse fills the box only; Apply state root still checks the folder and applies it.
+  $('#sBrowse', P.settings).addEventListener('click', async () => {
+    const inp = $('#sRoot', P.settings);
+    const picked = await window.MVLPickFolder({ title: 'Choose the state root folder', defaultPath: inp.value.trim() || inp.placeholder || '' });
+    if (picked) { inp.value = picked; inp.focus(); }
+  });
   $('#sNet', P.settings).addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) saveSettings({ defaultNet: b.dataset.n }); });
   if (window.MVLDataLocations) $('#sAppearance', P.settings).closest('section').after(window.MVLDataLocations.control());
   $('#sAppearance', P.settings).append(window.MVL.appearanceControls((p) => { if ('theme' in p || 'reduceMotion' in p) saveSettings(p); }));
@@ -1180,11 +1186,12 @@ ${working}${failBox}
         intro: 'Machines, run receipts and media are kept here. Leave it empty to use MVL_HOME or the default folder in your local app data.',
         render(body, ctx) {
           const s = state.settings || {};
-          body.innerHTML = `<label class="field">State root (machines, runs, media)<input data-root class="mono" autocomplete="off" spellcheck="false"></label><p class="small" data-now></p><div class="errbox" data-err hidden></div>`;
+          body.innerHTML = `<label class="field">State root (machines, runs, media)<input data-root class="mono" autocomplete="off" spellcheck="false"></label><div class="row"><button type="button" class="btn tonal sm" data-browse>Browse…</button></div><p class="small" data-now></p><div class="errbox" data-err hidden></div>`;
           const inp = $('[data-root]', body);
           inp.value = ctx.data.value != null ? ctx.data.value : (s.stateRoot || ''); inp.placeholder = s.resolvedRoot || '';
           $('[data-now]', body).textContent = 'Currently using ' + (s.resolvedRoot || 'the default folder') + '. Next applies your choice.';
           inp.addEventListener('input', () => { ctx.data.value = inp.value; ctx.save(); });
+          $('[data-browse]', body).addEventListener('click', async () => { const picked = await window.MVLPickFolder({ title: 'Choose the state root folder', defaultPath: inp.value.trim() || s.resolvedRoot || '' }); if (picked) { inp.value = picked; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); } });
           ctx.el = body;
         },
         async onNext(ctx) {
