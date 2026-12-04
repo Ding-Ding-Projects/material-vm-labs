@@ -6,7 +6,7 @@
 
 ## 佢做啲咩
 
-`ROADMAP.md` 係一張清單，同功能頁上面嘅狀態一一對應。Material 3 設計板放喺 `design/canvases/`。Material VM Labs 冇 HTTP API，所以冇 Postman collection。
+`ROADMAP.md` 係一張清單，同功能頁上面嘅狀態一一對應。Material 3 設計板放喺 `design/canvases/`，文件網站嘅設計畫布頁會列出每塊畫布、每頁同每塊設計板，有渲染圖嘅就會顯示埋。Material VM Labs 冇 HTTP API，所以冇 Postman collection。
 
 ## 點樣檢查過
 

@@ -85,7 +85,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Full colour picker (planned)
 - [ ] Logo choice (planned)
 - [ ] Panels that fit, resize and move (in progress)
-- [ ] Soft glass redesign of every app screen and the site: design boards done (design/canvases/10-soft-glass, 42 boards, new default colour Lagoon cyan); apps and site not yet rebuilt to it
+- [ ] Soft glass redesign of every app screen and the site: design boards done (design/canvases/10-soft-glass, 42 boards, new default colour Lagoon cyan); documentation site rebuilt to it; apps not yet rebuilt
 - [x] Calm Machines page: compact top bar, always-visible filter chips, cards with one action row and one filled action (design/canvases/04-manager-calm)
 - [ ] Polish pass on generic-looking elements: workspace menu buttons, tab pill with quiet Close, one badge per system with a live power dot, filter chip check, segmented summary meter, version notice chip (design/canvases/09-polish; built in the source, not yet checked in a packaged Windows build)
 - [ ] Material 3 Expressive pass on every shared element: inline info buttons, outlined fields, connected button groups, wrapping pickers, switch checks, icon empty states, fitted first-run setup, colourful drifting heading shapes, sheet arrival, live address sweep (design/canvases/09-polish; built in the source, not yet checked in a packaged Windows build)
@@ -132,6 +132,8 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 
 ### Documentation site
 - [ ] GitHub Pages documentation site with interactive walkthroughs and a site equivalent for every feature (in progress)
+- [ ] Soft glass documentation site: Lagoon cyan, glass panels over a drifting colour field, home with download area, feature articles and version line, framed screenshots and Read next in articles, phone layout, motion that stops with the Motion setting (in progress: built and checked in headless Chrome at 1440 and 390 px, light and dark; not yet checked on real phones or with a screen reader)
+- [x] Design canvas page listing every canvas, page and board from its canvas file, with checked-in renderings only and links to the board files
 - [x] Phone-size PDF edition of the documentation
 - [ ] One article per feature (in progress: every shipped and in-progress feature has one; Cantonese versions remain)
 - [ ] Installer download button once a release is verified (planned)

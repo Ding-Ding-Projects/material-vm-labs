@@ -1,49 +1,36 @@
-<section class="hero" id="top" aria-labelledby="hero-title">
-  <div class="hero-ground" aria-hidden="true"><span class="blob a"></span><span class="blob b"></span><span class="blob c"></span></div>
+<section class="hero glass-hero" id="top" aria-labelledby="hero-title">
   <div class="hero-copy">
-    <p class="kicker enter" style="--i:0">Windows 11, Ubuntu and Debian lab machines</p>
-    <h1 id="hero-title" class="display enter" style="--i:1">Prove it builds on a <em>machine that has nothing.</em></h1>
-    <p class="hero-sub enter" style="--i:2">Throwaway lab machines on VMware or VirtualBox. One command to a clean, signed-in machine; a receipt that binds every build to its exact commit.</p>
-    <div class="hero-cta enter" style="--i:3">
-      <a class="m3-btn filled xl" href="{{download}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Download for Windows</a>
-      <a class="m3-btn outlined xl" href="overview.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Read the docs</a>
+    <p class="kicker arrive" style="--i:0">Free · open source · for Windows</p>
+    <h1 id="hero-title" class="display arrive" style="--i:1">Throwaway lab machines for honest proof</h1>
+    <p class="hero-sub arrive" style="--i:2">Clean Windows 11, Ubuntu and Debian machines on your PC: prove a repository builds on a fresh host, test installers, and host runners for private repositories.</p>
+    <div class="dl-area arrive" style="--i:3" id="get" aria-labelledby="get-title">
+      <h2 class="sr" id="get-title">Download</h2>
+      <div class="hero-cta">
+        <a class="m3-btn filled xl glow" href="{{download}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Download for Windows</a>
+        <a class="m3-btn outlined xl" href="overview.html">Read the docs</a>
+      </div>
+      <p class="dl-facts">Setup.exe from the newest release on GitHub · runs on Windows only · not code-signed, so Windows asks before running it.</p>
+      <details class="dl-check glass-raised">
+        <summary>Check the download before you run it<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></summary>
+        <p>The release page lists the SHA-256 of every file. In a console on your PC, compare it with:</p>
+        <pre><code class="language-bat">certutil -hashfile MaterialVmLabsSetup.exe SHA256</code></pre>
+        {{release}}
+        <p>Lab machine creation on a real Windows host is not yet verified for this public edition: see the <a href="{{repo}}/blob/main/ROADMAP.md#not-yet-verified">roadmap</a>.</p>
+      </details>
     </div>
-    <p class="cta-note enter" style="--i:4">Opens the latest release on GitHub. Releases are not code-signed, so Windows SmartScreen may warn; check the SHA-256 on the release page. Lab machine creation on a real Windows host is not yet verified for this public edition: see the <a href="{{repo}}/blob/main/ROADMAP.md#not-yet-verified">roadmap</a>.</p>
-    {{provenance}}
-    <code class="hero-cmd enter" style="--i:5">mvl up proof-1 --project my-repo</code>
+    <div class="arrive version-line" style="--i:4">{{provenance}}<p class="cta-note">Free, no paywalls, nothing locked.</p></div>
   </div>
+  <div class="hero-float" role="img" aria-label="Illustration: a running Windows 11 lab machine with its address, a Debian machine on duty as a runner, and a passed fresh build of one commit.">
+    <div class="fcard glass-card f1" aria-hidden="true"><div class="fcard-row"><span class="fcard-ic"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></span><b>win11-lab</b><span class="pill ok">Running</span></div><span class="fcard-addr">192.0.2.21</span></div>
+    <div class="fcard glass-card f2" aria-hidden="true"><div class="fcard-row"><span class="fcard-ic warm"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h4"/></svg></span><b>debian-ci</b><span class="pill warn">Runner on duty</span></div><span class="flow-bar"><i></i></span></div>
+    <div class="fcard glass-card f3" aria-hidden="true"><div class="fcard-row"><span class="pill ok">Passed</span><span class="fcard-addr small">owner/my-app@3f9c2a1</span></div></div>
+    <button type="button" class="float-pause" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M9 6v12M15 6v12"/><path class="i-play" d="M8 5l11 7-11 7z"/></svg><span class="float-pause-label">Pause animation</span></button>
+  </div>
+</section>
 
-  <div class="hero-stage" data-beat="4">
-    <div class="stage-art" role="img" aria-label="Illustration: the manager creates a lab machine named proof-2, it starts running with the address 192.0.2.41, a build passes and a receipt for owner/my-app arrives, then the machine resets to its baseline and the loop starts again.">
-      <div class="fw" aria-hidden="true">
-        <div class="fw-bar">Material VM Labs<span class="fw-ctl"><i></i><i></i><i></i></span></div>
-        <div class="fw-rail"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-        <div class="fw-body">
-          <div class="fw-title">Machines</div>
-          <div class="fw-cards">
-            <div class="fc focus" style="--i:0">
-              <div class="fc-hd"><span class="fc-os"><svg viewBox="0 0 24 24"><path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v6H4zM13 14h7v6h-7z"/></svg></span><span class="fc-name">proof-2</span></div>
-              <span class="roll"><span><b class="r1"><i></i>Creating</b><b class="r2"><i></i>Running</b><b class="r3"><i></i>Resetting</b></span></span>
-              <span class="fc-ip">192.0.2.41</span>
-              <div class="fc-bar"><i></i></div>
-              <span class="sk" style="width:55%"></span>
-            </div>
-            <div class="fc" style="--i:1"><div class="fc-hd"><span class="fc-os t"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/></svg></span><span class="sk" style="width:90px"></span></div><span class="sk" style="width:60%"></span><span class="sk tall" style="width:78%"></span><span class="sk" style="width:45%"></span></div>
-            <div class="fc" style="--i:2"><div class="fc-hd"><span class="fc-os s"><svg viewBox="0 0 24 24"><path d="M5 6l5 5-5 5M12 17h7"/></svg></span><span class="sk" style="width:70px"></span></div><span class="sk" style="width:52%"></span><span class="sk tall" style="width:70%"></span><span class="sk" style="width:60%"></span></div>
-            <div class="fc" style="--i:3"><div class="fc-hd"><span class="fc-os"><svg viewBox="0 0 24 24"><path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v6H4zM13 14h7v6h-7z"/></svg></span><span class="sk" style="width:80px"></span></div><span class="sk" style="width:48%"></span><span class="sk tall" style="width:66%"></span></div>
-            <div class="fc" style="--i:4"><div class="fc-hd"><span class="fc-os"><svg viewBox="0 0 24 24"><path d="M5 6l5 5-5 5M12 17h7"/></svg></span><span class="sk" style="width:64px"></span></div><span class="sk" style="width:58%"></span><span class="sk tall" style="width:72%"></span></div>
-            <div class="fc" style="--i:5"><div class="fc-hd"><span class="fc-os s"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/></svg></span><span class="sk" style="width:76px"></span></div><span class="sk" style="width:44%"></span><span class="sk tall" style="width:62%"></span></div>
-          </div>
-        </div>
-      </div>
-      <div class="sat" aria-hidden="true">
-        <div class="sat-row"><span class="sat-ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="sat-vd">Passed</span></div>
-        <span class="sat-commit">owner/my-app@3f9c2a1</span>
-        <span class="sat-note">Fresh build, every entrypoint exit 0</span>
-      </div>
-    </div>
-    <button type="button" class="stage-pause" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M9 6v12M15 6v12"/><path class="i-play" d="M8 5l11 7-11 7z"/></svg><span class="stage-pause-label">Pause animation</span></button>
-  </div>
+<section class="sec feat-sec" id="articles" aria-labelledby="articles-title">
+  <div class="feat-head"><h2 class="big" id="articles-title">One article per feature</h2><a class="m3-btn text" href="{{pdf}}">PDF edition for phones</a><a class="m3-btn text" href="status.html">Build status</a></div>
+  {{feature-cards}}
 </section>
 
 <div class="stats" aria-label="At a glance">

@@ -559,8 +559,15 @@ Status: **Planned**.
 ### Documentation site
 
 The [documentation site](https://ding-ding-projects.github.io/material-vm-labs/) has a home page,
-guided tasks with interactive walkthroughs, every article, a settings page and no network assets.
-Each in-app feature still needs its site equivalent.
+guided tasks with interactive walkthroughs, every article, a Design canvas page, a settings page and
+no network assets. It uses the soft glass look from `design/canvases/10-soft-glass`: Lagoon cyan,
+glass panels over a drifting colour field, floating hero cards, and a phone layout. The home page
+has the download area, eight feature articles and the version line; articles frame their
+screenshots and suggest what to read next. The Design canvas page lists every canvas with its pages
+and boards, shows a board's picture only where the repository has a checked-in rendering of it,
+and links each board to its file on GitHub. All motion stops with the site's Motion setting or the
+system's reduced-motion setting. Each in-app feature still needs its site equivalent, and the soft
+glass site has not yet been checked on real phones.
 
 Status: **In progress**.
 

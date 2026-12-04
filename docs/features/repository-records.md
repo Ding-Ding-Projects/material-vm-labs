@@ -7,7 +7,8 @@ Status: **Shipped**.
 ## What it does
 
 `ROADMAP.md` is a checklist that mirrors the statuses on the features page. The Material 3 design
-boards live in `design/canvases/`. Material VM Labs has no HTTP API, so there is no Postman
+boards live in `design/canvases/`, and the documentation site's Design canvas page lists every
+canvas, page and board with its checked-in rendering where one exists. Material VM Labs has no HTTP API, so there is no Postman
 collection.
 
 ## How it was checked
