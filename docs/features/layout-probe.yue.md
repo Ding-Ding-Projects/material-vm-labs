@@ -16,6 +16,8 @@
 - 有冇可以撳嘅目標互相重疊，而又唔係一個包住另一個，
 - console 同頁面錯誤，同埋截圖嘅 SHA-256。
 
+有啲重疊係故意設計嘅，收據會列出嚟但唔當失敗：一個控制項包喺另一個入面、一個控制項最少 99% 喺另一個入面（例如搜尋欄入面嘅清除掣），同埋喺 app 手機導覽列下面嘅頁面內容。嗰條導覽列標咗 `data-layout-floating`；佢同頁面內容嘅重疊，要探測真係將內容捲離導覽列、再撳得中佢，先會豁免。被所在嘅捲動區完全遮住嘅控制項唔算目標。啲規則寫晒喺 `verification/layout/README.md`。
+
 淨係俾螢幕閱讀器讀嘅文字同收埋喺頁面外面嘅「跳去內容」連結唔算問題。收據會寫去 `verification/layout/layout-probe.json`，摘要喺 `verification/layout/README.md`，綁住整佢哋嗰個 commit。
 
 ```sh
@@ -27,7 +29,7 @@ node scripts/layout-probe.mjs --chrome /usr/bin/google-chrome
 
 ## 狀態同仲有咩未做
 
-已經 commit 咗嘅收據係真嘅量度結果，入面有啲組合未過，仲要喺畫面嘅樣式表度修正。啲 app 係喺 Chromium 入面行，main process 嘅橋接換咗做一律答「用唔到」嘅替身，所以畫面顯示嘅係空白狀態。呢個唔係 release 需要嘅打包 Windows app 檢查：嗰個仲要喺 Windows 上面對住建好嘅 `.exe` 行，每個組合都要留低截圖做證據。
+已經 commit 咗嘅收據係真嘅量度結果。全部 144 個 app 組合（管理器、文件閱讀器同建置 app）都過咗；網站 144 個組合入面仲有 51 個未過，要喺網站嘅樣式表度修正（總共 288 個過咗 237 個）。啲 app 係喺 Chromium 入面行，main process 嘅橋接換咗做一律答「用唔到」嘅替身，所以畫面顯示嘅係空白狀態。呢個唔係 release 需要嘅打包 Windows app 檢查：嗰個仲要喺 Windows 上面對住建好嘅 `.exe` 行，每個組合都要留低截圖做證據。
 
 ## 建議文章
 
