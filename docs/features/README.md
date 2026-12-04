@@ -36,7 +36,7 @@ packaged release on every surface it applies to.
 - **Partial**: some of it is in the code, or it reaches only some of its surfaces.
 - **Unbuilt**: no code for it yet.
 
-114 features apply to this project: **16 built**, **92 partial** and **6 unbuilt**.
+114 features apply to this project: **16 built**, **98 partial** and **0 unbuilt**.
 
 | Group | Applies | Built | Partial | Unbuilt |
 | --- | ---: | ---: | ---: | ---: |
@@ -45,14 +45,14 @@ packaged release on every surface it applies to.
 | Navigation, search and commands | 13 | 0 | 13 | 0 |
 | Safety, locks and authentication | 8 | 1 | 7 | 0 |
 | Records, history and messages | 9 | 1 | 8 | 0 |
-| Built-in tools and hand-off | 12 | 1 | 10 | 1 |
-| Completeness and evidence | 8 | 2 | 4 | 2 |
+| Built-in tools and hand-off | 12 | 1 | 11 | 0 |
+| Completeness and evidence | 8 | 2 | 6 | 0 |
 | Documentation site and shared links | 9 | 2 | 7 | 0 |
 | Status reporting | 1 | 0 | 1 | 0 |
 | Build and install | 9 | 2 | 7 | 0 |
 | Release pipeline | 7 | 0 | 7 | 0 |
-| Repository records | 14 | 6 | 5 | 3 |
-| **Total** | **114** | **16** | **92** | **6** |
+| Repository records | 14 | 6 | 8 | 0 |
+| **Total** | **114** | **16** | **98** | **0** |
 
 **Built:** language modes; no paywalls; dockview workspaces; drawing and annotation; front-screen
 version and updated-at line; design files in `design/`; the site linked from the repository; the
@@ -60,9 +60,14 @@ phone-size PDF edition; `build.bat` and `build-installer.bat`; the unsigned Squi
 installer; the sanitized instruction mirror and the vocabulary-discipline section in `AGENTS.md`;
 the roadmap checklist; the recorded absence of an HTTP API; `HANDOFF.md`; and `CLOSEOUT_PROMPT.md`.
 
-**Unbuilt:** a Minecraft whitelist self-approval page, a screen recording of a real run, the layout
-probe matrix for every built surface, discussion records, a linked project board, and a repository
-operational skill.
+**Moved from unbuilt to partial on December 3:** the layout probe matrix (runs in headless
+Chromium with committed receipts; not yet against the packaged Windows app), the repository
+operational skill (written and checked; not yet evaluated or held in the private skill catalogue),
+the Minecraft whitelist self-approval flow (module, page and tests; the code cannot reach visitors
+until a server plugin exists, so the apps show it as unavailable), the screen recording (script
+written; not yet run on a Windows desktop, no recording committed), and discussion records and the
+linked project board (templates, procedure and a read-only check; the GitHub side waits on the
+owner).
 
 **Partial** covers everything else that applies. Many partial features are built in all three
 desktop apps but are missing from the documentation site (for example playfulness levels, School
@@ -624,9 +629,10 @@ Status: **In progress**. [Full article](ollama-models.md).
 Create and manage Java (Vanilla, Paper) and Bedrock servers locally, in Docker or over SSH, generate
 worlds, and export or host a bootable appliance image (Tools → Minecraft servers, in all three desktop
 apps). Not verified across every target and edition; the Raspberry Pi image is not a verified bootable
-distribution; a whitelist self-approval page for players is not built.
+distribution; whitelist self-approval for visitors has its flow, page and tests but cannot show a
+code to a visitor until a server plugin exists, so the Players tab marks it unavailable.
 
-Status: **In progress**. [Studio article](minecraft-server-studio.md) · [Appliance article](minecraft-appliance.md).
+Status: **In progress**. [Studio article](minecraft-server-studio.md) · [Appliance article](minecraft-appliance.md) · [Whitelist self-approval](minecraft-whitelist-approval.md).
 
 ### Drawing on screenshots
 
@@ -774,9 +780,34 @@ Status: **In progress**. [Full article](human-time-estimate.md).
 The README and site show real screenshots of every screen from a built app at a known commit, and
 a short recording of a real end-to-end run.
 
-Status: **In progress**. Three screenshots exist, rendered with sample data.
+Status: **In progress**. Three screenshots exist, rendered with sample data. The recording script
+(`scripts/record-app.mjs`) is written but has not been run on a Windows desktop, so no recording is
+committed. [Recording article](screen-recording.md).
+
+### Layout probe matrix
+
+Every app screen and three site pages, measured at normal and minimum width, four zoom levels, three
+languages and two themes, for page overflow, off-screen elements, clipped text and overlapping
+targets, with receipts in `verification/layout/`.
+
+Status: **In progress**. Runs in headless Chromium with stand-in bridges; findings remain to fix and
+the packaged Windows app is not yet probed. [Full article](layout-probe.md).
 
 ## Repository records
+
+### Repository operational skill
+
+`.claude/skills/material-vm-labs-operations/SKILL.md` records the real build, test, release, verify
+and recover routes.
+
+Status: **In progress**. [Full article](operational-skill.md).
+
+### Discussions and the linked project board
+
+One rolling progress Discussion per task, one Announcement per release, the newest pinned, and a
+GitHub Project linked to the repository, with templates and a read-only check script.
+
+Status: **Waiting on the owner**: nothing is created on GitHub yet. [Full article](github-records.md).
 
 ### Roadmap checklist
 

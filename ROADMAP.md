@@ -125,7 +125,8 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Base64 tools (in progress: built in the three desktop apps; not checked in a packaged build)
 - [ ] Type generator and JSON editor (in progress: JSON samples to nine targets; JSON Schema, TypeScript and GraphQL input unbuilt)
 - [ ] Ollama manager (in progress: status, pull, chat, unload and delete; the guided installer is unbuilt)
-- [ ] Minecraft server manager and world generator (in progress: see the Minecraft studio items above; the whitelist self-approval page is unbuilt)
+- [ ] Minecraft server manager and world generator (in progress: see the Minecraft studio items above)
+- [ ] Whitelist self-approval for visitors (in progress: approval module, loopback page and tests built; showing the code in the disconnect message needs a server plugin that is not built, so the apps mark it unavailable; operator controls, log wiring and a real server, reconnect and restart check remain)
 - [x] Drawing on screenshots (blank board or an opened image in the three desktop apps; no screen capture; no automated test yet)
 - [ ] Extensions (in progress: manager only, with two built-in extensions and an author guide with samples)
 - [ ] Status page (in progress: a Status tool in the three desktop apps and a Status page on the site)
@@ -151,7 +152,8 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 ### Releases
 - [ ] GitHub Actions: build, installer, Pages and tagged releases (in progress)
 - [ ] Release timing, line counts, time estimate and code names in the notes (in progress: estimate added to the workflow, not yet in a published release)
-- [ ] Screenshots of every screen and a screen recording (in progress: three sample screenshots)
+- [ ] Screenshots of every screen and a screen recording (in progress: three sample screenshots; `scripts/record-app.mjs` written but not yet run on a Windows desktop, no recording committed)
+- [ ] Layout probe matrix for every built surface (in progress: `scripts/layout-probe.mjs` runs the three app renderers and three site pages at 288 width, zoom, language and theme combinations in headless Chromium, receipts in `verification/layout/`; findings remain to fix and the packaged Windows app is not yet probed)
 
 ### Repository records
 - [x] Roadmap checklist
@@ -159,6 +161,9 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [x] No HTTP API recorded (no Postman collection)
 - [ ] README layout and LICENSE, CONTRIBUTING, SECURITY and CODE_OF_CONDUCT (in progress: LICENSE waits for the owner's choice)
 - [x] `AGENTS.md`, `HANDOFF.md` and `CLOSEOUT_PROMPT.md`
+- [ ] Repository operational skill (in progress: `.claude/skills/material-vm-labs-operations/SKILL.md` written and checked by a test; not yet evaluated or held in the private skill catalogue)
+- [ ] Discussions: one rolling progress thread per task and one pinned Announcement per release (waiting on the owner: templates, procedure and `scripts/check-github-records.mjs` are in the repository; Discussions and categories are not set up)
+- [ ] GitHub Project linked to the repository (waiting on the owner: no Project is created or linked; the same check script reports it)
 
 ## Not yet verified
 - A complete release-level run covering every applicable feature on each surface. The feature articles and handoff identify individual source checks, packaged runs and lab-machine results with their actual scope.

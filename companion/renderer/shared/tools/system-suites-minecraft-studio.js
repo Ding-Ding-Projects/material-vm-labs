@@ -52,7 +52,8 @@ window.MVLMinecraftStudioViews = function ({ api, ctx, consoles, S }) {
   async function drawPlayers(server, panel) {
     panel.innerHTML = `<h4>Players and permissions</h4><p>Edit a stopped server’s saved player lists. Allowlist enforcement is configured in Settings.</p>
       ${S.sel('group', 'Player list', 'allowlist', [['allowlist','Allowlist'], ['operators','Operators'], ['bans','Banned players']])}
-      <div data-editor></div>`;
+      <div data-editor></div>
+      <h4>Visitor self-approval</h4><p role="note"><strong>Not available yet.</strong> A per-player approval code has to appear in the message the server shows when it refuses a join, and that needs a server plugin Material VM Labs does not ship yet. Add visitors by hand in the allowlist above.</p>`;
     const box = panel.querySelector('[data-editor]');
     let serial = 0;
     async function load() {

@@ -4,6 +4,8 @@
   if (!window.MVLI18nZhHK || !window.MVLI18nZhHK.phrases) return;
   Object.assign(window.MVLI18nZhHK.phrases, {
     'System': '系統',
+    'Visitor self-approval': '訪客自助批准', 'Not available yet.': '暫時未有。',
+    'A per-player approval code has to appear in the message the server shows when it refuses a join, and that needs a server plugin Material VM Labs does not ship yet. Add visitors by hand in the allowlist above.': '每個玩家嘅批准碼要喺伺服器拒絕入場時顯示嘅訊息度出現，噉樣要一個 Material VM Labs 暫時未有提供嘅伺服器插件。請喺上面嘅允許名單用手加訪客。',
     'Ollama models': 'Ollama 模型',
     'Local models: install state, pull, chat and unload': '本機模型：安裝狀態、下載、傾偈同卸載',
     'Minecraft servers': 'Minecraft 伺服器',

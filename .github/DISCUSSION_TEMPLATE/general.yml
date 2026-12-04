@@ -1,0 +1,25 @@
+title: "Progress: <task>"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One rolling Discussion per active task. Post every milestone (started, blocked, resumed,
+        merged, pushed, workflow result) as a new comment here instead of a new Discussion, and
+        never edit an earlier comment into a new meaning. Say what was verified and what was not.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+    validations:
+      required: true
+  - type: input
+    id: branch
+    attributes:
+      label: Branch
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: Plan
+      description: A short checklist; tick items only when they are verified.
