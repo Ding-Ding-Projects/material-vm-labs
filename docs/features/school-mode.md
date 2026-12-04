@@ -2,7 +2,7 @@
 
 One shared switch that keeps every desktop app in plain English and takes the playful extras out until it is turned off again with a local PIN or password.
 
-Status: **In progress**. Built in the three desktop apps; not on the documentation site.
+Status: **In progress**. Built in the three desktop apps and on the documentation site (Tools page).
 
 ## What it does
 
@@ -20,7 +20,7 @@ boundary, and the control says so.
 
 - Passkey unlock is not available: the apps load from local files, which have no WebAuthn relying
   party to register a passkey with. The control says so and offers PIN or password.
-- The documentation site has no School mode.
+- On the documentation site School mode is on the Tools page and applies to that browser only: the site cannot reach the record the apps share, and says so. While it is on, the header language buttons and the Language and Vocabulary settings are taken out. To reset a forgotten PIN there, clear the site's data in the browser.
 
 ## How it was checked
 

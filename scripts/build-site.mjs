@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import { publicSnapshot } from './public-status.mjs';
 import { BOARD_PAGES, boardPage, boardCss } from './site-boards.mjs';
 import { canvasPage } from './site-canvases.mjs';
+import { copySharedFiles, toolTags, changelogData } from './site-tools.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -66,6 +67,7 @@ const HAND_PAGES = [
   ...BOARD_PAGES.map((p) => ({ out: p.out, boards: p, title: p.title, description: p.description })),
   { out: 'canvas.html', canvas: true, title: 'Design canvas', description: 'Every design canvas, its pages and boards, with the checked-in renderings and links to the board files.' },
   { out: 'changelog.html', file: null, title: 'Changelog', description: 'What changed in each version of Material VM Labs.' },
+  { out: 'tools.html', file: 'tools.html', title: 'Tools', description: 'Playfulness, School mode, focus modes, narrator, dim sum surprise, colours, toy locks, notifications, changelog, settings export and data tools, in your browser.' },
   { out: 'settings.html', file: 'settings.html', title: 'Settings', description: 'Theme, motion, text size, tabs and personal vocabulary for this site.' },
 ];
 
@@ -277,7 +279,7 @@ function rail(docs, currentOut, root, links) {
     const open = currentOut.startsWith(cat + '/');
     h += `<li class="rail-cat${open ? ' open' : ''}">${a(index.out, index.title, 'rail-cat-link', index)}${kids.length ? `<ul>${kids.map((k) => `<li>${a(k.out, k.title, '', k)}</li>`).join('')}</ul>` : ''}</li>`;
   }
-  h += `<li>${a('status.html', 'Status')}</li><li>${a('settings.html', 'Settings')}</li></ul>`;
+  h += `<li>${a('status.html', 'Status')}</li><li>${a('tools.html', 'Tools')}</li><li>${a('settings.html', 'Settings')}</li></ul>`;
   return h;
 }
 
@@ -291,6 +293,7 @@ function shell({ out, title, description, body, docs, tops, kind, version, links
   const canvas = out === 'canvas.html';
   const landing = layout === 'landing' || board;
   const foot = (o, label) => `<a href="${root}${o}">${esc(label)}</a>`;
+  const tt = toolTags(root, { toolsPage: out === 'tools.html' });
   return `<!doctype html>
 <html lang="en" data-theme="light">
 <head>
@@ -324,7 +327,7 @@ function shell({ out, title, description, body, docs, tops, kind, version, links
 <link rel="stylesheet" href="${root}shared/tools/regex-workbench.css">
 ${out === 'status.html' ? `<link rel="stylesheet" href="${root}shared/public-status.css">` : ''}
 ${kind !== 'page' ? `<link rel="stylesheet" href="${root}shared/dockview/dockview.css"><link rel="stylesheet" href="${root}shared/workspace.css"><link rel="stylesheet" href="${root}shared/tabs.css">` : ''}
-${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n<link rel="stylesheet" href="${root}assets/boards.css">\n` : ''}${board ? `<link rel="stylesheet" href="${root}assets/board-pages.css">\n` : ''}<link rel="stylesheet" href="${root}assets/glass.css">\n${out === 'index.html' ? `<script src="${root}assets/provenance.js" defer></script>\n` : ''}</head>
+${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n<link rel="stylesheet" href="${root}assets/boards.css">\n` : ''}${board ? `<link rel="stylesheet" href="${root}assets/board-pages.css">\n` : ''}<link rel="stylesheet" href="${root}assets/glass.css">\n${tt.css}\n${out === 'index.html' ? `<script src="${root}assets/provenance.js" defer></script>\n` : ''}</head>
 <body data-page="${out}" data-root="${root}" data-kind="${kind}" data-layout="${layout}">
 <a class="skip" href="#main">Skip to content</a>
 <div class="glass-field" aria-hidden="true"><span class="gf gf1"></span><span class="gf gf2"></span><span class="gf gf3"></span><span class="gf gf4"></span><span class="gf gf5"></span></div>
@@ -378,7 +381,7 @@ ${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n<link rel
     </div>
     <button type="button" class="icon-btn search-btn" aria-expanded="false" aria-label="Search the docs">${icon('search')}</button>
     <button type="button" class="palette-btn" aria-label="Commands and settings (Ctrl+Shift+F)" title="Commands and settings (Ctrl+Shift+F)">${icon('keyboard')}<span class="palette-label">Commands</span><kbd>Ctrl+Shift+F</kbd></button>
-    <div class="lang-seg" role="group" aria-label="Language" data-i18n-attrs hidden><button type="button" data-lang-pick="en" lang="en" data-i18n-skip aria-pressed="true">EN</button><button type="button" data-lang-pick="yue" lang="zh-HK" data-i18n-skip aria-pressed="false" aria-label="廣東話">粵</button><button type="button" data-lang-pick="bi" lang="en" data-i18n-skip aria-pressed="false" aria-label="English and Cantonese">Both</button></div>
+    <div class="lang-seg" role="group" aria-label="Language" data-i18n-attrs data-school-gated hidden><button type="button" data-lang-pick="en" lang="en" data-i18n-skip aria-pressed="true">EN</button><button type="button" data-lang-pick="yue" lang="zh-HK" data-i18n-skip aria-pressed="false" aria-label="廣東話">粵</button><button type="button" data-lang-pick="bi" lang="en" data-i18n-skip aria-pressed="false" aria-label="English and Cantonese">Both</button></div>
     <button type="button" class="icon-btn theme-btn" aria-label="Theme" title="Theme">${icon('theme')}</button>
     <a class="m3-btn filled dl-btn" href="${esc(links.download)}">${icon('download')}Download</a>
   </div>
@@ -395,9 +398,9 @@ ${landing
     <div class="foot-brand"><span class="brand">${SITE_NAME}</span><p>Throwaway Windows and Linux lab machines for fresh-host build and installer tests.</p></div>
     <div><p class="foot-over">Docs</p>${foot('getting-started/index.html', 'Getting started')}${foot('building/index.html', 'Fresh builds')}${foot('runners/index.html', 'Runners')}${foot('reference/security.html', 'Security model')}${foot('guides.html', 'Guided tasks')}</div>
     <div><p class="foot-over">Releases</p><a href="${esc(links.download)}">Latest release</a>${foot('changelog.html', 'Changelog')}<a href="${root}${PDF_FILE}">Phone-size PDF</a></div>
-    <div><p class="foot-over">Source</p><a href="${esc(links.repo)}">GitHub repository</a><a href="${esc(links.repo)}/issues">Report an issue</a><a href="${esc(links.repo)}/blob/main/ROADMAP.md">Roadmap</a>${foot('settings.html', 'Site settings')}</div>
+    <div><p class="foot-over">Source</p><a href="${esc(links.repo)}">GitHub repository</a><a href="${esc(links.repo)}/issues">Report an issue</a><a href="${esc(links.repo)}/blob/main/ROADMAP.md">Roadmap</a>${foot('tools.html', 'Site tools')}${foot('settings.html', 'Site settings')}</div>
   </div>
-  <p class="foot-note">Documentation for version ${esc(version)}. Static site: nothing on it is fetched from the network, and settings stay in this browser. Releases are not code-signed.</p>
+  <p class="foot-note">Documentation for version ${esc(version)}. Static site: nothing on it is fetched from the network except the dim sum surprise, which reads one dish and its photo from the public dim sum catalogue when it shows. Settings stay in this browser. Releases are not code-signed.</p>
 </footer>
 <dialog class="palette" aria-label="Command palette">
   <div class="palette-field">${icon('search', 'palette-icon')}<input type="text" class="palette-input" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="Search pages, headings and settings" placeholder="Search pages, headings and settings" autocomplete="off" spellcheck="false"><button type="button" class="chip" id="palette-regex-toggle" aria-pressed="false">.* Regex</button><button type="button" class="chip" id="palette-workbench-open" aria-expanded="false" aria-controls="palette-workbench">Open regex workbench</button><button type="button" class="icon-btn palette-close" aria-label="Close the command palette">${icon('close')}</button></div>
@@ -407,8 +410,10 @@ ${landing
 </dialog>
 <div class="toast" role="status" aria-live="polite"></div>
 <script src="${root}shared/i18n-zh-hk.js"></script>
+${tt.early}
 <script src="${root}shared/tools/regex-zh-hk.js"></script>
 <script src="${root}assets/i18n-site.js"></script>
+<script src="${root}assets/i18n-site-tools.js"></script>
 <script src="${root}shared/i18n.js"></script>
 <script src="${root}shared/vocab.js"></script>
 <script src="${root}assets/search-index.js"></script>
@@ -419,6 +424,7 @@ ${landing
 <script src="${root}assets/app.js"></script>
 <script src="${root}assets/demos.js"></script>
 <script src="${root}assets/glass.js"></script>
+${tt.late}
 ${out === 'status.html' ? `<script type="application/json" id="public-status-data">${JSON.stringify(links.status).replace(/</g,'\\u003c')}</script><script src="${root}shared/public-status-model.js"></script><script src="${root}shared/public-status-view.js"></script><script src="${root}assets/status.js"></script>` : ''}
 ${kind !== 'page' ? `<script src="${root}shared/dockview/dockview.js"></script><script src="${root}shared/tabs.js"></script><script src="${root}shared/workspace-layout.js"></script><script src="${root}shared/workspace.js"></script><script src="${root}assets/workspace-articles.js"></script><script src="${root}assets/workspace.js"></script>` : ''}
 ${landing ? `<script src="${root}assets/${board ? 'boards' : 'landing'}.js"></script>\n` : ''}</body>
@@ -621,13 +627,16 @@ ${nav}
 }
 
 // The changelog page is rendered from CHANGELOG.md at the repository root.
-function changelogBody() {
+function changelogHtml() {
   const file = path.join(ROOT, 'CHANGELOG.md');
   const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '# Changelog\n\nNo changes are recorded yet.\n';
   const md = new Marked();
   md.use({ gfm: true, renderer: { heading({ tokens, depth }) { const inner = this.parser.parseInline(tokens); if (depth === 1) return ''; const id = slugify(inner); return `<h${depth} id="${id}">${inner}</h${depth}>\n`; } } });
-  const html = md.parse(text);
-  return `<header class="page-head"><p class="eyebrow">Releases</p><h1 id="changelog">Changelog</h1><p class="lede">What changed in each version. Releases are published on GitHub and are not code-signed; each release lists the SHA-256 of every file.</p></header><article class="article changelog">${html}</article>`;
+  return md.parse(text);
+}
+function changelogBody() {
+  const html = changelogHtml();
+  return `<header class="page-head"><p class="eyebrow">Releases</p><h1 id="changelog">Changelog</h1><p class="lede">What changed in each version. Releases are published on GitHub and are not code-signed; each release lists the SHA-256 of every file.</p><p><a class="m3-btn tonal" href="tools.html" data-tool-link="changelog">Search it in the changelog viewer</a></p></header><article class="article changelog">${html}</article>`;
 }
 
 // Category cards for the landing page's documentation section.
@@ -745,6 +754,7 @@ export function build() {
     overview && { out: overview.out, title: 'All documentation' },
     ...CATEGORY_ORDER.map((c) => docs.find((d) => d.src === `${c}/README.md`)).filter(Boolean).map((d) => ({ out: d.out, title: d.title })),
     { out: 'changelog.html', title: 'Changelog' },
+    { out: 'tools.html', title: 'Tools' },
     { out: 'settings.html', title: 'Settings' },
   ].filter(Boolean);
 
@@ -815,6 +825,8 @@ export function build() {
     fs.copyFileSync(path.join(vendor, file), path.join(DIST, 'shared', 'dockview', file));
   }
   const articles = Object.fromEntries(index.pages.filter(p => p.kind !== 'page').map(p => [p.url, hrefs.get(p.url)]));
+  copySharedFiles(SHARED, path.join(DIST, 'shared'));
+  write('assets/changelog-data.js', changelogData(changelogHtml(), { version, commit: sourceRevision }));
   write('assets/public-status.json', JSON.stringify(status));
   write('assets/workspace-articles.js', 'window.MVL_WORKSPACE_ARTICLES=' + JSON.stringify(articles) + ';\n');
   copyDir(path.join(SHARED, 'fonts'), path.join(DIST, 'shared', 'fonts'));

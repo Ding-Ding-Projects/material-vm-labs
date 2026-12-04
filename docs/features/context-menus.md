@@ -2,7 +2,7 @@
 
 Right-click, the Menu key, Shift+F10 or a long press opens a menu for the element under it, and every item shows its keyboard shortcut.
 
-Status: **In progress**. Built in the three desktop apps, with a filter field and regex builder; not on the documentation site.
+Status: **In progress**. Built in the three desktop apps and on the documentation site, with a filter field and regex builder.
 
 ## What it does
 
@@ -29,7 +29,7 @@ scrolls in a 390 px wide window.
 
 ## What is not done
 
-- The documentation site has no custom context menu.
+- On the documentation site the same menu opens on every page (right-click, the Menu key, Shift+F10 or a long press), with Settings going to the site's Settings page.
 - Whether every listed shortcut also works without the menu has not been checked on every surface.
 - Not checked in a packaged build.
 

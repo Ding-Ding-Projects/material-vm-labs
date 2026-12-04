@@ -1,0 +1,25 @@
+<header class="page-head">
+  <p class="eyebrow">Tools</p>
+  <h1 id="tools">Tools and personal settings</h1>
+  <p class="lede">The same tools the desktop apps have under Tools, running in this browser only. Nothing here is sent anywhere; the one exception is the dim sum surprise, which reads its dish and photo from the public dim sum catalogue on GitHub when it shows.</p>
+</header>
+<div class="site-tools">
+  <nav class="site-tools-nav panel" aria-labelledby="tools-list-label">
+    <p class="small" id="tools-list-label"><span data-site-tools-count>Loading the tools...</span>. Right-click (or Shift+F10) any element for its menu, with shortcuts and a filter.</p>
+    <ul class="site-tools-list" data-site-tools-list></ul>
+  </nav>
+  <section class="site-tools-panel panel mvl-ui" data-site-tools-panel aria-live="polite" aria-labelledby="tools-pick">
+    <h2 id="tools-pick">Pick a tool</h2>
+    <p>Choose a tool from the list. Each one says plainly when a part of it needs the desktop app, and why.</p>
+  </section>
+</div>
+<section class="panel" aria-labelledby="tools-limits">
+  <h2 id="tools-limits">What only the desktop apps can do</h2>
+  <ul>
+    <li>Writing files beside the original (Base64 toolkit, Same folder): a web page cannot write into your folders, so results are saved as downloads instead.</li>
+    <li>The unlock ladder for toy locks: the apps grade it in their main process, which a static site does not have. The waiting clock still works.</li>
+    <li>School mode across apps: on the site it applies to this browser only, because the shared record lives in the apps' data folder.</li>
+    <li>Saving lock and authenticator secrets in the operating-system credential store: the site keeps them in this browser's local storage and says so.</li>
+  </ul>
+  <p class="small">To start over, clear this site's data in your browser. That removes every setting, lock, notification and saved colour the site keeps.</p>
+</section>
