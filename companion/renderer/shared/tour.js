@@ -31,6 +31,7 @@
         S('create', ['#railCreate', '[role=tabpanel]:not([hidden]) [data-create]'], 'Create a machine', 'Start here. The sheet asks for a name, the system, who uses it and its size.'),
         S('tabs', '#tabs', 'Pages and tabs', 'Every page opens as a tab. Arrow keys move between tabs and Delete closes one.'),
         S('newtab', '#tabNew', 'New tab', 'Lists every page and machine, including tabs you closed, so you can open them again.'),
+        S('arrange', '.ws-arrange', 'Arrange tabs', 'Split, size, name and move tab groups, plus every tab command. Arrow keys move through the menu.'),
         S('palette', '[role=tabpanel]:not([hidden]) .palbtn', 'Command palette', 'Ctrl+Shift+F searches every page, control, setting and command, including Take a tour.'),
         S('hv', '#hvchip', 'Hypervisor', 'Shows which hypervisor answered on this PC. New machines use it.'),
         S('pagetours', '#tab-settings', 'A tour for every page', 'Each page has its own short tour. Start one from Settings or the command palette.')
@@ -82,6 +83,7 @@
         S('go', '[data-go]', 'Start a build', 'Runs the real build script on this checkout. The output streams live.'),
         S('cancel', '[data-cancel]', 'Cancel', 'Stops the running build.'),
         S('views', '#bayRoot .dv-tabs-container', 'Actions, phases and output', 'Tabs for the action, the phase list and the live output. Arrange tabs puts them side by side.'),
+        S('arrange', '#bayRoot .ws-arrange', 'Arrange tabs', 'Split, size, name and move tab groups, plus every tab command. Arrow keys move through the menu.'),
         S('gauge', '#rail .gauge', 'Phase gauge', 'Fills as the build reports each phase.'),
         S('settings', '#settingsBtn', 'Settings', 'Appearance, language, setup again and this tour.')
       ] }

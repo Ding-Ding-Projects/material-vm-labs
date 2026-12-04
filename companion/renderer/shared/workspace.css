@@ -1,20 +1,143 @@
 .workspace-host { min-width: 0; }
-.workspace-tools { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; padding: .4rem 0; }
-.workspace-host .workspace-tools :is(select, .btn) { min-height: 48px; max-width: 100%; }
-.workspace-tools select { color: inherit; background: var(--md-sys-color-surface-container, Canvas); border-radius: 12px; padding-inline: .6rem; }
+.workspace-status { display: block; margin: 0 0 8px; font-size: .875rem; }
+.workspace-status:empty { display: none; }
 .workspace-dock { height: max(28rem, calc(100dvh - 11rem)); min-width: 0; }
 .workspace-pane { height: 100%; overflow: hidden; padding: 1rem; box-sizing: border-box; color: var(--ink, CanvasText); }
 .workspace-content { height: 100%; max-height: 100%; overflow: auto; box-sizing: border-box; }
 .workspace-pane :is(.bphases,.blive) { max-width: none; }
-.workspace-pane :focus-visible, .workspace-tools :focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.workspace-pane :focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
 @media (max-width: 600px) {
  .workspace-pane { padding: .5rem; }
  .workspace-dock { height: max(24rem, calc(100dvh - 14rem)); }
 }
 
 .reading-pane.reader .rnav { display: none; }
-.workspace-host .dv-material-tab-close { min-height: 48px; min-width: 48px; }
 .workspace-host button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: -3px; }
+
+/* ---------- Workspace tab strip ----------
+   Design source: design/canvases/10-soft-glass/TabsRedo. One row: tabs that hug their label, each with
+   its destination's icon, then a divider, New tab and Arrange tabs. The strip never wraps; it scrolls
+   sideways (the wheel scrolls it too) and fades at the right edge while more tabs are hidden there. */
+.dockview-theme-material .ws-strip { display: flex; align-items: center; gap: 4px; }
+.ws-strip .dv-scrollable { flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; }
+.ws-strip .dv-tabs-container { gap: 2px; align-items: center; height: 100%; flex-wrap: nowrap; }
+.ws-strip.ws-fade .dv-scrollable {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+}
+.ws-strip .dv-scrollbar { display: none; }
+.dockview-theme-material .ws-strip .dv-tab {
+  flex: none; height: 48px; min-width: 48px; margin: 0; padding: 0; border-radius: 24px; box-sizing: border-box;
+  cursor: pointer; white-space: nowrap;
+}
+.ws-strip .dv-tab > .dv-material-tab { position: relative; gap: 8px; height: 48px; padding: 0 0 0 14px; font-weight: 600; letter-spacing: 0; }
+.ws-strip .dv-tab.dv-active-tab > .dv-material-tab { font-weight: 720; }
+/* A locked tab has no close button: its label keeps the same breathing room on the right. */
+.ws-strip .dv-material-tab:has(> .dv-material-tab-close[hidden]) { padding-right: 16px; }
+.ws-strip .dv-material-tab-title { overflow: visible; text-overflow: clip; line-height: 20px; }
+.ws-strip .dv-material-tab-icon { --ms-size: 20px; --ms-wght: 500; color: var(--md-sys-color-on-surface-variant, currentColor); }
+.ws-strip .dv-active-tab .dv-material-tab-icon { --ms-fill: 1; color: var(--md-sys-color-primary); }
+.ws-strip .dv-material-tab-badge { color: var(--md-sys-color-primary); }
+
+/* An inactive tab shows a soft wash on hover (through the library's own tab colour variables). */
+.ws-strip .dv-tab.dv-inactive-tab:hover {
+  --ws-tab-hover: color-mix(in srgb, currentColor 8%, transparent);
+  --dv-activegroup-hiddenpanel-tab-background-color: var(--ws-tab-hover);
+  --dv-inactivegroup-hiddenpanel-tab-background-color: var(--ws-tab-hover);
+}
+
+/* The active tab's indicator: a 3 px seed bar under its label that springs in. */
+.ws-strip .dv-active-tab > .dv-material-tab::after {
+  content: ""; position: absolute; left: 14px; right: 14px; bottom: 5px; height: 3px; border-radius: 2px;
+  background: var(--md-sys-color-primary); transform-origin: left;
+  animation: ws-ind .45s cubic-bezier(.34, 1.4, .64, 1) both;
+}
+@keyframes ws-ind { from { transform: scaleX(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Close is an icon: a 32 px circle inside a 48 px target. Its accessible name stays "Close <tab>". */
+.dockview-theme-material .ws-strip .dv-material-tab-close {
+  position: relative; display: grid; place-items: center; width: 40px; min-width: 40px; height: 48px; min-height: 48px;
+  margin: 0 0 0 -4px; padding: 0; border-radius: 24px; background: transparent; color: inherit; font-size: 0;
+}
+.ws-strip .dv-material-tab-close[hidden] { display: none; }
+.ws-strip .dv-material-tab-close::before {
+  content: ""; position: absolute; left: 4px; top: 8px; width: 32px; height: 32px; border-radius: 16px;
+  background: transparent; transition: background-color .15s;
+}
+.ws-strip .dv-material-tab-close:is(:hover, :focus-visible) { background: transparent; }
+.ws-strip .dv-material-tab-close:is(:hover, :focus-visible)::before { background: color-mix(in srgb, currentColor 12%, transparent); }
+.ws-strip .dv-material-tab-close .dv-svg { position: relative; width: 12px; height: 12px; }
+/* The word "Close" stays in the library's markup but is never shown; the icon and the name say it. */
+.ws-strip .dv-material-tab-close-text { display: none !important; }
+/* Shown on the active tab, on hover and on focus; touch screens always show it. */
+@media (hover: hover) {
+  .ws-strip .dv-tab.dv-inactive-tab .dv-material-tab-close { opacity: 0; transition: opacity .15s; }
+  .ws-strip .dv-tab.dv-inactive-tab:is(:hover, :focus-within, :focus-visible) .dv-material-tab-close { opacity: 1; }
+}
+
+/* New tab and Arrange tabs, after a thin divider at the end of the strip. */
+.ws-strip .dv-right-actions-container { flex: none; height: 100%; display: flex; align-items: center; }
+.ws-actions { display: flex; align-items: center; gap: 4px; height: 100%; }
+.ws-divider { width: 1px; height: 28px; margin: 0 2px; background: var(--glass-line, var(--md-sys-color-outline-variant, currentColor)); }
+.ws-icon-btn {
+  display: grid; place-items: center; flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 24px;
+  background: transparent; color: var(--md-sys-color-on-surface, inherit); cursor: pointer;
+  transition: background-color .15s, border-radius .2s;
+}
+.ws-icon-btn > .ms { --ms-size: 22px; }
+.ws-icon-btn:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.ws-icon-btn:active { border-radius: 16px; }
+.ws-icon-btn.ws-new { background: color-mix(in srgb, var(--md-sys-color-primary) 16%, var(--md-sys-color-surface, #fff)); color: color-mix(in srgb, var(--md-sys-color-primary) 82%, #000); }
+.ws-icon-btn.ws-new:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 24%, var(--md-sys-color-surface, #fff)); }
+.ws-icon-btn.ws-arrange[aria-expanded="true"] { background: color-mix(in srgb, currentColor 10%, transparent); }
+.ws-icon-btn .ws-phone-icon { display: none; }
+.ws-icon-btn:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+
+/* Arrange tabs menu (shared/contextmenu.js menu button). Complete here too, for pages without notify.css. */
+.ctx-menu.ws-menu {
+  position: fixed; z-index: 9000; box-sizing: border-box; width: 328px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto;
+  padding: 8px; border-radius: 24px; display: flex; flex-direction: column;
+  background: var(--glass-solid, var(--md-sys-color-surface-container, Canvas)); color: var(--ink, var(--md-sys-color-on-surface, CanvasText));
+  box-shadow: inset 0 1px 0 var(--glass-edge, transparent), 0 24px 48px -16px rgb(0 0 0 / .45);
+  animation: ws-menu .28s cubic-bezier(.2, 0, 0, 1) both;
+}
+@keyframes ws-menu { from { opacity: 0; transform: scale(.9) translateY(-6px); } }
+.ws-menu .ctx-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 14px;
+  background: transparent; color: inherit; font: 560 14px/20px var(--body, inherit); text-align: left; cursor: pointer;
+}
+.ws-menu .ctx-item > .ms { --ms-size: 20px; color: color-mix(in srgb, var(--md-sys-color-primary) 82%, var(--ink, #000)); }
+.ws-menu .ctx-item:is(:hover, :focus-visible) { background: color-mix(in srgb, currentColor 8%, transparent); outline: 0; }
+.ws-menu .ctx-item:focus-visible { box-shadow: inset 0 0 0 2px var(--md-sys-color-primary); }
+.ws-menu .ctx-item[aria-disabled="true"] { opacity: .45; cursor: default; }
+.ws-menu .ctx-item[aria-disabled="true"]:hover { background: transparent; }
+.ws-menu .ctx-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ws-menu .ctx-key { margin-left: auto; padding: 0; background: transparent; font: 500 12px/16px var(--mono, monospace); opacity: .75; white-space: nowrap; }
+.ws-menu .ctx-sep { flex: none; height: 1px; margin: 6px 8px; background: var(--glass-line, var(--md-sys-color-outline-variant, currentColor)); }
+.ws-menu .ctx-radio[aria-checked="true"] { background: color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent); }
+.ws-menu .ctx-sw { flex: none; }
+
+/* Phones: 44 px tabs; close moves to the Arrange menu (more_vert) and long press; add and more sit on the right. */
+@media (max-width: 600px) {
+  .dockview-theme-material .ws-strip .dv-tab { height: 44px; }
+  .ws-strip .dv-tab > .dv-material-tab { height: 44px; gap: 6px; padding: 0 12px; }
+  .ws-strip .dv-active-tab > .dv-material-tab::after { left: 12px; right: 12px; bottom: 3px; }
+  .dockview-theme-material .ws-strip .dv-material-tab-close { display: none; }
+  .ws-icon-btn { width: 44px; height: 44px; border-radius: 22px; }
+  .ws-icon-btn .ws-wide-icon { display: none; }
+  .ws-icon-btn .ws-phone-icon { display: inline-block; }
+  .ws-divider { display: none; }
+}
+
+/* Motion off and reduced motion: no spring, the indicator and the menu just appear. */
+:root[data-motion="off"] :is(.ws-strip .dv-tab, .ws-strip .dv-material-tab-close, .ws-icon-btn, .ws-menu),
+:root[data-motion="off"] .ws-strip .dv-material-tab::after, :root[data-motion="off"] .ws-strip .dv-material-tab-close::before,
+:root[data-reduce-motion="true"] :is(.ws-strip .dv-tab, .ws-strip .dv-material-tab-close, .ws-icon-btn, .ws-menu),
+:root[data-reduce-motion="true"] .ws-strip .dv-material-tab::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .workspace-host *, .workspace-host *::after, .workspace-host *::before { animation-duration: 0s !important; transition-duration: 0s !important; }
+  .workspace-host *, .workspace-host *::after, .workspace-host *::before, .ws-menu { animation-duration: 0s !important; transition-duration: 0s !important; }
+}
+@media (forced-colors: active) {
+  .ws-strip .dv-active-tab > .dv-material-tab::after { background: Highlight; }
+  .ws-icon-btn, .ws-menu .ctx-item { border: 1px solid ButtonText; }
 }

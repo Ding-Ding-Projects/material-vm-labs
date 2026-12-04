@@ -448,8 +448,13 @@ Status: **In progress**. [Full article](live-charts.md).
 ### Tabs
 
 The site opens every page as a tab on first visit, keeps closed tabs closed, and has "Open every
-tab". The manager has a vertical tab rail with a closable tab per machine. Docking to any edge, a New
-tab catalog, tab search and bulk close are still to come.
+tab". The manager has a vertical tab rail with a closable tab per machine. The three desktop apps and
+the site's article workspace share one tab strip (design/canvases/10-soft-glass/TabsRedo): a single
+row of tabs that hug their label with the destination's icon, an icon-only close button, New tab and
+an **Arrange tabs** menu at the end of the strip, sideways scrolling with a fade instead of wrapping,
+and a phone layout with 44 px tabs. Checked in headless Chrome with stubbed data; not yet checked in a
+packaged Windows build or with a screen reader. Docking to any edge, tab search and bulk close are
+still to come. [Full article](docked-workspaces.md).
 
 Status: **In progress**.
 

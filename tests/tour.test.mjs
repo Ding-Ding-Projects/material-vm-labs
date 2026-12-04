@@ -39,7 +39,7 @@ test('steps keep their declared order, have unique ids and real selectors', () =
       }
     }
   }
-  assert.deepEqual(tour.find('manager', 'overview').steps.map((s) => s.id), ['create', 'tabs', 'newtab', 'palette', 'hv', 'pagetours']);
+  assert.deepEqual(tour.find('manager', 'overview').steps.map((s) => s.id), ['create', 'tabs', 'newtab', 'arrange', 'palette', 'hv', 'pagetours']);
 });
 
 test('a missing step is skipped and reported, a revealable one stops the walk', () => {

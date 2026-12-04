@@ -2,33 +2,7 @@
    Design source: design/canvases/09-polish (workspace bar, machine cards, OS badges, phone width).
    Material 3 tokens only; every animation stops with the motion setting and reduced motion. */
 
-/* ---------- Workspace bar: New tab, Arrange tabs, Active group ---------- */
-.workspace-tools { gap: 8px; padding: 8px 0; }
-.workspace-tools > .btn.sm {
-  /* At least 48 px tall, and taller when a bilingual label wraps in a narrow window. */
-  min-height: 48px; height: auto; padding: 12px 20px; border: 0; border-radius: 24px;
-  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
-  font: 650 15px/24px var(--body); box-shadow: none;
-}
-.workspace-tools > .btn.sm::before {
-  content: "add"; margin-right: 8px; flex: none; font-size: 18px; font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; line-height: 1; font-feature-settings: "liga", "rlig"; font-variation-settings: "FILL" 1, "wght" 500; -webkit-font-smoothing: antialiased;
-}
-/* A native select stays underneath (keyboard, screen readers, the platform menu); only its chrome changes. */
-.workspace-host .workspace-tools select, .workspace-tools select {
-  -webkit-appearance: none; appearance: none; border: 0; height: 48px; min-height: 48px;
-  padding: 0 44px 0 18px; border-radius: 24px; cursor: pointer;
-  background-color: var(--md-sys-color-surface-container-high); color: var(--ink);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2349454e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 14px center; background-size: 18px;
-  font: 600 15px/48px var(--body); transition: background-color var(--fade);
-}
-[data-theme="dark"] .workspace-tools select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cac4cf' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-}
-.workspace-tools select:hover { background-color: color-mix(in srgb, var(--ink) 8%, var(--md-sys-color-surface-container-high)); }
-.workspace-tools select option { font: 400 15px var(--body); }
-
-/* The tab strip is drawn by glass.css (soft glass shell). */
+/* The workspace tab strip, New tab and Arrange tabs are drawn by workspace.css and glass.css. */
 
 /* ---------- Front-screen version line: a quiet chip, not an error ---------- */
 p.mvl-provenance[data-state="unavailable"], .mvl-provenance.mvl-provenance[data-state="unavailable"] {
@@ -208,8 +182,8 @@ input[role="switch"]:checked::after { opacity: 1; transform: none; }
 @keyframes pl-sweep { 0%, 15% { transform: translateX(-100%); } 75%, 100% { transform: translateX(100%); } }
 
 /* The active tab pops into its pill when it changes. */
-.dockview-theme-material .dv-tab.dv-active-tab { animation: pl-tab .32s var(--ease, cubic-bezier(.2,0,0,1)) both; }
-@keyframes pl-tab { from { transform: scale(.92); } }
+.dockview-theme-material .dv-tab.dv-active-tab { animation: pl-tab .35s cubic-bezier(.34, 1.3, .64, 1) both; }
+@keyframes pl-tab { from { transform: scale(.94); } }
 
 /* Setup: a finished step's dot pops and sends out one ring. */
 .onb-dot.ok { position: relative; animation: pl-pop .45s cubic-bezier(.34,1.56,.64,1) both; }
@@ -218,13 +192,13 @@ input[role="switch"]:checked::after { opacity: 1; transform: none; }
 @keyframes pl-burst { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok, #2e7d32) 70%, transparent), 0 0 0 0 color-mix(in srgb, var(--md-sys-color-primary) 60%, transparent), 0 0 0 0 color-mix(in srgb, var(--md-sys-color-tertiary) 60%, transparent); } to { box-shadow: 0 0 0 10px transparent, 0 0 0 18px transparent, 0 0 0 26px transparent; } }
 
 /* ---------- Motion off and reduced motion ---------- */
-:root[data-motion="off"] :is(.fchip, .mcard, .osb, .osb-dot, .hmeter i, .onb-tile, .onb-bar > i, .gd-info, .dv-tab, .dv-material-tab-close, .workspace-tools select),
+:root[data-motion="off"] :is(.fchip, .mcard, .osb, .osb-dot, .hmeter i, .onb-tile, .onb-bar > i, .gd-info, .dv-tab, .dv-material-tab-close),
 :root[data-motion="off"] :is(.fchip, .osb-dot, .empty)::before,
 :root[data-motion="off"] :is(.phead, .phead .ttl, .onb-dot, .mcard *)::after, :root[data-motion="off"] .phead .ttl::before,
 :root[data-motion="off"] :is(.scrim, .scrim > .sheet, .onb-dot, .dv-tab) { animation: none !important; transition: none !important; }
 :root[data-motion="off"] :is(.mcard, .onb-tile):hover, :root[data-motion="off"] .mcard:hover .osb { transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.fchip, .mcard, .osb, .osb-dot, .hmeter i, .onb-tile, .onb-bar > i, .gd-info, .dv-tab, .dv-material-tab-close, .workspace-tools select),
+  :is(.fchip, .mcard, .osb, .osb-dot, .hmeter i, .onb-tile, .onb-bar > i, .gd-info, .dv-tab, .dv-material-tab-close),
   .fchip::before, .empty::before, .phead::after, .phead .ttl::after, .phead .ttl::before, .onb-dot::after, .mcard *::after, .scrim, .scrim > .sheet, .onb-dot { animation: none !important; transition: none !important; }
   .mcard:hover, .mcard:hover .osb, .onb-tile:hover { transform: none; }
 }

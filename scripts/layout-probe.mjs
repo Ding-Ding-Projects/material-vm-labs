@@ -126,8 +126,10 @@ function measure() {
     return top && (top === el || el.contains(top) || top.contains(el));
   }).slice(0, 400);
   const index = new Map(hits.map((el, i) => [el, i]));
+  // A target's box is the part that shows: the clipped rest of a tab scrolled under the end of a
+  // sideways strip cannot be hit, so it cannot overlap the buttons beside the strip.
   const targets = hits.map((el, i) => {
-    const r = el.getBoundingClientRect();
+    const r = shownRect(el);
     const ancestors = [];
     for (let p = el.parentElement; p; p = p.parentElement) if (index.has(p)) ancestors.push(index.get(p));
     for (const [other, j] of index) if (j !== i && el.contains(other)) ancestors.push(j);

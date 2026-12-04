@@ -206,10 +206,11 @@ kbd { background: var(--g-solid); }
 .published-workspace { border-radius: var(--r-panel); padding: .75rem; overflow: hidden; }
 .published-workspace :is(.dv-dockview, .dv-groupview, .dv-content-container) { background: transparent !important; }
 .workspace-article, .published-workspace .workspace-content { background: transparent; }
-.published-workspace .workspace-tools :is(button, select) { min-height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 999px; background: var(--g-solid); color: var(--md-sys-color-on-surface); font: 600 .875rem/1 var(--font); box-shadow: inset 0 0 0 1px var(--g-line); cursor: pointer; }
-.published-workspace .workspace-tools button:hover { background: var(--g-hover); }
-.published-workspace :is(.dv-tabs-and-actions-container, .dv-tabs-container) { background: transparent !important; border-radius: var(--r-field) var(--r-field) 0 0; }
-.published-workspace .dv-tab { border-radius: var(--r-chip) var(--r-chip) 0 0; }
+.published-workspace :is(.dv-tabs-and-actions-container, .dv-tabs-container) { background: transparent !important; }
+.published-workspace .ws-icon-btn.ws-new { background: var(--g-solid); box-shadow: inset 0 0 0 1px var(--g-line); }
+.published-workspace .ws-strip .dv-tab.dv-active-tab { background: var(--g-solid); box-shadow: inset 0 0 0 1px var(--g-line); }
+.published-workspace .ws-strip .dv-tab.dv-inactive-tab:hover { background: var(--g-hover); }
+.ws-menu.ctx-menu { background: var(--md-sys-color-surface, Canvas); box-shadow: inset 0 0 0 1px var(--g-line, transparent), 0 24px 48px -16px rgb(0 0 0 / .45); }
 .article-layout { gap: 1.5rem; }
 .article-layout > .article { border-radius: var(--r-panel); padding: 1.5rem clamp(1rem, .5rem + 2vw, 2.5rem) 2rem; box-shadow: inset 0 1px 0 var(--g-edge), inset 0 0 0 1px var(--g-edge2), var(--g-shadow-s); }
 .toc { border-radius: var(--r-card); padding: 1rem; top: 1rem; }

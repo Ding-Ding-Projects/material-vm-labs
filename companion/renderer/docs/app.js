@@ -21,9 +21,9 @@
     if (!window.MVLWorkspace || !data.docs.length) return;
     const host = document.createElement('div'); root.before(host); root.remove();
     const sharedData = { load: () => data, openExternal: window.mvlDocs.openExternal };
-    const destinations = [{ id: 'library', title: 'Start here', create: () => root }];
+    const destinations = [{ id: 'library', title: 'Start here', icon: 'home', create: () => root }];
     for (const doc of data.docs) destinations.push({
-      id: doc.id, title: doc.title, category: doc.category,
+      id: doc.id, title: doc.title, category: doc.category, icon: MvlDocsReader.categoryIcon(doc.categoryKey),
       create() {
         const page = document.createElement('section'); page.className = 'reading-pane';
         const pane = MvlDocsReader.mount(page, sharedData, { articleId: doc.id, navigate });
@@ -31,7 +31,7 @@
         return page;
       }
     });
-    workspace = window.MVLWorkspace.mount(host, { identity: 'docs:bundled', initial: 'library', destinations });
+    workspace = window.MVLWorkspace.mount(host, { identity: 'docs:bundled', initial: 'library', destinations, newTabKey: 'own' });
   });
   const esc = MVL.esc;
 

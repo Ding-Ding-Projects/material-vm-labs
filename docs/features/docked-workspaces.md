@@ -4,16 +4,19 @@ Choose **New tab** to find a destination, including closed tabs. The manager ope
 
 ## Compare two views
 
-Open the article or panel you want to move, then choose **Arrange tabs → Split right** or **Split below**. Activate the adjacent group to choose the other view. The group selector switches groups without dragging. The same menu includes controls to change the width or height, move to an adjacent group, name a tab group and pin or lock a tab. At narrow widths the tabs share one display group. The selector still reaches tabs from the wider arrangement.
+Open the article or panel you want to move, then choose **Arrange tabs** (the layout icon at the end of the tab strip) → **Split right** or **Split below**. Activate the adjacent group to choose the other view. The **Go to group** rows at the bottom of the same menu switch groups without dragging. The menu also changes a group's width or height, moves a tab to an adjacent group, names a tab group, pins or locks a tab, closes a group, restores closed tabs, and holds every tab and navigation command with its keyboard shortcut. At narrow widths the tabs share one display group; **Go to group** still reaches tabs from the wider arrangement.
 
 ![Two independently scrollable articles in the offline reader](../images/reader-docked-articles.png)
 
-The reader shown here used the bundled document inventory. Across 48 combinations of two themes, three languages, four page zoom levels and widths of 360 and 1440 CSS pixels, its workspace toolbar stayed within the viewport with controls at least 48 CSS pixels high. It displayed one group on the narrow screen and restored two on the wider screen.
+The reader shown here used the bundled document inventory. Across 48 combinations of two themes, three languages, four page zoom levels and widths of 360 and 1440 CSS pixels, its tab strip stayed within the viewport with controls at least 48 CSS pixels high. It displayed one group on the narrow screen and restored two on the wider screen.
 
-The tab strip marks the open tab with a filled pill. Its **Close** button is always shown; on other
-tabs it appears when you point at the tab or reach it with the keyboard, and on touch screens it is
-always shown. **Arrange tabs** and the group selector are menu buttons that open the system menu,
-so the keyboard and screen readers work as before.
+## The tab strip
+
+Tabs sit in one row, each as wide as its label, with the same icon as the navigation rail; a machine tab shows its system badge icon. The open tab is a raised pill with a coloured bar under its label (with motion turned off the bar simply appears). **New tab** (Ctrl+T) and **Arrange tabs** sit at the end of the strip. When more tabs are open than fit, the strip scrolls sideways (the mouse wheel scrolls it too), fades at the right edge, and keeps the open tab in view; it never wraps onto a second row.
+
+Close is a small × icon. It shows on the open tab, and on another tab when you point at it or reach it with the keyboard; touch screens always show it. Screen readers hear it as "Close" and the tab's name. In a phone-width window the tabs are 44 pixels tall and the × moves into the **Arrange tabs** menu (⋮) and the long-press menu, where **Close** closes the open tab.
+
+**Arrange tabs** is a menu button: Enter, Space or Down opens it on the first row and Up on the last, the arrow keys, Home and End move through it, a letter jumps to the next row that starts with it, and Escape closes it and returns to the button. Rows that do not apply right now stay in the menu, dimmed and marked unavailable. In bilingual mode each tab shows one label, with both languages in its tooltip.
 
 ## Preserve a draft or reading position
 

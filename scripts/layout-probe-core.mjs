@@ -164,7 +164,7 @@ export const RULES = [
   '- **Embedded:** at least 99% of the smaller target lies inside the larger one, such as the clear button inside a search field. The search field is drawn at the full height of its pill so its clear button really is inside it. Listed as `embeddedTargets`.',
   '- **Under a floating bar:** one target is inside an element marked `data-layout-floating` that is `position: fixed` at that window size (the phone navigation bar of each app), and the other is ordinary page content. The probe scrolls that content control\'s own scrolling containers, then the page, by exactly the distance needed, and excuses the pair only if the control is then clear of the bar and is the element actually hit at the middle of its visible part. Every scroll position is restored before the screenshot. Listed as `underFloatingTargets`. Two floating controls overlapping each other, and content that cannot be scrolled clear, still fail.',
   '',
-  'A control that an ancestor with clipped overflow hides completely (for example a tab close button scrolled out of a sideways tab strip) is not visible or clickable, so it is not a target. For a partly hidden control the hit test uses the middle of the part that shows. Thresholds are the same for every surface.'
+  'A control that an ancestor with clipped overflow hides completely (for example a tab close button scrolled out of a sideways tab strip) is not visible or clickable, so it is not a target. For a partly hidden control the hit test uses the middle of the part that shows, and only that part counts when targets are compared for overlap. Thresholds are the same for every surface.'
 ];
 
 const cell = (v) => String(v).replace(/\|/g, '\\|').replace(/\n/g, ' ');

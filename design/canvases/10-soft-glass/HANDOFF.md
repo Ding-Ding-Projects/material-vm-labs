@@ -75,6 +75,16 @@ celebration headline reads "Personal wording".
   `media-view.js` and `ops-media.css`; frames `frames/opsmedia-*.png` (light, dark, 390 px phone
   and Cantonese, stubbed data in headless Chrome).
 
+- 2026-12-04: TabsRedo built in the shared workspace of all three apps (and the site's article
+  workspace): one row with New tab and an Arrange tabs Material 3 menu (the shared menu component,
+  `MVLContext.menuButton` in `contextmenu.js`) at the end of the strip, tabs that hug their label with
+  the rail icon (machine tabs: the system badge), an icon-only close in a 48 px target, the springy
+  3 px seed indicator, sideways scroll with a right-edge fade, 44 px phone tabs with close in the
+  more_vert menu and long press, one label per tab in bilingual mode. Source:
+  `companion/renderer/shared/workspace.js`, `workspace.css`, `glass.css`; frames `frames/tabs-*.png`
+  (manager, docs and build; light, dark, 390 px phone, English, Cantonese and bilingual, the Arrange
+  menu open and a hovered inactive tab; stubbed data in headless Chrome).
+
 ## Not yet done
 
 - The apps and the site are not yet rebuilt to this design; that work follows in feature groups.

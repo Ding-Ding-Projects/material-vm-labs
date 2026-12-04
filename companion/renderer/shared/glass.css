@@ -114,45 +114,51 @@ a.mark:hover, button.mark:hover { border-radius: 28px; box-shadow: 0 14px 34px v
 .rail .tabnew:hover { background: var(--glass-tonal); }
 .rail .tab:hover > :is(svg, .ms), .rail .tab:hover b { background: var(--glass-hover); }
 
-/* Front-screen version chip and the workspace bar sit straight on the field. */
+/* Front-screen version chip sits straight on the field. */
 .mvl-provenance.mvl-provenance[data-state] { background: var(--glass-raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--glass-edge-soft); }
-.workspace-tools > .btn.sm { background: var(--glass-raised); color: var(--ink); box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow); }
-.workspace-host .workspace-tools select, .workspace-tools select { background-color: var(--glass-raised); box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow); }
-.workspace-tools select:hover { background-color: var(--glass-solid); }
 
 /* Workspace (dockview): every group is a glass panel; the tab strip is a glass pill above it. */
 html .dockview-theme-light.dockview-theme-material {
   --dv-group-view-background-color: transparent;
   --dv-tabs-and-actions-container-background-color: transparent;
-  --dv-activegroup-visiblepanel-tab-background-color: var(--glass-tonal);
-  --dv-activegroup-visiblepanel-tab-color: var(--glass-on-tonal);
-  --dv-inactivegroup-visiblepanel-tab-background-color: var(--glass-off);
+  --ws-tab-active: var(--glass-solid);
+  --ws-tab-active-ink: var(--glass-on-tonal);
+  --dv-activegroup-visiblepanel-tab-background-color: var(--ws-tab-active);
+  --dv-activegroup-visiblepanel-tab-color: var(--ws-tab-active-ink);
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--ws-tab-active);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--ws-tab-active-ink);
+  --dv-activegroup-hiddenpanel-tab-color: var(--ink);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--ink);
   --dv-separator-border: transparent;
   --dv-context-menu-background-color: var(--glass-solid);
   --dv-floating-border: 1px solid var(--glass-edge-soft);
   --dv-floating-box-shadow: var(--glass-shadow-raised);
 }
+:root[data-theme="dark"] .dockview-theme-material {
+  --ws-tab-active: color-mix(in srgb, var(--md-sys-color-primary) 30%, #16263a);
+  --ws-tab-active-ink: color-mix(in srgb, var(--md-sys-color-primary) 55%, #fff);
+}
 .dv-grid-view.dv-dockview, .dv-groupview { background: transparent; }
 /* Leave room for the panel's bottom edge and shadow inside the window. */
-.stage .workspace-dock { height: max(28rem, calc(100dvh - 13rem)); }
+.stage .workspace-dock { height: max(28rem, calc(100dvh - 9rem)); }
 .dockview-theme-material .dv-tabs-and-actions-container {
   height: 56px; padding: 4px; border: 0; border-radius: 28px; box-sizing: border-box; margin: 0 0 10px;
   background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
   box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-edge-soft), var(--glass-shadow);
 }
-.dockview-theme-material .dv-tab {
-  height: 48px; margin-right: 4px; border-radius: 24px; padding-left: 8px; font-weight: 600;
-  transition: background-color .2s var(--ease, ease), color .2s var(--ease, ease), box-shadow .2s, border-radius .35s var(--md-sys-motion-easing-spring);
-}
-.dockview-theme-material .dv-tab.dv-active-tab { font-weight: 720; box-shadow: inset 0 1px 0 var(--glass-edge-soft); }
-.dockview-theme-material .dv-tab.dv-inactive-tab:hover { background: var(--glass-hover); }
-.dockview-theme-material .dv-tab .dv-material-tab-close { border-radius: 24px; transition: opacity .15s, background-color .15s; }
-/* Close keeps its space and focus order; it shows on the active tab, on hover and on focus. Touch screens always show it. */
-@media (hover: hover) {
-  .dockview-theme-material .dv-tab.dv-inactive-tab .dv-material-tab-close { opacity: 0; }
-  .dockview-theme-material .dv-tab.dv-inactive-tab:is(:hover, :focus-within, :focus-visible) .dv-material-tab-close { opacity: 1; }
-}
-.dockview-theme-material .dv-tabs-container>.dv-tab.dv-material-sticky-tab:not(.dv-active-tab) { background-image: none; background-color: var(--glass-raised); }
+/* Tabs (layout in workspace.css, design TabsRedo): the active tab is raised glass with seed-tinted
+   text; an inactive tab shows a hover wash. */
+.dockview-theme-material .ws-strip .dv-tab { transition: background-color .2s var(--ease, ease), color .2s var(--ease, ease), box-shadow .2s; }
+.dockview-theme-material .ws-strip .dv-tab.dv-active-tab { box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 14px -6px rgb(11 40 60 / .35); }
+:root[data-theme="dark"] .dockview-theme-material .ws-strip .dv-tab.dv-active-tab { box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 4px 14px -6px rgb(0 0 0 / .6); }
+.dockview-theme-material .ws-strip .dv-tab.dv-inactive-tab:hover { --ws-tab-hover: var(--glass-hover); background: var(--glass-hover); }
+.dockview-theme-material .ws-strip .dv-tab .dv-material-tab-icon { color: var(--mute); }
+.dockview-theme-material .ws-strip .dv-tab.dv-active-tab .dv-material-tab-icon { color: var(--md-sys-color-primary); }
+.dockview-theme-material .ws-strip .dv-tabs-container>.dv-tab.dv-material-sticky-tab:not(.dv-active-tab) { background-image: none; background-color: var(--glass-off); }
+.ws-icon-btn { color: var(--ink); }
+.ws-icon-btn.ws-new { background: var(--glass-tonal); color: var(--glass-on-tonal); }
+.ws-icon-btn.ws-new:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 28%, var(--glass-tonal)); }
+.ws-divider { background: var(--glass-line); }
 .dv-content-container {
   border-radius: 32px; overflow: hidden;
   background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);

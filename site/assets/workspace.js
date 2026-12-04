@@ -17,7 +17,7 @@
     }
   }
   function destination(page) {
-    return { id: page.url,
+    return { id: page.url, icon: 'article',
       get title() { return window.MVLRouteLabels.label(page.title, page.yueTitle); },
       get category() { return window.MVLRouteLabels.label(page.crumb || 'Documentation', page.yueCrumb); },
       create() {
