@@ -306,7 +306,14 @@ function inventoryProblems(r) {
     if (!r.CONTROLS.some((c) => c.id === s.id)) problems.push(s.id + ': settings element without explanation');
     if (!s.source || !['main', 'local', 'none'].includes(s.source.kind)) problems.push(s.id + ': no provenance source');
   }
-  for (const p of r.POINTERS) if (p.key !== '*' && !mainKeys.has(p.key)) problems.push(p.id + ': quick add writes a key no Settings row owns');
+  const localKeys = new Set(r.SETTINGS.filter((s) => s.source.kind === 'local').map((s) => s.source.key));
+  for (const p of r.POINTERS) {
+    if (p.key === '*') continue;
+    if (!mainKeys.has(p.key) && !localKeys.has(p.key)) problems.push(p.id + ': quick add writes a key no Settings row owns');
+    // A local key has no settings.json channel, so the pointer must press the Settings control and read the stored key.
+    if (localKeys.has(p.key) && (typeof p.write !== 'string' || typeof p.read !== 'function')) problems.push(p.id + ': a local quick add needs write and read');
+  }
+  for (const s of r.SETTINGS) if (s.root && !r.CONTROLS.some((c) => c.id === s.id && c.scope === s.root)) problems.push(s.id + ': its explanation is not on the same settings surface');
   return problems;
 }
 test('the hand-written guidance inventory is complete (red when an item is broken, green when restored)', () => {
@@ -317,7 +324,18 @@ test('the hand-written guidance inventory is complete (red when an item is broke
   assert.match(clone((r) => { r.CONTROLS[0].play = { fields: [], evaluate: () => ({}) }; }).join(), /no playground/);
   assert.match(clone((r) => { r.CONTROLS[0].play = Object.assign({}, r.CONTROLS[0].play, { evaluate: () => ({}) }); }).join(), /inert playground/);
   assert.match(clone((r) => { r.POINTERS[0].key = 'stateRootCopy'; }).join(), /writes a key no Settings row owns/);
+  assert.match(clone((r) => { const i = r.POINTERS.findIndex((p) => p.id === 'pointer.reach-language'); r.POINTERS[i] = Object.assign({}, r.POINTERS[i], { write: undefined }); }).join(), /local quick add needs write and read/);
+  assert.match(clone((r) => { const i = r.CONTROLS.findIndex((c) => c.id === 'dialog.theme'); r.CONTROLS[i] = Object.assign({}, r.CONTROLS[i], { scope: '#panel-settings' }); }).join(), /dialog.theme: its explanation is not on the same settings surface/);
   assert.deepEqual(clone(() => {}), []);
+});
+test('the build and docs apps have guided controls, explained settings and a quick add', () => {
+  for (const id of ['build.start', 'build.cancel', 'build.folder', 'build.log', 'build.editor', 'docs.search', 'docs.article-actions']) assert.ok(reg.CONTROLS.some((c) => c.id === id), id);
+  const dialog = reg.SETTINGS.filter((s) => s.root === '#settingsDialog');
+  assert.equal(dialog.length, 10);
+  for (const s of dialog) assert.ok(s.source.kind === 'local' || s.source.kind === 'none', s.id + ' is stored on the device, not in settings.json');
+  const ptr = reg.POINTERS.find((p) => p.id === 'pointer.reach-language');
+  assert.equal(ptr.read(null), 'en'); assert.equal(ptr.read('yue'), 'yue');
+  assert.equal(ptr.write.replace('{v}', 'bi'), '[data-lang-pick="bi"]');
 });
 test('playground checks use the manager\'s own rules', () => {
   const C = reg.CHECKS;

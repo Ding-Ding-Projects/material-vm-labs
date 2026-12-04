@@ -11,8 +11,18 @@ const dimsum = require('../shared/dimsum-ipc');
 const { registerDocs } = require('../shared/docs-ipc');
 
 let win = null;
+let builder = null;
+let logs = null;
 function createWindow() {
-  registerBuild(app, () => win);
+  logs = require('./build-log').createLogTap(path.join(app.getPath('userData'), 'build-logs'));
+  builder = registerBuild(app, () => logs.wrap(win));
+  // Extensions, the external editor and update checks: the same main-process modules as the manager.
+  require('../shared/extensions-ipc').register(ipcMain, app);
+  require('../shared/editor-ipc').register(ipcMain, app, { roots: () => [logs.dir, builder.getRepoDir()] });
+  require('../shared/updates-ipc').register(ipcMain, app, { busy: () => (builder.isRunning() ? 1 : 0), quit: () => { builder.cancel(); app.quit(); } });
+  // Recent build logs, newest first. Takes no argument; every path in the answer was written by build-log.js.
+  ipcMain.removeHandler('build:logs');
+  ipcMain.handle('build:logs', () => ({ dir: logs.dir, logs: logs.list() }));
   win = new BrowserWindow({
     width: 1100, height: 760, minWidth: 360, minHeight: 520, title: 'Material VM Labs Build', autoHideMenuBar: true, backgroundColor: '#141316', titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#CAC4CF', height: 32 }, 
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }

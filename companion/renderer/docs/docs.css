@@ -5,3 +5,4 @@
 .reader.sa .rmain { flex: none; max-width: 1040px; width: 100%; }
 .reader.sa .rmain > h1 { font: var(--md-sys-typescale-display-small); overflow-wrap: anywhere; }
 .rail .tab { text-decoration: none; }
+.reader > .reach-pointer, .reader > .gd-quick { flex: 1 1 100%; margin: 0; }

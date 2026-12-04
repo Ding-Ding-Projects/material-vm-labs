@@ -2,7 +2,7 @@
 
 While a newer build is being made, the Updates tool shows it as **Update coming soon** with its real progress.
 
-Status: **In progress**.
+Status: **In progress**. Shown in **Tools → Updates** in all three desktop apps.
 
 ## What it does
 

@@ -894,7 +894,44 @@
     'Reading progress': '閱讀進度',
     'Fills as you read during this session.': '呢次你睇得越多就填得越滿。',
     'Tools': '工具',
-    'Converters and checkers that work offline.': '離線都用得嘅轉換同檢查工具。'
+    'Converters and checkers that work offline.': '離線都用得嘅轉換同檢查工具。',
+    // ---------- build and docs apps: editor hand-off, guided controls, menu filter ----------
+    'Open the log in VS Code': '用 VS Code 打開記錄',
+    'Open the newest build log in VS Code': '用 VS Code 打開最新嘅建置記錄',
+    'Open the newest build log in your editor': '用你嘅編輯器打開最新嘅建置記錄',
+    'There is no build log yet. Start a build first.': '仲未有建置記錄。請先開始建置。',
+    'There are no build logs yet. Start a build first.': '仲未有建置記錄。請先開始建置。',
+    'Build logs': '建置記錄',
+    'Every build run is saved as a log file. The 20 newest are kept.': '每次建置都會儲存做記錄檔，保留最新嘅 20 個。',
+    'Open the source in VS Code': '用 VS Code 打開原始檔',
+    'Open the article source in VS Code': '用 VS Code 打開文章原始檔',
+    'Open the article source in your editor': '用你嘅編輯器打開文章原始檔',
+    'Open an article first, then open its source.': '請先打開一篇文章，再打開佢嘅原始檔。',
+    'Article sources': '文章原始檔',
+    'No articles are bundled in this build.': '呢個版本冇附帶文章。',
+    'External editors are unavailable in this window: the editor channel is not connected.': '呢個視窗用唔到外部編輯器：編輯器通道未連接。',
+    "Open this app's files in VS Code or your chosen editor": '用 VS Code 或者你揀嘅編輯器打開呢個 app 嘅檔案',
+    'Open in VS Code': '用 VS Code 打開',
+    'Open in your editor': '用你嘅編輯器打開',
+    'Nothing matches.': '冇嘢符合。',
+    'Choose a file to open': '揀一個檔案打開',
+    'Choose a folder to open': '揀一個資料夾打開',
+    'Buttons, phases and messages can show in Hong Kong Cantonese. Log lines stay as the build prints them.': '按鈕、階段同訊息可以用香港廣東話顯示。記錄行會保持建置印出嚟嘅原文。',
+    "The articles are written in English. The app's own buttons and messages can show in Hong Kong Cantonese.": '文章係用英文寫嘅。呢個 app 自己嘅按鈕同訊息可以用香港廣東話顯示。',
+    'Language for labels and messages': '標籤同訊息嘅語言',
+    'Bilingual': '雙語',
+    'Filter actions': '篩選動作',
+    'Filter the actions in this menu': '篩選呢個選單入面嘅動作',
+    'No action matches the filter.': '冇動作符合篩選。',
+    'Start a build': '開始建置',
+    'Cancel the build': '取消建置',
+    'Open the dist folder': '打開 dist 資料夾',
+    'Live build log': '即時建置記錄',
+    'Open the build log in an editor': '用編輯器打開建置記錄',
+    'Article actions': '文章動作',
+    'Funny level': '搞笑程度',
+    'Narrator': '旁述',
+    'Dim sum surprise': '點心驚喜'
   };
 
   // Count helpers for the dynamic rules.
@@ -974,6 +1011,8 @@
     [/^Mark step (\d+) done$/, (m) => `標記第 ${m[1]} 步做完`],
     [/^Reduce motion is (on|off)$/, (m) => `減少動畫${m[1] === 'on' ? '開咗' : '熄咗'}`],
     [/^(.+) motion profile applied\.$/, (m, t) => `套用咗「${t(m[1])}」動畫設定檔。`],
+    [/^(\d+) of (\d+) actions$/, (m) => `${m[2]} 個動作入面有 ${m[1]} 個啱`],
+    [/^This action runs on (a fresh-build receipt|a lab machine), and only the manager app can read (receipts|machines)\. Run it from the manager's Tools, Extensions\. You can still allow, switch and manage it here\.$/, (m) => `呢個動作要用${m[1] === 'a lab machine' ? '實驗機器' : '全新建置收據'}，只有管理員 app 讀到${m[2] === 'machines' ? '機器' : '收據'}。請喺管理員 app 嘅「工具 → 擴充功能」執行。你喺呢度仍然可以允許、開關同管理佢。`],
     [/^(.+) on$/, (m, t) => { const x = t(m[1]); return x === m[1] ? null : `${x}開咗`; }]
   ];
 

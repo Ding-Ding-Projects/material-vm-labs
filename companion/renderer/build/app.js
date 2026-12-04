@@ -101,6 +101,45 @@
       }
     }
   });
+  // ---------- Build logs in an external editor ----------
+  // Every run is also saved as a log file by the main process (src/build/build-log.js). These open the
+  // newest one, or any recent one from Tools, External editor, through editor-ipc.js.
+  const editorReport = (r) => (window.MVLEditor ? window.MVLEditor.report(r) : MVL.toast(r.ok ? 'Opened.' : 'Could not open it: ' + (r.error || 'no detail'), r.ok ? 'success' : 'error'));
+  async function recentLogs() { const r = api.logs ? await api.logs() : { logs: [] }; return (r && r.logs) || []; }
+  async function openNewestLog(editorKey) {
+    if (!window.mvlEditor) { MVL.toast('External editors are unavailable in this window: the editor channel is not connected.', 'error'); return; }
+    const logs = await recentLogs();
+    if (!logs.length) { MVL.toast('There is no build log yet. Start a build first.', 'info'); return; }
+    editorReport(await window.mvlEditor.open(logs[0].path, editorKey));
+  }
+  (window.MVLEditorTargets = window.MVLEditorTargets || []).push({
+    id: 'build-logs', label: 'Build logs', summary: 'Every build run is saved as a log file. The 20 newest are kept.', empty: 'There are no build logs yet. Start a build first.',
+    list: async () => (await recentLogs()).map((l) => ({ label: `${l.name}${l.running ? ' (running)' : ''} · ${Math.max(1, Math.round(l.bytes / 1024))} KB`, path: l.path }))
+  });
+  const bbtns = document.querySelector('#bayRoot .bbtns');
+  if (bbtns && window.mvlEditor) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn sm'; b.dataset.reachLogs = ''; b.textContent = 'Open the log in VS Code';
+    b.addEventListener('click', () => openNewestLog('vscode'));
+    bbtns.append(b);
+  }
+  if (window.MVLContext && window.mvlEditor) {
+    window.MVLContext.register('#bayRoot [data-log]', () => [
+      { label: 'Open the newest build log in VS Code', shortcut: '', run: () => openNewestLog('vscode') },
+      { label: 'Open the newest build log in your editor', shortcut: '', run: () => openNewestLog(null) }
+    ]);
+  }
+  if (window.MVLPalette && window.mvlEditor) window.MVLPalette.register({ title: 'Open the newest build log in VS Code', hint: 'External editor', keywords: ['log', 'editor', 'vscode'], run: () => openNewestLog('vscode') });
+
+  // A pointer at the Language setting, with its quick add beside it (guidance-forms.js).
+  const phasesCard = document.querySelector('#bayRoot .bphases');
+  if (phasesCard) {
+    const p = document.createElement('p');
+    p.className = 'small'; p.dataset.reachPointer = 'language';
+    p.textContent = 'Buttons, phases and messages can show in Hong Kong Cantonese. Log lines stay as the build prints them.';
+    phasesCard.append(p);
+  }
+
   if (window.MVLPalette) window.MVLPalette.register({ title: 'Run setup again', hint: 'First-run setup', keywords: ['onboarding', 'wizard', 'setup'], run: () => setup.start(true) });
   setup.startIfNeeded();
 })();

@@ -2,7 +2,7 @@
 
 Open the state root, the runs folder or a receipt in Visual Studio Code or another editor you choose.
 
-Status: **In progress**. Manager only; the documentation reader and build companion do not have it, and it is not on the documentation site.
+Status: **In progress**. In all three desktop apps; not on the documentation site. The manager opens the state root, runs and receipts; the build app opens its saved build logs; the documentation reader opens the Markdown source of the article you are reading.
 
 ## What it does
 
@@ -17,10 +17,24 @@ for. Receipt cards get **Open in VS Code** in their context menu.
 
 **Tools → External editor** in the manager.
 
+## In the build and documentation apps
+
+The build app saves every run's output as a log file (the 20 newest are kept, each up to 32 MB) in
+its own data folder, under `build-logs`. **Open the log in VS Code** beside Start, the log's
+right-click menu, the command palette and **Tools → External editor → Build logs** open the newest or
+any recent log. The page never sends a path: it asks the main process for its list of logs.
+
+The documentation reader adds **Open the source in VS Code** beside Copy as Markdown and Export, and
+the article's right-click menu offers the same in VS Code or your own editor. The page sends only the
+article id; the main process accepts it only when it is bundled in this build, and resolves it inside
+the source checkout the app finds, or the embedded source of the same commit it unpacks (the first
+request may unpack it). Without a checkout it says so instead of opening anything.
+
 ## What is not done
 
 - Evidence folders and exports other than the state root, runs and receipts have no open action yet.
-- Not available in the documentation reader or the build companion.
+- The build and documentation apps' hand-off was checked in the page with stubbed main-process
+  channels and by unit tests of the log and article-source guards, not in a running Electron app.
 - Not checked in a packaged build.
 
 ## How it was checked

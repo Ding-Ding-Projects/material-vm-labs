@@ -3,7 +3,11 @@
 // one or add a program (for example a portable VS Code), and opens the state root, the runs folder or a
 // receipt in it. Folders open in VS Code as a workspace root. With no VS Code installed it says so and
 // offers the download page instead of opening something else. Also adds "Open in VS Code" to the
-// right-click menu of receipt cards.
+// right-click menu of receipt cards. The build and docs apps have no state root or receipts; they
+// register their own files instead in window.MVLEditorTargets or with MVLEditor.addTargets([{ id, label,
+// summary, empty, list }]), where
+// list() resolves to [{ label, path }] of paths their own main process gave them, or [{ label, resolve }]
+// where resolve() asks the main process for the path only when it is opened.
 (function () {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const api = () => window.mvlEditor;
@@ -35,14 +39,49 @@
     return r && r.path ? r.path : null;
   }
 
+  const targets = [];
+  function addTargets(list) { for (const t of list || []) if (t && t.id && typeof t.list === 'function') targets.push(t); }
+
+  // Cards for the files an app registered (build logs, article sources), each with its own search.
+  function mountTargets(el, ctx) {
+    const toast = (m, k) => ctx.toast(m, k);
+    // Apps may also list targets in window.MVLEditorTargets before this file loads.
+    for (const t of (window.MVLEditorTargets || []).concat(targets)) {
+      const card = document.createElement('section');
+      card.className = 'card'; card.dataset.gedTarget = t.id;
+      card.innerHTML = `<span class="eyebrow">${esc(t.label)}</span><p class="small">${esc(t.summary || '')}</p><div data-ts></div><div class="ged-receipts" data-items><p class="small">Loading&hellip;</p></div>`;
+      el.querySelector('[data-msg]').before(card);
+      let items = [], error = '';
+      const search = window.MVL.makeSearch({ placeholder: 'Find ' + t.label.toLowerCase(), label: 'Find ' + t.label.toLowerCase(), onChange: draw });
+      card.querySelector('[data-ts]').append(search.el);
+      function draw() {
+        const box = card.querySelector('[data-items]');
+        if (error) { box.innerHTML = `<div class="errbox">${esc(error)}</div>`; return; }
+        if (!items.length) { box.innerHTML = `<p class="small">${esc(t.empty || 'Nothing to open yet.')}</p>`; return; }
+        const shown = items.filter((x) => !search.active() || search.test(x.label + ' ' + (x.path || ''))).slice(0, 30);
+        box.innerHTML = shown.length ? shown.map((x, i) => `<div class="run"><span class="what mono small">${esc(x.label)}</span><button type="button" class="btn sm" data-tvs="${items.indexOf(x)}">Open in VS Code</button><button type="button" class="btn sm" data-ted="${items.indexOf(x)}">Open in your editor</button></div>`).join('') : '<p class="small">Nothing matches.</p>';
+      }
+      card.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-tvs], [data-ted]'); if (!b) return;
+        const x = items[Number(b.dataset.tvs != null ? b.dataset.tvs : b.dataset.ted)]; if (!x) return;
+        let target = x.path;
+        if (typeof x.resolve === 'function') { const r = await x.resolve(); if (!r || !r.ok) { toast('Could not find it: ' + ((r && r.error) || 'no detail'), 'error'); return; } target = r.path; }
+        report(await api().open(target, b.dataset.tvs != null ? 'vscode' : null), toast);
+      });
+      Promise.resolve().then(() => t.list()).then((r) => { items = Array.isArray(r) ? r : []; }, (e2) => { error = 'Could not list them: ' + ((e2 && e2.message) || e2); }).then(draw);
+    }
+  }
+
   function mount(el, ctx) {
     if (!api()) { el.innerHTML = '<div class="errbox" role="alert">External editors are unavailable in this window: the editor channel is not connected (the main process has not registered editor-ipc.js).</div>'; return; }
+    const managerFiles = !!window.mvl;
     el.innerHTML = `<div class="ged">
 <section class="card"><span class="eyebrow">Your editor</span><p class="small">Files and folders open in the editor you choose here. Your choice is remembered.</p><div class="ged-list" role="radiogroup" aria-label="Editor" data-list><p class="small">Looking for editors&hellip;</p></div>
 <div class="row"><button type="button" class="btn sm" data-add>Add an editor program</button><button type="button" class="btn sm light" data-forget hidden>Forget the added program</button></div><div data-vs role="status"></div></section>
-<section class="card"><span class="eyebrow">Open</span><div class="row"><button type="button" class="btn sm primary" data-open="root" data-ed="vscode">State root in VS Code</button><button type="button" class="btn sm" data-open="root">State root in your editor</button><button type="button" class="btn sm" data-open="runs" data-ed="vscode">Runs folder in VS Code</button></div>
+${managerFiles ? '' : '<section class="card"><span class="eyebrow">Open</span><div class="row"><button type="button" class="btn sm" data-pick="file">Choose a file to open</button><button type="button" class="btn sm" data-pick="folder">Choose a folder to open</button></div></section>'}
+${!managerFiles ? '' : `<section class="card"><span class="eyebrow">Open</span><div class="row"><button type="button" class="btn sm primary" data-open="root" data-ed="vscode">State root in VS Code</button><button type="button" class="btn sm" data-open="root">State root in your editor</button><button type="button" class="btn sm" data-open="runs" data-ed="vscode">Runs folder in VS Code</button></div>
 <div class="row"><button type="button" class="btn sm" data-pick="file">Choose a file to open</button><button type="button" class="btn sm" data-pick="folder">Choose a folder to open</button></div></section>
-<section class="card"><span class="eyebrow">Receipts</span><p class="small">Open a fresh-build receipt (receipt.json) in VS Code, or its whole run folder as a workspace.</p><div data-rs></div><div class="ged-receipts" data-receipts></div></section>
+<section class="card"><span class="eyebrow">Receipts</span><p class="small">Open a fresh-build receipt (receipt.json) in VS Code, or its whole run folder as a workspace.</p><div data-rs></div><div class="ged-receipts" data-receipts></div></section>`}
 <p class="small" data-msg role="status" aria-live="polite"></p></div>`;
     const $ = (s) => el.querySelector(s);
     const say = (t, kind) => { $('[data-msg]').textContent = t; if (kind === 'error') $('[data-msg]').classList.add('bad'); else $('[data-msg]').classList.remove('bad'); };
@@ -59,8 +98,9 @@
       try { const s = await window.mvl.settings(); root = s.resolvedRoot || ''; receipts = ((await window.mvl.receipts()).receipts || []).filter((r) => r.path); } catch { receipts = []; }
       drawReceipts();
     }
-    const search = window.MVL.makeSearch({ placeholder: 'Find a receipt', label: 'Find a receipt', onChange: drawReceipts });
-    $('[data-rs]').append(search.el);
+    mountTargets(el.querySelector('.ged'), { toast });
+    const search = managerFiles ? window.MVL.makeSearch({ placeholder: 'Find a receipt', label: 'Find a receipt', onChange: drawReceipts }) : null;
+    if (search) $('[data-rs]').append(search.el);
     function drawReceipts() {
       const box = $('[data-receipts]');
       if (!receipts.length) { box.innerHTML = '<p class="small">No receipts yet. A receipt is written for every fresh build.</p>'; return; }
@@ -89,10 +129,11 @@
       if (b.dataset.file) { report(await api().open(b.dataset.file, 'vscode'), toast); return; }
       if (b.dataset.dir) { report(await api().open(dirOf(b.dataset.dir), 'vscode'), toast); }
     });
-    loadEditors(); loadReceipts();
+    loadEditors(); if (managerFiles) loadReceipts();
   }
 
-  if (window.MVLTools) window.MVLTools.register({ id: 'external-editor', title: 'External editor', group: 'Files', summary: 'Open the state root, runs and receipts in VS Code or your chosen editor', mount });
+  window.MVLEditor = { addTargets, report: (r, toast) => report(r, toast || ((m, k) => window.MVL.toast(m, k))), available: () => !!api() };
+  if (window.MVLTools) window.MVLTools.register({ id: 'external-editor', title: 'External editor', group: 'Files', summary: window.mvl ? 'Open the state root, runs and receipts in VS Code or your chosen editor' : 'Open this app\'s files in VS Code or your chosen editor', mount });
   if (window.MVLContext && window.mvlEditor) {
     window.MVLContext.register('#rList article.card', (card) => [
       { label: 'Open receipt.json in VS Code', shortcut: '', run: async () => { const p = await receiptPathFor(card); if (!p) { window.MVL.toast('This receipt has no file path.', 'error'); return; } report(await api().open(p, 'vscode'), (m, k) => window.MVL.toast(m, k)); } },
