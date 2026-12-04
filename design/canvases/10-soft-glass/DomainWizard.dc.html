@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Create a domain controller</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.dw{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.dw *{box-sizing:border-box}
+.dw button,.dw input,.dw select,.dw textarea{font:inherit;color:inherit}
+.dw button{cursor:pointer}
+.dw h1,.dw h2,.dw h3,.dw p,.dw ul,.dw ol,.dw dl,.dw dd,.dw fieldset{margin:0;padding:0}
+.dw fieldset{border:0}
+.dw :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.dw .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.dw .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.dw .b1{width:52%;left:-14%;top:-22%;animation:dwD1 26s ease-in-out infinite alternate}
+.dw .b2{width:44%;right:-12%;top:4%;animation:dwD2 32s ease-in-out infinite alternate}
+.dw .b3{width:46%;left:26%;bottom:-30%;animation:dwD3 29s ease-in-out infinite alternate}
+.dw .b4{width:26%;right:14%;bottom:-6%;animation:dwD1 38s ease-in-out infinite alternate-reverse}
+.dw .b5{width:22%;left:8%;bottom:10%;animation:dwD2 41s ease-in-out infinite alternate-reverse}
+@keyframes dwD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes dwD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes dwD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.dw .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.dw .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.dw .in{animation:dwIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes dwIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.dw .r{display:flex;align-items:center;gap:12px}
+.dw .c{display:flex;flex-direction:column;gap:12px}
+.dw .g1{flex:1;min-width:0}
+.dw .h2{font-size:28px;line-height:34px;font-weight:720;letter-spacing:-.015em}
+.dw .h3{font-size:18px;line-height:24px;font-weight:680}
+.dw .sm{font-size:13px;line-height:18px}
+.dw .mu{color:var(--mute)}
+.dw .eb{font-size:12px;line-height:16px;font-weight:720;letter-spacing:.12em;text-transform:uppercase;color:var(--seedInk)}
+.dw .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.dw .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.dw .btn:active{border-radius:12px;transform:scale(.97)}
+.dw .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.dw .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.dw .ton{background:var(--tonal);color:var(--onTonal)}
+.dw .txt{background:transparent;color:var(--seedInk)}
+.dw .txt:hover,.dw .ib:hover{background:var(--hov)}
+.dw .out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.dw .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;border-radius:22px;background:transparent;color:var(--mute);transition:background .2s,border-radius .3s}
+.dw .ib:active{border-radius:12px}
+.dw .seg{display:flex;gap:3px}
+.dw .seg button{flex:1;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--off);font-weight:620;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),background .2s,color .2s}
+.dw .seg button:first-child{border-radius:22px 8px 8px 22px}
+.dw .seg button:last-child{border-radius:8px 22px 22px 8px}
+.dw .seg button[aria-pressed=true]{border-radius:22px;background:var(--seed);color:#fff}
+.dw .seg button[aria-pressed=false] .ck{display:none}
+.dw .seg button:active{border-radius:12px}
+.dw .sw{display:flex;align-items:center;gap:14px;min-height:48px;width:100%;padding:0;border:0;background:transparent;text-align:left}
+.dw .tk{position:relative;flex:none;width:52px;height:32px;border-radius:16px;background:var(--off);box-shadow:inset 0 0 0 2px var(--line2);transition:background .25s}
+.dw .kn{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:8px;background:var(--mute);display:grid;place-items:center;color:var(--seed);transition:all .35s cubic-bezier(.34,1.4,.64,1)}
+.dw .kn svg{opacity:0;transition:opacity .2s}
+.dw .sw[aria-checked=true] .tk{background:var(--seed);box-shadow:none}
+.dw .sw[aria-checked=true] .kn{top:4px;left:24px;width:24px;height:24px;border-radius:12px;background:#fff}
+.dw .sw[aria-checked=true] .kn svg{opacity:1}
+.dw .tf{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.dw .tf input,.dw .tf select,.dw .inp{height:48px;padding:0 16px;border:0;border-radius:14px;background:var(--fieldBg);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);font-size:15px;font-weight:500;transition:box-shadow .2s}
+.dw .tf input:focus,.dw .inp:focus{outline:none;box-shadow:inset 0 0 0 2px var(--seed)}
+.dw .p-ok{background:var(--okBg);color:var(--ok)}
+.dw .p-bad{background:var(--badBg);color:var(--bad)}
+.dw .p-warn{background:var(--warnBg);color:var(--warn)}
+.dw .p-seed{background:var(--tonal);color:var(--onTonal)}
+.dw .p-off{background:var(--off);color:var(--mute)}
+.dw .tab.on .x,.dw .tab:hover .x,.dw .tab:focus-within .x{display:inline-flex}
+.dw.still *,.dw.still *::before,.dw.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.dw *,.dw *::before,.dw *::after{animation:none!important;transition:none!important}}
+.dw .sl{animation:dwSl .45s cubic-bezier(.2,0,0,1) both}
+@keyframes dwSl{from{opacity:0;transform:translateX(30px)}}
+.dw .pop{animation:dwPop .5s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes dwPop{from{transform:scale(.3)}}
+.dw .burst{animation:dwBu 1.4s ease-out .2s both}
+@keyframes dwBu{from{box-shadow:0 0 0 0 var(--okRing),0 0 0 0 rgba(255,111,163,.5),0 0 0 0 rgba(123,104,255,.5)}to{box-shadow:0 0 0 24px transparent,0 0 0 48px transparent,0 0 0 72px transparent}}
+.dw .stp{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:8px 12px;border:0;border-radius:20px;background:transparent;text-align:left;transition:background .25s}
+.dw .stp:hover{background:var(--hov)}
+.dw .opt{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:12px 16px;border:0;border-radius:20px;text-align:left;transition:transform .25s,box-shadow .25s,background .25s}
+.dw .opt:hover{transform:translateY(-2px)}
+</style>
+</helmet>
+<div class="dw {{still}}" style="width:1120px;height:720px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<div class="gl in" style="position:absolute;inset:20px;display:flex;border-radius:36px;overflow:hidden">
+  <nav class="c" aria-label="Steps" style="width:300px;padding:28px 18px;gap:6px;background:var(--off)">
+    <span class="eb" style="padding:0 12px">Domain lab</span><h2 class="h2" style="padding:0 12px 14px">Create a domain controller</h2>
+    <sc-for list="{{steps}}" as="t" hint-placeholder-count="4">
+      <button type="button" class="stp" aria-current="{{t.cur}}" onClick="{{t.pick}}" style="background:{{t.bg}}">
+        <span class="{{t.pop}}" style="width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:{{t.shape}};background:{{t.dotBg}};color:{{t.dotInk}};font-weight:700">{{t.mark}}</span>
+        <span class="c" style="gap:0"><b style="font-size:15px">{{t.label}}</b><span class="sm mu">{{t.state}}</span></span>
+      </button>
+    </sc-for>
+    <span class="g1"></span>
+    <p class="sm mu" style="padding:0 12px">Windows Server 2025, guided, about an hour. Progress is saved; you can close and resume.</p>
+  </nav>
+  <section class="c g1" style="padding:32px 36px;gap:18px;position:relative">
+    <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+      <div class="c g1" style="align-items:center;justify-content:center;text-align:center;gap:16px">
+        <span class="burst pop" style="width:96px;height:96px;border-radius:32px;display:grid;place-items:center;background:var(--okBg);color:var(--ok)"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+        <h2 class="h2">Started. Follow it in Running operations.</h2>
+        <p class="mu" style="max-width:460px">dc01 is installing Windows Server 2025 and promoting corp.lab.test. About 30 to 60 minutes. You can keep working; the card on Machines shows each step.</p>
+        <div class="r"><button type="button" class="btn fill">Open Running operations</button><button type="button" class="btn out">Back to Machines</button></div>
+      </div>
+    </sc-if>
+    <sc-if value="{{s0}}" hint-placeholder-val="{{ true }}"><div class="sl c" style="gap:16px">
+      <span class="eb">Step 1 of 4</span><h3 class="h2">Name your domain</h3>
+      <label class="tf">Domain name<input class="mono" value="corp.lab.test"></label>
+      <div class="r" style="gap:12px"><label class="tf g1">NetBIOS name<input class="mono" value="CORP"></label><label class="tf g1">Machine name<input class="mono" value="dc01"></label></div>
+      <ul class="c" style="list-style:none;gap:8px" aria-label="Checks"><sc-for list="{{checks}}" as="k" hint-placeholder-count="4"><li class="r pop" style="gap:10px;animation-delay:{{k.delay}}"><span style="width:26px;height:26px;border-radius:13px;display:grid;place-items:center;background:var(--okBg);color:var(--ok)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>{{k.text}}</li></sc-for></ul>
+    </div></sc-if>
+    <sc-if value="{{s1}}" hint-placeholder-val="{{ false }}"><div class="sl c" style="gap:12px">
+      <span class="eb">Step 2 of 4</span><h3 class="h2">Installation media</h3>
+      <sc-for list="{{medias}}" as="o" hint-placeholder-count="3"><button type="button" class="opt" aria-pressed="{{o.p}}" onClick="{{o.pick}}" style="background:{{o.bg}};box-shadow:{{o.ring}}"><span style="width:22px;height:22px;border-radius:11px;box-shadow:inset 0 0 0 {{o.dotW}}px var(--seed)"></span><span class="c g1" style="gap:0"><b>{{o.label}}</b><span class="sm mu">{{o.sub}}</span></span></button></sc-for>
+      <span class="sm mu">Edition</span>
+      <div class="seg" role="group" aria-label="Edition"><button type="button" aria-pressed="true"><span class="ck"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>Standard Evaluation, with desktop</button><button type="button" aria-pressed="false">Standard Evaluation, Server Core</button></div>
+    </div></sc-if>
+    <sc-if value="{{s2}}" hint-placeholder-val="{{ false }}"><div class="sl c" style="gap:14px">
+      <span class="eb">Step 3 of 4</span><h3 class="h2">Administrator password</h3>
+      <div class="seg" role="group" aria-label="Administrator password"><button type="button" aria-pressed="true"><span class="ck"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>Made for you and saved encrypted</button><button type="button" aria-pressed="false">The one you typed</button></div>
+      <div class="r gl2" style="padding:14px 18px;border-radius:18px"><span class="mono g1" style="font-size:18px">Kp7-wQ2m-Xr9d-Hc4t</span><button type="button" class="ib" aria-label="Copy the password"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg></button></div>
+      <p class="sm mu">Saved encrypted for this PC. At least 8 characters; three of these: capital letters, small letters, digits, symbols.</p>
+    </div></sc-if>
+    <sc-if value="{{s3}}" hint-placeholder-val="{{ false }}"><div class="sl c" style="gap:12px">
+      <span class="eb">Step 4 of 4</span><h3 class="h2">Review and create</h3>
+      <div class="gl2 c" style="padding:16px 18px;gap:6px;border-radius:20px"><b>What this makes</b><span class="sm mu">dc01 on VMware Workstation · Windows Server 2025 Standard Evaluation, with desktop · domain corp.lab.test (CORP) · NAT · Microsoft evaluation, already downloaded</span></div>
+      <b style="margin-top:4px">Roles, optional</b>
+      <sc-for list="{{roles}}" as="w" hint-placeholder-count="2"><button type="button" class="sw" role="switch" aria-checked="{{w.on}}" onClick="{{w.flip}}"><span class="tk"><span class="kn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></span><span class="c g1" style="gap:0"><b style="font-size:15px">{{w.label}}</b><span class="sm mu">{{w.sub}}</span></span></button></sc-for>
+    </div></sc-if>
+    <span class="g1"></span>
+    <sc-if value="{{notDone}}" hint-placeholder-val="{{ true }}"><div class="r" style="gap:8px"><button type="button" class="btn txt">Save and finish later</button><span class="g1"></span><button type="button" class="btn out" onClick="{{back}}">Back</button><button type="button" class="btn fill" onClick="{{next}}" style="min-height:52px;padding:0 26px">{{nextLabel}}</button></div></sc-if>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["loaded","success"],"default":"loaded"},"$preview":{"width":1120,"height":720}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 0, media: 'have' }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state, done = (this.props.stage ?? 'loaded') === 'success';
+    const L = ['Name your domain', 'Installation media', 'Administrator password', 'Review and create'];
+    const R = {
+      done, notDone: !done, s0: !done && st.step === 0, s1: !done && st.step === 1, s2: !done && st.step === 2, s3: !done && st.step === 3,
+      steps: L.map((label, i) => { const fin = done || i < st.step, cur = !done && i === st.step;
+        return { label, mark: fin ? '\u2713' : String(i + 1), state: fin ? 'Done' : cur ? 'Now' : 'Next', cur: cur ? 'step' : 'false', pick: () => this.setState({ step: i }),
+          bg: cur ? T.gl2 : 'transparent', shape: cur ? '10px' : '18px', dotBg: fin ? T.okBg : cur ? s : T.off, dotInk: fin ? T.ok : cur ? '#fff' : T.mute, pop: fin ? 'pop' : '' }; }),
+      checks: ['At least two parts separated by dots, like corp.lab.test', 'Only letters, digits and hyphens in each part', 'No part starts or ends with a hyphen, and none is longer than 63', 'The last part has a letter in it (not just numbers)'].map((text, i) => ({ text, delay: (0.15 + i * 0.12) + 's' })),
+      medias: [['have', 'Microsoft evaluation, already downloaded', 'Verified with SHA-256 on 2 Dec 2026'], ['get', 'Microsoft evaluation, downloaded now (6 GB)', 'From Microsoft, checked before use'], ['iso', 'The one you typed', 'Choose your ISO and an edition. Checking takes about a minute.']]
+        .map(([id, label, sub]) => { const on = st.media === id; return { label, sub, p: String(on), pick: () => this.setState({ media: id }), bg: on ? T.tonal : T.off, ring: on ? 'inset 0 0 0 2px ' + s : 'none', dotW: on ? 7 : 2 }; }),
+      roles: [['Exchange Server', 'About 45 minutes, from the golden image', true], ['Configuration Manager', 'About 2 to 3 hours, including Windows updates', false]].map(([label, sub, on]) => ({ label, sub, on: String(st[label] ?? on), flip: () => this.setState({ [label]: !(st[label] ?? on) }) })),
+      back: () => this.setState({ step: Math.max(0, st.step - 1) }), next: () => this.setState({ step: Math.min(3, st.step + 1) }),
+      nextLabel: st.step === 3 ? 'Create domain controller' : 'Next'
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

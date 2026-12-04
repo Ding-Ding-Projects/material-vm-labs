@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Changelog and offline docs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.cd{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.cd *{box-sizing:border-box}
+.cd button,.cd input,.cd select,.cd textarea{font:inherit;color:inherit}
+.cd button{cursor:pointer}
+.cd h1,.cd h2,.cd h3,.cd p,.cd ul,.cd ol,.cd dl,.cd dd,.cd fieldset{margin:0;padding:0}
+.cd fieldset{border:0}
+.cd :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.cd .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.cd .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.cd .b1{width:52%;left:-14%;top:-22%;animation:cdD1 26s ease-in-out infinite alternate}
+.cd .b2{width:44%;right:-12%;top:4%;animation:cdD2 32s ease-in-out infinite alternate}
+.cd .b3{width:46%;left:26%;bottom:-30%;animation:cdD3 29s ease-in-out infinite alternate}
+.cd .b4{width:26%;right:14%;bottom:-6%;animation:cdD1 38s ease-in-out infinite alternate-reverse}
+.cd .b5{width:22%;left:8%;bottom:10%;animation:cdD2 41s ease-in-out infinite alternate-reverse}
+@keyframes cdD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes cdD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes cdD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.cd .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.cd .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.cd .in{animation:cdIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes cdIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.cd .r{display:flex;align-items:center;gap:12px}
+.cd .c{display:flex;flex-direction:column;gap:12px}
+.cd .g1{flex:1;min-width:0}
+.cd .h1{font-size:44px;line-height:50px;font-weight:780;letter-spacing:-.025em;font-variation-settings:'opsz' 96}
+.cd .h2{font-size:28px;line-height:34px;font-weight:720;letter-spacing:-.015em}
+.cd .h3{font-size:18px;line-height:24px;font-weight:680}
+.cd .sm{font-size:13px;line-height:18px}
+.cd .mu{color:var(--mute)}
+.cd .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.cd .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.cd .btn:active{border-radius:12px;transform:scale(.97)}
+.cd .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.cd .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.cd .ton{background:var(--tonal);color:var(--onTonal)}
+.cd .txt{background:transparent;color:var(--seedInk)}
+.cd .txt:hover,.cd .ib:hover{background:var(--hov)}
+.cd .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;border-radius:22px;background:transparent;color:var(--mute);transition:background .2s,border-radius .3s}
+.cd .ib:active{border-radius:12px}
+.cd .tf input,.cd .tf select,.cd .inp{height:48px;padding:0 16px;border:0;border-radius:14px;background:var(--fieldBg);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);font-size:15px;font-weight:500;transition:box-shadow .2s}
+.cd .tf input:focus,.cd .inp:focus{outline:none;box-shadow:inset 0 0 0 2px var(--seed)}
+.cd .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:650;white-space:nowrap}
+.cd .p-ok{background:var(--okBg);color:var(--ok)}
+.cd .p-bad{background:var(--badBg);color:var(--bad)}
+.cd .p-warn{background:var(--warnBg);color:var(--warn)}
+.cd .p-seed{background:var(--tonal);color:var(--onTonal)}
+.cd .p-off{background:var(--off);color:var(--mute)}
+.cd .tab{position:relative;display:flex;align-items:center;height:40px;border-radius:20px;transition:background .25s}
+.cd .tab>button:first-child{height:40px;padding:0 14px;border:0;background:transparent;font-weight:620;font-size:14px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.cd .tab:hover{background:var(--hov)}
+.cd .tab.on{background:var(--gl2);box-shadow:inset 0 1px 0 var(--edge),0 6px 18px var(--glowSoft)}
+.cd .tab.on>button:first-child{color:var(--seedInk)}
+.cd .tab .x{display:none;align-items:center;gap:4px;height:32px;margin-right:4px;padding:0 10px 0 6px;border:0;border-radius:16px;background:transparent;color:var(--mute);font-size:12px;font-weight:650}
+.cd .tab .x:hover{background:var(--hov)}
+.cd .tab.on .x,.cd .tab:hover .x,.cd .tab:focus-within .x{display:inline-flex}
+.cd .rail{display:flex;flex-direction:column;align-items:center;gap:6px;width:88px;padding:14px 0}
+.cd .ri{display:flex;flex-direction:column;align-items:center;gap:4px;width:80px;min-height:60px;padding:4px 0;border:0;background:transparent;font-size:12px;font-weight:620;color:var(--mute)}
+.cd .ri>span{width:56px;height:32px;border-radius:16px;display:grid;place-items:center;transition:background .25s,width .3s}
+.cd .ri:hover>span{background:var(--hov)}
+.cd .ri.on{color:var(--ink)}
+.cd .ri.on>span{background:var(--tonal);color:var(--onTonal)}
+.cd.still *,.cd.still *::before,.cd.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.cd *,.cd *::before,.cd *::after{animation:none!important;transition:none!important}}
+.cd .fd{animation:cdFd .4s ease both}
+@keyframes cdFd{from{opacity:0;transform:translateY(8px)}}
+.cd .prog{background:linear-gradient(90deg,var(--seed),#7b68ff,#ff6fa3,var(--seed));background-size:300% 100%;animation:cdPg 3s linear infinite}
+@keyframes cdPg{to{background-position:-300% 0}}
+.cd .tr{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:14px;background:transparent;text-align:left;font-size:14px}
+</style>
+</helmet>
+<div class="cd {{still}}" style="width:1440px;height:960px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<div class="c" style="position:absolute;inset:0;padding:12px 14px 14px;gap:8px">
+<header class="r" style="height:48px;padding:0 4px 0 10px">
+  <span aria-hidden="true" style="width:30px;height:30px;border-radius:10px 16px 10px 16px;background:linear-gradient(135deg,var(--seed),#7b68ff 60%,#ff6fa3);box-shadow:0 6px 16px var(--glow)"></span>
+  <b style="font-size:15px;font-weight:720">Material VM Labs</b>
+  <span class="pill p-off" title="Version and when this build was made">0.1.0 · updated 3 Dec 2026</span>
+  <span class="g1"></span>
+  <button type="button" class="r gl2" style="height:40px;width:420px;padding:0 8px 0 14px;border:0;border-radius:20px;gap:10px;color:var(--mute);font-size:14px" aria-label="Open the command palette, Ctrl+Shift+F"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><span class="g1" style="text-align:left">Search or run a command</span><kbd class="mono sm" style="padding:2px 8px;border-radius:8px;background:var(--off)">Ctrl+Shift+F</kbd></button>
+  <span class="g1"></span>
+  <button type="button" class="ib" aria-label="Notifications, 2 unread" style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"></path></svg><span style="position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:5px;background:#ff6fa3;box-shadow:0 0 0 2px var(--gl2)"></span></button>
+  <button type="button" class="ib" aria-label="Minimise"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"></path></svg></button><button type="button" class="ib" aria-label="Maximise"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5z"></path></svg></button><button type="button" class="ib" aria-label="Close the window"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</header>
+<div class="r" style="flex:1;min-height:0;align-items:stretch;gap:12px">
+<nav class="rail gl" aria-label="Pages" style="border-radius:28px">
+  <button type="button" class="fill" aria-label="Create machine" style="width:56px;height:56px;border:0;border-radius:18px;display:grid;place-items:center;margin-bottom:10px;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+  <button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12M7 21v-6h10v6"></path></svg></span>Machines</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"></path></svg></span>Runners</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"></path></svg></span>Receipts</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"></path></svg></span>Media</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6l4 4-8 8H6v-4zM16 4l4 4"></path></svg></span>Build</button><button type="button" class="ri on" aria-current="page"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM14 4v5h5"></path></svg></span>Docs</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4"></path></svg></span>Settings</button>
+</nav>
+<div class="c g1" style="gap:10px;min-height:0">
+<div class="r" role="tablist" aria-label="Open tabs" style="gap:4px;height:48px;padding:4px;border-radius:24px" >
+  <div class="tab"><button type="button" role="tab" aria-selected="false">Machines</button><button type="button" class="x" aria-label="Close the Machines tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Runners</button><button type="button" class="x" aria-label="Close the Runners tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Receipts</button><button type="button" class="x" aria-label="Close the Receipts tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Media</button><button type="button" class="x" aria-label="Close the Media tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Build</button><button type="button" class="x" aria-label="Close the Build tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab on"><button type="button" role="tab" aria-selected="true">Docs</button><button type="button" class="x" aria-label="Close the Docs tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Settings</button><button type="button" class="x" aria-label="Close the Settings tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div>
+  <span class="g1"></span><button type="button" class="ib" aria-label="New tab, Ctrl+T"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+<main class="gl in" style="flex:1;min-height:0;overflow:hidden;padding:28px 32px;position:relative">
+<div style="display:grid;grid-template-columns:420px 1fr;gap:16px;height:100%">
+  <section class="gl2 c in" aria-label="Changelog" style="padding:20px;gap:10px;border-radius:28px">
+    <div class="r"><b class="h3 g1">Changelog</b><span class="pill p-seed">0.1.0 · unreleased</span></div>
+    <label class="r inp" style="height:40px;gap:8px;border-radius:20px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><input aria-label="Search the changelog" placeholder="Search the changelog" style="border:0;background:transparent;outline:none;width:100%;color:var(--ink)"></label>
+    <span class="sm mu">Code name: Har gow <span lang="zh-HK">蝦餃</span></span>
+    <ul class="c sm" style="gap:8px;padding-left:18px">
+      <li><b>mvl</b> command line and keyboard TUI for throwaway Windows 11, Ubuntu 24.04 and Debian 13 machines.</li>
+      <li>Windows domain lab (in progress): a guided domain controller, joined Windows 11 machines, users and roles.</li>
+      <li>Setup puts the <span class="mono">mvl</span> command on the user PATH; uninstalling removes it.</li>
+      <li>Fresh-host build receipts, installer tests, Remote Desktop, SSH and shared folders.</li>
+      <li>Self-hosted GitHub Actions runner hosting for private repositories.</li>
+      <li>Optional personal-vocabulary JSON to rename terms in the apps and site.</li>
+    </ul>
+  </section>
+  <section class="gl2 r in" aria-label="Documentation" style="padding:0;border-radius:28px;overflow:hidden;align-items:stretch;animation-delay:.06s;position:relative">
+    <span class="prog" aria-hidden="true" style="position:absolute;left:0;top:0;height:4px;width:{{progW}}"></span>
+    <nav class="c" aria-label="Articles" style="width:240px;padding:16px 10px;gap:2px;background:var(--off)">
+      <span class="pill p-ok" style="align-self:flex-start;margin:0 0 8px 8px">Bundled offline</span>
+      <sc-for list="{{tree}}" as="t" hint-placeholder-count="6"><button type="button" class="tr" aria-current="{{t.cur}}" onClick="{{t.pick}}" style="background:{{t.bg}};color:{{t.ink}};font-weight:{{t.fw}};padding-left:{{t.pad}}px">{{t.label}}</button></sc-for>
+    </nav>
+    <article class="c g1 fd" style="padding:24px 28px;gap:12px">
+      <span class="sm mu">Reading progress: {{prog}}</span><div class="r"><span class="g1"></span><button type="button" class="btn txt" style="min-height:40px">Copy the article as Markdown</button><button type="button" class="btn ton" style="min-height:40px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>Export this article</button></div>
+      <h1 class="h2" style="font-size:34px;line-height:40px">{{title}}</h1>
+      <p>{{lead}}</p>
+      <pre class="mono sm" style="margin:0;padding:12px 14px;border-radius:14px;background:rgba(6,10,20,.82);color:#d9e3f5">{{code}}</pre>
+      <p class="mu">{{body}}</p>
+      <span class="sm mu">HTML, Markdown, plain text or JSON</span>
+    </article>
+  </section>
+</div>
+</main>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { art: 1 }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state;
+    const A = [['Start here', 0, 'Start here', 'Material VM Labs makes throwaway lab machines on this PC.', 'mvl doctor', 'Check the hypervisor and the state folder first.'], ['Create a lab machine', 1, 'Create a lab machine with one command', 'mvl up creates a Windows 11, Ubuntu 24.04 or Debian 13 machine, installs it unattended from official evaluation media, installs the guest tools and takes a clean baseline snapshot.', 'mvl up win11-lab --os windows --net nat', 'Running it again resets the machine to that baseline and starts it.'], ['Fresh builds', 1, 'Prove a repository builds on a fresh host', 'mvl build checks out one exact commit on a clean machine and writes a receipt.', 'mvl build Ding-Ding-Projects/material-vm-labs@4f2c9e1', 'The receipt names the machine, the time taken and every dependency the build fetched.'], ['Self-hosted runners', 1, 'Give a private repository its own runner', 'Put a lab machine on duty as a self-hosted GitHub Actions runner.', 'mvl runner add debian-ci --repo Ding-Ding-Projects/material-vm-labs', 'Remove it from the Runners page; removal asks for both keys.'], ['Reference', 0, 'Reference', 'Commands, media checks, hypervisors and security.', 'mvl --help', 'Every command has its own page.']];
+    const a = A[st.art];
+    const R = {
+      tree: A.map(([label, lvl], i) => ({ label, cur: st.art === i ? 'page' : 'false', pick: () => this.setState({ art: i }), bg: st.art === i ? T.tonal : 'transparent', ink: st.art === i ? T.onTonal : T.ink, fw: st.art === i ? 700 : 550, pad: lvl ? 26 : 12 })),
+      title: a[2], lead: a[3], code: a[4], body: a[5], prog: ['12%', '38%', '55%', '20%', '80%'][st.art], progW: ['12%', '38%', '55%', '20%', '80%'][st.art]
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

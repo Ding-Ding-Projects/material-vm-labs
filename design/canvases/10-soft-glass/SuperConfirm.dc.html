@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two-key super confirmation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.sc{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.sc *{box-sizing:border-box}
+.sc button,.sc input,.sc select,.sc textarea{font:inherit;color:inherit}
+.sc button{cursor:pointer}
+.sc h1,.sc h2,.sc h3,.sc p,.sc ul,.sc ol,.sc dl,.sc dd,.sc fieldset{margin:0;padding:0}
+.sc fieldset{border:0}
+.sc :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.sc .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.sc .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.sc .b1{width:52%;left:-14%;top:-22%;animation:scD1 26s ease-in-out infinite alternate}
+.sc .b2{width:44%;right:-12%;top:4%;animation:scD2 32s ease-in-out infinite alternate}
+.sc .b3{width:46%;left:26%;bottom:-30%;animation:scD3 29s ease-in-out infinite alternate}
+.sc .b4{width:26%;right:14%;bottom:-6%;animation:scD1 38s ease-in-out infinite alternate-reverse}
+.sc .b5{width:22%;left:8%;bottom:10%;animation:scD2 41s ease-in-out infinite alternate-reverse}
+@keyframes scD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes scD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes scD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.sc .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.sc .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.sc .in{animation:scIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes scIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.sc .r{display:flex;align-items:center;gap:12px}
+.sc .c{display:flex;flex-direction:column;gap:12px}
+.sc .g1{flex:1;min-width:0}
+.sc .h2{font-size:28px;line-height:34px;font-weight:720;letter-spacing:-.015em}
+.sc .sm{font-size:13px;line-height:18px}
+.sc .mu{color:var(--mute)}
+.sc .eb{font-size:12px;line-height:16px;font-weight:720;letter-spacing:.12em;text-transform:uppercase;color:var(--seedInk)}
+.sc .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.sc .btn:active{border-radius:12px;transform:scale(.97)}
+.sc .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.sc .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.sc .ton{background:var(--tonal);color:var(--onTonal)}
+.sc .txt{background:transparent;color:var(--seedInk)}
+.sc .txt:hover,.sc .ib:hover{background:var(--hov)}
+.sc .out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.sc .danger{background:var(--bad);color:var(--onBad)}
+.sc .p-ok{background:var(--okBg);color:var(--ok)}
+.sc .p-bad{background:var(--badBg);color:var(--bad)}
+.sc .p-warn{background:var(--warnBg);color:var(--warn)}
+.sc .p-seed{background:var(--tonal);color:var(--onTonal)}
+.sc .p-off{background:var(--off);color:var(--mute)}
+.sc .tab.on .x,.sc .tab:hover .x,.sc .tab:focus-within .x{display:inline-flex}
+.sc.still *,.sc.still *::before,.sc.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.sc *,.sc *::before,.sc *::after{animation:none!important;transition:none!important}}
+.sc .rise{animation:scRi .55s cubic-bezier(.2,0,0,1) both}
+@keyframes scRi{from{opacity:0;transform:translateY(30px) scale(.96)}}
+.sc .key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;flex:1;height:96px;border:0;border-radius:24px;font-weight:650;transition:background .25s,border-radius .35s cubic-bezier(.34,1.4,.64,1),box-shadow .25s}
+.sc .key svg{transition:transform .45s cubic-bezier(.34,1.6,.64,1)}
+.sc .key[aria-pressed=true] svg{transform:rotate(90deg)}
+.sc .key[aria-pressed=true]{border-radius:16px}
+.sc .armed{animation:scAr 1.6s ease-in-out infinite alternate}
+@keyframes scAr{to{box-shadow:inset 0 1px 0 var(--edge),0 0 0 2px var(--bad),0 0 60px rgba(255,90,110,.45)}}
+.sc .shock{animation:scSk 1.2s ease-out both}
+.sc .fillx{transition:width .6s cubic-bezier(.2,0,0,1)}
+</style>
+</helmet>
+<div class="sc {{still}}" style="width:1040px;height:620px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<div aria-hidden="true" style="position:absolute;left:60px;top:70px;width:420px;height:260px;border-radius:28px" class="gl"></div>
+<div aria-hidden="true" style="position:absolute;inset:0;background:var(--scrim);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)"></div>
+<div class="gl rise c {{armCls}}" role="alertdialog" aria-modal="true" aria-labelledby="scT" aria-describedby="scD" style="position:absolute;left:220px;top:60px;width:600px;padding:30px;gap:16px;background:var(--gl2);border-radius:36px">
+  <span class="eb" style="color:var(--bad)">Destructive action</span>
+  <h2 id="scT" class="h2">Delete win11-lab</h2>
+  <p id="scD">The machine, its snapshots and its shared folder link are removed from this PC. Receipts stay in Receipts.</p>
+  <p class="sm mu">Turn both keys, then slide all the way to confirm. Nothing happens until you do.</p>
+  <div class="r" role="group" aria-label="Safety keys" style="gap:12px">
+    <sc-for list="{{keys}}" as="k" hint-placeholder-count="2"><button type="button" class="key" aria-pressed="{{k.p}}" onClick="{{k.flip}}" style="background:{{k.bg}};color:{{k.ink}}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 11a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.7 12.3L20 3M16 7l3 3M14 9l2 2"></path></svg>{{k.label}}</button></sc-for>
+  </div>
+  <button type="button" class="r" onClick="{{confirm}}" aria-label="Slide to confirm" aria-disabled="{{locked}}" style="position:relative;height:60px;padding:0 20px;border:0;border-radius:30px;background:var(--off);overflow:hidden;cursor:{{cursor}}">
+    <span class="fillx" aria-hidden="true" style="position:absolute;left:0;top:0;bottom:0;width:{{fillW}};background:linear-gradient(90deg,#ffc24a,var(--bad))"></span>
+    <span class="r" style="position:relative;gap:10px;font-weight:650;color:{{slideInk}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>{{slideText}}</span>
+  </button>
+  <p class="sm" role="status" style="font-weight:600;color:{{statusCol}}">{{status}}</p>
+  <div class="r"><button type="button" class="btn danger" onClick="{{reset}}">Emergency exit</button><span class="g1"></span><sc-if value="{{done}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn txt" onClick="{{reset}}">Start over</button></sc-if></div>
+</div>
+<sc-if value="{{done}}" hint-placeholder-val="{{ false }}"><span class="shock" aria-hidden="true" style="position:absolute;left:470px;top:330px;width:100px;height:100px;border-radius:50%"></span></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["loaded","success"],"default":"loaded"},"$preview":{"width":1040,"height":620}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { k1: false, k2: false, done: false }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state, done = st.done || (this.props.stage ?? 'loaded') === 'success';
+    const k1 = done || st.k1, k2 = done || st.k2, both = k1 && k2;
+    const key = (on, label, id) => ({ label, p: String(on), flip: () => this.setState({ [id]: !st[id] }), bg: on ? T.badBg : T.off, ink: on ? T.bad : T.ink });
+    const R = {
+      keys: [key(k1, 'Key 1', 'k1'), key(k2, 'Key 2', 'k2')], done, locked: String(!both), cursor: both ? 'pointer' : 'not-allowed',
+      confirm: () => { if (both) this.setState({ done: true }); }, reset: () => this.setState({ k1: false, k2: false, done: false }),
+      fillW: done ? '100%' : both ? '12%' : '0%', slideInk: done ? '#fff' : both ? T.ink : T.mute,
+      slideText: done ? 'Confirmed' : both ? 'Slide to confirm' : 'Locked until both keys are turned',
+      status: done ? 'Confirmed.' : !k1 && !k2 ? 'Locked: no key turned.' : !both ? 'One key turned. Turn the other key too.' : 'Both keys turned. Slide to the end to confirm (0%).',
+      statusCol: done ? T.bad : T.mute, armCls: both && !done ? 'armed' : ''
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

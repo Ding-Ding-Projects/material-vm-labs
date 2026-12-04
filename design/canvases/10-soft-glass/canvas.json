@@ -1,0 +1,935 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-03T23:37:19Z"
+ },
+ "title": "Material VM Labs soft glass",
+ "launch": {
+  "view": "canvas",
+  "page": "foundations"
+ },
+ "pages": [
+  {
+   "id": "foundations",
+   "name": "Soft glass Material 3 foundations"
+  },
+  {
+   "id": "shell",
+   "name": "Shell, tabs and navigation"
+  },
+  {
+   "id": "machines",
+   "name": "Machines"
+  },
+  {
+   "id": "work",
+   "name": "Runners, receipts, media and builds"
+  },
+  {
+   "id": "setup",
+   "name": "Onboarding and Take a tour"
+  },
+  {
+   "id": "settings",
+   "name": "Settings and personalisation"
+  },
+  {
+   "id": "safety",
+   "name": "Safety, locks and records"
+  },
+  {
+   "id": "tools",
+   "name": "Built-in tools"
+  },
+  {
+   "id": "uh-features",
+   "name": "Required features"
+  },
+  {
+   "id": "docs-site",
+   "name": "Docs site"
+  },
+  {
+   "id": "phone",
+   "name": "Phone boards"
+  },
+  {
+   "id": "apps",
+   "name": "Build and Docs apps"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Soft glass Material 3 foundations: field, glass, type, shape, motion, seed",
+   "page": "foundations",
+   "is_interactive": true
+  },
+  "ComponentSheet.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Material 3 Expressive component sheet on glass",
+   "page": "foundations",
+   "is_interactive": true
+  },
+  "ShellGlass.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Window chrome, rail, every tab open, docked split workspace",
+   "page": "shell",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "PaletteGlass.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Command palette Ctrl+Shift+F with the regex builder",
+   "page": "shell",
+   "is_interactive": true
+  },
+  "MenusNotify.dc.html": {
+   "x": 3920,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Context menu with shortcuts, notifications centre, clean-mess reminder",
+   "page": "shell",
+   "is_interactive": true
+  },
+  "MachinesGlass.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Machines page, every stage",
+   "page": "machines",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "MachineCards.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1440,
+   "h": 760,
+   "title": "Machine card states: running, off, runner on duty, creating, failed, domain tree",
+   "page": "machines",
+   "is_interactive": true
+  },
+  "MachineDetail.dc.html": {
+   "x": 3920,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Machine detail tab: address, live chart, snapshots, receipts",
+   "page": "machines",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "CreateSheet.dc.html": {
+   "x": 5880,
+   "y": 0,
+   "w": 880,
+   "h": 1180,
+   "title": "Create machine sheet: guided form with per-control info buttons",
+   "page": "machines",
+   "is_interactive": true
+  },
+  "DomainWizard.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 1120,
+   "h": 720,
+   "title": "Domain lab: domain controller wizard",
+   "page": "machines",
+   "is_interactive": true
+  },
+  "RunnersGlass.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Runners: put a self-hosted runner on duty, choose the account",
+   "page": "work",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ReceiptsGlass.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Receipts with export in every format and VS Code hand-off",
+   "page": "work",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "MediaGlass.dc.html": {
+   "x": 3920,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Media verification with the download hand-off",
+   "page": "work",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "BuildPanel.dc.html": {
+   "x": 5880,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Build panel: phases, streaming output, cancel",
+   "page": "work",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "OnboardingGlass.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "First-run setup wizard: real checks, skip optional, save and finish later",
+   "page": "setup",
+   "is_interactive": true
+  },
+  "TourGlass.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Take a tour: coach card, highlight ring, Step N of M",
+   "page": "setup",
+   "is_interactive": true
+  },
+  "SettingsGlass.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Settings: search with regex, ADHD modes, School mode, schedules, folders, quick add",
+   "page": "settings",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "PersonalGlass.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Language modes, funny levels, narrator and voices, sounds, personal vocabulary, dim sum",
+   "page": "settings",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AppearanceGlass.dc.html": {
+   "x": 3920,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Per-element appearance editor, colour picker, logo, renaming the app",
+   "page": "settings",
+   "is_interactive": true
+  },
+  "SuperConfirm.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1040,
+   "h": 620,
+   "title": "Two-key super confirmation for destructive actions",
+   "page": "safety",
+   "is_interactive": true
+  },
+  "LocksGlass.dc.html": {
+   "x": 1560,
+   "y": 0,
+   "w": 1440,
+   "h": 780,
+   "title": "Toy element locks, the unlock ladder, Support Tickets",
+   "page": "safety",
+   "is_interactive": true
+  },
+  "AuthGlass.dc.html": {
+   "x": 3520,
+   "y": 0,
+   "w": 1440,
+   "h": 640,
+   "title": "Built-in authenticator and QR pairing",
+   "page": "safety",
+   "is_interactive": true
+  },
+  "RecordsGlass.dc.html": {
+   "x": 5480,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Local version history, exports in every format, bulk actions",
+   "page": "safety",
+   "is_interactive": true
+  },
+  "ChangelogDocs.dc.html": {
+   "x": 0,
+   "y": 1080,
+   "w": 1440,
+   "h": 960,
+   "title": "Changelog viewer and the offline documentation browser",
+   "page": "safety",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ConverterBase64.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 780,
+   "title": "Universal file converter and the Base64 toolkit",
+   "page": "tools",
+   "is_interactive": true
+  },
+  "StudioJson.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1440,
+   "h": 780,
+   "title": "quicktype studio and the GUI JSON editor with presets",
+   "page": "tools",
+   "is_interactive": true
+  },
+  "DiskOllama.dc.html": {
+   "x": 3920,
+   "y": 0,
+   "w": 1440,
+   "h": 720,
+   "title": "Virtual disk manager and the Ollama suite",
+   "page": "tools",
+   "is_interactive": true
+  },
+  "DrawExtensions.dc.html": {
+   "x": 5880,
+   "y": 0,
+   "w": 1440,
+   "h": 860,
+   "title": "Drawesome drawing, extensions manager, external editor hand-off",
+   "page": "tools",
+   "is_interactive": true
+  },
+  "UpdatesGlass.dc.html": {
+   "x": 0,
+   "y": 980,
+   "w": 1440,
+   "h": 640,
+   "title": "Update coming soon, unsigned restart banner, version and updated-at on the front screen",
+   "page": "tools",
+   "is_interactive": true
+  },
+  "MinecraftGlass.dc.html": {
+   "x": 1960,
+   "y": 980,
+   "w": 1440,
+   "h": 680,
+   "title": "Minecraft server manager: whitelist page and world generator",
+   "page": "tools",
+   "is_interactive": true
+  },
+  "FeatureChecklist.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 3060,
+   "title": "Required features: every applicable catalogue id and the board that covers it",
+   "page": "uh-features",
+   "is_interactive": true
+  },
+  "OakKayRecords.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Repository records, release page, layout-check matrix, recording",
+   "page": "uh-features",
+   "is_interactive": true
+  },
+  "DocsHome.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1040,
+   "title": "Docs site home: verified download, feature articles, version line",
+   "page": "docs-site",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "DocsArticle.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1440,
+   "h": 1180,
+   "title": "Feature article with screenshot, contents, suggested next articles, link preview",
+   "page": "docs-site",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "DocsCanvas.dc.html": {
+   "x": 3920,
+   "y": 0,
+   "w": 1440,
+   "h": 880,
+   "title": "Docs site Canvas page: every design board, design parity line, screenshot gallery",
+   "page": "docs-site",
+   "is_interactive": true
+  },
+  "DocsPhone.dc.html": {
+   "x": 5880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Docs site on a phone",
+   "page": "docs-site",
+   "is_interactive": true
+  },
+  "PhoneMachines.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Machines on a phone",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "PhoneDetail.dc.html": {
+   "x": 910,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Machine detail on a phone",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "PhoneSettings.dc.html": {
+   "x": 1820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Settings on a phone",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "PhoneTabs.dc.html": {
+   "x": 2730,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Every open tab on a phone: tab switcher with close",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "BuildApp.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Build app main screen",
+   "page": "apps",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "DocsReader.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Docs app main screen: bundled offline reader",
+   "page": "apps",
+   "is_interactive": true,
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "ComponentSheet.dc.html",
+  "ShellGlass.dc.html",
+  "PaletteGlass.dc.html",
+  "MenusNotify.dc.html",
+  "MachinesGlass.dc.html",
+  "MachineCards.dc.html",
+  "MachineDetail.dc.html",
+  "CreateSheet.dc.html",
+  "DomainWizard.dc.html",
+  "RunnersGlass.dc.html",
+  "ReceiptsGlass.dc.html",
+  "MediaGlass.dc.html",
+  "BuildPanel.dc.html",
+  "OnboardingGlass.dc.html",
+  "TourGlass.dc.html",
+  "SettingsGlass.dc.html",
+  "PersonalGlass.dc.html",
+  "AppearanceGlass.dc.html",
+  "SuperConfirm.dc.html",
+  "LocksGlass.dc.html",
+  "AuthGlass.dc.html",
+  "RecordsGlass.dc.html",
+  "ChangelogDocs.dc.html",
+  "ConverterBase64.dc.html",
+  "StudioJson.dc.html",
+  "DiskOllama.dc.html",
+  "DrawExtensions.dc.html",
+  "UpdatesGlass.dc.html",
+  "MinecraftGlass.dc.html",
+  "FeatureChecklist.dc.html",
+  "OakKayRecords.dc.html",
+  "DocsHome.dc.html",
+  "DocsArticle.dc.html",
+  "DocsCanvas.dc.html",
+  "DocsPhone.dc.html",
+  "PhoneMachines.dc.html",
+  "PhoneDetail.dc.html",
+  "PhoneSettings.dc.html",
+  "PhoneTabs.dc.html",
+  "BuildApp.dc.html",
+  "DocsReader.dc.html"
+ ],
+ "notes": {
+  "s_Main": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "foundations",
+   "fill": "teal",
+   "text": "Foundations for the soft glass look, every app and the docs site.\n\nShows: the drifting colour field (five hues, not one), glass layers (64% and 86% surfaces, blur 28 and saturate 1.7, a 1px light inner edge, a large soft shadow), the Roboto Flex type scale with Roboto Mono for addresses, the shape scale from 8px to full, the motion tokens, light and dark side by side, and the new default seed Lagoon cyan #0B7DA3 with four alternates and their white-text contrast.\n\nTry: Tweaks seed (every board follows), dark, motion (off stills the field and every entrance; the still frame reads on its own). Replay reruns the arrivals.\n\nStands for: m3-tokens.css, motion.css and polish.css in the apps. Nothing here is built yet; contrast numbers are for white text on each seed, computed, not measured in the app."
+  },
+  "s_ComponentSheet": {
+   "x": 3480,
+   "y": 0,
+   "w": 360,
+   "page": "foundations",
+   "fill": "teal",
+   "text": "Component sheet, every app.\n\nShows: filled, tonal, outlined, text and danger buttons; icon buttons with tooltips; connected button groups (Network, Size) where the chosen one morphs to a full pill with a check; filter chips with checks and counts; switches with a check on the handle; glass text fields with helper, error and an info button; a glass menu with shortcuts; determinate, indeterminate and circular progress.\n\nTry: pick a network or size, toggle chips and switches, open More, hover the icon buttons. Tweaks seed, dark, motion, density (compact tightens to 40px targets on desktop only).\n\nStands for: polish.css, expressive.js and contextmenu.js. Words come from the Create sheet. Not built."
+  },
+  "t_foundations": {
+   "x": 0,
+   "y": -300,
+   "text": "Soft glass Material 3 foundations",
+   "kind": "title1",
+   "maxW": 3840,
+   "page": "foundations"
+  },
+  "s_ShellGlass": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "shell",
+   "fill": "blue",
+   "text": "Shell of every app (manager shown).\n\nShows: frameless window chrome with the version and updated-at line, the command palette field (Ctrl+Shift+F), notifications bell, a glass navigation rail with the Create FAB, and a browser-style tab strip with every page tab open by default plus machine tabs. Close (icon and the word Close) shows on the active tab and on hover or focus only. Below: a docked split workspace (dockview) with two groups and the Running operations panel.\n\nTry: click tabs, close some, then Open every tab; hover a tab. Tweaks seed, dark, motion, density.\n\nStands for: tabs.js, workspace.js, workspace-layout.js. A closed tab stays closed after restart; an update opens only never-offered tabs. Not built in glass; dockview theming unverified."
+  },
+  "s_PaletteGlass": {
+   "x": 3480,
+   "y": 0,
+   "w": 360,
+   "page": "shell",
+   "fill": "blue",
+   "text": "Command palette (Ctrl+Shift+F), every app and the docs site.\n\nShows: one glass sheet over the blurred window: the search field, the anchored regex builder beside it (Plain, Words, Regex as a connected group; token chips; the anchored pattern and its validity), then grouped results: commands, settings with live controls in the result (Reduce motion switch, seed swatches), and controls on this page that teleport to the exact element.\n\nTry: switch Plain, Words and Regex; add tokens; flip Reduce motion in the results. Tweaks seed, dark, motion, stage (loaded, empty, error for an invalid pattern).\n\nStands for: palette.js and tools/regex-workbench.js. Invalid patterns filter nothing and say so. Not built in glass."
+  },
+  "s_MenusNotify": {
+   "x": 5440,
+   "y": 0,
+   "w": 360,
+   "page": "shell",
+   "fill": "blue",
+   "text": "Context menus and the notifications centre, every app.\n\nShows: right-click on a machine card opens a glass menu where every item shows its working shortcut (and Edit appearance, Lock this element, Find in the command palette); the notifications centre as a resizable side sheet with filter chips, an install result with exit code and time taken, a failed media check with Try again beside it, and the every-3-hours \"Did you clean the mess yet?\" reminder; a non-blocking toast.\n\nTry: Show menu, filter chips. Tweaks seed, dark, motion, stage (loaded, empty).\n\nStands for: contextmenu.js, notify.js, housekeeping.js. Not built in glass."
+  },
+  "t_shell": {
+   "x": 0,
+   "y": -300,
+   "text": "Shell, tabs and navigation",
+   "kind": "title1",
+   "maxW": 5800,
+   "page": "shell"
+  },
+  "s_MachinesGlass": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "machines",
+   "fill": "green",
+   "text": "Machines page of the manager app.\n\nShows: the page heading over drifting shapes, a state gauge, collapsible filters and statistics (filter chips with counts, Search machines with the regex mode, Select for bulk actions), then glass machine cards, one OS badge shape per system.\n\nTry: Tweaks stage (loaded, loading skeletons, empty with a next step, error with Try again beside it, success after a create), seed, dark, motion; click filter chips; Hide filters.\n\nStands for: manager/app.js renderMachineCards, visibleMachines, collapsibleSearch. Words and states are the app's. Not built in glass."
+  },
+  "s_MachineCards": {
+   "x": 3480,
+   "y": 0,
+   "w": 360,
+   "page": "machines",
+   "fill": "green",
+   "text": "Every machine card state on glass.\n\nShows: running (live ring and a light sweep on the address, Remote Desktop filled), off (Start), runner on duty (amber, SSH), creating (step and flowing bar, Cancel), failed (the reason in the card and Try again beside it), and a domain controller with its roles. One OS badge shape per system, generic glyphs only.\n\nTry: hover a card (lift and badge tilt). Tweaks seed, dark, motion, density.\n\nStands for: cardFor() in manager/app.js. Not built in glass."
+  },
+  "s_MachineDetail": {
+   "x": 5440,
+   "y": 0,
+   "w": 360,
+   "page": "machines",
+   "fill": "green",
+   "text": "Machine detail tab (WIN11-LAB) in the manager app.\n\nShows: a hero with the OS badge, status, Stop and a split Remote Desktop button; the address with copy; a network group that is disabled while running with the reason beside it; facts; a live CPU and memory chart in the Liveline style; and section tabs for Overview, Snapshots, Receipts and Activity.\n\nTry: switch sections. Tweaks seed, dark, motion, stage (loaded, loading).\n\nStands for: openMachine / updateMachine and the container transform in manager/app.js. The live chart is a design proposal; the app does not draw one today."
+  },
+  "s_CreateSheet": {
+   "x": 6840,
+   "y": 0,
+   "w": 360,
+   "page": "machines",
+   "fill": "green",
+   "text": "Create a machine sheet (manager app).\n\nShows: a guided form on raised glass: Name with live validation, Project, System as a wrapping group of four, Who uses it with its explanation, switches, Hypervisor, Size, Network with help text, the bridged-with-default-password warning, guest user and password, where it is saved with Change, and Create with the time it takes. Every control has an info button that unfolds a plain explanation in place.\n\nTry: pick systems (Linux hides Windows-only switches and changes the Create label), pick Bridged (warning), open info buttons. Tweaks seed, dark, motion, stage (loaded, error for a taken name).\n\nStands for: openCreate() in manager/app.js. Not built in glass."
+  },
+  "s_DomainWizard": {
+   "x": 1200,
+   "y": 1300,
+   "w": 360,
+   "page": "machines",
+   "fill": "green",
+   "text": "Domain lab: Create a domain controller wizard (manager app).\n\nShows: a four-step guided wizard on glass: Name your domain with live checks that tick as you type, Installation media as choice cards (evaluation already downloaded, downloaded now, or your own ISO) and an edition group, the Administrator password with its rules, and Review and create with optional Exchange Server and Configuration Manager roles and honest durations.\n\nTry: Next and Back, click steps, pick media. Tweaks seed, dark, motion, stage (loaded, success after Create).\n\nStands for: manager/dc-wizard.js and domain-lab.js. Windows Server creation is still in preview in the app; not built in glass."
+  },
+  "t_machines": {
+   "x": 0,
+   "y": -300,
+   "text": "Machines",
+   "kind": "title1",
+   "maxW": 7200,
+   "page": "machines"
+  },
+  "s_RunnersGlass": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "work",
+   "fill": "orange",
+   "text": "Runners page (manager app).\n\nShows: three guided steps on glass (choose a machine, choose a private repository with a filter, name and labels with the registration token), the accounts box for publishing (several GitHub accounts signed in, set active, sign out, refresh; tokens live only in the system credential store), and the runners on duty with Check live state, Look for a test workflow and Remove it (super confirmation).\n\nTry: pick a machine and a repository. Tweaks seed, dark, motion, stage (loaded, empty).\n\nStands for: manager/runner.js and the forge-publishing contract. Multi-account sign-in is not built; the rest exists in plain Material 3 today."
+  },
+  "s_ReceiptsGlass": {
+   "x": 3480,
+   "y": 0,
+   "w": 360,
+   "page": "work",
+   "fill": "orange",
+   "text": "Receipts page (manager app).\n\nShows: fresh-host build receipts bound to the exact commit, with verdict, machine, time taken and the dependencies the build fetched; an Export menu offering every format (JSON, CSV, Markdown, HTML, PDF, ZIP) plus Open in VS Code; Search receipts with the regex mode; the public status line for a published build.\n\nTry: open Export, expand a receipt. Tweaks seed, dark, motion, stage (loaded, loading, empty).\n\nStands for: renderReceiptCards, tools/manager-p1-export.js, public-status-view.js. Not built in glass."
+  },
+  "s_MediaGlass": {
+   "x": 5440,
+   "y": 0,
+   "w": 360,
+   "page": "work",
+   "fill": "orange",
+   "text": "Media page (manager app).\n\nShows: official evaluation media with SHA-256 per file and where it came from; Check again; Server media ISO inspection; and the download hand-off as three distinct surfaces: Start download (file, source, destination, starting action), Downloading (real progress, speed, Pause and Cancel), then Download complete, never claiming success before the hash matches.\n\nTry: Tweaks stage: loaded (verified list), loading (downloading), error (hash mismatch, Try again beside it), success (verified). Seed, dark, motion.\n\nStands for: Media section in manager/app.js and the download hand-off contract. Pause is not built; downloads run through mvl media today."
+  },
+  "s_BuildPanel": {
+   "x": 7400,
+   "y": 0,
+   "w": 360,
+   "page": "work",
+   "fill": "orange",
+   "text": "Build page of the manager app (the same panel sits in the Build app).\n\nShows: three build modes as a connected group (Build and run, Installer, Build), the checkout being built, phases as a horizontal track where the active one flows, live output streaming with a caret, and Cancel that stays reachable; a finished run names its receipt.\n\nTry: pick a mode. Tweaks stage: loaded (running), success, error (with recovery beside it), empty (cancelled, incomplete). Seed, dark, motion.\n\nStands for: shared/build-panel.js. Words are the panel's. Not built in glass."
+  },
+  "t_work": {
+   "x": 0,
+   "y": -300,
+   "text": "Runners, receipts, media and builds",
+   "kind": "title1",
+   "maxW": 7760,
+   "page": "work"
+  },
+  "s_OnboardingGlass": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "setup",
+   "fill": "purple",
+   "text": "First-run setup, every app (manager shown; the Build and Docs apps use the same shell with their own steps).\n\nShows: a practical wizard that runs real actions and shows their results: Welcome, Hypervisor (required check that asks vmrun and VBoxManage), State folder, Network, Windows media (optional, skip says where to do it later), First machine (optional). Progress, Back and Next, Skip this step on optional steps, Save and finish later, and a review that opens the workspace.\n\nTry: Next, Back, Skip, click steps. Tweaks stage (loaded, error: no usable hypervisor, success: review), seed, dark, motion.\n\nStands for: shared/onboarding.js and the steps in manager/app.js. Not built in glass."
+  },
+  "s_TourGlass": {
+   "x": 3480,
+   "y": 0,
+   "w": 360,
+   "page": "setup",
+   "fill": "purple",
+   "text": "Guided Take a tour, every app and the docs site.\n\nShows: the real window dimmed with a spotlight cut out over the real element and a pulsing highlight ring, plus an anchored glass coach card: Step N of M, a title, one sentence, Back, Skip this step, Next and a close button. Offered after setup and always reachable from Help, Settings and the command palette; per-destination tours.\n\nTry: Next, Back, Skip this step, close and Restart. Tweaks seed, dark, motion (motion off jumps instead of gliding).\n\nStands for: the take-a-tour contract in the UI contract. Not built in any app yet; ring targets here are drawn positions."
+  },
+  "t_setup": {
+   "x": 0,
+   "y": -300,
+   "text": "Onboarding and Take a tour",
+   "kind": "title1",
+   "maxW": 3840,
+   "page": "setup"
+  },
+  "s_SettingsGlass": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "settings",
+   "fill": "pink",
+   "text": "Settings page, every app.\n\nShows: Search settings with the regex builder (anchored pattern and match count), section navigation, ADHD modes as five independent switches (Focus, Low stimulation, Time awareness, One thing at a time, Momentum; never one master switch, never medical), the shared School mode switch (turning it off needs the shared PIN, password or passkey), scheduled settings with local, HTTPS and Home Assistant sources, the profile folder and save folder with Change, and a quick add beside a pointer that tells you to add something.\n\nTry: flip switches, toggle Regex. Tweaks seed, dark, motion, density.\n\nStands for: tools/personal-adhd.js, personal-school.js, personal-schedule.js, data-locations.js. Not built in glass."
+  },
+  "s_PersonalGlass": {
+   "x": 3480,
+   "y": 0,
+   "w": 360,
+   "page": "settings",
+   "fill": "pink",
+   "text": "Language and voice settings, every app.\n\nShows: three language modes (English, Hong Kong Cantonese, Bilingual) with a live preview; two funny-level sliders 1 to 5 that change voice, never facts; the dialog emoji switch; the narrator (off by default) with English, Cantonese or Both and a voice picker per language showing the voice really in effect; the action sounds switch; the personal vocabulary upload that also accepts a drop anywhere on the window; and the dim sum surprise switch that springs back on.\n\nTry: pick a language, step the funny levels. Tweaks stage (loaded: file loaded, empty: no file, error: invalid file, success: drop celebration), seed, dark, motion.\n\nStands for: i18n.js, funny.js, narrator.js, vocab.js, dimsum.js. The drop celebration headline is set by the required features contract; check it before shipping."
+  },
+  "s_AppearanceGlass": {
+   "x": 5440,
+   "y": 0,
+   "w": 360,
+   "page": "settings",
+   "fill": "pink",
+   "text": "Appearance surfaces, every app.\n\nShows: the per-element editor (Edit appearance, Ctrl+Shift+E) on a picked machine card: corner radius, colour role, elevation 0 to 5, type weight and width, shape morph target, and per-state tabs where unbuilt states say Not built yet; the infinite colour picker and translator (HEX, RGB, HSL, OKLCH, contrast against white text, saved colours, Animated rainbow, EyeDropper); logo presets plus a local image upload with fit and focal point; and renaming the app with a one-step reset.\n\nTry: change radius, colour role and elevation; pick a logo preset. Tweaks seed, dark, motion.\n\nStands for: tools/personal-appearance.js, personal-color.js, personal-logo.js, personal-name.js. Not built in glass."
+  },
+  "t_settings": {
+   "x": 0,
+   "y": -300,
+   "text": "Settings and personalisation",
+   "kind": "title1",
+   "maxW": 5800,
+   "page": "settings"
+  },
+  "s_SuperConfirm": {
+   "x": 1120,
+   "y": 0,
+   "w": 360,
+   "page": "safety",
+   "fill": "red",
+   "text": "Two-key super confirmation, every app and the docs site.\n\nShows: the destructive-action card anchored over the blurred page: what will be deleted in plain words, two keys that each turn on click, a slider that stays locked until both keys are turned, a live status line for screen readers, and Emergency exit. Escape or a click outside also cancel; focus returns to the control that asked.\n\nTry: turn Key 1 and Key 2, then click the slider track to confirm; Start over. Tweaks stage (loaded, success), seed, dark, motion.\n\nStands for: shared/superconfirm.js (already built in plain Material 3). The glass look is new."
+  },
+  "s_LocksGlass": {
+   "x": 3080,
+   "y": 0,
+   "w": 360,
+   "page": "safety",
+   "fill": "red",
+   "text": "Locks and recovery, every app and the docs site.\n\nShows: Lock this element as an anchored non-modal wizard with exactly one of six credential mixes; a locked control that opens its own unlock prompt with the attempt budget and the wait in plain words; the unlock ladder (dim sum rung with one dish and four choices, ten easy sums, whack-a-mole, the clock) that clears the waiting and never the credential; and the Support Tickets desk that opens the data folder and says nothing is sent anywhere, with a rich text box for the note.\n\nTry: pick a mix, answer the dim sum rung. Tweaks seed, dark, motion.\n\nStands for: tools/safety-tools-locks.js and safety-tools-kit.js. Glass look not built."
+  },
+  "s_AuthGlass": {
+   "x": 5040,
+   "y": 0,
+   "w": 360,
+   "page": "safety",
+   "fill": "red",
+   "text": "Built-in authenticator and QR pairing, every app and the docs site.\n\nShows: the authenticator as an ordinary searchable destination: large codes with copy, a readable countdown ring and a next-code peek, add by otpauth URI, QR from an image or the clipboard, camera or manual base32; a skewed clock said in plain words. QR pairing: a locally drawn otpauth QR with true dark-on-light contrast in both themes, the secret hidden until Reveal, algorithm, digits and period, and the factor arms only after one current code is typed back.\n\nTry: Reveal secret, Copy. Tweaks seed, dark, motion.\n\nStands for: tools/safety-tools-auth.js. The QR here is decorative, not a working code."
+  },
+  "s_RecordsGlass": {
+   "x": 7000,
+   "y": 0,
+   "w": 360,
+   "page": "safety",
+   "fill": "red",
+   "text": "Records surfaces, every app.\n\nShows: local version history beside the data folder (never a .git in your folder): an append-only timeline labelled by what changed, a side-by-side diff, Restore that writes a new revision, Label, Prune and Export; bulk actions as a selection bar that appears when rows are ticked (Start, Stop, Reset to baseline, Export, Delete through super confirmation); and exports in every format with Open in VS Code.\n\nTry: tick machines, pick a revision. Tweaks seed, dark, motion, stage (loaded, empty history).\n\nStands for: tools/manager-p1-history.js, manager-p1-bulk.js, manager-p1-export.js. Not built in glass."
+  },
+  "s_ChangelogDocs": {
+   "x": 1520,
+   "y": 1080,
+   "w": 360,
+   "page": "safety",
+   "fill": "red",
+   "text": "Changelog viewer and offline documentation, inside every app (Docs tab of the manager).\n\nShows: the changelog as rendered Markdown with versions, search and the release code name; the bundled offline docs browser with a task tree, Bundled offline chip, reading progress, Copy the article as Markdown and Export this article (HTML, Markdown, plain text or JSON).\n\nTry: pick an article in the tree. Tweaks seed, dark, motion.\n\nStands for: tools/manager-p1-changelog.js and shared/docs-reader.js. The dim sum code name is a placeholder; release code names come from the release pipeline."
+  },
+  "t_safety": {
+   "x": 0,
+   "y": -300,
+   "text": "Safety, locks and records",
+   "kind": "title1",
+   "maxW": 7360,
+   "page": "safety"
+  },
+  "s_ConverterBase64": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "tools",
+   "fill": "purple",
+   "text": "File converter and Base64 toolkit, every app and the docs site.\n\nShows: a local converter (drop zone, target format chips, per-file progress where it started, never overwrites: it names the new file) and a full Base64 toolkit (Encode and Decode, Standard, URL-safe, MIME and no-padding variants, file to data URL, validity and size).\n\nTry: pick a format, switch Encode and Decode. Tweaks seed, dark, motion, stage (loaded, loading: converting, error: one file failed with Try again beside it).\n\nStands for: tools/data-tools-converter.js and data-tools-base64.js. Not built in glass."
+  },
+  "s_StudioJson": {
+   "x": 3480,
+   "y": 0,
+   "w": 360,
+   "page": "tools",
+   "fill": "purple",
+   "text": "quicktype studio and the GUI JSON editor, every app and the docs site.\n\nShows: a blank-slate editor that opens with presets (Receipt, Settings, Empty object), a typed tree editor with add, remove and type chips, and the generated types for the chosen language with copy and save.\n\nTry: pick a language. Tweaks seed, dark, motion.\n\nStands for: tools/dev-tools-studio.js and dev-tools-typegen.js. Not built in glass."
+  },
+  "s_DiskOllama": {
+   "x": 5440,
+   "y": 0,
+   "w": 360,
+   "page": "tools",
+   "fill": "purple",
+   "text": "Virtual disk manager (Windows) and the local Ollama suite, every app.\n\nShows: disks with format, size and where they are attached; every action (Create, Attach, Detach, Resize, Convert, Compact, Quick pack) with the route in use said plainly (Hyper-V module absent, so DiskPart); the Ollama manager over its local HTTP API: status, the Model Store with an evidence-backed fit verdict per variant (Runs well, Runs with limits, Unlikely, Unknown), a pull cart with partial outcomes, and running models.\n\nTry: filter verdict chips. Tweaks seed, dark, motion, stage (loaded, error: Ollama not running with Check again beside it).\n\nStands for: tools/system-suites-vdisk.js and system-suites-ollama.js. Model Store and fit verdicts are not built yet."
+  },
+  "s_DrawExtensions": {
+   "x": 7400,
+   "y": 0,
+   "w": 360,
+   "page": "tools",
+   "fill": "purple",
+   "text": "Drawing, extensions and editor hand-off, every app.\n\nShows: Drawesome over a screenshot of a machine card: seven pens (Pencil, Pen, Fineliner, Marker, Highlighter, Brush, Fountain Pen) and the Eraser, shortcuts in tooltips, one toolbar that becomes a palette, sliders or a disc, undo, redo, guarded Clear, SVG and PNG 1x to 3x export. The extensions manager: master switch, per-extension permissions with consent on new permissions, built-in defaults, and the author guide. External editor: detected editors with VS Code first and an honest download offer when absent.\n\nTry: pick pens, switch toolbar shape. Tweaks seed, dark, motion.\n\nStands for: tools/guidance-draw.js, guidance-extensions.js, guidance-editor.js. Not built in glass."
+  },
+  "s_UpdatesGlass": {
+   "x": 1520,
+   "y": 980,
+   "w": 360,
+   "page": "tools",
+   "fill": "purple",
+   "text": "Updates, every app.\n\nShows: version and updated-at provenance on the front screen (version, build time, commit); Update coming soon while a newer build is made but not published, with build number, each stage and its state, start time, elapsed, a labelled estimate and what it contains (it never installs anything); the persistent ready banner once staged: exact version, release notes, and plainly that the update is unsigned, with Restart to install update and Later; and Check for updates.\n\nTry: Tweaks stage (loaded: coming soon, success: ready to restart, error: check failed, empty: up to date), seed, dark, motion.\n\nStands for: tools/records-updates.js, records-provenance.js and the Squirrel.Windows updater. Not built in glass."
+  },
+  "s_MinecraftGlass": {
+   "x": 3480,
+   "y": 980,
+   "w": 360,
+   "page": "tools",
+   "fill": "purple",
+   "text": "Minecraft server creator and manager (Minecraft), every app.\n\nShows: servers on four targets (local process, local Docker, SSH process, SSH Docker) with version discovery; a server tab with Console, Whitelist (real whitelist, the visitor approval page, one-time short-expiry codes, bans kept) and World generator (100 by 100 chunks by default, a drawing canvas for a custom area, Folder or ZIP output with Browse, EULA accepted in the app before the exact version runs).\n\nTry: switch Console, Whitelist and World. Tweaks seed, dark, motion.\n\nStands for: tools/system-suites-minecraft.js, minecraft-world-controls.js. Mostly unbuilt; generic glyphs only, no game artwork."
+  },
+  "t_tools": {
+   "x": 0,
+   "y": -300,
+   "text": "Built-in tools",
+   "kind": "title1",
+   "maxW": 7760,
+   "page": "tools"
+  },
+  "s_FeatureChecklist": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "uh-features",
+   "fill": "yellow",
+   "text": "required features checklist for Material VM Labs (every app, the docs site and the repository).\n\nShows: all 121 catalogue ids whose Applies to covers a app, the docs site or the repository, grouped as in FEATURES.md, each with its name, what it applies to, and the board on this canvas that draws it. Status says Not checked everywhere on purpose: the lead fills real status from the completeness inventory. Two rows are marked as gaps to confirm (no job workflows, no accounts). Eight catalogue ids do not apply (Status Hub only, maintainer only, game only) and are listed at the bottom.\n\nTry: filter by group. Tweaks seed, dark, motion.\n\nNothing here claims a feature is built."
+  },
+  "s_OakKayRecords": {
+   "x": 3480,
+   "y": 0,
+   "w": 360,
+   "page": "uh-features",
+   "fill": "yellow",
+   "text": "The Oak Kay-side required features in one place, so they are on the canvas.\n\nShows: a release with its files (Setup.exe, RELEASES, full and delta .nupkg), workflow start, finish and duration in UTC, line counts counted by the release workflow, a dim sum code name with its public photo reference; the tabbed README; one-command entry points (build.bat, build-installer.bat, download-dependencies.bat, mvl.bat with the setup TUI); the records files the repository carries; the layout workaround matrix (viewport, language, theme, scale) for built surfaces; and the pre-dewed screen recording slot.\n\nTry: switch README tabs. Tweaks seed, dark, motion, stage (loaded, empty: matrix not run).\n\nTimes and counts are illustrative, not real release data. File names are the real ones in the repository."
+  },
+  "t_uh-features": {
+   "x": 0,
+   "y": -300,
+   "text": "Required features",
+   "kind": "title1",
+   "maxW": 3840,
+   "page": "uh-features"
+  },
+  "s_DocsHome": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "docs-site",
+   "fill": "blue",
+   "text": "docs site (public docs website) home.\n\nShows: glass top bar with Ctrl+Shift+F search, the three language modes and theme; a hero with the verified installer download on Home (file, version, size, SHA-256, and what Windows will say because it is unsigned), Read the docs, the version and updated-at line, and free with no paywalls; one article per feature as cards; links to the PDF edition for phones and the build status.\n\nTry: hover cards. Tweaks seed, dark, motion, stage (loaded, loading: release lookup, error: download unavailable said plainly).\n\nStands for: site/ in the repository. Public copy stays plain English: no personal wording before sign-in. Not built in glass."
+  },
+  "s_DocsArticle": {
+   "x": 3480,
+   "y": 0,
+   "w": 360,
+   "page": "docs-site",
+   "fill": "blue",
+   "text": "One feature article on the docs site.\n\nShows: breadcrumb, title, updated date and reading time; a sticky contents list (behaviour, configuration, when it fails, security, how it is verified); a real screenshot slot with caption, version and date; a command block with copy; suggested articles at the end so no page is a dead end; and the large picture Discord shows when the link is pasted.\n\nTry: click a contents item. Tweaks seed, dark, motion.\n\nStands for: docs/features/lab-machines.md rendered on the site. The screenshot here is a drawing; the site must use genuine screenshots."
+  },
+  "s_DocsCanvas": {
+   "x": 5440,
+   "y": 0,
+   "w": 360,
+   "page": "docs-site",
+   "fill": "blue",
+   "text": "Canvas page on the docs site.\n\nShows: every design board as a glass thumbnail grouped by page, filter chips by page, a link to open the live canvas, the design-reference parity line (built screens compared with these boards: not compared yet), and the public screenshot gallery link.\n\nTry: filter by page. Tweaks seed, dark, motion.\n\nStands for: the design folder copied into the repository after the leak scan, where board names use ordinary words. Not built."
+  },
+  "s_DocsPhone": {
+   "x": 6350,
+   "y": 0,
+   "w": 360,
+   "page": "docs-site",
+   "fill": "blue",
+   "text": "docs site on a phone (390 by 844).\n\nShows: a compact glass top bar with search and a menu that rises as a sheet, the hero with Send the download to a PC (Setup.exe is Windows-only, said plainly), the version line, articles as large tap rows (48px and up), and the PDF edition for phones.\n\nTry: open the menu. Tweaks seed, dark, motion.\n\nStands for: the responsive site from about 320px up. Not built."
+  },
+  "t_docs-site": {
+   "x": 0,
+   "y": -300,
+   "text": "Docs site",
+   "kind": "title1",
+   "maxW": 6710,
+   "page": "docs-site"
+  },
+  "s_PhoneMachines": {
+   "x": 470,
+   "y": 0,
+   "w": 360,
+   "page": "phone",
+   "fill": "gray",
+   "text": "Machines on a phone (390 by 844), for the manager when it is used from a phone-size window or the remote view.\n\nShows: a glass top bar (search, open tabs count), filter chips that scroll, compact cards with the address and one main action, a Create FAB, and the rail turned into a bottom bar with 48px targets.\n\nTry: filter chips. Tweaks seed, dark, motion, stage (loaded, loading, empty).\n\nStands for: the manager at narrow widths. Not built."
+  },
+  "s_PhoneDetail": {
+   "x": 1380,
+   "y": 0,
+   "w": 360,
+   "page": "phone",
+   "fill": "gray",
+   "text": "Machine detail on a phone.\n\nShows: hero with badge and status, the address with copy, a live chart, facts, and actions in a bottom sheet (Remote Desktop, Reset to baseline, Screenshot, Stop) so thumbs reach them.\n\nTry: More actions opens the sheet. Tweaks seed, dark, motion.\n\nStands for: the machine tab at narrow widths. Not built."
+  },
+  "s_PhoneSettings": {
+   "x": 2290,
+   "y": 0,
+   "w": 360,
+   "page": "phone",
+   "fill": "gray",
+   "text": "Settings on a phone.\n\nShows: Search settings with the regex chip, then grouped rows that each explain themselves: language modes, reduce motion, School mode, ADHD modes, action sounds, personal vocabulary, and Take a tour again. Targets are 48px and up.\n\nTry: flip switches, pick a language. Tweaks seed, dark, motion.\n\nStands for: the Settings page at narrow widths. Not built."
+  },
+  "s_PhoneTabs": {
+   "x": 3200,
+   "y": 0,
+   "w": 360,
+   "page": "phone",
+   "fill": "gray",
+   "text": "The tab strip on a phone becomes a tab switcher sheet.\n\nShows: every page tab open by default plus machine tabs, as cards in page order; the active one ringed; each card has a visible Close button (on phones close is always shown because there is no hover); Open every tab returns closed ones; New tab.\n\nTry: close tabs, then Open every tab. Tweaks seed, dark, motion.\n\nStands for: tabs.js at narrow widths. Not built."
+  },
+  "t_phone": {
+   "x": 0,
+   "y": -300,
+   "text": "Phone boards",
+   "kind": "title1",
+   "maxW": 3560,
+   "page": "phone"
+  },
+  "s_BuildApp": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "apps",
+   "fill": "teal",
+   "text": "The Build app (Material VM Labs Build).\n\nShows: its own frameless glass window with version and updated-at, every tab open (Build, History, Settings, Docs), the confirmed checkout (Builds run in the checkout this app found), one big Build and run with Installer and Build beside it, phases and live output, and the build history with receipts.\n\nTry: Tweaks stage (loaded: running, success, error: no checkout found with the next step beside it, empty: idle). Seed, dark, motion.\n\nStands for: renderer/build/app.js and shared/build-panel.js. Not built in glass."
+  },
+  "s_DocsReader": {
+   "x": 3480,
+   "y": 0,
+   "w": 360,
+   "page": "apps",
+   "fill": "teal",
+   "text": "The Docs app (Material VM Labs Docs).\n\nShows: its own glass window with every tab open, Search tasks, commands, receipts with the regex mode, a task tree, the article with headings and command blocks, On this page, Bundled offline, reading progress, Copy as Markdown and Export (HTML, Markdown, plain text or JSON), and the language modes.\n\nTry: pick articles in the tree. Tweaks seed, dark, motion, stage (loaded, error: no documentation bundled, said plainly).\n\nStands for: renderer/docs/app.js and shared/docs-reader.js. Not built in glass."
+  },
+  "t_apps": {
+   "x": 0,
+   "y": -300,
+   "text": "Build and Docs apps",
+   "kind": "title1",
+   "maxW": 3840,
+   "page": "apps"
+  }
+ },
+ "designSystems": []
+}

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docs site canvas page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.dv{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.dv *{box-sizing:border-box}
+.dv button,.dv input,.dv select,.dv textarea{font:inherit;color:inherit}
+.dv button{cursor:pointer}
+.dv h1,.dv h2,.dv h3,.dv p,.dv ul,.dv ol,.dv dl,.dv dd,.dv fieldset{margin:0;padding:0}
+.dv fieldset{border:0}
+.dv :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.dv .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.dv .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.dv .b1{width:52%;left:-14%;top:-22%;animation:dvD1 26s ease-in-out infinite alternate}
+.dv .b2{width:44%;right:-12%;top:4%;animation:dvD2 32s ease-in-out infinite alternate}
+.dv .b3{width:46%;left:26%;bottom:-30%;animation:dvD3 29s ease-in-out infinite alternate}
+.dv .b4{width:26%;right:14%;bottom:-6%;animation:dvD1 38s ease-in-out infinite alternate-reverse}
+.dv .b5{width:22%;left:8%;bottom:10%;animation:dvD2 41s ease-in-out infinite alternate-reverse}
+@keyframes dvD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes dvD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes dvD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.dv .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.dv .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.dv .in{animation:dvIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes dvIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.dv .r{display:flex;align-items:center;gap:12px}
+.dv .c{display:flex;flex-direction:column;gap:12px}
+.dv .g1{flex:1;min-width:0}
+.dv .wrap{flex-wrap:wrap}
+.dv .h1{font-size:44px;line-height:50px;font-weight:780;letter-spacing:-.025em;font-variation-settings:'opsz' 96}
+.dv .sm{font-size:13px;line-height:18px}
+.dv .mu{color:var(--mute)}
+.dv .eb{font-size:12px;line-height:16px;font-weight:720;letter-spacing:.12em;text-transform:uppercase;color:var(--seedInk)}
+.dv .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.dv .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.dv .btn:active{border-radius:12px;transform:scale(.97)}
+.dv .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.dv .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.dv .ton{background:var(--tonal);color:var(--onTonal)}
+.dv .txt:hover,.dv .ib:hover{background:var(--hov)}
+.dv .out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.dv .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;border-radius:22px;background:transparent;color:var(--mute);transition:background .2s,border-radius .3s}
+.dv .ib:active{border-radius:12px}
+.dv .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:0;border-radius:12px;background:transparent;box-shadow:inset 0 0 0 1px var(--line2);font-weight:600;font-size:14px;transition:background .2s,padding .2s,box-shadow .2s}
+.dv .chip[aria-pressed=true]{background:var(--tonal);color:var(--onTonal);box-shadow:none;padding-left:10px}
+.dv .chip[aria-pressed=false] .ck{display:none}
+.dv .seg{display:flex;gap:3px}
+.dv .seg button{flex:1;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--off);font-weight:620;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),background .2s,color .2s}
+.dv .seg button:first-child{border-radius:22px 8px 8px 22px}
+.dv .seg button:last-child{border-radius:8px 22px 22px 8px}
+.dv .seg button[aria-pressed=true]{border-radius:22px;background:var(--seed);color:#fff}
+.dv .seg button[aria-pressed=false] .ck{display:none}
+.dv .seg button:active{border-radius:12px}
+.dv .p-ok{background:var(--okBg);color:var(--ok)}
+.dv .p-bad{background:var(--badBg);color:var(--bad)}
+.dv .p-warn{background:var(--warnBg);color:var(--warn)}
+.dv .p-seed{background:var(--tonal);color:var(--onTonal)}
+.dv .p-off{background:var(--off);color:var(--mute)}
+.dv .live{animation:dvRing 2.2s ease-out infinite}
+@keyframes dvRing{0%{box-shadow:0 0 0 0 var(--okRing)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.dv .tab.on .x,.dv .tab:hover .x,.dv .tab:focus-within .x{display:inline-flex}
+.dv.still *,.dv.still *::before,.dv.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.dv *,.dv *::before,.dv *::after{animation:none!important;transition:none!important}}
+.dv a:focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.dv .float{animation:dvFl 7s ease-in-out infinite alternate}
+@keyframes dvFl{to{transform:translateY(-14px) rotate(-1deg)}}
+.dv .card{transition:transform .3s cubic-bezier(.2,0,0,1),border-radius .3s}
+.dv .card:hover{transform:translateY(-4px);border-radius:32px}
+.dv .shim{background:linear-gradient(110deg,var(--tonal) 20%,rgba(255,111,163,.25) 40%,rgba(255,194,74,.25) 55%,var(--tonal) 75%);background-size:250% 100%;animation:dvSh 3.2s linear infinite}
+@keyframes dvSh{from{background-position:150% 0}to{background-position:-100% 0}}
+</style>
+</helmet>
+<div class="dv {{still}}" style="width:1440px;height:880px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<header class="gl r in" style="position:absolute;left:24px;right:24px;top:18px;height:64px;padding:0 10px 0 18px;gap:10px;border-radius:32px">
+  <span aria-hidden="true" style="width:34px;height:34px;border-radius:11px 18px 11px 18px;background:linear-gradient(135deg,var(--seed),#7b68ff 60%,#ff6fa3);box-shadow:0 6px 16px var(--glow)"></span><b style="font-size:17px">Material VM Labs</b>
+  <nav class="r" aria-label="Site" style="gap:2px;margin-left:18px"><a href="#" style="display:inline-flex;align-items:center;height:44px;padding:0 14px;border-radius:22px;text-decoration:none;color:var(--ink);background:transparent;font-weight:560;font-size:14px">Home</a><a href="#" style="display:inline-flex;align-items:center;height:44px;padding:0 14px;border-radius:22px;text-decoration:none;color:var(--ink);background:transparent;font-weight:560;font-size:14px">Docs</a><a href="#" style="display:inline-flex;align-items:center;height:44px;padding:0 14px;border-radius:22px;text-decoration:none;color:var(--ink);background:transparent;font-weight:560;font-size:14px">Download</a><a href="#" aria-current="page" style="display:inline-flex;align-items:center;height:44px;padding:0 14px;border-radius:22px;text-decoration:none;color:var(--onTonal);background:var(--tonal);font-weight:700;font-size:14px">Canvas</a><a href="#" style="display:inline-flex;align-items:center;height:44px;padding:0 14px;border-radius:22px;text-decoration:none;color:var(--ink);background:transparent;font-weight:560;font-size:14px">Changelog</a><a href="#" style="display:inline-flex;align-items:center;height:44px;padding:0 14px;border-radius:22px;text-decoration:none;color:var(--ink);background:transparent;font-weight:560;font-size:14px">Status</a></nav>
+  <span class="g1"></span>
+  <button type="button" class="r gl2" aria-label="Search the site, Ctrl+Shift+F" style="height:44px;width:250px;padding:0 8px 0 14px;border:0;border-radius:22px;gap:8px;color:var(--mute);font-size:14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><span class="g1" style="text-align:left">Search</span><kbd class="mono sm" style="padding:2px 8px;border-radius:8px;background:var(--off)">Ctrl+Shift+F</kbd></button>
+  <div class="seg" role="group" aria-label="Language" style="width:200px"><button type="button" aria-pressed="true">EN</button><button type="button" aria-pressed="false" lang="zh-HK">粵</button><button type="button" aria-pressed="false">Both</button></div>
+  <button type="button" class="ib" aria-label="Switch to dark theme"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14a8 8 0 1 1-10-10 7 7 0 0 0 10 10z"></path></svg></button>
+</header>
+<div class="c" style="position:absolute;left:64px;right:64px;top:120px;gap:16px">
+  <div class="r" style="align-items:flex-end"><div class="c g1" style="gap:4px"><span class="eb">Design</span><h1 class="h1">The design canvas</h1><span class="mu">Every screen we design, before it is built. Soft glass, Material 3 Expressive.</span></div><a href="#" class="btn fill" style="text-decoration:none">Open the live canvas</a><a href="#" class="btn out" style="text-decoration:none">Screenshot gallery</a></div>
+  <div class="r wrap" style="gap:6px"><sc-for list="{{chips}}" as="c" hint-placeholder-count="13"><button type="button" class="chip" aria-pressed="{{c.p}}" onClick="{{c.pick}}" style="min-height:36px"><span class="ck"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>{{c.n}}</button></sc-for></div>
+  <div class="r sm" style="gap:10px;padding:10px 14px;border-radius:16px;background:var(--warnBg);color:var(--warn)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5h.01"></path></svg>Built screens compared with these boards: not compared yet.</div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px"><sc-for list="{{thumbs}}" as="t" hint-placeholder-count="8"><a href="#" class="card gl c in" style="padding:12px;gap:8px;border-radius:24px;text-decoration:none;color:inherit;animation-delay:{{t.d}}"><div class="shim" style="height:110px;border-radius:16px;position:relative;overflow:hidden" role="img" aria-label="{{t.aria}}"><span class="gl2" style="position:absolute;left:12px;top:12px;width:40%;height:60%;border-radius:10px"></span><span class="gl2" style="position:absolute;right:12px;bottom:12px;width:45%;height:40%;border-radius:10px"></span></div><b class="sm">{{t.n}}</b><span class="sm mu">{{t.k}}</span></a></sc-for></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":880}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { p: 'All' }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state;
+    const P = [["Foundations",2],["Shell and tabs",3],["Machines",5],["Runners, receipts, media, builds",4],["Setup and tour",2],["Settings",3],["Safety and records",5],["Tools",6],["Feature checklist",2],["Docs site",4],["Phone",4],["Build and Docs apps",2]];
+    const B = [['Foundations', 'Field, glass, type, shape, motion, seed'], ['Foundations', 'Component sheet'], ['Shell and tabs', 'Window, rail, every tab open'], ['Shell and tabs', 'Command palette and regex builder'], ['Machines', 'Machines page, every stage'], ['Machines', 'Create a machine'], ['Machines', 'Domain controller wizard'], ['Runners, receipts, media, builds', 'Build panel'], ['Setup and tour', 'First-run setup'], ['Setup and tour', 'Take a tour'], ['Settings', 'Language and voice'], ['Safety and records', 'Two-key confirmation'], ['Tools', 'Converter and Base64'], ['Docs site', 'Home'], ['Phone', 'Machines on a phone'], ['Build and Docs apps', 'Build app']];
+    const shown = B.filter(([p]) => st.p === 'All' || p === st.p).slice(0, 8);
+    const R = {
+      chips: [['All', 42]].concat(P).map(([n, c]) => ({ n: n + ' ' + c, p: String(st.p === n), pick: () => this.setState({ p: n }) })),
+      thumbs: shown.map(([k, n], i) => ({ n, k, aria: 'Thumbnail of ' + n, d: (i * 0.04) + 's' }))
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

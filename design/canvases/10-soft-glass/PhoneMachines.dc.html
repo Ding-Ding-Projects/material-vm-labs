@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Machines on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.pm{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.pm *{box-sizing:border-box}
+.pm button,.pm input,.pm select,.pm textarea{font:inherit;color:inherit}
+.pm button{cursor:pointer}
+.pm h1,.pm h2,.pm h3,.pm p,.pm ul,.pm ol,.pm dl,.pm dd,.pm fieldset{margin:0;padding:0}
+.pm fieldset{border:0}
+.pm :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.pm .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.pm .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.pm .b1{width:52%;left:-14%;top:-22%;animation:pmD1 26s ease-in-out infinite alternate}
+.pm .b2{width:44%;right:-12%;top:4%;animation:pmD2 32s ease-in-out infinite alternate}
+.pm .b3{width:46%;left:26%;bottom:-30%;animation:pmD3 29s ease-in-out infinite alternate}
+.pm .b4{width:26%;right:14%;bottom:-6%;animation:pmD1 38s ease-in-out infinite alternate-reverse}
+.pm .b5{width:22%;left:8%;bottom:10%;animation:pmD2 41s ease-in-out infinite alternate-reverse}
+@keyframes pmD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes pmD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes pmD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.pm .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.pm .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.pm .in{animation:pmIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes pmIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.pm .r{display:flex;align-items:center;gap:12px}
+.pm .c{display:flex;flex-direction:column;gap:12px}
+.pm .g1{flex:1;min-width:0}
+.pm .h3{font-size:18px;line-height:24px;font-weight:680}
+.pm .sm{font-size:13px;line-height:18px}
+.pm .mu{color:var(--mute)}
+.pm .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.pm .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.pm .btn:active{border-radius:12px;transform:scale(.97)}
+.pm .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.pm .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.pm .ton{background:var(--tonal);color:var(--onTonal)}
+.pm .txt:hover,.pm .ib:hover{background:var(--hov)}
+.pm .out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.pm .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;border-radius:22px;background:transparent;color:var(--mute);transition:background .2s,border-radius .3s}
+.pm .ib:active{border-radius:12px}
+.pm .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:0;border-radius:12px;background:transparent;box-shadow:inset 0 0 0 1px var(--line2);font-weight:600;font-size:14px;transition:background .2s,padding .2s,box-shadow .2s}
+.pm .chip[aria-pressed=true]{background:var(--tonal);color:var(--onTonal);box-shadow:none;padding-left:10px}
+.pm .chip[aria-pressed=false] .ck{display:none}
+.pm .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:650;white-space:nowrap}
+.pm .p-ok{background:var(--okBg);color:var(--ok)}
+.pm .p-bad{background:var(--badBg);color:var(--bad)}
+.pm .p-warn{background:var(--warnBg);color:var(--warn)}
+.pm .p-seed{background:var(--tonal);color:var(--onTonal)}
+.pm .p-off{background:var(--off);color:var(--mute)}
+.pm .dot{width:10px;height:10px;border-radius:5px;flex:none}
+.pm .live{animation:pmRing 2.2s ease-out infinite}
+@keyframes pmRing{0%{box-shadow:0 0 0 0 var(--okRing)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.pm .skel{background:linear-gradient(90deg,var(--off) 0%,var(--hov) 50%,var(--off) 100%);background-size:200% 100%;animation:pmSk 1.6s linear infinite;border-radius:12px}
+@keyframes pmSk{from{background-position:200% 0}to{background-position:-200% 0}}
+.pm .tab.on .x,.pm .tab:hover .x,.pm .tab:focus-within .x{display:inline-flex}
+.pm .ri{display:flex;flex-direction:column;align-items:center;gap:4px;width:80px;min-height:60px;padding:4px 0;border:0;background:transparent;font-size:12px;font-weight:620;color:var(--mute)}
+.pm .ri>span{width:56px;height:32px;border-radius:16px;display:grid;place-items:center;transition:background .25s,width .3s}
+.pm .ri:hover>span{background:var(--hov)}
+.pm .ri.on{color:var(--ink)}
+.pm .ri.on>span{background:var(--tonal);color:var(--onTonal)}
+.pm.still *,.pm.still *::before,.pm.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.pm *,.pm *::before,.pm *::after{animation:none!important;transition:none!important}}
+.pm .sheet{animation:pmSh .5s cubic-bezier(.2,0,0,1) both}
+@keyframes pmSh{from{transform:translateY(100%)}}
+.pm .sweep{animation:pmSw 3.6s ease-in-out infinite}
+@keyframes pmSw{0%,15%{transform:translateX(-100%)}75%,100%{transform:translateX(100%)}}
+.pm .press{transition:transform .2s,border-radius .3s}
+.pm .press:active{transform:scale(.98);border-radius:18px}
+</style>
+</helmet>
+<div class="pm {{still}}" style="width:390px;height:844px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<header class="gl r" style="position:absolute;left:10px;right:10px;top:10px;height:60px;padding:0 6px;gap:4px;border-radius:30px;z-index:3"><span style="width:44px;display:grid;place-items:center"><span aria-hidden="true" style="width:28px;height:28px;border-radius:9px 15px 9px 15px;background:linear-gradient(135deg,var(--seed),#7b68ff 60%,#ff6fa3)"></span></span><b class="g1" style="font-size:18px">Machines</b><button type="button" class="ib" aria-label="Search or run a command"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg></button><button type="button" class="ib" aria-label="Open tabs, 9 open" style="font-weight:800;font-size:13px"><span style="display:grid;place-items:center;width:24px;height:24px;border-radius:7px;box-shadow:inset 0 0 0 2px currentColor">9</span></button></header>
+<div class="c" style="position:absolute;left:12px;right:12px;top:84px;bottom:96px;gap:10px;overflow:hidden">
+  <div class="r" style="gap:6px"><sc-for list="{{chips}}" as="c" hint-placeholder-count="3"><button type="button" class="chip" aria-pressed="{{c.p}}" onClick="{{c.pick}}" style="min-height:40px;padding:0 12px"><span class="ck"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>{{c.n}}</button></sc-for></div>
+  <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="gl c" style="align-items:center;text-align:center;padding:30px 20px;gap:8px;border-radius:28px"><b class="h3">No machines yet</b><span class="sm mu">Create a fresh Windows 11 machine. It takes about 13 minutes.</span></div></sc-if>
+  <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}"><div class="skel" style="height:150px;border-radius:26px"></div><div class="skel" style="height:150px;border-radius:26px"></div></sc-if>
+  <sc-for list="{{cards}}" as="m" hint-placeholder-count="4"><article class="gl c in press" aria-label="{{m.name}}" style="padding:14px;gap:10px;border-radius:26px;animation-delay:{{m.d}}">
+    <div class="r" style="gap:10px"><span style="position:relative;width:40px;height:40px;border-radius:{{m.shape}};display:grid;place-items:center;background:var(--tonal);color:var(--onTonal)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{m.g}}"></path></svg><span class="{{m.live}}" style="position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:6px;background:{{m.dot}};box-shadow:0 0 0 2px var(--gl2)"></span></span><div class="c g1" style="gap:0"><b>{{m.name}}</b><span class="sm mu">{{m.meta}}</span></div><span class="pill {{m.pc}}">{{m.state}}</span></div>
+    <div class="r" style="position:relative;overflow:hidden;height:44px;padding:0 6px 0 12px;border-radius:14px;background:var(--fieldBg)"><span class="mono g1 sm">{{m.ip}}</span><sc-if value="{{m.on}}" hint-placeholder-val="{{ false }}"><span class="sweep" aria-hidden="true" style="position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,var(--glowSoft) 50%,transparent 70%)"></span></sc-if><button type="button" class="btn {{m.cls}}" style="min-height:36px;padding:0 14px;font-size:14px">{{m.main}}</button></div>
+  </article></sc-for>
+</div>
+<button type="button" class="fill" aria-label="Create machine" style="position:absolute;right:20px;bottom:104px;width:64px;height:64px;border:0;border-radius:22px;display:grid;place-items:center;z-index:4;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+<nav class="gl r" aria-label="Pages" style="position:absolute;left:10px;right:10px;bottom:10px;height:76px;padding:0 6px;border-radius:32px;justify-content:space-around;z-index:3"><button type="button" class="ri on" aria-current="page" style="width:68px"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12M7 21v-6h10v6"></path></svg></span>Machines</button><button type="button" class="ri" style="width:68px"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"></path></svg></span>Runners</button><button type="button" class="ri" style="width:68px"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"></path></svg></span>Receipts</button><button type="button" class="ri" style="width:68px"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4"></path></svg></span>Settings</button><button type="button" class="ri" style="width:68px"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01"></path></svg></span>More</button></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["loaded","loading","empty"],"default":"loaded"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { f: 'all' }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state, stage = this.props.stage ?? 'loaded';
+    const M = [['win11-lab', 'Windows 11 · Hyper-V', 'running', '192.168.50.21', "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", '12px'], ['debian-ci', 'Debian 13 · VMware', 'duty', '192.168.50.40', "M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1", '50%'], ['dc01', 'Domain controller · VMware', 'off', 'Off, no address', "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01M12 10v4", '10px'], ['ubuntu-runner', 'Ubuntu 24.04 · VMware', 'creating', 'Installing, step 3 of 5', "M4 5h16v14H4zM8 10l3 2-3 2M13 15h4", '12px 20px 12px 20px']];
+    const R = {
+      chips: [['all', 'All 6'], ['running', 'Running 2'], ['runner', 'Runners 1']].map(([id, n]) => ({ n, p: String(st.f === id), pick: () => this.setState({ f: id }) })),
+      empty: stage === 'empty', loading: stage === 'loading',
+      cards: stage !== 'loaded' ? [] : M.filter((m) => st.f === 'all' || (st.f === 'running' && m[2] === 'running') || (st.f === 'runner' && m[2] === 'duty')).map(([name, meta, k, ip, g, shape], i) => ({ name, meta, ip, g, shape, on: k === 'running', live: k === 'running' || k === 'duty' ? 'live' : '', dot: k === 'running' ? T.ok : k === 'duty' ? '#ffc24a' : k === 'creating' ? s : T.line2,
+        state: { running: 'Running', duty: 'On duty', off: 'Off', creating: 'Creating' }[k], pc: { running: 'p-ok', duty: 'p-warn', off: 'p-off', creating: 'p-seed' }[k], main: { running: 'Connect', duty: 'SSH', off: 'Start', creating: 'Cancel' }[k], cls: k === 'running' || k === 'duty' ? 'fill' : 'ton', d: (i * 0.05) + 's' }))
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

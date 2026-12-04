@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shell and tabs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.sh{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.sh *{box-sizing:border-box}
+.sh button,.sh input,.sh select,.sh textarea{font:inherit;color:inherit}
+.sh button{cursor:pointer}
+.sh h1,.sh h2,.sh h3,.sh p,.sh ul,.sh ol,.sh dl,.sh dd,.sh fieldset{margin:0;padding:0}
+.sh fieldset{border:0}
+.sh :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.sh .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.sh .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.sh .b1{width:52%;left:-14%;top:-22%;animation:shD1 26s ease-in-out infinite alternate}
+.sh .b2{width:44%;right:-12%;top:4%;animation:shD2 32s ease-in-out infinite alternate}
+.sh .b3{width:46%;left:26%;bottom:-30%;animation:shD3 29s ease-in-out infinite alternate}
+.sh .b4{width:26%;right:14%;bottom:-6%;animation:shD1 38s ease-in-out infinite alternate-reverse}
+.sh .b5{width:22%;left:8%;bottom:10%;animation:shD2 41s ease-in-out infinite alternate-reverse}
+@keyframes shD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes shD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes shD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.sh .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.sh .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.sh .in{animation:shIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes shIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.sh .r{display:flex;align-items:center;gap:12px}
+.sh .c{display:flex;flex-direction:column;gap:12px}
+.sh .g1{flex:1;min-width:0}
+.sh .wrap{flex-wrap:wrap}
+.sh .h1{font-size:44px;line-height:50px;font-weight:780;letter-spacing:-.025em;font-variation-settings:'opsz' 96}
+.sh .sm{font-size:13px;line-height:18px}
+.sh .mu{color:var(--mute)}
+.sh .eb{font-size:12px;line-height:16px;font-weight:720;letter-spacing:.12em;text-transform:uppercase;color:var(--seedInk)}
+.sh .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.sh .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.sh .btn:active{border-radius:12px;transform:scale(.97)}
+.sh .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.sh .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.sh .ton{background:var(--tonal);color:var(--onTonal)}
+.sh .txt{background:transparent;color:var(--seedInk)}
+.sh .txt:hover,.sh .ib:hover{background:var(--hov)}
+.sh .out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.sh .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;border-radius:22px;background:transparent;color:var(--mute);transition:background .2s,border-radius .3s}
+.sh .ib:active{border-radius:12px}
+.sh .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:650;white-space:nowrap}
+.sh .p-ok{background:var(--okBg);color:var(--ok)}
+.sh .p-bad{background:var(--badBg);color:var(--bad)}
+.sh .p-warn{background:var(--warnBg);color:var(--warn)}
+.sh .p-seed{background:var(--tonal);color:var(--onTonal)}
+.sh .p-off{background:var(--off);color:var(--mute)}
+.sh .dot{width:10px;height:10px;border-radius:5px;flex:none}
+.sh .live{animation:shRing 2.2s ease-out infinite}
+@keyframes shRing{0%{box-shadow:0 0 0 0 var(--okRing)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.sh .bar{position:relative;height:8px;border-radius:4px;background:var(--off);overflow:hidden}
+.sh .bar>i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:linear-gradient(90deg,var(--seed),#7b68ff,#ff6fa3,var(--seed));background-size:300% 100%;animation:shFlow 2.4s linear infinite}
+@keyframes shFlow{to{background-position:-300% 0}}
+.sh .tab{position:relative;display:flex;align-items:center;height:40px;border-radius:20px;transition:background .25s}
+.sh .tab>button:first-child{height:40px;padding:0 14px;border:0;background:transparent;font-weight:620;font-size:14px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.sh .tab:hover{background:var(--hov)}
+.sh .tab.on{background:var(--gl2);box-shadow:inset 0 1px 0 var(--edge),0 6px 18px var(--glowSoft)}
+.sh .tab.on>button:first-child{color:var(--seedInk)}
+.sh .tab .x{display:none;align-items:center;gap:4px;height:32px;margin-right:4px;padding:0 10px 0 6px;border:0;border-radius:16px;background:transparent;color:var(--mute);font-size:12px;font-weight:650}
+.sh .tab .x:hover{background:var(--hov)}
+.sh .tab.on .x,.sh .tab:hover .x,.sh .tab:focus-within .x{display:inline-flex}
+.sh .rail{display:flex;flex-direction:column;align-items:center;gap:6px;width:88px;padding:14px 0}
+.sh .ri{display:flex;flex-direction:column;align-items:center;gap:4px;width:80px;min-height:60px;padding:4px 0;border:0;background:transparent;font-size:12px;font-weight:620;color:var(--mute)}
+.sh .ri>span{width:56px;height:32px;border-radius:16px;display:grid;place-items:center;transition:background .25s,width .3s}
+.sh .ri:hover>span{background:var(--hov)}
+.sh .ri.on{color:var(--ink)}
+.sh .ri.on>span{background:var(--tonal);color:var(--onTonal)}
+.sh.still *,.sh.still *::before,.sh.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.sh *,.sh *::before,.sh *::after{animation:none!important;transition:none!important}}
+.sh .grp{display:flex;flex-direction:column;min-height:0;border-radius:24px;overflow:hidden}
+.sh .gh{display:flex;align-items:center;gap:6px;height:48px;padding:0 6px 0 14px;border-bottom:1px solid var(--line)}
+.sh.cmp .tab,.sh.cmp .tab>button:first-child{height:34px}
+</style>
+</helmet>
+<div class="sh {{still}}" style="width:1440px;height:960px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<div class="c {{densCls}}" style="position:absolute;inset:0;padding:12px 14px 14px;gap:8px">
+<header class="r" style="height:48px;padding:0 4px 0 10px">
+  <span aria-hidden="true" style="width:30px;height:30px;border-radius:10px 16px 10px 16px;background:linear-gradient(135deg,var(--seed),#7b68ff 60%,#ff6fa3);box-shadow:0 6px 16px var(--glow)"></span>
+  <b style="font-size:15px;font-weight:720">Material VM Labs</b>
+  <span class="pill p-off" title="Version and when this build was made">0.1.0 · updated 3 Dec 2026</span>
+  <span class="g1"></span>
+  <button type="button" class="r gl2" style="height:40px;width:420px;padding:0 8px 0 14px;border:0;border-radius:20px;gap:10px;color:var(--mute);font-size:14px" aria-label="Open the command palette, Ctrl+Shift+F"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><span class="g1" style="text-align:left">Search or run a command</span><kbd class="mono sm" style="padding:2px 8px;border-radius:8px;background:var(--off)">Ctrl+Shift+F</kbd></button>
+  <span class="g1"></span>
+  <button type="button" class="ib" aria-label="Notifications, 2 unread" style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"></path></svg><span style="position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:5px;background:#ff6fa3;box-shadow:0 0 0 2px var(--gl2)"></span></button>
+  <button type="button" class="ib" aria-label="Minimise"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"></path></svg></button><button type="button" class="ib" aria-label="Maximise"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5z"></path></svg></button><button type="button" class="ib" aria-label="Close the window"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</header>
+<div class="r" style="flex:1;min-height:0;align-items:stretch;gap:12px">
+<nav class="rail gl" aria-label="Pages" style="border-radius:28px">
+  <button type="button" class="fill" aria-label="Create machine" style="width:56px;height:56px;border:0;border-radius:18px;display:grid;place-items:center;margin-bottom:10px;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+  <button type="button" class="ri on" aria-current="page"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12M7 21v-6h10v6"></path></svg></span>Machines</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"></path></svg></span>Runners</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"></path></svg></span>Receipts</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"></path></svg></span>Media</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6l4 4-8 8H6v-4zM16 4l4 4"></path></svg></span>Build</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM14 4v5h5"></path></svg></span>Docs</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4"></path></svg></span>Settings</button>
+</nav>
+<div class="c g1" style="gap:10px;min-height:0">
+  <div class="r" role="tablist" aria-label="Open tabs" style="gap:4px;height:48px;padding:4px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="9">
+      <div class="tab {{t.on}}"><button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}">{{t.label}}</button><button type="button" class="x" aria-label="{{t.closeLabel}}" onClick="{{t.close}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div>
+    </sc-for>
+    <span class="g1"></span>
+    <sc-if value="{{anyClosed}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn ton" style="min-height:40px" onClick="{{openAll}}">Open every tab</button></sc-if>
+    <button type="button" class="ib" aria-label="New tab, Ctrl+T"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+  </div>
+  <div class="g1" style="display:grid;grid-template-columns:1fr 1.15fr;grid-template-rows:1fr 250px;gap:12px;min-height:0">
+    <section class="grp gl in" aria-label="Group 1" style="grid-row:1 / 3">
+      <div class="gh"><b class="g1">{{activeLabel}}</b><button type="button" class="btn txt" style="min-height:40px;padding:0 12px">Arrange tabs<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button><button type="button" class="ib" aria-label="Split right"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM12 4v16"></path></svg></button></div>
+      <div class="c" style="padding:22px;gap:14px">
+        <span class="eb">Lab machines on this PC</span><h1 class="h1">{{activeLabel}}</h1>
+        <sc-for list="{{rows}}" as="m" hint-placeholder-count="4">
+          <div class="r gl2" style="padding:12px 14px;gap:14px;border-radius:20px">
+            <span class="dot {{m.live}}" style="background:{{m.dot}}"></span>
+            <div class="c g1" style="gap:0"><b>{{m.name}}</b><span class="sm mu">{{m.meta}}</span></div>
+            <span class="mono sm">{{m.ip}}</span><span class="pill {{m.pc}}">{{m.state}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+    <section class="grp gl in" aria-label="Group 2" style="animation-delay:.08s">
+      <div class="gh"><b class="g1">WIN11-LAB</b><span class="pill p-ok"><span class="dot live" style="background:var(--ok);width:8px;height:8px"></span>Running</span><button type="button" class="ib" aria-label="Close group"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+      <div class="c" style="padding:22px;gap:12px">
+        <div class="r gl2" style="padding:0 8px 0 16px;height:56px;border-radius:16px"><span class="mono g1" style="font-size:20px">192.168.50.21</span><span class="sm mu">NAT</span><button type="button" class="ib" aria-label="Copy the IP address"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg></button></div>
+        <div class="r wrap" style="gap:8px"><button type="button" class="btn fill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"></path></svg>Remote Desktop</button><button type="button" class="btn ton">Reset to baseline</button><button type="button" class="btn out">Screenshot</button></div>
+        <span class="sm mu">Windows 11 · Hyper-V · 12 GB, 8 vCPU · project installer-proof</span>
+        <figure class="c gl2" style="margin:0;padding:14px 16px;gap:6px;border-radius:20px" aria-label="Live CPU use, last 60 seconds">
+          <div class="r"><b class="g1">CPU 23%</b><span class="sm mu">Memory 6.1 of 12 GB · live</span></div>
+          <svg viewBox="0 0 560 110" width="100%" height="110" aria-hidden="true"><defs><linearGradient id="shG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--seed)" stop-opacity=".35"></stop><stop offset="1" stop-color="var(--seed)" stop-opacity="0"></stop></linearGradient></defs><path d="M0 80 C40 70 60 90 100 74 S170 40 210 58 S280 86 320 62 S400 30 440 50 S510 72 540 60 L540 110 L0 110Z" fill="url(#shG)"></path><path d="M0 80 C40 70 60 90 100 74 S170 40 210 58 S280 86 320 62 S400 30 440 50 S510 72 540 60" fill="none" stroke="var(--seed)" stroke-width="3" stroke-linecap="round"></path><circle class="live" cx="540" cy="60" r="6" fill="var(--seed)"></circle></svg>
+        </figure>
+      </div>
+    </section>
+    <section class="grp gl in" aria-label="Running operations" style="animation-delay:.16s">
+      <div class="gh"><b class="g1">Running operations</b><button type="button" class="ib" aria-label="Resize the running operations panel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"></path></svg></button></div>
+      <div class="c" style="padding:16px 22px;gap:10px">
+        <div class="r"><span class="g1">Creating ubuntu-runner</span><span class="sm mu">Step 3 of 5 · 4 min</span><button type="button" class="btn txt" style="min-height:40px">Cancel</button></div>
+        <div class="bar" role="progressbar" aria-label="Creating ubuntu-runner" aria-valuenow="58" aria-valuemin="0" aria-valuemax="100"><i style="width:58%"></i></div>
+        <pre class="mono sm mu" style="margin:0;padding:10px 12px;border-radius:12px;background:var(--off);white-space:pre-wrap">cloud-init: installing docker.io
+cloud-init: installing codex-cli</pre>
+      </div>
+    </section>
+  </div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"density":{"editor":"enum","options":["comfortable","compact"],"default":"comfortable"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { active: 'machines', closed: {} }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state, dens = this.props.density ?? 'comfortable';
+    const all = [["machines","Machines"],["runner","Runners"],["receipts","Receipts"],["media","Media"],["build","Build"],["docs","Docs"],["settings","Settings"]].concat([['m:win11-lab', 'WIN11-LAB'], ['m:dc01', 'DC01']]);
+    const open = all.filter(([id]) => !st.closed[id]);
+    const close = (id) => { const c = Object.assign({}, st.closed, { [id]: true }); const left = all.filter(([x]) => !c[x]); this.setState({ closed: c, active: st.active === id ? (left[0] ? left[0][0] : '') : st.active }); };
+    const act = all.find(([id]) => id === st.active);
+    const R = {
+      densCls: dens === 'compact' ? 'cmp' : '',
+      tabs: open.map(([id, label]) => ({ label, on: id === st.active ? 'on' : '', sel: String(id === st.active), closeLabel: 'Close the ' + label + ' tab', pick: () => this.setState({ active: id }), close: () => close(id) })),
+      anyClosed: open.length < all.length, openAll: () => this.setState({ closed: {}, active: st.active || 'machines' }),
+      activeLabel: act ? act[1] : 'No tab',
+      rows: [['win11-lab', 'Windows 11 · Hyper-V', '192.168.50.21', 'Running', 'p-ok', true], ['dc01', 'Domain controller · VMware', 'Off', 'Off', 'p-off'], ['ubuntu-desk', 'Ubuntu Desktop 24.04 · VirtualBox', '192.168.50.33', 'Running', 'p-ok', true], ['ubuntu-runner', 'Ubuntu 24.04 · VMware', 'Installing', 'Creating', 'p-seed']]
+        .map(([name, meta, ip, state, pc, on]) => ({ name, meta, ip, state, pc, live: on ? 'live' : '', dot: on ? T.ok : pc === 'p-seed' ? s : T.line2 }))
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

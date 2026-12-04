@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Locks, unlock ladder, Support Tickets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.lk{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.lk *{box-sizing:border-box}
+.lk button,.lk input,.lk select,.lk textarea{font:inherit;color:inherit}
+.lk button{cursor:pointer}
+.lk h1,.lk h2,.lk h3,.lk p,.lk ul,.lk ol,.lk dl,.lk dd,.lk fieldset{margin:0;padding:0}
+.lk fieldset{border:0}
+.lk :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.lk .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.lk .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.lk .b1{width:52%;left:-14%;top:-22%;animation:lkD1 26s ease-in-out infinite alternate}
+.lk .b2{width:44%;right:-12%;top:4%;animation:lkD2 32s ease-in-out infinite alternate}
+.lk .b3{width:46%;left:26%;bottom:-30%;animation:lkD3 29s ease-in-out infinite alternate}
+.lk .b4{width:26%;right:14%;bottom:-6%;animation:lkD1 38s ease-in-out infinite alternate-reverse}
+.lk .b5{width:22%;left:8%;bottom:10%;animation:lkD2 41s ease-in-out infinite alternate-reverse}
+@keyframes lkD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes lkD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes lkD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.lk .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.lk .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.lk .in{animation:lkIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes lkIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.lk .r{display:flex;align-items:center;gap:12px}
+.lk .c{display:flex;flex-direction:column;gap:12px}
+.lk .g1{flex:1;min-width:0}
+.lk .h3{font-size:18px;line-height:24px;font-weight:680}
+.lk .sm{font-size:13px;line-height:18px}
+.lk .mu{color:var(--mute)}
+.lk .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.lk .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.lk .btn:active{border-radius:12px;transform:scale(.97)}
+.lk .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.lk .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.lk .ton{background:var(--tonal);color:var(--onTonal)}
+.lk .txt{background:transparent;color:var(--seedInk)}
+.lk .txt:hover,.lk .ib:hover{background:var(--hov)}
+.lk .out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.lk .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;border-radius:22px;background:transparent;color:var(--mute);transition:background .2s,border-radius .3s}
+.lk .ib:active{border-radius:12px}
+.lk .tf{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.lk .tf input,.lk .tf select,.lk .inp{height:48px;padding:0 16px;border:0;border-radius:14px;background:var(--fieldBg);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);font-size:15px;font-weight:500;transition:box-shadow .2s}
+.lk .tf input:focus,.lk .inp:focus{outline:none;box-shadow:inset 0 0 0 2px var(--seed)}
+.lk .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:650;white-space:nowrap}
+.lk .p-ok{background:var(--okBg);color:var(--ok)}
+.lk .p-bad{background:var(--badBg);color:var(--bad)}
+.lk .p-warn{background:var(--warnBg);color:var(--warn)}
+.lk .p-seed{background:var(--tonal);color:var(--onTonal)}
+.lk .p-off{background:var(--off);color:var(--mute)}
+.lk .tab{position:relative;display:flex;align-items:center;height:40px;border-radius:20px;transition:background .25s}
+.lk .tab>button:first-child{height:40px;padding:0 14px;border:0;background:transparent;font-weight:620;font-size:14px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.lk .tab:hover{background:var(--hov)}
+.lk .tab.on{background:var(--gl2);box-shadow:inset 0 1px 0 var(--edge),0 6px 18px var(--glowSoft)}
+.lk .tab.on>button:first-child{color:var(--seedInk)}
+.lk .tab .x{display:none;align-items:center;gap:4px;height:32px;margin-right:4px;padding:0 10px 0 6px;border:0;border-radius:16px;background:transparent;color:var(--mute);font-size:12px;font-weight:650}
+.lk .tab .x:hover{background:var(--hov)}
+.lk .tab.on .x,.lk .tab:hover .x,.lk .tab:focus-within .x{display:inline-flex}
+.lk.still *,.lk.still *::before,.lk.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.lk *,.lk *::before,.lk *::after{animation:none!important;transition:none!important}}
+.lk .shake{animation:lkSh .5s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes lkSh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.lk .pop{animation:lkPo .5s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes lkPo{from{transform:scale(.6)}}
+.lk .shim{background:linear-gradient(100deg,var(--off) 30%,var(--glowSoft) 50%,var(--off) 70%);background-size:250% 100%;animation:lkShm 2.6s linear infinite}
+@keyframes lkShm{from{background-position:150% 0}to{background-position:-100% 0}}
+.lk .mix{min-height:64px;padding:10px 14px;border:0;border-radius:18px;text-align:left;font-weight:620;font-size:14px;transition:transform .25s,background .2s,border-radius .3s}
+.lk .mix:hover{transform:translateY(-2px)}
+.lk .ans{min-height:48px;border:0;border-radius:16px;font-weight:650;transition:background .2s,border-radius .3s}
+</style>
+</helmet>
+<div class="lk {{still}}" style="width:1440px;height:780px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<div style="position:absolute;inset:0;padding:36px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;align-content:start;gap:20px">
+  <section class="gl in c" aria-label="Lock this element" style="padding:22px;gap:12px">
+    <div class="r"><span class="pill p-seed"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"></path></svg>Settings tab</span><b class="h3 g1">Lock this element</b><button type="button" class="ib" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+    <span class="sm mu">Choose exactly one. Each lock has its own credentials in the Windows credential vault; there is no master key.</span>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px" role="radiogroup" aria-label="Credential mix"><sc-for list="{{mixes}}" as="x" hint-placeholder-count="6"><button type="button" class="mix" role="radio" aria-checked="{{x.on}}" onClick="{{x.pick}}" style="background:{{x.bg}};color:{{x.ink}};box-shadow:{{x.ring}}">{{x.label}}</button></sc-for></div>
+    <div class="r"><span class="g1"></span><button type="button" class="btn out">Cancel</button><button type="button" class="btn fill">Next</button></div>
+  </section>
+  <section class="gl in c" aria-label="Unlock" style="padding:22px;gap:12px;animation-delay:.05s">
+    <div class="r" style="gap:12px"><button type="button" class="btn shim" disabled aria-disabled="true" style="color:var(--mute)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"></path></svg>Reset to baseline</button><span class="sm mu">Locked. Click to unlock.</span></div>
+    <div class="gl2 c" style="padding:16px;gap:10px;border-radius:22px">
+      <b>Unlock Reset to baseline</b>
+      <div class="r" style="gap:8px"><label class="tf g1">Password<input type="password" value="hunter22"></label><label class="tf" style="width:150px">Code<input class="mono" value="482 9" inputmode="numeric"></label></div>
+      <div class="r sm"><span class="g1" style="color:var(--warn);font-weight:600">2 of 5 tries left, then a 4 minute wait.</span><button type="button" class="btn txt" style="min-height:40px">Support Tickets</button></div>
+    </div>
+  </section>
+  <section class="gl in c" aria-label="Unlock ladder" style="padding:22px;gap:12px;animation-delay:.1s">
+    <div class="r"><b class="h3 g1">The unlock ladder</b><span class="sm mu">Clears the waiting, never the password</span></div>
+    <div class="r" style="gap:6px"><sc-for list="{{rungs}}" as="r" hint-placeholder-count="4"><div class="c g1" style="gap:4px"><div style="height:8px;border-radius:4px;background:{{r.bg}}"></div><span class="sm" style="font-weight:{{r.fw}}">{{r.label}}</span></div></sc-for></div>
+    <div class="r {{rungCls}}" style="gap:16px;padding:14px;border-radius:22px;background:var(--off)">
+      <span role="img" aria-label="A steamed dumpling with a translucent wrapper and pink filling" style="width:120px;height:120px;flex:none;border-radius:28px;background:radial-gradient(circle at 40% 35%,#fff6ea,#f5d2b0 45%,#f0a782 75%,#d9876a)"></span>
+      <div class="c g1" style="gap:8px"><b>Which dish is this?</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><sc-for list="{{answers}}" as="a" hint-placeholder-count="4"><button type="button" class="ans" onClick="{{a.pick}}" style="background:{{a.bg}};color:{{a.ink}}">{{a.label}}</button></sc-for></div><span class="sm" role="status" style="color:{{msgCol}};font-weight:600">{{msg}}</span></div>
+    </div>
+  </section>
+  <section class="gl in c" aria-label="Support Tickets" style="padding:22px;gap:12px;animation-delay:.15s">
+    <div class="r"><b class="h3 g1">Support Tickets</b><span class="pill p-ok">Ticket 0042 · Resolved</span></div>
+    <div class="c gl2" style="padding:0;border-radius:18px;overflow:hidden" aria-label="Describe what happened">
+      <div class="r" role="toolbar" aria-label="Formatting" style="gap:2px;padding:4px 8px;border-bottom:1px solid var(--line)"><button type="button" class="ib" style="width:36px;height:36px;font-weight:800" aria-label="Bold">B</button><button type="button" class="ib" style="width:36px;height:36px;font-style:italic" aria-label="Italic">I</button><button type="button" class="ib" style="width:36px;height:36px" aria-label="Bulleted list"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button><button type="button" class="ib" style="width:36px;height:36px" aria-label="Link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"></path></svg></button></div>
+      <p style="padding:12px 14px;min-height:64px">I locked <b>Settings</b> with a PIN and forgot it after the weekend.</p>
+    </div>
+    <div class="r sm" style="gap:8px;padding:10px 12px;border-radius:14px;background:var(--off)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"></path></svg><span class="mono g1">C:\Users\you\AppData\Roaming\MaterialVMLabs\locks</span><button type="button" class="btn ton" style="min-height:40px">Open folder</button><button type="button" class="ib" aria-label="Copy the path"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg></button></div>
+    <p class="sm mu">Nothing is sent anywhere and nobody is reading. Deleting a lock file still asks for both keys.</p>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":780}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { mix: 3, ans: '' }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state;
+    const MX = ['PIN', 'Password', 'PIN and password', 'Password and authenticator code', 'PIN and authenticator code', 'Password, PIN and authenticator code'];
+    const right = 'Har gow 蝦餃';
+    const R = {
+      mixes: MX.map((label, i) => ({ label, on: String(st.mix === i), pick: () => this.setState({ mix: i }), bg: st.mix === i ? T.tonal : T.off, ink: st.mix === i ? T.onTonal : T.ink, ring: st.mix === i ? 'inset 0 0 0 2px ' + s : 'none' })),
+      rungs: ['Dim sum', 'Ten sums', 'Whack-a-mole', 'The clock'].map((label, i) => ({ label, bg: i === 0 ? s : i === 1 && st.ans === right ? T.ok : T.off, fw: i === 0 ? 700 : 500 })),
+      answers: [right, 'Siu mai 燒賣', 'Char siu bao 叉燒包', 'Cheung fun 腸粉'].map((label) => ({ label, pick: () => this.setState({ ans: label }), bg: st.ans === label ? (label === right ? T.okBg : T.badBg) : T.gl2, ink: st.ans === label ? (label === right ? T.ok : T.bad) : T.ink })),
+      rungCls: st.ans === '' ? '' : st.ans === right ? 'pop' : 'shake',
+      msg: st.ans === '' ? 'One try per dish. Capped per hour.' : st.ans === right ? 'Right. Next rung: ten easy sums.' : 'Not this one. The wait stays as it is.', msgCol: st.ans === '' ? T.mute : st.ans === right ? T.ok : T.bad
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

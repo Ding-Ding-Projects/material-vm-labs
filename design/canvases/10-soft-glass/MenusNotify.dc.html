@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Context menu and notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.mn{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.mn *{box-sizing:border-box}
+.mn button,.mn input,.mn select,.mn textarea{font:inherit;color:inherit}
+.mn button{cursor:pointer}
+.mn h1,.mn h2,.mn h3,.mn p,.mn ul,.mn ol,.mn dl,.mn dd,.mn fieldset{margin:0;padding:0}
+.mn fieldset{border:0}
+.mn :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.mn .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.mn .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.mn .b1{width:52%;left:-14%;top:-22%;animation:mnD1 26s ease-in-out infinite alternate}
+.mn .b2{width:44%;right:-12%;top:4%;animation:mnD2 32s ease-in-out infinite alternate}
+.mn .b3{width:46%;left:26%;bottom:-30%;animation:mnD3 29s ease-in-out infinite alternate}
+.mn .b4{width:26%;right:14%;bottom:-6%;animation:mnD1 38s ease-in-out infinite alternate-reverse}
+.mn .b5{width:22%;left:8%;bottom:10%;animation:mnD2 41s ease-in-out infinite alternate-reverse}
+@keyframes mnD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes mnD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes mnD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.mn .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.mn .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.mn .in{animation:mnIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes mnIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.mn .r{display:flex;align-items:center;gap:12px}
+.mn .c{display:flex;flex-direction:column;gap:12px}
+.mn .g1{flex:1;min-width:0}
+.mn .wrap{flex-wrap:wrap}
+.mn .h1{font-size:44px;line-height:50px;font-weight:780;letter-spacing:-.025em;font-variation-settings:'opsz' 96}
+.mn .h2{font-size:28px;line-height:34px;font-weight:720;letter-spacing:-.015em}
+.mn .h3{font-size:18px;line-height:24px;font-weight:680}
+.mn .sm{font-size:13px;line-height:18px}
+.mn .mu{color:var(--mute)}
+.mn .eb{font-size:12px;line-height:16px;font-weight:720;letter-spacing:.12em;text-transform:uppercase;color:var(--seedInk)}
+.mn .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.mn .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.mn .btn:active{border-radius:12px;transform:scale(.97)}
+.mn .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.mn .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.mn .ton{background:var(--tonal);color:var(--onTonal)}
+.mn .txt{background:transparent;color:var(--seedInk)}
+.mn .txt:hover,.mn .ib:hover{background:var(--hov)}
+.mn .out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.mn .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;border-radius:22px;background:transparent;color:var(--mute);transition:background .2s,border-radius .3s}
+.mn .ib:active{border-radius:12px}
+.mn .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:0;border-radius:12px;background:transparent;box-shadow:inset 0 0 0 1px var(--line2);font-weight:600;font-size:14px;transition:background .2s,padding .2s,box-shadow .2s}
+.mn .chip[aria-pressed=true]{background:var(--tonal);color:var(--onTonal);box-shadow:none;padding-left:10px}
+.mn .chip[aria-pressed=false] .ck{display:none}
+.mn .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:650;white-space:nowrap}
+.mn .p-ok{background:var(--okBg);color:var(--ok)}
+.mn .p-bad{background:var(--badBg);color:var(--bad)}
+.mn .p-warn{background:var(--warnBg);color:var(--warn)}
+.mn .p-seed{background:var(--tonal);color:var(--onTonal)}
+.mn .p-off{background:var(--off);color:var(--mute)}
+.mn .dot{width:10px;height:10px;border-radius:5px;flex:none}
+.mn .tab.on .x,.mn .tab:hover .x,.mn .tab:focus-within .x{display:inline-flex}
+.mn.still *,.mn.still *::before,.mn.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.mn *,.mn *::before,.mn *::after{animation:none!important;transition:none!important}}
+.mn .menu{animation:mnRise .35s cubic-bezier(.2,0,0,1) both}
+@keyframes mnRise{from{opacity:0;transform:translate(-8px,-8px) scale(.94)}}
+.mn .mi{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;font-size:14px;text-align:left}
+.mn .mi:hover{background:var(--hov)}
+.mn .flare{animation:mnFl 1.6s ease-out .4s both}
+@keyframes mnFl{from{box-shadow:0 0 0 0 var(--glow),inset 0 1px 0 var(--edge)}to{box-shadow:0 0 0 22px transparent,inset 0 1px 0 var(--edge)}}
+.mn .slide{animation:mnSl .6s cubic-bezier(.2,0,0,1) both}
+@keyframes mnSl{from{opacity:0;transform:translateX(60px)}}
+.mn .toast{animation:mnTo .5s cubic-bezier(.34,1.4,.64,1) .8s both}
+@keyframes mnTo{from{opacity:0;transform:translateY(30px) scale(.9)}}
+</style>
+</helmet>
+<div class="mn {{still}}" style="width:1440px;height:960px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<div class="c" style="position:absolute;left:40px;top:40px;width:620px;gap:18px">
+  <span class="eb">Right-click anything</span><h1 class="h2" style="font-size:36px;line-height:42px">Every element has a menu</h1>
+  <article class="gl in c" aria-label="win11-lab" style="padding:20px;gap:14px;border-radius:28px;width:440px">
+    <div class="r"><span style="width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--tonal);color:var(--onTonal)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"></path></svg></span><div class="c g1" style="gap:0"><b class="h3">win11-lab</b><span class="sm mu">Windows 11 · Hyper-V · installer-proof</span></div><span class="pill p-ok">Running</span></div>
+    <div class="r gl2" style="height:48px;padding:0 16px;border-radius:14px"><span class="mono g1">192.168.50.21</span><span class="sm mu">NAT</span></div>
+    <div class="r"><button type="button" class="btn ton" onClick="{{toggle}}" aria-haspopup="menu" aria-expanded="{{menuOpen}}">Show menu</button><span class="sm mu">or right-click the card, or press Shift+F10</span></div>
+  </article>
+  <sc-if value="{{menu}}" hint-placeholder-val="{{ true }}">
+    <div class="gl menu c" role="menu" aria-label="Actions for win11-lab" style="position:absolute;left:300px;top:330px;width:340px;padding:8px;gap:2px;background:var(--gl2);border-radius:22px;z-index:2">
+      <sc-for list="{{items}}" as="it" hint-placeholder-count="10">
+        <sc-if value="{{it.sep}}" hint-placeholder-val="{{ false }}"><hr style="width:100%;border:0;border-top:1px solid var(--line);margin:4px 0"></sc-if>
+        <button type="button" class="mi" role="menuitem" style="color:{{it.col}}"><span class="g1">{{it.label}}</span><kbd class="mono sm mu">{{it.key}}</kbd></button>
+      </sc-for>
+    </div>
+  </sc-if>
+</div>
+<aside class="gl slide c" aria-label="Notifications" style="position:absolute;right:24px;top:24px;bottom:24px;width:560px;padding:22px;gap:14px;border-radius:32px">
+  <button type="button" aria-label="Resize the notifications sheet" style="position:absolute;left:-2px;top:50%;width:10px;height:64px;margin-top:-32px;border:0;border-radius:5px;background:var(--line2)"></button>
+  <div class="r"><h2 class="h2 g1">Notifications</h2><button type="button" class="btn txt">Clear all</button><button type="button" class="ib" aria-label="Close notifications"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+  <div class="r wrap" style="gap:8px"><sc-for list="{{chips}}" as="c" hint-placeholder-count="4"><button type="button" class="chip" aria-pressed="{{c.p}}" onClick="{{c.pick}}"><span class="ck"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>{{c.label}}</button></sc-for></div>
+  <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}"><div class="c g1" style="align-items:center;justify-content:center;text-align:center;gap:8px"><span style="color:var(--seedInk)"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"></path></svg></span><b class="h3">Nothing new</b><span class="mu">Finished jobs, failures and reminders land here. Nothing is ever only in a toast.</span></div></sc-if>
+  <div class="c" style="gap:10px">
+    <sc-for list="{{notes}}" as="n" hint-placeholder-count="4">
+      <article class="gl2 c {{n.cls}}" style="padding:14px 16px;gap:8px;border-radius:22px">
+        <div class="r" style="gap:10px"><span class="dot" style="background:{{n.dot}}"></span><b class="g1">{{n.title}}</b><span class="sm mu">{{n.when}}</span></div>
+        <span class="sm mu">{{n.body}}</span>
+        <div class="r" style="gap:6px"><button type="button" class="btn {{n.mainCls}}" style="min-height:40px">{{n.main}}</button><button type="button" class="btn txt" style="min-height:40px">{{n.alt}}</button></div>
+      </article>
+    </sc-for>
+  </div>
+</aside>
+<div class="toast r gl2" role="status" style="position:absolute;left:40px;bottom:40px;height:52px;padding:0 8px 0 18px;border-radius:26px;gap:12px;background:var(--inkBox);color:var(--onInkBox)">Copied 192.168.50.21<button type="button" class="btn" style="min-height:40px;background:transparent;color:inherit">Undo</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["loaded","empty"],"default":"loaded"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { menu: true, f: 'all' }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state, stage = this.props.stage ?? 'loaded';
+    const N = [
+      ['error', 'Media check failed', '2 min ago', 'The download stopped at 61%. The partial file is kept; Try again resumes it.', 'Try again', 'Open the log', T.bad, 'fill'],
+      ['done', 'Install finished · win11-lab', '14 min ago', 'Exit code 0 · Time taken 13 min 08 s · baseline snapshot taken', 'Open', 'Open Receipts', T.ok, 'ton'],
+      ['remind', 'Did you clean the mess yet?', '1 h ago', "Your brother’s expectations are sky high. Even an atom growing wrong will start a war!", 'Show me what to clean', 'Later', '#ffc24a', 'ton'],
+      ['running', 'Fresh build passed · ubuntu-desk', '3 h ago', 'Ding-Ding-Projects/material-vm-labs at 4f2c9e1 · receipt written', 'Open the receipt', 'Copy the link', s, 'ton']
+    ];
+    const R = {
+      menu: st.menu, menuOpen: String(st.menu), toggle: () => this.setState({ menu: !st.menu }),
+      items: [['Open', 'Enter'], ['Stop', 'Ctrl+.'], ['Reset to baseline', 'Ctrl+R'], ['Screenshot', 'Ctrl+Shift+S'], ['Copy the IP address', 'Ctrl+Shift+C', 1], ['Copy text', 'Ctrl+C'], ['Find in the command palette', 'Ctrl+Shift+F', 1], ['Edit appearance...', 'Ctrl+Shift+E'], ['Lock this element', 'Ctrl+Shift+L'], ['Delete machine...', 'Delete', 1]]
+        .map(([label, key, sep], i) => ({ label, key, sep: !!sep, col: i === 9 ? T.bad : T.ink })),
+      chips: [['all', 'All'], ['error', 'Errors'], ['done', 'Done'], ['remind', 'Reminders']].map(([id, label]) => ({ label, p: String(st.f === id), pick: () => this.setState({ f: id }) })),
+      isEmpty: stage === 'empty',
+      notes: stage === 'empty' ? [] : N.filter((n) => st.f === 'all' || n[0] === st.f || (st.f === 'done' && n[0] === 'running')).map((n, i) => ({ title: n[1], when: n[2], body: n[3], main: n[4], alt: n[5], dot: n[6], mainCls: n[7], cls: i === 0 ? 'flare in' : 'in' }))
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

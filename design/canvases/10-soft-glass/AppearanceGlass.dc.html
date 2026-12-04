@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Appearance</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.ap{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.ap *{box-sizing:border-box}
+.ap button,.ap input,.ap select,.ap textarea{font:inherit;color:inherit}
+.ap button{cursor:pointer}
+.ap h1,.ap h2,.ap h3,.ap p,.ap ul,.ap ol,.ap dl,.ap dd,.ap fieldset{margin:0;padding:0}
+.ap fieldset{border:0}
+.ap :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.ap .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.ap .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.ap .b1{width:52%;left:-14%;top:-22%;animation:apD1 26s ease-in-out infinite alternate}
+.ap .b2{width:44%;right:-12%;top:4%;animation:apD2 32s ease-in-out infinite alternate}
+.ap .b3{width:46%;left:26%;bottom:-30%;animation:apD3 29s ease-in-out infinite alternate}
+.ap .b4{width:26%;right:14%;bottom:-6%;animation:apD1 38s ease-in-out infinite alternate-reverse}
+.ap .b5{width:22%;left:8%;bottom:10%;animation:apD2 41s ease-in-out infinite alternate-reverse}
+@keyframes apD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes apD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes apD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.ap .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.ap .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.ap .in{animation:apIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes apIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.ap .r{display:flex;align-items:center;gap:12px}
+.ap .c{display:flex;flex-direction:column;gap:12px}
+.ap .g1{flex:1;min-width:0}
+.ap .wrap{flex-wrap:wrap}
+.ap .h3{font-size:18px;line-height:24px;font-weight:680}
+.ap .sm{font-size:13px;line-height:18px}
+.ap .mu{color:var(--mute)}
+.ap .eb{font-size:12px;line-height:16px;font-weight:720;letter-spacing:.12em;text-transform:uppercase;color:var(--seedInk)}
+.ap .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.ap .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.ap .btn:active{border-radius:12px;transform:scale(.97)}
+.ap .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.ap .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.ap .ton{background:var(--tonal);color:var(--onTonal)}
+.ap .txt{background:transparent;color:var(--seedInk)}
+.ap .txt:hover,.ap .ib:hover{background:var(--hov)}
+.ap .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;border-radius:22px;background:transparent;color:var(--mute);transition:background .2s,border-radius .3s}
+.ap .ib:active{border-radius:12px}
+.ap .tf input,.ap .tf select,.ap .inp{height:48px;padding:0 16px;border:0;border-radius:14px;background:var(--fieldBg);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);font-size:15px;font-weight:500;transition:box-shadow .2s}
+.ap .tf input:focus,.ap .inp:focus{outline:none;box-shadow:inset 0 0 0 2px var(--seed)}
+.ap .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:650;white-space:nowrap}
+.ap .p-ok{background:var(--okBg);color:var(--ok)}
+.ap .p-bad{background:var(--badBg);color:var(--bad)}
+.ap .p-warn{background:var(--warnBg);color:var(--warn)}
+.ap .p-seed{background:var(--tonal);color:var(--onTonal)}
+.ap .p-off{background:var(--off);color:var(--mute)}
+.ap .bar{position:relative;height:8px;border-radius:4px;background:var(--off);overflow:hidden}
+.ap .bar>i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:linear-gradient(90deg,var(--seed),#7b68ff,#ff6fa3,var(--seed));background-size:300% 100%;animation:apFlow 2.4s linear infinite}
+@keyframes apFlow{to{background-position:-300% 0}}
+.ap .tab{position:relative;display:flex;align-items:center;height:40px;border-radius:20px;transition:background .25s}
+.ap .tab>button:first-child{height:40px;padding:0 14px;border:0;background:transparent;font-weight:620;font-size:14px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.ap .tab:hover{background:var(--hov)}
+.ap .tab.on{background:var(--gl2);box-shadow:inset 0 1px 0 var(--edge),0 6px 18px var(--glowSoft)}
+.ap .tab.on>button:first-child{color:var(--seedInk)}
+.ap .tab .x{display:none;align-items:center;gap:4px;height:32px;margin-right:4px;padding:0 10px 0 6px;border:0;border-radius:16px;background:transparent;color:var(--mute);font-size:12px;font-weight:650}
+.ap .tab .x:hover{background:var(--hov)}
+.ap .tab.on .x,.ap .tab:hover .x,.ap .tab:focus-within .x{display:inline-flex}
+.ap.still *,.ap.still *::before,.ap.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.ap *,.ap *::before,.ap *::after{animation:none!important;transition:none!important}}
+.ap .ants{animation:apAn 1.2s linear infinite}
+@keyframes apAn{to{stroke-dashoffset:-24}}
+.ap .hue{animation:apHu 30s linear infinite}
+@keyframes apHu{to{transform:rotate(360deg)}}
+.ap .rb{background:linear-gradient(90deg,#ff6fa3,#ffc24a,#2fd59a,#0B7DA3,#7b68ff,#ff6fa3);background-size:300% 100%;animation:apRb 6s linear infinite}
+@keyframes apRb{to{background-position:-300% 0}}
+.ap .pk{transition:all .45s cubic-bezier(.34,1.4,.64,1)}
+.ap .lg{width:64px;height:64px;border:0;display:grid;place-items:center;transition:border-radius .4s cubic-bezier(.34,1.4,.64,1),transform .2s}
+.ap .lg:active{transform:scale(.94)}
+.ap .opt{min-height:40px;padding:0 12px;border:0;border-radius:12px;font-weight:620;font-size:13px}
+</style>
+</helmet>
+<div class="ap {{still}}" style="width:1440px;height:960px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<div style="position:absolute;inset:0;padding:36px;display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:1fr 1fr;gap:20px">
+  <section class="gl in r" aria-label="Edit appearance" style="grid-row:1 / 3;padding:24px;gap:20px;align-items:stretch">
+    <div class="c g1" style="gap:12px;justify-content:center;align-items:center;position:relative">
+      <span class="eb" style="position:absolute;top:0;left:0">Edit appearance · Ctrl+Shift+E</span>
+      <div style="position:relative;padding:14px">
+        <svg aria-hidden="true" style="position:absolute;inset:0;overflow:visible" width="100%" height="100%"><rect x="2" y="2" width="calc(100% - 4px)" height="calc(100% - 4px)" rx="{{rOuter}}" fill="none" stroke="url(#apG)" stroke-width="3" stroke-dasharray="8 4" class="ants"></rect><defs><linearGradient id="apG"><stop offset="0" stop-color="var(--seed)"></stop><stop offset=".5" stop-color="#ff6fa3"></stop><stop offset="1" stop-color="#ffc24a"></stop></linearGradient></defs></svg>
+        <article class="pk c" aria-label="win11-lab, being edited" style="width:330px;padding:18px;gap:12px;border-radius:{{r}}px;background:{{cardBg}};color:{{cardInk}};box-shadow:{{elev}}">
+          <div class="r"><span style="width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.25)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"></path></svg></span><b class="g1" style="font-size:19px;font-weight:{{wght}}">win11-lab</b><span class="pill" style="background:rgba(255,255,255,.25)">Running</span></div>
+          <span class="mono" style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.2)">192.168.50.21</span>
+        </article>
+      </div>
+      <span class="sm mu">Click any element to edit it. Escape cancels.</span>
+    </div>
+    <div class="c gl2" style="width:300px;padding:18px;gap:12px;border-radius:26px">
+      <div class="r" role="tablist" aria-label="State" style="gap:4px"><button type="button" role="tab" aria-selected="true" class="opt" style="background:var(--tonal);color:var(--onTonal)">Default</button><button type="button" role="tab" aria-selected="false" class="opt" style="background:transparent">Hover</button><button type="button" role="tab" aria-selected="false" class="opt" style="background:transparent">Pressed</button></div>
+      <span class="sm mu">Per-state editing: not built yet.</span>
+      <b class="sm">Corner radius · {{r}}px</b>
+      <div class="r" style="gap:4px"><sc-for list="{{radii}}" as="o" hint-placeholder-count="5"><button type="button" class="opt g1" aria-pressed="{{o.p}}" onClick="{{o.pick}}" style="background:{{o.bg}};color:{{o.ink}}">{{o.n}}</button></sc-for></div>
+      <b class="sm">Colour role</b>
+      <div class="r wrap" style="gap:4px"><sc-for list="{{roles}}" as="o" hint-placeholder-count="4"><button type="button" class="opt" aria-pressed="{{o.p}}" onClick="{{o.pick}}" style="background:{{o.bg}};color:{{o.ink}}">{{o.n}}</button></sc-for></div>
+      <b class="sm">Elevation · level {{el}}</b>
+      <div class="r" style="gap:4px"><sc-for list="{{elevs}}" as="o" hint-placeholder-count="6"><button type="button" class="opt g1" aria-pressed="{{o.p}}" onClick="{{o.pick}}" style="background:{{o.bg}};color:{{o.ink}};padding:0">{{o.n}}</button></sc-for></div>
+      <b class="sm">Type weight · {{wght}}</b><div class="bar"><i style="width:62%;animation:none;background:var(--seed)"></i></div>
+      <b class="sm">Shape morph target · 8px</b><div class="bar"><i style="width:20%;animation:none;background:var(--seed)"></i></div>
+      <span class="g1"></span>
+      <div class="r" style="gap:6px"><button type="button" class="btn txt" style="min-height:40px">Element reset</button><span class="g1"></span><button type="button" class="btn ton" style="min-height:40px">Export</button></div>
+    </div>
+  </section>
+  <section class="gl in r" aria-label="Colour picker" style="padding:22px;gap:20px;animation-delay:.06s">
+    <div style="position:relative;width:200px;height:200px;flex:none">
+      <span class="hue" aria-hidden="true" style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff3b3b,#ffc24a,#2fd59a,#0bc0d8,#0B7DA3,#7b68ff,#ff6fa3,#ff3b3b)"></span>
+      <span aria-hidden="true" style="position:absolute;inset:28px;border-radius:50%;background:var(--gl2)"></span>
+      <button type="button" aria-label="Hue 196 degrees" style="position:absolute;left:4px;top:90px;width:22px;height:22px;border-radius:11px;border:3px solid #fff;background:var(--seed);box-shadow:0 2px 8px rgba(0,0,0,.3)"></button>
+      <span style="position:absolute;inset:60px;border-radius:50%;background:var(--seed);box-shadow:0 10px 30px var(--glow)"></span>
+    </div>
+    <div class="c g1" style="gap:8px">
+      <b class="h3">Colour picker</b>
+      <sc-for list="{{spaces}}" as="c" hint-placeholder-count="4"><div class="r sm" style="gap:8px;min-height:30px"><span class="mu" style="width:56px">{{c.k}}</span><span class="mono g1">{{c.v}}</span><button type="button" class="ib" style="width:36px;height:36px" aria-label="Copy {{c.k}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg></button></div></sc-for>
+      <span class="pill p-ok" style="align-self:flex-start">White text 4.7:1 · AA</span>
+      <div class="r" style="gap:6px"><span class="rb" style="width:36px;height:36px;border-radius:12px" role="img" aria-label="Animated rainbow"></span><span style="width:36px;height:36px;border-radius:12px;background:#5B4FD6"></span><span style="width:36px;height:36px;border-radius:12px;background:#C23A75"></span><span class="g1"></span><button type="button" class="btn ton" style="min-height:40px">EyeDropper</button></div>
+    </div>
+  </section>
+  <section class="gl in c" aria-label="Logo and name" style="padding:22px;gap:12px;animation-delay:.12s">
+    <b class="h3">Logo</b>
+    <div class="r" style="gap:10px"><sc-for list="{{logos}}" as="l" hint-placeholder-count="4"><button type="button" class="lg" aria-pressed="{{l.p}}" aria-label="{{l.label}}" onClick="{{l.pick}}" style="border-radius:{{l.r}};background:{{l.bg}};box-shadow:{{l.ring}}"></button></sc-for><button type="button" class="lg" aria-label="Upload your own image" style="border-radius:20px;background:var(--off);color:var(--mute)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"></path></svg></button></div>
+    <span class="sm mu">PNG, JPEG or WebP, up to 8 MB; decoded on this PC and never sent anywhere. Fit, crop and focal point after upload.</span>
+    <b class="h3" style="margin-top:6px">Name of this app</b>
+    <div class="r" style="gap:8px"><input class="inp g1" aria-label="Display name" value="My lab bench"><button type="button" class="btn fill">Rename</button><button type="button" class="btn txt">Reset</button></div>
+    <span class="sm mu">Changes only the name you see. Folders, installer and update feed keep the shipped name.</span>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { r: 28, role: 'primary', el: 2, logo: 0 }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state;
+    const roles = { primary: [s, '#fff'], tertiary: ['#C23A75', '#fff'], surface: [T.gl2, T.ink], error: [T.bad, T.onBad] };
+    const pick = (k, v) => () => this.setState({ [k]: v });
+    const btn = (on) => ({ bg: on ? s : T.off, ink: on ? '#fff' : T.ink });
+    const R = {
+      r: st.r, rOuter: st.r + 12, cardBg: roles[st.role][0], cardInk: roles[st.role][1], wght: 680,
+      elev: ['none', '0 1px 3px rgba(0,0,0,.2)', '0 4px 12px rgba(0,0,0,.2)', '0 8px 22px rgba(0,0,0,.22)', '0 14px 34px rgba(0,0,0,.24)', '0 22px 50px rgba(0,0,0,.28)'][st.el], el: st.el,
+      radii: [8, 16, 24, 28, 36].map((n) => Object.assign({ n, p: String(st.r === n), pick: pick('r', n) }, btn(st.r === n))),
+      roles: Object.keys(roles).map((n) => Object.assign({ n: n[0].toUpperCase() + n.slice(1), p: String(st.role === n), pick: pick('role', n) }, btn(st.role === n))),
+      elevs: [0, 1, 2, 3, 4, 5].map((n) => Object.assign({ n, p: String(st.el === n), pick: pick('el', n) }, btn(st.el === n))),
+      spaces: [['HEX', '#0B7DA3'], ['RGB', 'rgb(11 125 163)'], ['HSL', 'hsl(195 87% 34%)'], ['OKLCH', 'oklch(0.54 0.11 228)']].map(([k, v]) => ({ k, v })),
+      logos: [['Petal', '20px 32px 20px 32px', 'linear-gradient(135deg,' + s + ',#7b68ff 60%,#ff6fa3)'], ['Pill', '32px', 'linear-gradient(135deg,#2fd59a,' + s + ')'], ['Gem', '12px', 'linear-gradient(135deg,#ffc24a,#ff6fa3)'], ['Orbit', '50%', 'conic-gradient(' + s + ',#7b68ff,#ff6fa3,#ffc24a,' + s + ')']]
+        .map(([label, r, bg], i) => ({ label: 'Logo preset ' + label, r, bg, p: String(st.logo === i), pick: pick('logo', i), ring: st.logo === i ? '0 0 0 3px var(--gl2),0 0 0 6px ' + s : 'none' }))
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

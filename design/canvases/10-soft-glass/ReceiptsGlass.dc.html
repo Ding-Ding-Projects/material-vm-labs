@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Receipts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.re{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.re *{box-sizing:border-box}
+.re button,.re input,.re select,.re textarea{font:inherit;color:inherit}
+.re button{cursor:pointer}
+.re h1,.re h2,.re h3,.re p,.re ul,.re ol,.re dl,.re dd,.re fieldset{margin:0;padding:0}
+.re fieldset{border:0}
+.re :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.re .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.re .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.re .b1{width:52%;left:-14%;top:-22%;animation:reD1 26s ease-in-out infinite alternate}
+.re .b2{width:44%;right:-12%;top:4%;animation:reD2 32s ease-in-out infinite alternate}
+.re .b3{width:46%;left:26%;bottom:-30%;animation:reD3 29s ease-in-out infinite alternate}
+.re .b4{width:26%;right:14%;bottom:-6%;animation:reD1 38s ease-in-out infinite alternate-reverse}
+.re .b5{width:22%;left:8%;bottom:10%;animation:reD2 41s ease-in-out infinite alternate-reverse}
+@keyframes reD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes reD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes reD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.re .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.re .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.re .in{animation:reIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes reIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.re .r{display:flex;align-items:center;gap:12px}
+.re .c{display:flex;flex-direction:column;gap:12px}
+.re .g1{flex:1;min-width:0}
+.re .h1{font-size:44px;line-height:50px;font-weight:780;letter-spacing:-.025em;font-variation-settings:'opsz' 96}
+.re .h3{font-size:18px;line-height:24px;font-weight:680}
+.re .sm{font-size:13px;line-height:18px}
+.re .mu{color:var(--mute)}
+.re .eb{font-size:12px;line-height:16px;font-weight:720;letter-spacing:.12em;text-transform:uppercase;color:var(--seedInk)}
+.re .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.re .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.re .btn:active{border-radius:12px;transform:scale(.97)}
+.re .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.re .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.re .ton{background:var(--tonal);color:var(--onTonal)}
+.re .txt{background:transparent;color:var(--seedInk)}
+.re .txt:hover,.re .ib:hover{background:var(--hov)}
+.re .out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.re .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;border-radius:22px;background:transparent;color:var(--mute);transition:background .2s,border-radius .3s}
+.re .ib:active{border-radius:12px}
+.re .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:0;border-radius:12px;background:transparent;box-shadow:inset 0 0 0 1px var(--line2);font-weight:600;font-size:14px;transition:background .2s,padding .2s,box-shadow .2s}
+.re .chip[aria-pressed=true]{background:var(--tonal);color:var(--onTonal);box-shadow:none;padding-left:10px}
+.re .chip[aria-pressed=false] .ck{display:none}
+.re .tf input,.re .tf select,.re .inp{height:48px;padding:0 16px;border:0;border-radius:14px;background:var(--fieldBg);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);font-size:15px;font-weight:500;transition:box-shadow .2s}
+.re .tf input:focus,.re .inp:focus{outline:none;box-shadow:inset 0 0 0 2px var(--seed)}
+.re .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:650;white-space:nowrap}
+.re .p-ok{background:var(--okBg);color:var(--ok)}
+.re .p-bad{background:var(--badBg);color:var(--bad)}
+.re .p-warn{background:var(--warnBg);color:var(--warn)}
+.re .p-seed{background:var(--tonal);color:var(--onTonal)}
+.re .p-off{background:var(--off);color:var(--mute)}
+.re .dot{width:10px;height:10px;border-radius:5px;flex:none}
+.re .skel{background:linear-gradient(90deg,var(--off) 0%,var(--hov) 50%,var(--off) 100%);background-size:200% 100%;animation:reSk 1.6s linear infinite;border-radius:12px}
+@keyframes reSk{from{background-position:200% 0}to{background-position:-200% 0}}
+.re .tab{position:relative;display:flex;align-items:center;height:40px;border-radius:20px;transition:background .25s}
+.re .tab>button:first-child{height:40px;padding:0 14px;border:0;background:transparent;font-weight:620;font-size:14px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.re .tab:hover{background:var(--hov)}
+.re .tab.on{background:var(--gl2);box-shadow:inset 0 1px 0 var(--edge),0 6px 18px var(--glowSoft)}
+.re .tab.on>button:first-child{color:var(--seedInk)}
+.re .tab .x{display:none;align-items:center;gap:4px;height:32px;margin-right:4px;padding:0 10px 0 6px;border:0;border-radius:16px;background:transparent;color:var(--mute);font-size:12px;font-weight:650}
+.re .tab .x:hover{background:var(--hov)}
+.re .tab.on .x,.re .tab:hover .x,.re .tab:focus-within .x{display:inline-flex}
+.re .rail{display:flex;flex-direction:column;align-items:center;gap:6px;width:88px;padding:14px 0}
+.re .ri{display:flex;flex-direction:column;align-items:center;gap:4px;width:80px;min-height:60px;padding:4px 0;border:0;background:transparent;font-size:12px;font-weight:620;color:var(--mute)}
+.re .ri>span{width:56px;height:32px;border-radius:16px;display:grid;place-items:center;transition:background .25s,width .3s}
+.re .ri:hover>span{background:var(--hov)}
+.re .ri.on{color:var(--ink)}
+.re .ri.on>span{background:var(--tonal);color:var(--onTonal)}
+.re.still *,.re.still *::before,.re.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.re *,.re *::before,.re *::after{animation:none!important;transition:none!important}}
+.re .burst{animation:reBu 1.3s ease-out .2s both}
+@keyframes reBu{from{box-shadow:0 0 0 0 var(--okRing),0 0 0 0 rgba(255,111,163,.5),0 0 0 0 rgba(123,104,255,.5)}to{box-shadow:0 0 0 18px transparent,0 0 0 36px transparent,0 0 0 54px transparent}}
+.re .shake{animation:reSh .5s cubic-bezier(.36,.07,.19,.97) .3s both}
+@keyframes reSh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.re .line{animation:reLn .4s ease both}
+@keyframes reLn{from{opacity:0;transform:translateY(6px)}}
+.re .caret{animation:reCa 1s steps(2) infinite}
+@keyframes reCa{50%{opacity:0}}
+.re .menu{animation:reRi .3s cubic-bezier(.2,0,0,1) both}
+@keyframes reRi{from{opacity:0;transform:translateY(-8px) scale(.96)}}
+.re .mi{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;text-align:left;font-size:14px}
+.re .mi:hover{background:var(--hov)}
+</style>
+</helmet>
+<div class="re {{still}}" style="width:1440px;height:960px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<div class="c" style="position:absolute;inset:0;padding:12px 14px 14px;gap:8px">
+<header class="r" style="height:48px;padding:0 4px 0 10px">
+  <span aria-hidden="true" style="width:30px;height:30px;border-radius:10px 16px 10px 16px;background:linear-gradient(135deg,var(--seed),#7b68ff 60%,#ff6fa3);box-shadow:0 6px 16px var(--glow)"></span>
+  <b style="font-size:15px;font-weight:720">Material VM Labs</b>
+  <span class="pill p-off" title="Version and when this build was made">0.1.0 · updated 3 Dec 2026</span>
+  <span class="g1"></span>
+  <button type="button" class="r gl2" style="height:40px;width:420px;padding:0 8px 0 14px;border:0;border-radius:20px;gap:10px;color:var(--mute);font-size:14px" aria-label="Open the command palette, Ctrl+Shift+F"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><span class="g1" style="text-align:left">Search or run a command</span><kbd class="mono sm" style="padding:2px 8px;border-radius:8px;background:var(--off)">Ctrl+Shift+F</kbd></button>
+  <span class="g1"></span>
+  <button type="button" class="ib" aria-label="Notifications, 2 unread" style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"></path></svg><span style="position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:5px;background:#ff6fa3;box-shadow:0 0 0 2px var(--gl2)"></span></button>
+  <button type="button" class="ib" aria-label="Minimise"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"></path></svg></button><button type="button" class="ib" aria-label="Maximise"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5z"></path></svg></button><button type="button" class="ib" aria-label="Close the window"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</header>
+<div class="r" style="flex:1;min-height:0;align-items:stretch;gap:12px">
+<nav class="rail gl" aria-label="Pages" style="border-radius:28px">
+  <button type="button" class="fill" aria-label="Create machine" style="width:56px;height:56px;border:0;border-radius:18px;display:grid;place-items:center;margin-bottom:10px;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+  <button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12M7 21v-6h10v6"></path></svg></span>Machines</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"></path></svg></span>Runners</button><button type="button" class="ri on" aria-current="page"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"></path></svg></span>Receipts</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"></path></svg></span>Media</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6l4 4-8 8H6v-4zM16 4l4 4"></path></svg></span>Build</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM14 4v5h5"></path></svg></span>Docs</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4"></path></svg></span>Settings</button>
+</nav>
+<div class="c g1" style="gap:10px;min-height:0">
+<div class="r" role="tablist" aria-label="Open tabs" style="gap:4px;height:48px;padding:4px;border-radius:24px" >
+  <div class="tab"><button type="button" role="tab" aria-selected="false">Machines</button><button type="button" class="x" aria-label="Close the Machines tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Runners</button><button type="button" class="x" aria-label="Close the Runners tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab on"><button type="button" role="tab" aria-selected="true">Receipts</button><button type="button" class="x" aria-label="Close the Receipts tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Media</button><button type="button" class="x" aria-label="Close the Media tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Build</button><button type="button" class="x" aria-label="Close the Build tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Docs</button><button type="button" class="x" aria-label="Close the Docs tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Settings</button><button type="button" class="x" aria-label="Close the Settings tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div>
+  <span class="g1"></span><button type="button" class="ib" aria-label="New tab, Ctrl+T"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+<main class="gl in" style="flex:1;min-height:0;overflow:hidden;padding:28px 32px;position:relative">
+<div class="c" style="gap:16px;height:100%">
+  <div class="r" style="align-items:flex-end;gap:20px"><div class="c g1" style="gap:2px"><span class="eb">Fresh builds, proven</span><h1 class="h1">Receipts</h1><span class="mu">4 receipts in D:\Labs\runs</span></div><button type="button" class="btn out">Open runs folder</button><div style="position:relative"><button type="button" class="btn fill" aria-haspopup="menu" aria-expanded="{{menuStr}}" onClick="{{toggle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>Export</button>
+  <sc-if value="{{menu}}" hint-placeholder-val="{{ true }}"><div class="gl menu c" role="menu" aria-label="Export receipts" style="position:absolute;right:0;top:56px;width:320px;padding:8px;gap:2px;background:var(--gl2);border-radius:22px;z-index:3"><sc-for list="{{formats}}" as="f" hint-placeholder-count="7"><button type="button" class="mi" role="menuitem"><b style="width:96px">{{f.n}}</b><span class="sm mu g1">{{f.d}}</span></button></sc-for></div></sc-if></div></div>
+  <div class="r" style="gap:10px"><label class="r inp g1" style="height:44px;gap:8px;border-radius:22px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><input aria-label="Search receipts" placeholder="Search receipts" style="border:0;background:transparent;outline:none;width:100%;color:var(--ink)"></label><button type="button" class="chip" aria-pressed="false">.* Regex</button><span class="pill p-ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"></path></svg>Public status: published</span></div>
+  <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}"><div class="c" style="gap:12px"><div class="skel" style="height:110px;border-radius:24px"></div><div class="skel" style="height:110px;border-radius:24px"></div></div></sc-if>
+  <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="gl2 c" style="align-items:center;padding:60px;gap:10px;text-align:center;border-radius:28px"><b class="h3">No receipts yet</b><span class="mu" style="max-width:520px">A receipt is written for every fresh-host build, bound to the exact commit. Run a fresh build from a machine card or the Build page.</span><button type="button" class="btn fill">Open Build</button></div></sc-if>
+  <sc-for list="{{recs}}" as="r" hint-placeholder-count="3">
+    <article class="gl2 c in {{r.glow}}" style="padding:16px 20px;gap:10px;border-radius:24px;animation-delay:{{r.delay}}">
+      <div class="r"><span class="dot" style="width:12px;height:12px;border-radius:6px;background:{{r.dot}}"></span><b class="mono g1">{{r.repo}}</b><span class="pill {{r.pc}}">{{r.verdict}}</span><button type="button" class="btn txt" style="min-height:40px" onClick="{{r.toggle}}" aria-expanded="{{r.openStr}}">{{r.more}}</button></div>
+      <span class="sm mu">{{r.line}}</span>
+      <sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}"><dl style="display:grid;grid-template-columns:200px 1fr;gap:6px 16px;padding:12px 14px;border-radius:16px;background:var(--off)" class="sm"><dt class="mu">Machine</dt><dd>win11-lab · Hyper-V · 12 GB, 8 vCPU</dd><dt class="mu">Dependencies acquired</dt><dd>3 new folders (412 MB), 4 tools on PATH, 2 programs, 1 Chocolatey package</dd><dt class="mu">Command</dt><dd class="mono">build.bat /s</dd></dl>
+        <div class="r" style="gap:8px"><button type="button" class="btn ton" style="min-height:40px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"></path></svg>Open in VS Code</button><button type="button" class="btn txt" style="min-height:40px">Copy the link</button></div></sc-if>
+    </article>
+  </sc-for>
+</div>
+</main>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["loaded","loading","empty"],"default":"loaded"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { menu: true, open: 0 }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state, stage = this.props.stage ?? 'loaded';
+    const rows = [['Ding-Ding-Projects/material-vm-labs@4f2c9e1', 'passed', 'Fresh build on win11-lab · 11 min 52 s · 3 Dec 2026, 14:02'], ['Ding-Ding-Projects/map-editor@a91d0c3', 'failed', 'Installer test on win11-lab · exit code 1603 · 2 Dec 2026, 18:40'], ['Ding-Ding-Projects/material-asus-router@77be210', 'passed', 'Fresh build on debian-ci · 4 min 10 s · 2 Dec 2026, 09:15']];
+    const R = {
+      menu: st.menu, menuStr: String(st.menu), toggle: () => this.setState({ menu: !st.menu }),
+      formats: [['JSON', 'Every field, machine-readable'], ['CSV', 'One row per receipt'], ['Markdown', 'For a README or issue'], ['HTML', 'A styled page'], ['PDF', 'For printing and sharing'], ['ZIP', 'All of the above with logs'], ['VS Code', 'Open the export as a workspace']].map(([n, dd]) => ({ n, d: dd })),
+      loading: stage === 'loading', empty: stage === 'empty',
+      recs: stage !== 'loaded' ? [] : rows.map(([repo, v, line], i) => ({ repo, line, verdict: v === 'passed' ? 'Passed' : 'Failed', pc: v === 'passed' ? 'p-ok' : 'p-bad', dot: v === 'passed' ? T.ok : T.bad, open: st.open === i, openStr: String(st.open === i), more: st.open === i ? 'Less' : 'Details', toggle: () => this.setState({ open: st.open === i ? -1 : i }), glow: i === 0 ? 'burst' : '', delay: (i * 0.06) + 's' }))
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

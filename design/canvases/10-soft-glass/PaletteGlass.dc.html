@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Command palette</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.pa{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.pa *{box-sizing:border-box}
+.pa button,.pa input,.pa select,.pa textarea{font:inherit;color:inherit}
+.pa button{cursor:pointer}
+.pa h1,.pa h2,.pa h3,.pa p,.pa ul,.pa ol,.pa dl,.pa dd,.pa fieldset{margin:0;padding:0}
+.pa fieldset{border:0}
+.pa :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.pa .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.pa .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.pa .b1{width:52%;left:-14%;top:-22%;animation:paD1 26s ease-in-out infinite alternate}
+.pa .b2{width:44%;right:-12%;top:4%;animation:paD2 32s ease-in-out infinite alternate}
+.pa .b3{width:46%;left:26%;bottom:-30%;animation:paD3 29s ease-in-out infinite alternate}
+.pa .b4{width:26%;right:14%;bottom:-6%;animation:paD1 38s ease-in-out infinite alternate-reverse}
+.pa .b5{width:22%;left:8%;bottom:10%;animation:paD2 41s ease-in-out infinite alternate-reverse}
+@keyframes paD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes paD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes paD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.pa .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.pa .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.pa .in{animation:paIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes paIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.pa .r{display:flex;align-items:center;gap:12px}
+.pa .c{display:flex;flex-direction:column;gap:12px}
+.pa .g1{flex:1;min-width:0}
+.pa .wrap{flex-wrap:wrap}
+.pa .h3{font-size:18px;line-height:24px;font-weight:680}
+.pa .sm{font-size:13px;line-height:18px}
+.pa .mu{color:var(--mute)}
+.pa .eb{font-size:12px;line-height:16px;font-weight:720;letter-spacing:.12em;text-transform:uppercase;color:var(--seedInk)}
+.pa .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.pa .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.pa .btn:active{border-radius:12px;transform:scale(.97)}
+.pa .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.pa .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.pa .ton{background:var(--tonal);color:var(--onTonal)}
+.pa .txt{background:transparent;color:var(--seedInk)}
+.pa .txt:hover,.pa .ib:hover{background:var(--hov)}
+.pa .out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.pa .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;border-radius:22px;background:transparent;color:var(--mute);transition:background .2s,border-radius .3s}
+.pa .ib:active{border-radius:12px}
+.pa .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:0;border-radius:12px;background:transparent;box-shadow:inset 0 0 0 1px var(--line2);font-weight:600;font-size:14px;transition:background .2s,padding .2s,box-shadow .2s}
+.pa .chip[aria-pressed=true]{background:var(--tonal);color:var(--onTonal);box-shadow:none;padding-left:10px}
+.pa .chip[aria-pressed=false] .ck{display:none}
+.pa .seg{display:flex;gap:3px}
+.pa .seg button{flex:1;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--off);font-weight:620;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),background .2s,color .2s}
+.pa .seg button:first-child{border-radius:22px 8px 8px 22px}
+.pa .seg button:last-child{border-radius:8px 22px 22px 8px}
+.pa .seg button[aria-pressed=true]{border-radius:22px;background:var(--seed);color:#fff}
+.pa .seg button[aria-pressed=false] .ck{display:none}
+.pa .seg button:active{border-radius:12px}
+.pa .sw{display:flex;align-items:center;gap:14px;min-height:48px;width:100%;padding:0;border:0;background:transparent;text-align:left}
+.pa .tk{position:relative;flex:none;width:52px;height:32px;border-radius:16px;background:var(--off);box-shadow:inset 0 0 0 2px var(--line2);transition:background .25s}
+.pa .kn{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:8px;background:var(--mute);display:grid;place-items:center;color:var(--seed);transition:all .35s cubic-bezier(.34,1.4,.64,1)}
+.pa .kn svg{opacity:0;transition:opacity .2s}
+.pa .sw[aria-checked=true] .tk{background:var(--seed);box-shadow:none}
+.pa .sw[aria-checked=true] .kn{top:4px;left:24px;width:24px;height:24px;border-radius:12px;background:#fff}
+.pa .sw[aria-checked=true] .kn svg{opacity:1}
+.pa .tf input,.pa .tf select,.pa .inp{height:48px;padding:0 16px;border:0;border-radius:14px;background:var(--fieldBg);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);font-size:15px;font-weight:500;transition:box-shadow .2s}
+.pa .tf input:focus,.pa .inp:focus{outline:none;box-shadow:inset 0 0 0 2px var(--seed)}
+.pa .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:650;white-space:nowrap}
+.pa .p-ok{background:var(--okBg);color:var(--ok)}
+.pa .p-bad{background:var(--badBg);color:var(--bad)}
+.pa .p-warn{background:var(--warnBg);color:var(--warn)}
+.pa .p-seed{background:var(--tonal);color:var(--onTonal)}
+.pa .p-off{background:var(--off);color:var(--mute)}
+.pa .skel{background:linear-gradient(90deg,var(--off) 0%,var(--hov) 50%,var(--off) 100%);background-size:200% 100%;animation:paSk 1.6s linear infinite;border-radius:12px}
+@keyframes paSk{from{background-position:200% 0}to{background-position:-200% 0}}
+.pa .tab.on .x,.pa .tab:hover .x,.pa .tab:focus-within .x{display:inline-flex}
+.pa.still *,.pa.still *::before,.pa.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.pa *,.pa *::before,.pa *::after{animation:none!important;transition:none!important}}
+.pa .rise{animation:paRise .55s cubic-bezier(.2,0,0,1) both}
+@keyframes paRise{from{opacity:0;transform:translateY(30px) scale(.96)}}
+.pa .bloom{animation:paBl 6s ease-in-out infinite alternate}
+@keyframes paBl{to{transform:scale(1.15) rotate(20deg)}}
+.pa .res{display:flex;align-items:center;gap:14px;min-height:52px;padding:0 14px;border-radius:16px;transition:background .2s}
+.pa .res:hover{background:var(--hov)}
+</style>
+</helmet>
+<div class="pa {{still}}" style="width:1440px;height:960px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<div aria-hidden="true" style="position:absolute;inset:0;padding:12px 14px;display:flex;gap:12px;filter:blur(3px)">
+  <div class="gl" style="width:88px;border-radius:28px;margin-top:56px"></div>
+  <div class="c g1" style="gap:10px;margin-top:56px"><div class="gl2" style="height:48px"></div><div class="gl g1" style="padding:32px" ><div class="skel" style="height:44px;width:40%"></div><div class="skel" style="height:120px;margin-top:20px"></div><div class="skel" style="height:120px;margin-top:16px"></div></div></div>
+</div>
+<div style="position:absolute;inset:0;background:var(--scrim)"></div>
+<span class="bloom" aria-hidden="true" style="position:absolute;left:420px;top:120px;width:600px;height:600px;border-radius:50%;background:conic-gradient(from 0deg,var(--seed),#7b68ff,#ff6fa3,#ffc24a,var(--seed));filter:blur(90px);opacity:.45"></span>
+<div class="gl rise c" role="dialog" aria-modal="true" aria-label="Command palette" style="position:absolute;left:240px;top:72px;width:960px;padding:22px;gap:14px;background:var(--gl2)">
+  <div class="r" style="gap:10px">
+    <label class="r g1 inp" style="gap:10px;height:56px;border-radius:18px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><span class="sm mu" style="position:absolute;left:-9999px">Search commands, pages, settings and controls</span><input class="mono g1" value="{{query}}" aria-label="Search commands, pages, settings and controls" style="border:0;background:transparent;font-size:18px;height:52px;outline:none"></label>
+    <div class="seg" role="group" aria-label="Search mode" style="width:300px"><sc-for list="{{modes}}" as="o" hint-placeholder-count="3"><button type="button" aria-pressed="{{o.p}}" onClick="{{o.pick}}"><span class="ck"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>{{o.label}}</button></sc-for></div>
+  </div>
+  <sc-if value="{{isRegex}}" hint-placeholder-val="{{ true }}">
+    <div class="gl2 c" style="padding:14px 16px;gap:10px;border-radius:20px" aria-label="Regex builder">
+      <div class="r wrap" style="gap:8px"><span class="sm mu" style="width:70px">Add</span>
+        <sc-for list="{{tokens}}" as="k" hint-placeholder-count="6"><button type="button" class="chip" onClick="{{k.add}}" aria-label="{{k.aria}}"><span class="mono">{{k.code}}</span><span class="sm mu">{{k.label}}</span></button></sc-for>
+        <button type="button" class="btn txt" style="min-height:40px" onClick="{{clear}}">Clear</button>
+      </div>
+      <div class="r" style="gap:10px"><span class="sm mu" style="width:70px">Pattern</span><code class="mono g1" style="padding:8px 12px;border-radius:12px;background:var(--off);font-size:15px">/{{pattern}}/i</code><span class="pill {{validCls}}">{{validText}}</span></div>
+    </div>
+  </sc-if>
+  <sc-if value="{{isErr}}" hint-placeholder-val="{{ false }}"><div class="r" role="alert" style="padding:14px 16px;border-radius:16px;background:var(--badBg);color:var(--bad)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"></path></svg>That regex pattern is not valid, so nothing was filtered. Close the group with a ) or switch to Plain.</div></sc-if>
+  <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}"><div class="c" style="align-items:center;padding:40px;gap:8px;text-align:center"><b class="h3">Nothing matches</b><span class="mu">Try fewer letters, or switch regex off.</span></div></sc-if>
+  <sc-if value="{{isLoaded}}" hint-placeholder-val="{{ true }}">
+    <div class="c" style="gap:4px">
+      <span class="eb" style="padding:6px 14px 2px">Commands</span>
+      <div class="res in"><span class="ib" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"></path></svg></span><div class="c g1" style="gap:0"><b>Reset to baseline · win11-lab</b><span class="sm mu">Back to the clean snapshot. Anything since is lost.</span></div><kbd class="mono sm mu">Ctrl+R</kbd></div>
+      <div class="res in" style="animation-delay:.04s"><span class="ib" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4M12 8v4l3 2"></path></svg></span><div class="c g1" style="gap:0"><b>Restore closed tabs</b><span class="sm mu">Reopen closed tabs in page order</span></div><kbd class="mono sm mu">Ctrl+Shift+T</kbd></div>
+      <span class="eb" style="padding:10px 14px 2px">Settings, change them right here</span>
+      <div class="res in" style="animation-delay:.08s"><span class="ib" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"></path></svg></span><div class="c g1" style="gap:0"><b>Reduce motion</b><span class="sm mu">Stops every animation and transition</span></div><button type="button" class="sw" role="switch" aria-checked="{{motionOff}}" aria-label="Reduce motion" onClick="{{flip}}" style="width:auto"><span class="tk"><span class="kn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></span></button></div>
+      <div class="res in" style="animation-delay:.12s"><span class="ib" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"></path></svg></span><div class="c g1" style="gap:0"><b>Seed colour</b><span class="sm mu">Applies at once to every page</span></div>
+        <div class="r" style="gap:6px" role="group" aria-label="Seed colour"><button type="button" aria-label="Lagoon cyan" style="width:32px;height:32px;border-radius:16px;border:0;background:#0B7DA3;box-shadow:0 0 0 3px var(--gl2),0 0 0 5px #0B7DA3"></button><button type="button" aria-label="Iris" style="width:32px;height:32px;border-radius:16px;border:0;background:#5B4FD6"></button><button type="button" aria-label="Rose" style="width:32px;height:32px;border-radius:16px;border:0;background:#C23A75"></button><button type="button" aria-label="Jade" style="width:32px;height:32px;border-radius:16px;border:0;background:#0F7F5A"></button></div></div>
+      <span class="eb" style="padding:10px 14px 2px">On this page</span>
+      <div class="res in" style="animation-delay:.16s"><span class="ib" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span><div class="c g1" style="gap:0"><b>Reset button on win11-lab</b><span class="sm mu">Machines · card 1 · teleports and rings the button</span></div><kbd class="mono sm mu">Enter</kbd></div>
+    </div>
+  </sc-if>
+  <div class="r sm mu" style="gap:18px;padding:6px 4px 0;border-top:1px solid var(--line)"><span>Up and Down to move</span><span>Enter to run</span><span>Escape to close</span><span class="g1"></span><span>{{count}}</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["loaded","empty","error"],"default":"loaded"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { mode: 'regex', toks: ['^res'], motionOff: false }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state, stage = this.props.stage ?? 'loaded';
+    const TK = [['^', 'Starts with'], ['$', 'Ends with'], ['\\d', 'Any digit'], ['+', 'One or more'], ['(a|b)', 'Either'], ['.*', 'Anything']];
+    const pat = stage === 'error' ? '^(res' : st.toks.join('');
+    const R = {
+      modes: [['plain', 'Plain'], ['words', 'Words'], ['regex', 'Regex']].map(([id, label]) => ({ label, p: String(st.mode === id), pick: () => this.setState({ mode: id }) })),
+      isRegex: st.mode === 'regex', query: st.mode === 'regex' ? pat : 'reset base',
+      tokens: TK.map(([code, label]) => ({ code, label, aria: 'Add ' + label, add: () => this.setState({ toks: st.toks.concat([code.replace('(a|b)', '(|)')]) }) })),
+      clear: () => this.setState({ toks: [] }), pattern: pat || '(empty)',
+      validCls: stage === 'error' ? 'p-bad' : 'p-ok', validText: stage === 'error' ? 'Not valid' : stage === 'empty' ? 'Valid · 0 matches' : 'Valid · 5 matches',
+      isErr: stage === 'error', isEmpty: stage === 'empty', isLoaded: stage === 'loaded',
+      motionOff: String(st.motionOff), flip: () => this.setState({ motionOff: !st.motionOff }),
+      count: stage === 'loaded' ? '5 results' : 'No results'
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

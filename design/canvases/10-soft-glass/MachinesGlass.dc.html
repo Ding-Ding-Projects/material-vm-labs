@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Machines</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.ma{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.ma *{box-sizing:border-box}
+.ma button,.ma input,.ma select,.ma textarea{font:inherit;color:inherit}
+.ma button{cursor:pointer}
+.ma h1,.ma h2,.ma h3,.ma p,.ma ul,.ma ol,.ma dl,.ma dd,.ma fieldset{margin:0;padding:0}
+.ma fieldset{border:0}
+.ma :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.ma .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.ma .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.ma .b1{width:52%;left:-14%;top:-22%;animation:maD1 26s ease-in-out infinite alternate}
+.ma .b2{width:44%;right:-12%;top:4%;animation:maD2 32s ease-in-out infinite alternate}
+.ma .b3{width:46%;left:26%;bottom:-30%;animation:maD3 29s ease-in-out infinite alternate}
+.ma .b4{width:26%;right:14%;bottom:-6%;animation:maD1 38s ease-in-out infinite alternate-reverse}
+.ma .b5{width:22%;left:8%;bottom:10%;animation:maD2 41s ease-in-out infinite alternate-reverse}
+@keyframes maD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes maD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes maD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.ma .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.ma .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.ma .in{animation:maIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes maIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.ma .r{display:flex;align-items:center;gap:12px}
+.ma .c{display:flex;flex-direction:column;gap:12px}
+.ma .g1{flex:1;min-width:0}
+.ma .wrap{flex-wrap:wrap}
+.ma .h1{font-size:44px;line-height:50px;font-weight:780;letter-spacing:-.025em;font-variation-settings:'opsz' 96}
+.ma .h2{font-size:28px;line-height:34px;font-weight:720;letter-spacing:-.015em}
+.ma .sm{font-size:13px;line-height:18px}
+.ma .mu{color:var(--mute)}
+.ma .eb{font-size:12px;line-height:16px;font-weight:720;letter-spacing:.12em;text-transform:uppercase;color:var(--seedInk)}
+.ma .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.ma .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.ma .btn:active{border-radius:12px;transform:scale(.97)}
+.ma .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.ma .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.ma .ton{background:var(--tonal);color:var(--onTonal)}
+.ma .txt{background:transparent;color:var(--seedInk)}
+.ma .txt:hover,.ma .ib:hover{background:var(--hov)}
+.ma .out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.ma .danger{background:var(--bad);color:var(--onBad)}
+.ma .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;border-radius:22px;background:transparent;color:var(--mute);transition:background .2s,border-radius .3s}
+.ma .ib:active{border-radius:12px}
+.ma .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:0;border-radius:12px;background:transparent;box-shadow:inset 0 0 0 1px var(--line2);font-weight:600;font-size:14px;transition:background .2s,padding .2s,box-shadow .2s}
+.ma .chip[aria-pressed=true]{background:var(--tonal);color:var(--onTonal);box-shadow:none;padding-left:10px}
+.ma .chip[aria-pressed=false] .ck{display:none}
+.ma .tf input,.ma .tf select,.ma .inp{height:48px;padding:0 16px;border:0;border-radius:14px;background:var(--fieldBg);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);font-size:15px;font-weight:500;transition:box-shadow .2s}
+.ma .tf input:focus,.ma .inp:focus{outline:none;box-shadow:inset 0 0 0 2px var(--seed)}
+.ma .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:650;white-space:nowrap}
+.ma .p-ok{background:var(--okBg);color:var(--ok)}
+.ma .p-bad{background:var(--badBg);color:var(--bad)}
+.ma .p-warn{background:var(--warnBg);color:var(--warn)}
+.ma .p-seed{background:var(--tonal);color:var(--onTonal)}
+.ma .p-off{background:var(--off);color:var(--mute)}
+.ma .dot{width:10px;height:10px;border-radius:5px;flex:none}
+.ma .live{animation:maRing 2.2s ease-out infinite}
+@keyframes maRing{0%{box-shadow:0 0 0 0 var(--okRing)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.ma .bar{position:relative;height:8px;border-radius:4px;background:var(--off);overflow:hidden}
+.ma .bar>i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:linear-gradient(90deg,var(--seed),#7b68ff,#ff6fa3,var(--seed));background-size:300% 100%;animation:maFlow 2.4s linear infinite}
+@keyframes maFlow{to{background-position:-300% 0}}
+.ma .skel{background:linear-gradient(90deg,var(--off) 0%,var(--hov) 50%,var(--off) 100%);background-size:200% 100%;animation:maSk 1.6s linear infinite;border-radius:12px}
+@keyframes maSk{from{background-position:200% 0}to{background-position:-200% 0}}
+.ma .tab{position:relative;display:flex;align-items:center;height:40px;border-radius:20px;transition:background .25s}
+.ma .tab>button:first-child{height:40px;padding:0 14px;border:0;background:transparent;font-weight:620;font-size:14px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.ma .tab:hover{background:var(--hov)}
+.ma .tab.on{background:var(--gl2);box-shadow:inset 0 1px 0 var(--edge),0 6px 18px var(--glowSoft)}
+.ma .tab.on>button:first-child{color:var(--seedInk)}
+.ma .tab .x{display:none;align-items:center;gap:4px;height:32px;margin-right:4px;padding:0 10px 0 6px;border:0;border-radius:16px;background:transparent;color:var(--mute);font-size:12px;font-weight:650}
+.ma .tab .x:hover{background:var(--hov)}
+.ma .tab.on .x,.ma .tab:hover .x,.ma .tab:focus-within .x{display:inline-flex}
+.ma .rail{display:flex;flex-direction:column;align-items:center;gap:6px;width:88px;padding:14px 0}
+.ma .ri{display:flex;flex-direction:column;align-items:center;gap:4px;width:80px;min-height:60px;padding:4px 0;border:0;background:transparent;font-size:12px;font-weight:620;color:var(--mute)}
+.ma .ri>span{width:56px;height:32px;border-radius:16px;display:grid;place-items:center;transition:background .25s,width .3s}
+.ma .ri:hover>span{background:var(--hov)}
+.ma .ri.on{color:var(--ink)}
+.ma .ri.on>span{background:var(--tonal);color:var(--onTonal)}
+.ma.still *,.ma.still *::before,.ma.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.ma *,.ma *::before,.ma *::after{animation:none!important;transition:none!important}}
+.ma .mc{transition:transform .3s cubic-bezier(.2,0,0,1),border-radius .3s,box-shadow .3s}
+.ma .mc:hover{transform:translateY(-4px);border-radius:32px}
+.ma .mc:hover .bd{transform:rotate(-8deg) scale(1.06)}
+.ma .bd{transition:transform .35s cubic-bezier(.34,1.4,.64,1)}
+.ma .sweep{animation:maSw 3.6s ease-in-out infinite}
+@keyframes maSw{0%,15%{transform:translateX(-100%)}75%,100%{transform:translateX(100%)}}
+.ma .drift{animation:maDr 22s ease-in-out infinite alternate}
+@keyframes maDr{to{transform:translate(-30px,14px) rotate(8deg)}}
+.ma .burst{animation:maBu 1.2s ease-out .3s both}
+@keyframes maBu{from{box-shadow:0 0 0 0 var(--okRing),0 0 0 0 rgba(255,111,163,.5),0 0 0 0 rgba(123,104,255,.5)}to{box-shadow:0 0 0 18px transparent,0 0 0 34px transparent,0 0 0 50px transparent}}
+</style>
+</helmet>
+<div class="ma {{still}}" style="width:1440px;height:960px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<div class="c" style="position:absolute;inset:0;padding:12px 14px 14px;gap:8px">
+<header class="r" style="height:48px;padding:0 4px 0 10px">
+  <span aria-hidden="true" style="width:30px;height:30px;border-radius:10px 16px 10px 16px;background:linear-gradient(135deg,var(--seed),#7b68ff 60%,#ff6fa3);box-shadow:0 6px 16px var(--glow)"></span>
+  <b style="font-size:15px;font-weight:720">Material VM Labs</b>
+  <span class="pill p-off" title="Version and when this build was made">0.1.0 · updated 3 Dec 2026</span>
+  <span class="g1"></span>
+  <button type="button" class="r gl2" style="height:40px;width:420px;padding:0 8px 0 14px;border:0;border-radius:20px;gap:10px;color:var(--mute);font-size:14px" aria-label="Open the command palette, Ctrl+Shift+F"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><span class="g1" style="text-align:left">Search or run a command</span><kbd class="mono sm" style="padding:2px 8px;border-radius:8px;background:var(--off)">Ctrl+Shift+F</kbd></button>
+  <span class="g1"></span>
+  <button type="button" class="ib" aria-label="Notifications, 2 unread" style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"></path></svg><span style="position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:5px;background:#ff6fa3;box-shadow:0 0 0 2px var(--gl2)"></span></button>
+  <button type="button" class="ib" aria-label="Minimise"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"></path></svg></button><button type="button" class="ib" aria-label="Maximise"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5z"></path></svg></button><button type="button" class="ib" aria-label="Close the window"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</header>
+<div class="r" style="flex:1;min-height:0;align-items:stretch;gap:12px">
+<nav class="rail gl" aria-label="Pages" style="border-radius:28px">
+  <button type="button" class="fill" aria-label="Create machine" style="width:56px;height:56px;border:0;border-radius:18px;display:grid;place-items:center;margin-bottom:10px;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+  <button type="button" class="ri on" aria-current="page"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12M7 21v-6h10v6"></path></svg></span>Machines</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"></path></svg></span>Runners</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"></path></svg></span>Receipts</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"></path></svg></span>Media</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6l4 4-8 8H6v-4zM16 4l4 4"></path></svg></span>Build</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM14 4v5h5"></path></svg></span>Docs</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4"></path></svg></span>Settings</button>
+</nav>
+<div class="c g1" style="gap:10px;min-height:0">
+<div class="r" role="tablist" aria-label="Open tabs" style="gap:4px;height:48px;padding:4px;border-radius:24px" >
+  <div class="tab on"><button type="button" role="tab" aria-selected="true">Machines</button><button type="button" class="x" aria-label="Close the Machines tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Runners</button><button type="button" class="x" aria-label="Close the Runners tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Receipts</button><button type="button" class="x" aria-label="Close the Receipts tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Media</button><button type="button" class="x" aria-label="Close the Media tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Build</button><button type="button" class="x" aria-label="Close the Build tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Docs</button><button type="button" class="x" aria-label="Close the Docs tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Settings</button><button type="button" class="x" aria-label="Close the Settings tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div>
+  <span class="g1"></span><button type="button" class="ib" aria-label="New tab, Ctrl+T"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+<main class="gl in" style="flex:1;min-height:0;overflow:hidden;padding:24px 28px;position:relative">
+<svg class="drift" aria-hidden="true" viewBox="0 0 360 200" width="360" height="200" style="position:absolute;top:-30px;right:180px;opacity:.5;z-index:0"><path d="M200 14c10 0 15 10 25 12s20-5 27 2 2 18 8 27 17 12 17 23-10 15-12 25 5 20-2 27-18 2-27 8-12 17-23 17-15-10-25-12-20 5-27-2-2-18-8-27-17-12-17-23 10-15 12-25-5-20 2-27 18-2 27-8 12-17 23-17z" fill="var(--tonal)"></path><rect x="20" y="110" width="130" height="56" rx="28" transform="rotate(-14 85 138)" fill="rgba(255,111,163,.3)"></rect><circle cx="96" cy="46" r="22" fill="rgba(255,194,74,.4)"></circle></svg>
+<div class="c" style="position:relative;gap:16px;height:100%">
+  <div class="r" style="align-items:flex-end;gap:28px">
+    <div class="c" style="gap:2px"><span class="eb">Lab machines on this PC</span><h1 class="h1">Machines</h1></div>
+    <div class="c" role="img" aria-label="{{gaugeLabel}}" style="gap:6px;min-width:260px"><div class="r" style="gap:3px;height:10px"><span style="flex:2;height:10px;border-radius:5px;background:var(--ok)"></span><span style="flex:1;height:10px;border-radius:5px;background:#ffc24a"></span><span style="flex:3;height:10px;border-radius:5px;background:var(--line2)"></span></div><span class="sm mu">{{gaugeLabel}}</span></div>
+    <span class="g1"></span>
+    <button type="button" class="btn fill" style="min-height:52px;border-radius:18px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Create machine</button>
+  </div>
+  <div class="r gl2" style="padding:6px 8px 6px 14px;gap:8px;border-radius:22px">
+    <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="3"><button type="button" class="chip" aria-pressed="{{c.p}}" onClick="{{c.pick}}"><span class="ck"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>{{c.label}}<span class="mono sm" style="opacity:.8">{{c.n}}</span></button></sc-for>
+      <label class="r inp" style="height:40px;width:300px;gap:8px;padding:0 12px;border-radius:20px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><input aria-label="Search machines" placeholder="Search machines" style="border:0;background:transparent;outline:none;width:100%;color:var(--ink)"></label>
+      <button type="button" class="chip" aria-pressed="false">.* Regex</button>
+    </sc-if>
+    <span class="g1 sm mu">{{lastLine}}</span>
+    <button type="button" class="btn txt" style="min-height:40px" aria-expanded="{{openStr}}" onClick="{{toggle}}">{{toggleText}}</button>
+    <button type="button" class="btn out" style="min-height:40px">Select</button>
+  </div>
+  <sc-if value="{{isSuccess}}" hint-placeholder-val="{{ false }}"><div class="r gl2 in" role="status" style="padding:12px 16px;border-radius:20px;gap:14px"><span class="burst" style="width:36px;height:36px;border-radius:18px;display:grid;place-items:center;background:var(--okBg);color:var(--ok)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><b class="g1">win11-proof2 is ready at a clean baseline.</b><button type="button" class="btn fill" style="min-height:40px">Remote Desktop</button></div></sc-if>
+  <sc-if value="{{isError}}" hint-placeholder-val="{{ false }}"><div class="r in" role="alert" style="padding:14px 16px;border-radius:20px;background:var(--badBg);color:var(--bad);gap:12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"></path></svg><span class="g1">Could not read the machine list: vmrun did not answer within 30 seconds.</span><button type="button" class="btn danger" style="min-height:40px">Try again</button><button type="button" class="btn txt" style="min-height:40px;color:var(--bad)">Ask a coding agent for help</button></div></sc-if>
+  <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}"><div class="c gl2 in" style="flex:1;align-items:center;justify-content:center;text-align:center;gap:12px;border-radius:28px"><span style="width:96px;height:96px;border-radius:32px;display:grid;place-items:center;background:var(--tonal);color:var(--onTonal)"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v10H4zM9 20h6M12 16v4"></path></svg></span><h2 class="h2">No machines yet</h2><p class="mu" style="max-width:480px">Create a fresh Windows 11 machine. It installs unattended from official media and takes about 13 minutes.</p><button type="button" class="btn fill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Create machine</button></div></sc-if>
+  <sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px"><sc-for list="{{skels}}" as="k" hint-placeholder-count="6"><div class="gl c" style="padding:18px;gap:12px;border-radius:28px;height:236px"><div class="r"><div class="skel" style="width:48px;height:48px;border-radius:14px"></div><div class="skel g1" style="height:20px"></div></div><div class="skel" style="height:48px"></div><div class="skel" style="height:28px;width:60%"></div></div></sc-for></div><span class="sm mu" role="status">Asking the CLI for every lab machine...</span></sc-if>
+  <sc-if value="{{showCards}}" hint-placeholder-val="{{ true }}"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px"><sc-for list="{{cards}}" as="m" hint-placeholder-count="6"><article class="mc gl in c" aria-label="{{m.name}}" style="padding:18px;gap:12px;border-radius:28px;animation-delay:{{m.delay}}">
+  <div class="r" style="gap:14px">
+    <span class="bd" style="position:relative;width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:{{m.shape}};background:{{m.bBg}};color:{{m.bInk}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{m.glyph}}"></path></svg><span class="{{m.live}}" style="position:absolute;right:-3px;bottom:-3px;width:14px;height:14px;border-radius:7px;background:{{m.dot}};box-shadow:0 0 0 3px var(--gl2)"></span></span>
+    <div class="c g1" style="gap:0"><b style="font-size:19px;line-height:25px">{{m.name}}</b><span class="sm mu">{{m.meta}}</span></div>
+    <span class="pill {{m.pc}}">{{m.state}}</span>
+  </div>
+  <div class="r gl2" style="position:relative;overflow:hidden;height:48px;padding:0 6px 0 16px;border-radius:14px"><span class="mono g1" style="font-size:{{m.ipSize}}px;color:{{m.ipInk}}">{{m.ip}}</span><span class="sm mu">{{m.net}}</span><sc-if value="{{m.on}}" hint-placeholder-val="{{ false }}"><button type="button" class="ib" aria-label="Copy the IP address of {{m.name}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg></button><span class="sweep" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 25%,var(--glowSoft) 45%,rgba(255,111,163,.16) 55%,transparent 75%)"></span></sc-if></div>
+  <sc-if value="{{m.busy}}" hint-placeholder-val="{{ false }}"><div class="c" style="gap:6px"><span class="sm mu">{{m.busyText}}</span><div class="bar"><i style="width:{{m.pct}}"></i></div></div></sc-if>
+  <sc-if value="{{m.fail}}" hint-placeholder-val="{{ false }}"><div class="r sm" role="alert" style="padding:10px 12px;border-radius:14px;background:var(--badBg);color:var(--bad);gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"></path></svg><span class="g1">{{m.failText}}</span></div></sc-if>
+  <div class="r wrap" style="gap:6px"><sc-for list="{{m.chips}}" as="c" hint-placeholder-count="2"><span class="pill p-off">{{c}}</span></sc-for></div>
+  <div class="r" style="gap:4px;padding-top:6px;border-top:1px solid var(--line)"><button type="button" class="btn txt" style="min-height:40px;padding:0 12px">Open</button><button type="button" class="btn txt" style="min-height:40px;padding:0 12px">{{m.second}}</button><span class="g1"></span><button type="button" class="btn {{m.mainCls}}" style="min-height:40px">{{m.main}}</button><button type="button" class="ib" aria-label="More actions for {{m.name}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01"></path></svg></button></div>
+</article></sc-for></div></sc-if>
+</div>
+</main>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["loaded","loading","empty","error","success"],"default":"loaded"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { f: 'all', open: true }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const G = {"windows":"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z","dc":"M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01M12 10v4","ubuntu":"M4 5h16v14H4zM8 10l3 2-3 2M13 15h4","desktop":"M3 4h18v12H3zM8 20h8M12 16v4M7 8h6","debian":"M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1"};
+    const tone = { windows: s, dc: '#b07800', ubuntu: '#d0571f', desktop: '#d0571f', debian: '#c2185b' };
+    const shp = { windows: '14px', dc: '10px', ubuntu: '14px 24px 14px 24px', desktop: '24px 14px 24px 14px', debian: '50%' };
+    const card = (r, i) => { const [name, os, meta, st, ip, net, chips, extra] = r; const on = st === 'running'; const x = extra || {};
+      return { name, meta, ip, net, chips, on, glyph: G[os], shape: shp[os], bBg: mix(tone[os], d ? 42 : 18, d ? '#0d1424' : '#fff'), bInk: d ? '#fff' : mix(tone[os], 75, '#000'),
+        dot: on ? T.ok : st === 'creating' || st === 'busy' ? s : st === 'failed' ? T.bad : st === 'duty' ? '#ffc24a' : T.line2, live: on || st === 'duty' ? 'live' : '',
+        state: { running: 'Running', off: 'Off', creating: 'Creating', failed: 'Failed', duty: 'Runner on duty', busy: 'Resetting' }[st], pc: { running: 'p-ok', off: 'p-off', creating: 'p-seed', failed: 'p-bad', duty: 'p-warn', busy: 'p-seed' }[st],
+        ipSize: on ? 18 : 14, ipInk: on ? T.ink : T.mute, busy: !!x.busy, busyText: x.busy, pct: x.pct || '40%', fail: !!x.fail, failText: x.fail,
+        second: on ? 'Reset' : st === 'failed' ? 'Open the log' : 'Reset', main: x.main || (on ? 'Remote Desktop' : 'Start'), mainCls: x.mainCls || (on ? 'fill' : 'ton'), delay: (i * 0.05) + 's' }; };
+    const st = this.state, stage = this.props.stage ?? 'loaded';
+    const rows = [
+      ['win11-lab', 'windows', 'Windows 11 · Hyper-V · installer-proof', 'running', '192.168.50.21', 'NAT', ['You', 'Shared folder']],
+      ['dc01', 'dc', 'Domain controller · VMware · corp.lab.test', 'off', 'Off, no address', '', ['Exchange Server', 'Configuration Manager']],
+      ['ubuntu-desk', 'desktop', 'Ubuntu Desktop 24.04 · VirtualBox · general', 'running', '192.168.50.33', 'Bridged', ['You']],
+      ['debian-ci', 'debian', 'Debian 13 · VMware · runners', 'duty', '192.168.50.40', 'NAT', ['Claude', 'Runner: debian-ci-1'], { main: 'SSH', mainCls: 'fill' }],
+      ['ubuntu-runner', 'ubuntu', 'Ubuntu 24.04 · VMware · runners', 'creating', 'Waiting for an address', '', ['Claude'], { busy: 'Installing, step 3 of 5 · cloud-init', pct: '58%', main: 'Cancel', mainCls: 'out' }],
+      ['win11-proof2', 'windows', 'Windows 11 · VMware · installer-proof', 'failed', 'Off, no address', '', ['You'], { fail: 'The unattended install stopped at step 2: the ISO hash did not match.', main: 'Try again', mainCls: 'fill' }]
+    ];
+    const shown = rows.filter((r) => st.f === 'all' || (st.f === 'running' && r[3] === 'running') || (st.f === 'runner' && r[3] === 'duty'));
+    const R = {
+      gaugeLabel: '2 running, 3 idle, 1 hosting a runner', open: st.open, openStr: String(st.open), toggle: () => this.setState({ open: !st.open }), toggleText: st.open ? 'Hide filters' : 'Filters and statistics',
+      chips: [['all', 'All', 6], ['running', 'Running', 2], ['runner', 'Hosting runners', 1]].map(([id, label, n]) => ({ label, n, p: String(st.f === id), pick: () => this.setState({ f: id }) })),
+      lastLine: 'Last fresh build: passed, 3 h ago',
+      isSuccess: stage === 'success', isError: stage === 'error', isEmpty: stage === 'empty', isLoading: stage === 'loading', skels: [1, 2, 3, 4, 5, 6],
+      showCards: stage === 'loaded' || stage === 'success' || stage === 'error',
+      cards: shown.map((r, i) => card(stage === 'success' && r[0] === 'win11-proof2' ? ['win11-proof2', 'windows', r[2], 'running', '192.168.50.27', 'NAT', ['You']] : r, i)).slice(0, stage === 'loaded' ? 6 : 3)
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

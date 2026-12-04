@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fresh-host builds</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.bp{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.bp *{box-sizing:border-box}
+.bp button,.bp input,.bp select,.bp textarea{font:inherit;color:inherit}
+.bp button{cursor:pointer}
+.bp h1,.bp h2,.bp h3,.bp p,.bp ul,.bp ol,.bp dl,.bp dd,.bp fieldset{margin:0;padding:0}
+.bp fieldset{border:0}
+.bp :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.bp .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.bp .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.bp .b1{width:52%;left:-14%;top:-22%;animation:bpD1 26s ease-in-out infinite alternate}
+.bp .b2{width:44%;right:-12%;top:4%;animation:bpD2 32s ease-in-out infinite alternate}
+.bp .b3{width:46%;left:26%;bottom:-30%;animation:bpD3 29s ease-in-out infinite alternate}
+.bp .b4{width:26%;right:14%;bottom:-6%;animation:bpD1 38s ease-in-out infinite alternate-reverse}
+.bp .b5{width:22%;left:8%;bottom:10%;animation:bpD2 41s ease-in-out infinite alternate-reverse}
+@keyframes bpD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes bpD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes bpD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.bp .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.bp .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.bp .in{animation:bpIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes bpIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.bp .r{display:flex;align-items:center;gap:12px}
+.bp .c{display:flex;flex-direction:column;gap:12px}
+.bp .g1{flex:1;min-width:0}
+.bp .h1{font-size:44px;line-height:50px;font-weight:780;letter-spacing:-.025em;font-variation-settings:'opsz' 96}
+.bp .h3{font-size:18px;line-height:24px;font-weight:680}
+.bp .sm{font-size:13px;line-height:18px}
+.bp .mu{color:var(--mute)}
+.bp .eb{font-size:12px;line-height:16px;font-weight:720;letter-spacing:.12em;text-transform:uppercase;color:var(--seedInk)}
+.bp .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.bp .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.bp .btn:active{border-radius:12px;transform:scale(.97)}
+.bp .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.bp .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.bp .ton{background:var(--tonal);color:var(--onTonal)}
+.bp .txt{background:transparent;color:var(--seedInk)}
+.bp .txt:hover,.bp .ib:hover{background:var(--hov)}
+.bp .out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.bp .danger{background:var(--bad);color:var(--onBad)}
+.bp .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;border-radius:22px;background:transparent;color:var(--mute);transition:background .2s,border-radius .3s}
+.bp .ib:active{border-radius:12px}
+.bp .seg{display:flex;gap:3px}
+.bp .seg button{flex:1;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--off);font-weight:620;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),background .2s,color .2s}
+.bp .seg button:first-child{border-radius:22px 8px 8px 22px}
+.bp .seg button:last-child{border-radius:8px 22px 22px 8px}
+.bp .seg button[aria-pressed=true]{border-radius:22px;background:var(--seed);color:#fff}
+.bp .seg button[aria-pressed=false] .ck{display:none}
+.bp .seg button:active{border-radius:12px}
+.bp .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:650;white-space:nowrap}
+.bp .p-ok{background:var(--okBg);color:var(--ok)}
+.bp .p-bad{background:var(--badBg);color:var(--bad)}
+.bp .p-warn{background:var(--warnBg);color:var(--warn)}
+.bp .p-seed{background:var(--tonal);color:var(--onTonal)}
+.bp .p-off{background:var(--off);color:var(--mute)}
+.bp .bar{position:relative;height:8px;border-radius:4px;background:var(--off);overflow:hidden}
+.bp .bar>i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:linear-gradient(90deg,var(--seed),#7b68ff,#ff6fa3,var(--seed));background-size:300% 100%;animation:bpFlow 2.4s linear infinite}
+@keyframes bpFlow{to{background-position:-300% 0}}
+.bp .tab{position:relative;display:flex;align-items:center;height:40px;border-radius:20px;transition:background .25s}
+.bp .tab>button:first-child{height:40px;padding:0 14px;border:0;background:transparent;font-weight:620;font-size:14px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.bp .tab:hover{background:var(--hov)}
+.bp .tab.on{background:var(--gl2);box-shadow:inset 0 1px 0 var(--edge),0 6px 18px var(--glowSoft)}
+.bp .tab.on>button:first-child{color:var(--seedInk)}
+.bp .tab .x{display:none;align-items:center;gap:4px;height:32px;margin-right:4px;padding:0 10px 0 6px;border:0;border-radius:16px;background:transparent;color:var(--mute);font-size:12px;font-weight:650}
+.bp .tab .x:hover{background:var(--hov)}
+.bp .tab.on .x,.bp .tab:hover .x,.bp .tab:focus-within .x{display:inline-flex}
+.bp .rail{display:flex;flex-direction:column;align-items:center;gap:6px;width:88px;padding:14px 0}
+.bp .ri{display:flex;flex-direction:column;align-items:center;gap:4px;width:80px;min-height:60px;padding:4px 0;border:0;background:transparent;font-size:12px;font-weight:620;color:var(--mute)}
+.bp .ri>span{width:56px;height:32px;border-radius:16px;display:grid;place-items:center;transition:background .25s,width .3s}
+.bp .ri:hover>span{background:var(--hov)}
+.bp .ri.on{color:var(--ink)}
+.bp .ri.on>span{background:var(--tonal);color:var(--onTonal)}
+.bp.still *,.bp.still *::before,.bp.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.bp *,.bp *::before,.bp *::after{animation:none!important;transition:none!important}}
+.bp .burst{animation:bpBu 1.3s ease-out .2s both}
+@keyframes bpBu{from{box-shadow:0 0 0 0 var(--okRing),0 0 0 0 rgba(255,111,163,.5),0 0 0 0 rgba(123,104,255,.5)}to{box-shadow:0 0 0 18px transparent,0 0 0 36px transparent,0 0 0 54px transparent}}
+.bp .shake{animation:bpSh .5s cubic-bezier(.36,.07,.19,.97) .3s both}
+@keyframes bpSh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.bp .line{animation:bpLn .4s ease both}
+@keyframes bpLn{from{opacity:0;transform:translateY(6px)}}
+.bp .caret{animation:bpCa 1s steps(2) infinite}
+@keyframes bpCa{50%{opacity:0}}
+</style>
+</helmet>
+<div class="bp {{still}}" style="width:1440px;height:960px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<div class="c" style="position:absolute;inset:0;padding:12px 14px 14px;gap:8px">
+<header class="r" style="height:48px;padding:0 4px 0 10px">
+  <span aria-hidden="true" style="width:30px;height:30px;border-radius:10px 16px 10px 16px;background:linear-gradient(135deg,var(--seed),#7b68ff 60%,#ff6fa3);box-shadow:0 6px 16px var(--glow)"></span>
+  <b style="font-size:15px;font-weight:720">Material VM Labs</b>
+  <span class="pill p-off" title="Version and when this build was made">0.1.0 · updated 3 Dec 2026</span>
+  <span class="g1"></span>
+  <button type="button" class="r gl2" style="height:40px;width:420px;padding:0 8px 0 14px;border:0;border-radius:20px;gap:10px;color:var(--mute);font-size:14px" aria-label="Open the command palette, Ctrl+Shift+F"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><span class="g1" style="text-align:left">Search or run a command</span><kbd class="mono sm" style="padding:2px 8px;border-radius:8px;background:var(--off)">Ctrl+Shift+F</kbd></button>
+  <span class="g1"></span>
+  <button type="button" class="ib" aria-label="Notifications, 2 unread" style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"></path></svg><span style="position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:5px;background:#ff6fa3;box-shadow:0 0 0 2px var(--gl2)"></span></button>
+  <button type="button" class="ib" aria-label="Minimise"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"></path></svg></button><button type="button" class="ib" aria-label="Maximise"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5z"></path></svg></button><button type="button" class="ib" aria-label="Close the window"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</header>
+<div class="r" style="flex:1;min-height:0;align-items:stretch;gap:12px">
+<nav class="rail gl" aria-label="Pages" style="border-radius:28px">
+  <button type="button" class="fill" aria-label="Create machine" style="width:56px;height:56px;border:0;border-radius:18px;display:grid;place-items:center;margin-bottom:10px;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+  <button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12M7 21v-6h10v6"></path></svg></span>Machines</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"></path></svg></span>Runners</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"></path></svg></span>Receipts</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"></path></svg></span>Media</button><button type="button" class="ri on" aria-current="page"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6l4 4-8 8H6v-4zM16 4l4 4"></path></svg></span>Build</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM14 4v5h5"></path></svg></span>Docs</button><button type="button" class="ri"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4"></path></svg></span>Settings</button>
+</nav>
+<div class="c g1" style="gap:10px;min-height:0">
+<div class="r" role="tablist" aria-label="Open tabs" style="gap:4px;height:48px;padding:4px;border-radius:24px" >
+  <div class="tab"><button type="button" role="tab" aria-selected="false">Machines</button><button type="button" class="x" aria-label="Close the Machines tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Runners</button><button type="button" class="x" aria-label="Close the Runners tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Receipts</button><button type="button" class="x" aria-label="Close the Receipts tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Media</button><button type="button" class="x" aria-label="Close the Media tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab on"><button type="button" role="tab" aria-selected="true">Build</button><button type="button" class="x" aria-label="Close the Build tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Docs</button><button type="button" class="x" aria-label="Close the Docs tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div><div class="tab"><button type="button" role="tab" aria-selected="false">Settings</button><button type="button" class="x" aria-label="Close the Settings tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Close</button></div>
+  <span class="g1"></span><button type="button" class="ib" aria-label="New tab, Ctrl+T"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+<main class="gl in" style="flex:1;min-height:0;overflow:hidden;padding:28px 32px;position:relative">
+<div class="c" style="gap:16px;height:100%">
+  <div class="r" style="align-items:flex-end;gap:16px"><div class="c g1" style="gap:2px"><span class="eb">Fresh-host builds</span><h1 class="h1">Build</h1><span class="mu mono sm">C:\src\material-vm-labs · main · 4f2c9e1</span></div>
+    <div class="seg" role="group" aria-label="Build mode" style="width:520px"><sc-for list="{{modes}}" as="o" hint-placeholder-count="3"><button type="button" aria-pressed="{{o.p}}" onClick="{{o.pick}}"><span class="ck"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>{{o.label}}</button></sc-for></div></div>
+  <p class="sm mu">{{modeHelp}}</p>
+  <section class="gl2 c" style="padding:18px 20px;gap:12px;border-radius:26px" aria-label="Build phases">
+    <div class="r"><b class="h3 g1">{{status}}</b><span class="pill {{pc}}">{{pill}}</span><sc-if value="{{running}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn out">Cancel</button></sc-if><sc-if value="{{notRunning}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn fill">Build again</button></sc-if></div>
+    <div class="r" style="gap:6px"><sc-for list="{{phases}}" as="p" hint-placeholder-count="5"><div class="c g1" style="gap:6px"><div class="bar" style="height:10px;border-radius:5px"><i style="width:{{p.w}};background:{{p.bg}}"></i></div><span class="sm" style="color:{{p.ink}};font-weight:{{p.fw}}">{{p.label}}</span></div></sc-for></div>
+  </section>
+  <section class="c {{boxCls}}" aria-label="Live output" style="flex:1;min-height:0;padding:16px 18px;gap:2px;border-radius:24px;background:rgba(6,10,20,.82);color:#d9e3f5;overflow:hidden">
+    <div class="r sm" style="color:#9fb0cc;padding-bottom:6px"><b class="g1" style="color:#eef2fb">Live output</b><span>build-installer.bat /s</span></div>
+    <sc-for list="{{lines}}" as="l" hint-placeholder-count="8"><span class="mono line" style="font-size:13px;line-height:20px;color:{{l.c}};animation-delay:{{l.d}}">{{l.t}}</span></sc-for>
+    <sc-if value="{{running}}" hint-placeholder-val="{{ true }}"><span class="mono caret" style="font-size:13px">_</span></sc-if>
+  </section>
+  <sc-if value="{{isErr}}" hint-placeholder-val="{{ false }}"><div class="r" role="alert" style="padding:12px 16px;border-radius:18px;background:var(--badBg);color:var(--bad);gap:10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"></path></svg><span class="g1">The build failed. Squirrel could not find the .nupkg; the log above has the step.</span><button type="button" class="btn txt" style="color:var(--bad)">Ask a coding agent for help</button><button type="button" class="btn danger">Try again</button></div></sc-if>
+  <sc-if value="{{isOk}}" hint-placeholder-val="{{ false }}"><div class="r" role="status" style="padding:12px 16px;border-radius:18px;background:var(--okBg);color:var(--ok);gap:12px"><span class="burst" style="width:32px;height:32px;border-radius:16px;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span class="g1">The build succeeded. An unsigned Squirrel.Windows installer is in out\installer, and its receipt is written.</span><button type="button" class="btn ton">Open Receipts</button></div></sc-if>
+</div>
+</main>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["loaded","success","error","empty"],"default":"loaded"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { mode: 'installer' }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state, stage = this.props.stage ?? 'loaded';
+    const M = { run: 'Runs build.bat /s, then opens mvl.bat tui in a new console.', installer: 'Runs build-installer.bat /s and makes an unsigned Squirrel.Windows installer.', build: 'Runs build.bat /s.' };
+    const P = ['Restore', 'Compile', 'Test', 'Package', 'Receipt'];
+    const at = stage === 'success' ? 5 : stage === 'error' ? 3 : stage === 'empty' ? 2 : 3;
+    const L = [['> build-installer.bat /s', '#9fb0cc'], ['[restore] dependencies.json: 14 of 14 present', '#d9e3f5'], ['[compile] dotnet publish src/Mvl.Cli -c Release', '#d9e3f5'], ['[compile] Mvl.Cli -> out\\publish\\mvl.dll', '#d9e3f5'], ['[test] 412 passed, 0 failed, 3 skipped (11.2 s)', '#8ef0b8'], ['[package] electron-builder: squirrel target', '#d9e3f5'], ['[package] signing: disabled, verifying NotSigned', '#ffd47e']];
+    if (stage === 'error') L.push(['[package] error: could not find MaterialVMLabs-0.1.0-full.nupkg', '#ffa3b0']);
+    if (stage === 'success') L.push(['[package] Setup.exe, RELEASES, full and delta .nupkg written', '#d9e3f5'], ['[receipt] receipts/2026-12-03T14-02Z.json', '#8ef0b8']);
+    if (stage === 'empty') { L.length = 4; L.push(['Cancelled, build incomplete', '#ffd47e']); }
+    const R = {
+      modes: [['run', 'Build and run'], ['installer', 'Installer'], ['build', 'Build']].map(([id, label]) => ({ label, p: String(st.mode === id), pick: () => this.setState({ mode: id }) })),
+      modeHelp: M[st.mode], running: stage === 'loaded', notRunning: stage !== 'loaded',
+      status: { loaded: 'Packaging, phase 4 of 5', success: 'Succeeded in 6 min 41 s', error: 'Failed in phase 4', empty: 'Cancelled, build incomplete' }[stage],
+      pill: { loaded: 'Running', success: 'Succeeded', error: 'Failed', empty: 'Cancelled' }[stage], pc: { loaded: 'p-seed', success: 'p-ok', error: 'p-bad', empty: 'p-warn' }[stage],
+      phases: P.map((label, i) => { const done = i < at, cur = i === at && stage === 'loaded'; const bad = stage === 'error' && i === at;
+        return { label, w: done || cur || bad ? '100%' : '0%', bg: bad ? T.bad : done ? T.ok : '', ink: cur ? T.seedInk : bad ? T.bad : done ? T.ink : T.mute, fw: cur ? 700 : 500 }; }),
+      lines: L.map(([t, c], i) => ({ t, c, d: (i * 0.12) + 's' })), boxCls: stage === 'error' ? 'shake' : '',
+      isErr: stage === 'error', isOk: stage === 'success'
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

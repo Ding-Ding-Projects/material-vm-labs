@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Types and JSON</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.sj{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.sj *{box-sizing:border-box}
+.sj button,.sj input,.sj select,.sj textarea{font:inherit;color:inherit}
+.sj button{cursor:pointer}
+.sj h1,.sj h2,.sj h3,.sj p,.sj ul,.sj ol,.sj dl,.sj dd,.sj fieldset{margin:0;padding:0}
+.sj fieldset{border:0}
+.sj :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.sj .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.sj .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.sj .b1{width:52%;left:-14%;top:-22%;animation:sjD1 26s ease-in-out infinite alternate}
+.sj .b2{width:44%;right:-12%;top:4%;animation:sjD2 32s ease-in-out infinite alternate}
+.sj .b3{width:46%;left:26%;bottom:-30%;animation:sjD3 29s ease-in-out infinite alternate}
+.sj .b4{width:26%;right:14%;bottom:-6%;animation:sjD1 38s ease-in-out infinite alternate-reverse}
+.sj .b5{width:22%;left:8%;bottom:10%;animation:sjD2 41s ease-in-out infinite alternate-reverse}
+@keyframes sjD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes sjD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes sjD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.sj .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.sj .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.sj .in{animation:sjIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes sjIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.sj .r{display:flex;align-items:center;gap:12px}
+.sj .c{display:flex;flex-direction:column;gap:12px}
+.sj .g1{flex:1;min-width:0}
+.sj .wrap{flex-wrap:wrap}
+.sj .h2{font-size:28px;line-height:34px;font-weight:720;letter-spacing:-.015em}
+.sj .sm{font-size:13px;line-height:18px}
+.sj .mu{color:var(--mute)}
+.sj .eb{font-size:12px;line-height:16px;font-weight:720;letter-spacing:.12em;text-transform:uppercase;color:var(--seedInk)}
+.sj .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.sj .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.sj .btn:active{border-radius:12px;transform:scale(.97)}
+.sj .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.sj .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.sj .ton{background:var(--tonal);color:var(--onTonal)}
+.sj .txt:hover,.sj .ib:hover{background:var(--hov)}
+.sj .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;border-radius:22px;background:transparent;color:var(--mute);transition:background .2s,border-radius .3s}
+.sj .ib:active{border-radius:12px}
+.sj .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:0;border-radius:12px;background:transparent;box-shadow:inset 0 0 0 1px var(--line2);font-weight:600;font-size:14px;transition:background .2s,padding .2s,box-shadow .2s}
+.sj .chip[aria-pressed=true]{background:var(--tonal);color:var(--onTonal);box-shadow:none;padding-left:10px}
+.sj .chip[aria-pressed=false] .ck{display:none}
+.sj .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:650;white-space:nowrap}
+.sj .p-ok{background:var(--okBg);color:var(--ok)}
+.sj .p-bad{background:var(--badBg);color:var(--bad)}
+.sj .p-warn{background:var(--warnBg);color:var(--warn)}
+.sj .p-seed{background:var(--tonal);color:var(--onTonal)}
+.sj .p-off{background:var(--off);color:var(--mute)}
+.sj .tab.on .x,.sj .tab:hover .x,.sj .tab:focus-within .x{display:inline-flex}
+.sj.still *,.sj.still *::before,.sj.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.sj *,.sj *::before,.sj *::after{animation:none!important;transition:none!important}}
+.sj .ty{animation:sjTy .35s ease both}
+@keyframes sjTy{from{opacity:0;transform:translateX(-8px)}}
+.sj .pre{min-height:44px;padding:0 14px;border:0;border-radius:14px;font-weight:620;font-size:14px;transition:transform .25s,background .2s}
+.sj .pre:hover{transform:translateY(-2px)}
+</style>
+</helmet>
+<div class="sj {{still}}" style="width:1440px;height:780px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<div class="c" style="position:absolute;inset:0;padding:12px 14px 14px;gap:8px">
+<header class="r" style="height:48px;padding:0 4px 0 10px">
+  <span aria-hidden="true" style="width:30px;height:30px;border-radius:10px 16px 10px 16px;background:linear-gradient(135deg,var(--seed),#7b68ff 60%,#ff6fa3);box-shadow:0 6px 16px var(--glow)"></span>
+  <b style="font-size:15px;font-weight:720">Material VM Labs · Tools</b>
+  <span class="pill p-off" title="Version and when this build was made">0.1.0 · updated 3 Dec 2026</span>
+  <span class="g1"></span>
+  <button type="button" class="r gl2" style="height:40px;width:420px;padding:0 8px 0 14px;border:0;border-radius:20px;gap:10px;color:var(--mute);font-size:14px" aria-label="Open the command palette, Ctrl+Shift+F"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><span class="g1" style="text-align:left">Search or run a command</span><kbd class="mono sm" style="padding:2px 8px;border-radius:8px;background:var(--off)">Ctrl+Shift+F</kbd></button>
+  <span class="g1"></span>
+  <button type="button" class="ib" aria-label="Notifications, 2 unread" style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"></path></svg><span style="position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:5px;background:#ff6fa3;box-shadow:0 0 0 2px var(--gl2)"></span></button>
+  <button type="button" class="ib" aria-label="Minimise"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"></path></svg></button><button type="button" class="ib" aria-label="Maximise"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5z"></path></svg></button><button type="button" class="ib" aria-label="Close the window"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</header>
+<div class="r" style="flex:1;min-height:0;align-items:stretch;gap:12px">
+<nav class="c gl" aria-label="Tools" style="width:220px;flex:none;padding:12px;gap:2px;border-radius:28px">
+<button type="button" class="r" style="min-height:44px;padding:0 12px;border:0;border-radius:16px;gap:10px;background:transparent;color:var(--ink);font-weight:560;font-size:14px;text-align:left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path></svg>Converter</button><button type="button" class="r" style="min-height:44px;padding:0 12px;border:0;border-radius:16px;gap:10px;background:transparent;color:var(--ink);font-weight:560;font-size:14px;text-align:left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"></path></svg>Base64</button><button type="button" class="r" aria-current="page" style="min-height:44px;padding:0 12px;border:0;border-radius:16px;gap:10px;background:var(--tonal);color:var(--onTonal);font-weight:700;font-size:14px;text-align:left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"></path></svg>Types and JSON</button><button type="button" class="r" style="min-height:44px;padding:0 12px;border:0;border-radius:16px;gap:10px;background:transparent;color:var(--ink);font-weight:560;font-size:14px;text-align:left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 14h16M8 17h.01"></path></svg>Virtual disks</button><button type="button" class="r" style="min-height:44px;padding:0 12px;border:0;border-radius:16px;gap:10px;background:transparent;color:var(--ink);font-weight:560;font-size:14px;text-align:left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"></path></svg>Ollama</button><button type="button" class="r" style="min-height:44px;padding:0 12px;border:0;border-radius:16px;gap:10px;background:transparent;color:var(--ink);font-weight:560;font-size:14px;text-align:left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"></path></svg>Game servers</button><button type="button" class="r" style="min-height:44px;padding:0 12px;border:0;border-radius:16px;gap:10px;background:transparent;color:var(--ink);font-weight:560;font-size:14px;text-align:left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"></path></svg>Drawing</button><button type="button" class="r" style="min-height:44px;padding:0 12px;border:0;border-radius:16px;gap:10px;background:transparent;color:var(--ink);font-weight:560;font-size:14px;text-align:left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4h4v3a2 2 0 1 0 0 0h3v4a2 2 0 1 1 0 4v4H4v-4a2 2 0 1 0 0-4V7h6z"></path></svg>Extensions</button><button type="button" class="r" style="min-height:44px;padding:0 12px;border:0;border-radius:16px;gap:10px;background:transparent;color:var(--ink);font-weight:560;font-size:14px;text-align:left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"></path></svg>Updates</button>
+</nav>
+<main class="g1" style="min-height:0;display:grid;gap:14px;">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;height:100%">
+  <section class="gl in c" aria-label="JSON editor" style="padding:22px;gap:12px">
+    <span class="eb">JSON editor</span><h2 class="h2">receipt.json</h2>
+    <div class="r wrap" style="gap:6px"><span class="sm mu">Start from</span><button type="button" class="pre" style="background:var(--tonal);color:var(--onTonal)">Receipt</button><button type="button" class="pre" style="background:var(--off)">Settings</button><button type="button" class="pre" style="background:var(--off)">Empty object</button></div>
+    <div class="c gl2" style="padding:10px;gap:2px;border-radius:20px">
+      <sc-for list="{{tree}}" as="t" hint-placeholder-count="8"><div class="r" style="min-height:40px;padding:0 8px 0 {{t.pad}}px;gap:10px;border-radius:12px"><b class="mono sm">{{t.k}}</b><span class="pill p-seed" style="height:24px;font-size:12px">{{t.type}}</span><span class="mono sm mu g1">{{t.v}}</span><button type="button" class="ib" style="width:36px;height:36px" aria-label="{{t.del}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div></sc-for>
+    </div>
+    <div class="r"><button type="button" class="btn ton"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add field</button><span class="g1"></span><span class="pill p-ok">Valid JSON</span></div>
+  </section>
+  <section class="gl in c" aria-label="Types" style="padding:22px;gap:12px;animation-delay:.06s">
+    <span class="eb">quicktype</span><h2 class="h2">Types from this JSON</h2>
+    <div class="r wrap" style="gap:6px"><sc-for list="{{langs}}" as="l" hint-placeholder-count="6"><button type="button" class="chip" aria-pressed="{{l.p}}" onClick="{{l.pick}}"><span class="ck"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>{{l.n}}</button></sc-for></div>
+    <pre class="c mono" style="margin:0;flex:1;padding:16px;gap:0;border-radius:18px;background:rgba(6,10,20,.84);color:#d9e3f5;font-size:13px;line-height:21px;overflow:hidden"><sc-for list="{{code}}" as="c" hint-placeholder-count="8"><span class="ty" style="animation-delay:{{c.d}};color:{{c.col}}">{{c.t}}</span></sc-for></pre>
+    <div class="r" style="gap:8px"><span class="g1"></span><button type="button" class="btn ton"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg>Copy</button><button type="button" class="btn fill">Save as file</button></div>
+  </section>
+</div>
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":780}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { lang: 'TypeScript' }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state;
+    const C = {
+      TypeScript: ['export interface Receipt {', '    runId:      string;', '    repository: string;', '    commit:     string;', '    verdict:    "passed" | "failed";', '    machine:    Machine;', '}', 'export interface Machine {', '    name:       string;', '    memoryMB:   number;', '}'],
+      'C#': ['public partial class Receipt', '{', '    public string RunId { get; set; }', '    public string Repository { get; set; }', '    public string Commit { get; set; }', '    public string Verdict { get; set; }', '    public Machine Machine { get; set; }', '}'],
+      Go: ['type Receipt struct {', '    RunID      string  `json:"runId"`', '    Repository string  `json:"repository"`', '    Commit     string  `json:"commit"`', '    Verdict    string  `json:"verdict"`', '    Machine    Machine `json:"machine"`', '}'],
+      Python: ['@dataclass', 'class Receipt:', '    run_id: str', '    repository: str', '    commit: str', '    verdict: str', '    machine: Machine'],
+      Rust: ['#[derive(Serialize, Deserialize)]', 'pub struct Receipt {', '    run_id: String,', '    repository: String,', '    commit: String,', '    verdict: String,', '    machine: Machine,', '}'],
+      Swift: ['struct Receipt: Codable {', '    let runID, repository, commit: String', '    let verdict: String', '    let machine: Machine', '}']
+    };
+    const R = {
+      tree: [['runId', 'string', '"2026-12-03T14-02Z"', 12], ['repository', 'string', '"Ding-Ding-Projects/material-vm-labs"', 12], ['commit', 'string', '"4f2c9e1"', 12], ['verdict', 'enum', '"passed"', 12], ['machine', 'object', '{ 4 fields }', 12], ['name', 'string', '"win11-lab"', 40], ['memoryMB', 'number', '12288', 40], ['cpus', 'number', '8', 40]].map(([k, type, v, pad]) => ({ k, type, v, pad, del: 'Remove ' + k })),
+      langs: Object.keys(C).map((n) => ({ n, p: String(st.lang === n), pick: () => this.setState({ lang: n }) })),
+      code: C[st.lang].map((t, i) => ({ t, d: (i * 0.05) + 's', col: /^(export|public|type|struct|class|pub|@|#)/.test(t.trim()) ? '#9ecbff' : '#d9e3f5' }))
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Open tabs on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.pt{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.pt *{box-sizing:border-box}
+.pt button,.pt input,.pt select,.pt textarea{font:inherit;color:inherit}
+.pt button{cursor:pointer}
+.pt h1,.pt h2,.pt h3,.pt p,.pt ul,.pt ol,.pt dl,.pt dd,.pt fieldset{margin:0;padding:0}
+.pt fieldset{border:0}
+.pt :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.pt .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.pt .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.pt .b1{width:52%;left:-14%;top:-22%;animation:ptD1 26s ease-in-out infinite alternate}
+.pt .b2{width:44%;right:-12%;top:4%;animation:ptD2 32s ease-in-out infinite alternate}
+.pt .b3{width:46%;left:26%;bottom:-30%;animation:ptD3 29s ease-in-out infinite alternate}
+.pt .b4{width:26%;right:14%;bottom:-6%;animation:ptD1 38s ease-in-out infinite alternate-reverse}
+.pt .b5{width:22%;left:8%;bottom:10%;animation:ptD2 41s ease-in-out infinite alternate-reverse}
+@keyframes ptD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes ptD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes ptD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.pt .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.pt .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.pt .r{display:flex;align-items:center;gap:12px}
+.pt .c{display:flex;flex-direction:column;gap:12px}
+.pt .g1{flex:1;min-width:0}
+.pt .h3{font-size:18px;line-height:24px;font-weight:680}
+.pt .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.pt .btn:active{border-radius:12px;transform:scale(.97)}
+.pt .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.pt .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.pt .ton{background:var(--tonal);color:var(--onTonal)}
+.pt .txt:hover,.pt .ib:hover{background:var(--hov)}
+.pt .out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.pt .ib{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border:0;border-radius:22px;background:transparent;color:var(--mute);transition:background .2s,border-radius .3s}
+.pt .ib:active{border-radius:12px}
+.pt .tab{position:relative;display:flex;align-items:center;height:40px;border-radius:20px;transition:background .25s}
+.pt .tab>button:first-child{height:40px;padding:0 14px;border:0;background:transparent;font-weight:620;font-size:14px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.pt .tab:hover{background:var(--hov)}
+.pt .tab.on{background:var(--gl2);box-shadow:inset 0 1px 0 var(--edge),0 6px 18px var(--glowSoft)}
+.pt .tab.on>button:first-child{color:var(--seedInk)}
+.pt .tab .x{display:none;align-items:center;gap:4px;height:32px;margin-right:4px;padding:0 10px 0 6px;border:0;border-radius:16px;background:transparent;color:var(--mute);font-size:12px;font-weight:650}
+.pt .tab .x:hover{background:var(--hov)}
+.pt .tab.on .x,.pt .tab:hover .x,.pt .tab:focus-within .x{display:inline-flex}
+.pt.still *,.pt.still *::before,.pt.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.pt *,.pt *::before,.pt *::after{animation:none!important;transition:none!important}}
+.pt .sheet{animation:ptSh .5s cubic-bezier(.2,0,0,1) both}
+@keyframes ptSh{from{transform:translateY(100%)}}
+.pt .sweep{animation:ptSw 3.6s ease-in-out infinite}
+@keyframes ptSw{0%,15%{transform:translateX(-100%)}75%,100%{transform:translateX(100%)}}
+.pt .press{transition:transform .2s,border-radius .3s}
+.pt .press:active{transform:scale(.98);border-radius:18px}
+.pt .fan{animation:ptFa .45s cubic-bezier(.2,0,0,1) both}
+@keyframes ptFa{from{opacity:0;transform:translateY(20px) scale(.94)}}
+</style>
+</helmet>
+<div class="pt {{still}}" style="width:390px;height:844px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<header class="gl r" style="position:absolute;left:10px;right:10px;top:10px;height:60px;padding:0 6px;gap:4px;border-radius:30px;z-index:3"><span style="width:44px;display:grid;place-items:center"><span aria-hidden="true" style="width:28px;height:28px;border-radius:9px 15px 9px 15px;background:linear-gradient(135deg,var(--seed),#7b68ff 60%,#ff6fa3)"></span></span><b class="g1" style="font-size:18px">Machines</b><button type="button" class="ib" aria-label="Search or run a command"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg></button><button type="button" class="ib" aria-label="Open tabs, 9 open" style="font-weight:800;font-size:13px"><span style="display:grid;place-items:center;width:24px;height:24px;border-radius:7px;box-shadow:inset 0 0 0 2px currentColor">9</span></button></header>
+<div aria-hidden="true" style="position:absolute;inset:0;background:var(--scrim);z-index:4"></div>
+<div class="gl sheet c" role="dialog" aria-label="Open tabs" style="position:absolute;left:0;right:0;bottom:0;top:120px;padding:10px 14px 18px;gap:10px;border-radius:32px 32px 0 0;background:var(--gl2);z-index:5">
+  <span aria-hidden="true" style="align-self:center;width:40px;height:5px;border-radius:3px;background:var(--line2)"></span>
+  <div class="r"><b class="h3 g1">{{count}}</b><sc-if value="{{anyClosed}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn ton" style="min-height:44px" onClick="{{openAll}}">Open every tab</button></sc-if><button type="button" class="ib" aria-label="New tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="9"><div class="fan c" style="padding:10px;gap:6px;border-radius:20px;background:var(--fieldBg);box-shadow:{{t.ring}};animation-delay:{{t.d}}"><div class="r" style="gap:4px"><button type="button" onClick="{{t.pick}}" aria-current="{{t.cur}}" style="flex:1;min-height:44px;border:0;background:transparent;text-align:left;font-weight:700;font-size:14px;padding:0 4px">{{t.n}}</button><button type="button" class="ib" aria-label="{{t.closeLabel}}" onClick="{{t.close}}" style="width:44px;height:44px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div><div style="height:38px;border-radius:12px;background:var(--off)"></div></div></sc-for></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { closed: {}, active: 'machines' }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state;
+    const all = [['machines', 'Machines'], ['runner', 'Runners'], ['receipts', 'Receipts'], ['media', 'Media'], ['build', 'Build'], ['docs', 'Docs'], ['settings', 'Settings'], ['m1', 'WIN11-LAB'], ['m2', 'DC01']];
+    const open = all.filter(([id]) => !st.closed[id]);
+    const R = {
+      count: open.length + ' open tabs', anyClosed: open.length < all.length, openAll: () => this.setState({ closed: {} }),
+      tabs: open.map(([id, n], i) => ({ n, cur: st.active === id ? 'page' : 'false', ring: st.active === id ? 'inset 0 0 0 2px ' + s : 'inset 0 0 0 1px ' + T.line, d: (i * 0.04) + 's', closeLabel: 'Close the ' + n + ' tab', pick: () => this.setState({ active: id }), close: () => this.setState({ closed: Object.assign({}, st.closed, { [id]: true }) }) }))
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

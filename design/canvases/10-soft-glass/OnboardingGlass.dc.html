@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First-run setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.on{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.on *{box-sizing:border-box}
+.on button,.on input,.on select,.on textarea{font:inherit;color:inherit}
+.on button{cursor:pointer}
+.on h1,.on h2,.on h3,.on p,.on ul,.on ol,.on dl,.on dd,.on fieldset{margin:0;padding:0}
+.on fieldset{border:0}
+.on :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.on .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.on .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.on .b1{width:52%;left:-14%;top:-22%;animation:onD1 26s ease-in-out infinite alternate}
+.on .b2{width:44%;right:-12%;top:4%;animation:onD2 32s ease-in-out infinite alternate}
+.on .b3{width:46%;left:26%;bottom:-30%;animation:onD3 29s ease-in-out infinite alternate}
+.on .b4{width:26%;right:14%;bottom:-6%;animation:onD1 38s ease-in-out infinite alternate-reverse}
+.on .b5{width:22%;left:8%;bottom:10%;animation:onD2 41s ease-in-out infinite alternate-reverse}
+@keyframes onD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes onD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes onD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.on .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.on .gl2{background:var(--gl2);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2);border-radius:24px}
+.on .in{animation:onIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes onIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.on .r{display:flex;align-items:center;gap:12px}
+.on .c{display:flex;flex-direction:column;gap:12px}
+.on .g1{flex:1;min-width:0}
+.on .h1{font-size:44px;line-height:50px;font-weight:780;letter-spacing:-.025em;font-variation-settings:'opsz' 96}
+.on .h2{font-size:28px;line-height:34px;font-weight:720;letter-spacing:-.015em}
+.on .sm{font-size:13px;line-height:18px}
+.on .mu{color:var(--mute)}
+.on .eb{font-size:12px;line-height:16px;font-weight:720;letter-spacing:.12em;text-transform:uppercase;color:var(--seedInk)}
+.on .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.on .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:650;font-size:15px;white-space:nowrap;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),transform .2s,background .2s,box-shadow .25s}
+.on .btn:active{border-radius:12px;transform:scale(.97)}
+.on .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.on .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.on .ton{background:var(--tonal);color:var(--onTonal)}
+.on .txt{background:transparent;color:var(--seedInk)}
+.on .txt:hover,.on .ib:hover{background:var(--hov)}
+.on .out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.on .seg{display:flex;gap:3px}
+.on .seg button{flex:1;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--off);font-weight:620;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:border-radius .35s cubic-bezier(.34,1.4,.64,1),background .2s,color .2s}
+.on .seg button:first-child{border-radius:22px 8px 8px 22px}
+.on .seg button:last-child{border-radius:8px 22px 22px 8px}
+.on .seg button[aria-pressed=true]{border-radius:22px;background:var(--seed);color:#fff}
+.on .seg button[aria-pressed=false] .ck{display:none}
+.on .seg button:active{border-radius:12px}
+.on .tf{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.on .tf input,.on .tf select,.on .inp{height:48px;padding:0 16px;border:0;border-radius:14px;background:var(--fieldBg);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);font-size:15px;font-weight:500;transition:box-shadow .2s}
+.on .tf input:focus,.on .inp:focus{outline:none;box-shadow:inset 0 0 0 2px var(--seed)}
+.on .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:650;white-space:nowrap}
+.on .p-ok{background:var(--okBg);color:var(--ok)}
+.on .p-bad{background:var(--badBg);color:var(--bad)}
+.on .p-warn{background:var(--warnBg);color:var(--warn)}
+.on .p-seed{background:var(--tonal);color:var(--onTonal)}
+.on .p-off{background:var(--off);color:var(--mute)}
+.on .live{animation:onRing 2.2s ease-out infinite}
+@keyframes onRing{0%{box-shadow:0 0 0 0 var(--okRing)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.on .bar{position:relative;height:8px;border-radius:4px;background:var(--off);overflow:hidden}
+.on .bar>i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:linear-gradient(90deg,var(--seed),#7b68ff,#ff6fa3,var(--seed));background-size:300% 100%;animation:onFlow 2.4s linear infinite}
+@keyframes onFlow{to{background-position:-300% 0}}
+.on .tab.on .x,.on .tab:hover .x,.on .tab:focus-within .x{display:inline-flex}
+.on.still *,.on.still *::before,.on.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.on *,.on *::before,.on *::after{animation:none!important;transition:none!important}}
+.on .sl{animation:onSl .45s cubic-bezier(.2,0,0,1) both}
+@keyframes onSl{from{opacity:0;transform:translateX(36px)}}
+.on .pop{animation:onPop .5s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes onPop{from{transform:scale(.3)}}
+.on .ring{animation:onBu 1.2s ease-out .1s both}
+@keyframes onBu{from{box-shadow:0 0 0 0 var(--okRing),0 0 0 0 rgba(255,111,163,.5),0 0 0 0 rgba(123,104,255,.5)}to{box-shadow:0 0 0 14px transparent,0 0 0 28px transparent,0 0 0 42px transparent}}
+.on .big{animation:onBig 18s ease-in-out infinite alternate}
+@keyframes onBig{to{transform:translate(30px,-20px) rotate(14deg) scale(1.08)}}
+.on .tile{transition:transform .3s cubic-bezier(.2,0,0,1),border-radius .3s}
+.on .tile:hover{transform:translateY(-4px);border-radius:30px}
+.on .stp{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 10px;border:0;border-radius:18px;background:transparent;text-align:left}
+.on .stp:hover{background:var(--hov)}
+</style>
+</helmet>
+<div class="on {{still}}" style="width:1440px;height:960px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<svg class="big" aria-hidden="true" viewBox="0 0 400 400" width="520" height="520" style="position:absolute;left:-120px;bottom:-140px;opacity:.55"><path d="M200 20c22 0 33 22 55 26s44-10 60 6 2 40 14 58 38 26 38 48-22 33-26 55 10 44-6 60-40 2-58 14-26 38-48 38-33-22-55-26-44 10-60-6-2-40-14-58-38-26-38-48 22-33 26-55-10-44 6-60 40-2 58-14 26-38 48-38z" fill="var(--tonal)"></path></svg>
+<div class="c" style="position:absolute;left:48px;top:48px;width:360px;gap:14px">
+  <span style="width:64px;height:64px;border-radius:20px 32px 20px 32px;background:linear-gradient(135deg,var(--seed),#7b68ff 60%,#ff6fa3);box-shadow:0 16px 40px var(--glow)" aria-hidden="true"></span>
+  <span class="eb">Material VM Labs · First-run setup</span><h1 class="h1">Throwaway machines for honest proof</h1>
+  <nav class="c" aria-label="Setup steps" style="gap:2px;margin-top:8px">
+    <sc-for list="{{steps}}" as="t" hint-placeholder-count="6"><button type="button" class="stp" aria-current="{{t.cur}}" onClick="{{t.pick}}" style="background:{{t.bg}}"><span class="{{t.anim}}" style="width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:{{t.shape}};background:{{t.dotBg}};color:{{t.dotInk}};font-weight:700;font-size:14px">{{t.mark}}</span><span class="c g1" style="gap:0"><b style="font-size:15px">{{t.label}}</b><span class="sm mu">{{t.note}}</span></span></button></sc-for>
+  </nav>
+</div>
+<section class="gl c in" aria-label="Setup" style="position:absolute;left:460px;right:48px;top:48px;bottom:48px;padding:36px 40px;gap:18px;border-radius:40px">
+  <div class="c" style="gap:8px"><div class="r sm mu"><span class="g1">{{progressText}}</span><button type="button" class="btn txt" style="min-height:40px">Save and finish later</button></div><div class="bar" role="progressbar" aria-label="Setup progress" aria-valuenow="{{pct}}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{pctW}}"></i></div></div>
+  <sc-if value="{{s0}}" hint-placeholder-val="{{ false }}"><div class="sl c" style="gap:16px"><h2 class="h2" style="font-size:36px;line-height:42px">Welcome</h2><p class="mu" style="max-width:720px">Material VM Labs creates clean Windows 11, Ubuntu and Debian machines on this PC, so you can prove a repository builds and installs on a fresh host, test installers, and host self-hosted runners for private repositories.</p>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px"><sc-for list="{{tiles}}" as="x" hint-placeholder-count="3"><div class="tile gl2 c" style="padding:20px;gap:10px;border-radius:24px"><span style="width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--tonal);color:var(--onTonal)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{x.ic}}"></path></svg></span><b>{{x.t}}</b><span class="sm mu">{{x.d}}</span></div></sc-for></div></div></sc-if>
+  <sc-if value="{{s1}}" hint-placeholder-val="{{ true }}"><div class="sl c" style="gap:14px"><span class="eb">Required check</span><h2 class="h2" style="font-size:36px;line-height:42px">Check the hypervisor</h2><p class="mu">VMware Workstation is used first. VirtualBox is the fallback, and the one used for a required TPM.</p>
+    <sc-for list="{{hv}}" as="h" hint-placeholder-count="2"><div class="r gl2 pop" style="padding:14px 18px;border-radius:20px;gap:14px;animation-delay:{{h.d}}"><span class="pill {{h.pc}}">{{h.pill}}</span><div class="c g1" style="gap:0"><b>{{h.name}}</b><span class="sm mu">{{h.sub}}</span></div></div></sc-for>
+    <div class="r" style="gap:10px"><button type="button" class="btn ton">Check again</button><span class="sm" style="color:{{resCol}};font-weight:600" role="status">{{result}}</span></div></div></sc-if>
+  <sc-if value="{{s2}}" hint-placeholder-val="{{ false }}"><div class="sl c" style="gap:14px"><span class="eb">Where machines live</span><h2 class="h2" style="font-size:36px;line-height:42px">Choose the state folder</h2><p class="mu">Machines, run receipts and media are kept here. Leave it empty to use MVL_HOME or the default folder in your local app data.</p><div class="r" style="gap:10px;align-items:flex-end"><label class="tf g1">State root (machines, runs, media)<input class="mono" value="D:\Labs"></label><button type="button" class="btn out">Browse</button></div><span class="sm mu">Currently using C:\Users\you\AppData\Local\MaterialVMLabs. Next applies your choice.</span></div></sc-if>
+  <sc-if value="{{s3}}" hint-placeholder-val="{{ false }}"><div class="sl c" style="gap:14px"><span class="eb">Default for new machines</span><h2 class="h2" style="font-size:36px;line-height:42px">Choose the default network</h2><div class="seg" role="group" aria-label="Default network" style="max-width:560px"><button type="button" aria-pressed="true"><span class="ck"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>NAT</button><button type="button" aria-pressed="false">Bridged</button><button type="button" aria-pressed="false">Host-only</button></div><p class="sm mu">Private address behind your PC. Reaches the internet; only this PC reaches it.</p></div></sc-if>
+  <sc-if value="{{s4}}" hint-placeholder-val="{{ false }}"><div class="sl c" style="gap:14px"><span class="eb">Optional</span><h2 class="h2" style="font-size:36px;line-height:42px">Get the Windows media</h2><p class="mu">The official Windows 11 Enterprise evaluation ISO from Microsoft, several GB, checked with SHA-256. Optional now: the first Windows machine downloads it anyway.</p><div class="r gl2" style="padding:14px 18px;border-radius:20px;gap:12px"><span class="pill p-warn">None yet</span><span class="g1 sm mu">No verified media in D:\Labs\media.</span><button type="button" class="btn fill">Download and verify now</button></div></div></sc-if>
+  <sc-if value="{{s5}}" hint-placeholder-val="{{ false }}"><div class="sl c" style="gap:14px"><span class="eb">Optional</span><h2 class="h2" style="font-size:36px;line-height:42px">Create your first machine</h2><p class="mu">The Create sheet asks for a name, the system, who uses it and its size. A Windows 11 machine takes about 13 minutes; you can keep working while it installs.</p><button type="button" class="btn fill" style="align-self:flex-start">Open the Create sheet</button></div></sc-if>
+  <sc-if value="{{done}}" hint-placeholder-val="{{ false }}"><div class="sl c" style="gap:14px"><h2 class="h2" style="font-size:36px;line-height:42px">Ready</h2><p class="mu">Here is what setup did. Run it again any time from Settings or the command palette.</p>
+    <sc-for list="{{review}}" as="v" hint-placeholder-count="6"><div class="r pop" style="gap:12px;min-height:40px;animation-delay:{{v.d}}"><span class="ring" style="width:28px;height:28px;border-radius:14px;display:grid;place-items:center;background:{{v.bg}};color:{{v.ink}};animation-delay:{{v.d}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><b style="width:180px">{{v.k}}</b><span class="sm mu">{{v.v}}</span></div></sc-for></div></sc-if>
+  <span class="g1"></span>
+  <div class="r" style="gap:8px"><sc-if value="{{optional}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn txt" onClick="{{next}}">Skip this step</button></sc-if><span class="sm mu g1">{{skipHint}}</span><button type="button" class="btn out" onClick="{{back}}">Back</button><button type="button" class="btn fill" onClick="{{next}}" style="min-height:52px;padding:0 28px">{{nextLabel}}</button></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["loaded","error","success"],"default":"loaded"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 1 }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const stage = this.props.stage ?? 'loaded', done = stage === 'success';
+    const step = done ? 6 : this.state.step, err = stage === 'error';
+    const S = [['Welcome', 'What it does'], ['Hypervisor', 'Required check'], ['State folder', 'Where machines live'], ['Network', 'Default for new machines'], ['Windows media', 'Optional'], ['First machine', 'Optional']];
+    const R = {
+      steps: S.map(([label, note], i) => { const fin = i < step, cur = i === step; return { label, note, mark: fin ? '\u2713' : String(i + 1), cur: cur ? 'step' : 'false', pick: () => this.setState({ step: i }), bg: cur ? T.gl2 : 'transparent', shape: cur ? '10px' : '16px', dotBg: fin ? T.okBg : cur ? s : T.off, dotInk: fin ? T.ok : cur ? '#fff' : T.mute, anim: fin ? 'pop' : '' }; }),
+      s0: step === 0, s1: step === 1, s2: step === 2, s3: step === 3, s4: step === 4, s5: step === 5, done,
+      progressText: done ? 'All steps done' : 'Step ' + (step + 1) + ' of 6', pct: Math.round(step / 6 * 100), pctW: Math.round(Math.max(step, 0.3) / 6 * 100) + '%',
+      tiles: [["M4 6h16v10H4zM9 20h6M12 16v4", 'Machines', 'Unattended install to a clean baseline, Remote Desktop or SSH ready.'], ["M14 6l4 4-8 8H6v-4zM16 4l4 4", 'Fresh builds', 'One exact commit, built on a fresh host, with a receipt.'], ["M3 12h4l2-6 4 12 2-6h6", 'Runners', 'Self-hosted runners for private repositories.']].map(([ic, t, dd]) => ({ ic, t, d: dd })),
+      hv: err ? [{ name: 'Default hypervisor', sub: 'vmrun was not found on PATH or in Program Files', pill: 'Not usable', pc: 'p-bad', d: '.1s' }, { name: 'VirtualBox', sub: 'VBoxManage did not answer', pill: 'Not usable', pc: 'p-bad', d: '.25s' }]
+        : [{ name: 'VMware Workstation 17.6', sub: 'Answers normally.', pill: 'Found', pc: 'p-ok', d: '.1s' }, { name: 'VirtualBox 7.1', sub: 'Answers normally.', pill: 'Found', pc: 'p-ok', d: '.25s' }],
+      result: err ? 'No usable hypervisor. Install VMware Workstation or VirtualBox, then check again. You can continue, but machines cannot be created.' : 'VMware 17.6 answers. New machines use it.', resCol: err ? T.bad : T.ok,
+      review: [['Welcome', 'Read'], ['Hypervisor', 'VMware 17.6 answers. New machines use it.'], ['State folder', 'Applied. Using D:\\Labs'], ['Network', 'Saved. New machines start on NAT.'], ['Windows media', 'Skipped. You can do this later from Media.'], ['First machine', 'Creating win11-lab. Follow it in the running operations panel.']].map(([k, v], i) => ({ k, v, d: (i * 0.1) + 's', bg: v.startsWith('Skipped') ? T.warnBg : T.okBg, ink: v.startsWith('Skipped') ? T.warn : T.ok })),
+      optional: step === 4 || step === 5, skipHint: step === 4 ? 'Skipping is fine; Media has it later.' : step === 5 ? 'Skipping is fine; Machines, Create machine has it later.' : '',
+      back: () => this.setState({ step: Math.max(0, step - 1) }), next: () => this.setState({ step: Math.min(6, step + 1) }), nextLabel: done ? 'Open the workspace' : step === 5 ? 'Review' : 'Next'
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>

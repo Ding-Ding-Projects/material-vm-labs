@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Repository records and release</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.ok{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.ok *{box-sizing:border-box}
+.ok button,.ok input,.ok select,.ok textarea{font:inherit;color:inherit}
+.ok button{cursor:pointer}
+.ok h1,.ok h2,.ok h3,.ok p,.ok ul,.ok ol,.ok dl,.ok dd,.ok fieldset{margin:0;padding:0}
+.ok fieldset{border:0}
+.ok :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.ok .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.ok .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(64px);opacity:var(--bo)}
+.ok .b1{width:52%;left:-14%;top:-22%;animation:okD1 26s ease-in-out infinite alternate}
+.ok .b2{width:44%;right:-12%;top:4%;animation:okD2 32s ease-in-out infinite alternate}
+.ok .b3{width:46%;left:26%;bottom:-30%;animation:okD3 29s ease-in-out infinite alternate}
+.ok .b4{width:26%;right:14%;bottom:-6%;animation:okD1 38s ease-in-out infinite alternate-reverse}
+.ok .b5{width:22%;left:8%;bottom:10%;animation:okD2 41s ease-in-out infinite alternate-reverse}
+@keyframes okD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes okD2{to{transform:translate(-16%,8%) scale(.88)}}
+@keyframes okD3{to{transform:translate(10%,-14%) scale(1.1)}}
+.ok .gl{background:var(--gl);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh);border-radius:32px}
+.ok .in{animation:okIn .6s cubic-bezier(.2,0,0,1) both}
+@keyframes okIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.ok .r{display:flex;align-items:center;gap:12px}
+.ok .c{display:flex;flex-direction:column;gap:12px}
+.ok .g1{flex:1;min-width:0}
+.ok .wrap{flex-wrap:wrap}
+.ok .h2{font-size:28px;line-height:34px;font-weight:720;letter-spacing:-.015em}
+.ok .h3{font-size:18px;line-height:24px;font-weight:680}
+.ok .sm{font-size:13px;line-height:18px}
+.ok .mu{color:var(--mute)}
+.ok .eb{font-size:12px;line-height:16px;font-weight:720;letter-spacing:.12em;text-transform:uppercase;color:var(--seedInk)}
+.ok .mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.ok .fill{background:var(--seed);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.ok .fill:hover{box-shadow:0 14px 34px var(--glow)}
+.ok .ton{background:var(--tonal);color:var(--onTonal)}
+.ok .out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.ok .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:650;white-space:nowrap}
+.ok .p-ok{background:var(--okBg);color:var(--ok)}
+.ok .p-bad{background:var(--badBg);color:var(--bad)}
+.ok .p-warn{background:var(--warnBg);color:var(--warn)}
+.ok .p-seed{background:var(--tonal);color:var(--onTonal)}
+.ok .p-off{background:var(--off);color:var(--mute)}
+.ok .bar{position:relative;height:8px;border-radius:4px;background:var(--off);overflow:hidden}
+.ok .bar>i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:linear-gradient(90deg,var(--seed),#7b68ff,#ff6fa3,var(--seed));background-size:300% 100%;animation:okFlow 2.4s linear infinite}
+@keyframes okFlow{to{background-position:-300% 0}}
+.ok .tab{position:relative;display:flex;align-items:center;height:40px;border-radius:20px;transition:background .25s}
+.ok .tab>button:first-child{height:40px;padding:0 14px;border:0;background:transparent;font-weight:620;font-size:14px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.ok .tab:hover{background:var(--hov)}
+.ok .tab.on{background:var(--gl2);box-shadow:inset 0 1px 0 var(--edge),0 6px 18px var(--glowSoft)}
+.ok .tab.on>button:first-child{color:var(--seedInk)}
+.ok .tab .x{display:none;align-items:center;gap:4px;height:32px;margin-right:4px;padding:0 10px 0 6px;border:0;border-radius:16px;background:transparent;color:var(--mute);font-size:12px;font-weight:650}
+.ok .tab .x:hover{background:var(--hov)}
+.ok .tab.on .x,.ok .tab:hover .x,.ok .tab:focus-within .x{display:inline-flex}
+.ok.still *,.ok.still *::before,.ok.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.ok *,.ok *::before,.ok *::after{animation:none!important;transition:none!important}}
+.ok .wave{animation:okWv .5s cubic-bezier(.34,1.4,.64,1) both}
+@keyframes okWv{from{transform:scale(.4);opacity:0}}
+</style>
+</helmet>
+<div class="ok {{still}}" style="width:1440px;height:960px;background:{{bg}};color:{{ink}};--seed:{{seed}};--ink:{{ink}};--mute:{{mute}};--gl:{{gl}};--gl2:{{gl2}};--edge:{{edge}};--edge2:{{edge2}};--line:{{line}};--line2:{{line2}};--sh:{{sh}};--hov:{{hov}};--off:{{off}};--fieldBg:{{fieldBg}};--tonal:{{tonal}};--onTonal:{{onTonal}};--seedInk:{{seedInk}};--glow:{{glow}};--glowSoft:{{glowSoft}};--ok:{{ok}};--okBg:{{okBg}};--okRing:{{okRing}};--bad:{{bad}};--badBg:{{badBg}};--onBad:{{onBad}};--warn:{{warn}};--warnBg:{{warnBg}};--scrim:{{scrim}};--bo:{{bo}};--inkBox:{{inkBox}};--onInkBox:{{onInkBox}};">
+<div class="fld" aria-hidden="true"><span class="blob b1" style="background:{{bA}}"></span><span class="blob b2" style="background:{{bB}}"></span><span class="blob b3" style="background:{{bD}}"></span><span class="blob b4" style="background:{{bC}}"></span><span class="blob b5" style="background:{{bE}}"></span></div>
+<div style="position:absolute;inset:0;padding:36px;display:grid;grid-template-columns:1.1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:18px">
+  <section class="gl in c" aria-label="Release" style="padding:20px;gap:10px">
+    <div class="r"><div class="c g1" style="gap:0"><span class="eb">Release</span><b class="h2">v0.1.0 · Har gow</b></div><span class="pill p-seed">Pre-release</span></div>
+    <span class="sm mu">Dim sum photo: public catalog reference, credited in the notes</span>
+    <div class="c" style="gap:4px"><div class="r sm"><span class="g1">Started 14:02:10 UTC</span><span>Finished 14:19:42 UTC</span></div><div class="bar"><i style="width:100%"></i></div><span class="sm mu">End to end 17 min 32 s (illustrative)</span></div>
+    <sc-for list="{{assets}}" as="a" hint-placeholder-count="4"><div class="r sm" style="min-height:34px;gap:8px;border-bottom:1px solid var(--line)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path></svg><span class="mono g1">{{a}}</span></div></sc-for>
+    <span class="sm mu">Line counts: counted by the release workflow and appended to these notes.</span>
+  </section>
+  <section class="gl in c" aria-label="README" style="padding:20px;gap:10px;animation-delay:.05s">
+    <b class="h3">README, in tabs</b>
+    <div class="r wrap" role="tablist" aria-label="README sections" style="gap:4px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="5"><button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="height:36px;padding:0 14px;border:0;border-radius:18px;background:{{t.bg}};color:{{t.ink}};font-weight:640;font-size:13px">{{t.n}}</button></sc-for></div>
+    <div class="c" style="padding:12px 14px;border-radius:16px;background:var(--off);gap:6px"><b class="sm">{{tabTitle}}</b><code class="mono sm" style="padding:8px 10px;border-radius:10px;background:rgba(6,10,20,.84);color:#d9e3f5">{{tabCmd}}</code><span class="sm mu">{{tabText}}</span></div>
+    <span class="sm mu">Human time estimate and the website link sit in the Overview tab.</span>
+  </section>
+  <section class="gl in c" aria-label="Entry points" style="padding:20px;gap:8px;animation-delay:.1s">
+    <b class="h3">One command each</b>
+    <sc-for list="{{entries}}" as="e" hint-placeholder-count="5"><div class="c" style="padding:8px 12px;border-radius:14px;background:var(--off);gap:0"><b class="mono sm">{{e.c}}</b><span class="sm mu">{{e.d}}</span></div></sc-for>
+  </section>
+  <section class="gl in c" aria-label="Records" style="padding:20px;gap:10px;animation-delay:.15s">
+    <b class="h3">Records in the repository</b>
+    <div class="r wrap" style="gap:6px"><sc-for list="{{files}}" as="f" hint-placeholder-count="12"><span class="pill p-off mono" style="font-size:12px">{{f}}</span></sc-for></div>
+    <span class="sm mu">Plus discussions as the running record, the linked project board and the operational skill.</span>
+  </section>
+  <section class="gl in c" aria-label="Layout check matrix" style="padding:20px;gap:8px;animation-delay:.2s">
+    <div class="r"><b class="h3 g1">Layout check matrix</b><span class="pill {{mPc}}">{{mPill}}</span></div>
+    <span class="sm mu">Per built surface: viewport × language × theme × scale</span>
+    <div style="display:grid;grid-template-columns:110px repeat(4,1fr);gap:4px" class="sm">
+      <span></span><b>100%</b><b>125%</b><b>150%</b><b>200%</b>
+      <sc-for list="{{matrix}}" as="m" hint-placeholder-count="6"><span class="mu" style="font-size:12px">{{m.k}}</span><sc-for list="{{m.cells}}" as="c" hint-placeholder-count="4"><span class="wave" style="height:26px;border-radius:8px;background:{{c.bg}};animation-delay:{{c.d}}" role="img" aria-label="{{c.aria}}"></span></sc-for></sc-for>
+    </div>
+  </section>
+  <section class="gl in c" aria-label="Screen recording" style="padding:20px;gap:10px;animation-delay:.25s">
+    <b class="h3">Screen recording</b>
+    <div style="flex:1;border-radius:20px;background:rgba(6,10,20,.84);display:grid;place-items:center;color:#d9e3f5" role="img" aria-label="Recording slot, not recorded yet"><span class="c" style="align-items:center;gap:8px"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"></path></svg><span class="sm">Built app at a known commit, off-screen desktop</span></span></div>
+    <span class="sm mu">Shown in the README. Not recorded yet.</span>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["loaded","empty"],"default":"loaded"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'Install' }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const T = {
+      still: m ? '' : 'still', seed: s, dark: d, bg: d ? '#060a14' : '#e8eef7', ink: d ? '#eef2fb' : '#0e1626', mute: d ? '#c3ccdc' : '#39435a',
+      gl: d ? 'rgba(17,25,45,.7)' : 'rgba(255,255,255,.64)', gl2: d ? 'rgba(32,43,70,.82)' : 'rgba(255,255,255,.86)',
+      edge: d ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)',
+      line: d ? 'rgba(255,255,255,.14)' : 'rgba(14,22,38,.12)', line2: d ? 'rgba(255,255,255,.34)' : 'rgba(14,22,38,.36)',
+      sh: d ? '0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(28,56,110,.16)', hov: d ? 'rgba(255,255,255,.09)' : 'rgba(14,22,38,.06)',
+      off: d ? 'rgba(255,255,255,.1)' : 'rgba(14,22,38,.07)', fieldBg: d ? 'rgba(6,10,20,.45)' : 'rgba(255,255,255,.7)',
+      tonal: mix(s, d ? 38 : 20, d ? '#101a30' : '#ffffff'), onTonal: d ? '#ffffff' : mix(s, 60, '#000'),
+      seedInk: d ? mix(s, 42, '#fff') : mix(s, 80, '#000'), glow: mix(s, 45, 'transparent'), glowSoft: mix(s, 18, 'transparent'),
+      ok: d ? '#74e3a6' : '#0f6e3c', okBg: d ? 'rgba(47,213,154,.2)' : 'rgba(15,110,60,.12)', okRing: d ? 'rgba(116,227,166,.6)' : 'rgba(15,110,60,.45)',
+      bad: d ? '#ffa3b0' : '#b3261e', badBg: d ? 'rgba(255,90,110,.2)' : 'rgba(179,38,30,.1)', onBad: d ? '#3a0008' : '#ffffff',
+      warn: d ? '#ffd47e' : '#744600', warnBg: d ? 'rgba(255,194,74,.2)' : 'rgba(255,194,74,.3)', scrim: d ? 'rgba(2,6,14,.55)' : 'rgba(20,30,50,.24)',
+      inkBox: d ? '#e8eef7' : '#1a2233', onInkBox: d ? '#0e1626' : '#ffffff',
+      bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
+    };
+    const st = this.state, empty = (this.props.stage ?? 'loaded') === 'empty';
+    const TB = { Overview: ['What it is', 'mvl up win11-lab', 'Throwaway lab machines for honest proof.'], Install: ['Install', 'Setup.exe', 'Puts mvl on your PATH. Uninstall removes it.'], Use: ['Use', 'mvl.bat tui', 'Keyboard TUI for every command.'], Build: ['Build from source', 'build.bat', 'Restores, compiles, tests; builds an installer with build-installer.bat.'], Contribute: ['Contribute', 'download-dependencies.bat', 'Fetches every dependency into user folders with recorded digests.'] };
+    const t = TB[st.tab];
+    const R = {
+      assets: ['Setup.exe', 'RELEASES', 'MaterialVMLabs-0.1.0-full.nupkg', 'MaterialVMLabs-0.1.0-delta.nupkg'],
+      tabs: Object.keys(TB).map((n) => ({ n, sel: String(st.tab === n), pick: () => this.setState({ tab: n }), bg: st.tab === n ? s : T.off, ink: st.tab === n ? '#fff' : T.ink })),
+      tabTitle: t[0], tabCmd: t[1], tabText: t[2],
+      entries: [['build.bat', 'Build and test from a fresh checkout'], ['build-installer.bat', 'Unsigned Squirrel.Windows installer'], ['download-dependencies.bat', 'Every dependency, pinned and verified'], ['mvl.bat setup', 'Interactive setup with defaults, Back and review'], ['mvl up', 'One fresh build-and-run on Windows']].map(([c, dd]) => ({ c, d: dd })),
+      files: ['README.md', 'AGENTS.md', 'HANDOFF.md', 'CLOSEOUT_PROMPT.md', 'ROADMAP.md', 'CHANGELOG.md', 'SECURITY.md', 'CONTRIBUTING.md', 'SCREENSHOT_ARCHIVE.md', 'dependencies.json', 'social-preview.png', 'docs/features/*.md', 'design/canvases/'],
+      mPill: empty ? 'Not run' : 'Not run yet', mPc: 'p-warn',
+      matrix: ['Desktop · EN · light', 'Desktop · 粵 · dark', 'Desktop · Both · light', 'Minimum · EN · dark', 'Phone · EN · light', 'Phone · 粵 · dark'].map((k, i) => ({ k, cells: [0, 1, 2, 3].map((j) => ({ bg: T.off, d: ((i + j) * 0.05) + 's', aria: k + ', not run' })) }))
+    };
+    return Object.assign(T, R);
+  }
+}
+</script>
+</body>
+</html>
