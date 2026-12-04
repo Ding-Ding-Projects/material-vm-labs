@@ -42,7 +42,7 @@
     steps: [
       { id: 'welcome', label: 'Welcome', note: 'What is here', info: true, title: 'Everything is bundled offline',
         intro: 'These docs ship inside the app, so they match this version and work without a network. Search covers every article, with plain text or a regex.',
-        render(body) { body.innerHTML = '<div class="onb-tiles"><div class="onb-tile"><strong>Tasks</strong><span class="small">Step-by-step guides grouped by what you want to do.</span></div><div class="onb-tile"><strong>Search</strong><span class="small">Press / to search every article. The regex button builds a pattern.</span></div><div class="onb-tile"><strong>Commands</strong><span class="small">Ctrl+Shift+F opens the command palette.</span></div></div>'; } },
+        render(body) { body.innerHTML = '<div class="onb-tiles"><div class="onb-tile"><span class="onb-ticon t1">' + window.MVLIcon.html('task_alt', { fill: true }) + '</span><strong>Tasks</strong><span class="small">Step-by-step guides grouped by what you want to do.</span></div><div class="onb-tile"><span class="onb-ticon t2">' + window.MVLIcon.html('search', { fill: true }) + '</span><strong>Search</strong><span class="small">Press / to search every article. The regex button builds a pattern.</span></div><div class="onb-tile"><span class="onb-ticon t3">' + window.MVLIcon.html('keyboard_command_key', { fill: true }) + '</span><strong>Commands</strong><span class="small">Ctrl+Shift+F opens the command palette.</span></div></div>'; } },
       { id: 'task', label: 'Starting task', optional: true, title: 'Pick a starting task',
         intro: 'Choose the article you want open first. You can change it any time from the navigation rail.',
         render(body, ctx) {

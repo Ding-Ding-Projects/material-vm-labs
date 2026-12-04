@@ -90,7 +90,8 @@
     const box = document.createElement('section');
     box.className = 'card dlg-sec data-locations';
     box.setAttribute('data-i18n-skip', '');
-    if (!window.mvlLocations) return box;
+    // Without the locations bridge there is nothing to show, so the card is not rendered (no empty glass card).
+    if (!window.mvlLocations) { box.hidden = true; return box; }
     const status = element('p', '');
     status.setAttribute('role', 'status');
     async function render(restoreFocus) {

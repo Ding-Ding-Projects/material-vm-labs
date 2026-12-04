@@ -46,6 +46,64 @@
     return { el: wrap, body, refresh, set, collapsed: () => collapsed };
   }
 
+  // ---------- hideable page search (UglyFixes board, spot 2) ----------
+  // The search field carries its own "Hide search" icon button at its end. Hidden, the field
+  // collapses to a round search button in the page header that brings it back, and a small chip
+  // beside that button says whether a search is still narrowing the list. The shown or hidden
+  // state is remembered under the same key the older text toggle used, so nobody's choice is lost.
+  // o: { id, search (MVL.makeSearch result), label }
+  // Returns { el, mount(headEl), show(focus), hide(), hidden(), refresh() }.
+  function hideableSearch(o) {
+    const key = 'mvl.collapse.' + o.id;
+    const saved = store.get(key);
+    let hidden = !!(saved && saved.collapsed === true);
+    const search = o.search;
+    const bodyId = 'mvls-' + o.id;
+    const wrap = document.createElement('div');
+    wrap.className = 'mvl-hsearch'; wrap.id = bodyId; wrap.dataset.hsearch = o.id;
+    wrap.append(search.el);
+    const field = search.el.querySelector('.search') || search.el;
+    const hideBtn = document.createElement('button');
+    hideBtn.type = 'button'; hideBtn.className = 'iconbtn hs-hide';
+    hideBtn.setAttribute('aria-label', 'Hide search'); hideBtn.title = 'Hide search';
+    hideBtn.setAttribute('aria-controls', bodyId); hideBtn.setAttribute('aria-expanded', 'true');
+    hideBtn.append(window.MVLIcon.el('unfold_less'));
+    field.append(hideBtn);
+    const reveal = document.createElement('span');
+    reveal.className = 'hs-reveal';
+    reveal.innerHTML = `<button type="button" class="iconbtn hs-show" aria-label="Show search" title="Show search" aria-controls="${bodyId}" aria-expanded="false">${window.MVLIcon.html('search')}<i class="hs-dot" aria-hidden="true"></i></button><span class="hs-on" role="status"></span>`;
+    const showBtn = reveal.querySelector('.hs-show'), on = reveal.querySelector('.hs-on');
+    function refresh() {
+      const active = !!(search.active && search.active());
+      on.textContent = hidden && active ? `Search on: "${search.term()}"` : '';
+      on.hidden = !on.textContent;
+      showBtn.classList.toggle('on', hidden && active);
+    }
+    function apply() {
+      wrap.hidden = hidden; reveal.hidden = !hidden;
+      hideBtn.setAttribute('aria-expanded', String(!hidden)); showBtn.setAttribute('aria-expanded', String(!hidden));
+      refresh();
+    }
+    function set(h, focus) {
+      hidden = !!h; store.set(key, { collapsed: hidden }); apply();
+      if (focus) (hidden ? showBtn : search.input).focus();
+    }
+    hideBtn.addEventListener('click', () => set(true, true));
+    showBtn.addEventListener('click', () => set(false, true));
+    // Typing, the regex pattern and the regex switch all change whether a search is on.
+    for (const ev of ['input', 'click', 'change']) search.el.addEventListener(ev, () => setTimeout(refresh, 0));
+    apply();
+    return {
+      el: wrap,
+      // Puts the round "Show search" button into the page header, before the command palette button.
+      mount(head) { const pal = head.querySelector('.palbtn'); if (pal) pal.before(reveal); else head.append(reveal); },
+      show(focus) { if (hidden) set(false, false); if (focus) search.input.focus(); },
+      hide() { set(true, false); },
+      hidden: () => hidden,
+      refresh
+    };
+  }
+
   // ---------- resize handles ----------
   // A handle is a focusable separator. Pointer drag reports dx, dy; arrow keys report 16 px steps (64 with Shift).
   function handle(edge, label, onDelta, onEnd) {
@@ -207,5 +265,5 @@
     return api;
   }
 
-  window.MVLPanels = { collapsible, dockable, sizable, store };
+  window.MVLPanels = { collapsible, hideableSearch, dockable, sizable, store };
 })();

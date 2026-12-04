@@ -53,8 +53,8 @@ Everything is plain CSS: no images, no network and no change to how any control 
   **Float** every choice has an icon and the chosen one is filled, and buttons such as **Reset**,
   **Export details** or **Cancel** carry theirs. A group whose choices have no fitting symbol (the
   language picker) stays as words rather than getting guessed icons.
-- **Bundled, not fetched.** The apps and the site carry a 147-icon subset of the font (about
-  32 KB) in `companion/renderer/shared/fonts`, with its Apache 2.0 licence. It comes from the
+- **Bundled, not fetched.** The apps and the site carry a 170-icon subset of the font (about
+  36 KB) in `companion/renderer/shared/fonts`, with its Apache 2.0 licence. It comes from the
   `material-symbols` npm package version 0.49.0, pinned with its SHA-256 in `dependencies.json`;
   `scripts/vendor-icon-font.py` rebuilds the same file and `tests/icons.test.mjs` checks that every
   icon the source names is in it. Nothing is downloaded when an app or a page opens.
@@ -94,7 +94,22 @@ Settings and Phone pages of the canvas. Their layout is in `companion/renderer/s
   system, a close button and a footer that stays in view. The domain controller wizard shows its
   steps in a side column (Done, Now, Later) beside the current step.
 - **Runners and Receipts** sit in glass cards: the runner steps beside the runners on duty, and
-  each receipt with its verdict on the right.
+  each receipt with its verdict on the right. The GitHub sign-in is a chip that states one whole
+  fact with an icon: **Checking GitHub sign-in**, **Signed in to GitHub as** the login gh returned
+  (just **Signed in to GitHub** when gh returns none; a login is never guessed), **Not signed in to
+  GitHub** with the command to run, or **GitHub sign-in could not be checked** with gh's own reason.
+  **Check GitHub sign-in** is a tonal button with an icon. The runner steps (**Repository**,
+  **Machine**, **Name and labels**, **Host it**) each have an icon; a finished step shows a filled
+  check, the current one is a raised pill, and a thin bar under them shows how far along you are.
+  In a phone-width window the other steps show just their icon. The domain controller wizard's
+  steps get the same icons, checks and bar. The Receipts toolbar has a receipt icon, the real
+  count (**2 receipts**, or **1 of 2 receipts** while a search narrows the list, **Reading
+  receipts** before the first read), the folder the receipts are stored in, **Runs folder** and an
+  icon **Refresh receipts** button.
+- **Page search** on Runners and Receipts has no separate text toggle. An icon button at the end of
+  the field (**Hide search**) hides it; hidden, a round search button in the page header brings it
+  back, and a chip beside it says **Search on: "..."** while a search still narrows the list.
+  Pressing **/** shows and focuses it. Whether it is shown is remembered.
 - **Media** is a grid of cards, one per kind of media: Windows 11 evaluation, Windows Server 2025,
   the Configuration Manager, Exchange and test golden images, and the golden image builder. Each
   card has an icon tile, a status chip (Verified, Not downloaded, Building on GitHub, Last build
@@ -102,8 +117,19 @@ Settings and Phone pages of the canvas. Their layout is in `companion/renderer/s
   while this app is really working on it, and its actions. Build reports and report wording sit in
   a card below. Statuses come only from the media folder, the Server ISO inspection, `mvl golden
   status` and the operations running in this app; the app never claims a golden image is on this PC.
-- **Settings** has a section index beside the cards; each entry scrolls to its card. Every card
-  stays on the page.
+- **Settings** has a section index beside the cards. Each entry has an icon; the section you are
+  reading is a tonal pill with a filled icon that follows the scroll position, and clicking an
+  entry jumps to its card. Arrow keys, Home and End move between entries, and the current one is
+  announced as current. A card with nothing in it (a part that is not loaded in this build) is not
+  shown or listed. The seed colours are 40 px named buttons: each says its colour name in its label
+  and tooltip, the chosen one shows a check and turns into a rounded square, and **Chosen: ...**
+  names it under the row. **Name and unlock credential** in School mode is a tonal button with a
+  key icon and a chevron that turns when it opens. Every other card stays on the page.
+- **First-run welcome.** The welcome step of the manager, the build app and the documentation app
+  shows three coloured icon tiles (for example **Build**, **Build and run** and **Installer** in the
+  build app) instead of numbered tiles, and the setup card is only as tall as its content, so
+  **Back** and **Next** sit right under it. Progress, **Save and finish later** and skipping
+  optional steps work as before.
 - **Running operations.** The panel header has an icon, a running and finished count, a connected
   **Top**, **Bottom** and **Float** group with icons, and icon buttons to reset and to collapse the
   panel (collapsing is remembered). Each operation is a card with its own icon tile, where it runs,

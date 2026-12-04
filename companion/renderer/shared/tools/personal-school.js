@@ -84,6 +84,8 @@
   }
 
   // ---------- UI ----------
+  // A decorative icon (aria-hidden); empty when the icon helper is not loaded.
+  const IC = (n, cls) => (window.MVLIcon ? window.MVLIcon.html(n, { cls }) : '');
   function control() {
     const box = document.createElement('section');
     box.className = 'personal-card personal-school';
@@ -103,7 +105,7 @@
   <p class="errbox" role="alert" data-ps-err hidden></p>
   <div class="row"><button type="submit" class="btn primary" data-ps-go></button><button type="button" class="btn" data-ps-cancel>Cancel</button></div>
 </form>
-<details class="personal-more"><summary>Name and unlock credential</summary>
+<details class="personal-more"><summary>${IC('key', 'pm-key')}<span class="pm-t">Name and unlock credential</span>${IC('chevron_right', 'pm-chev')}</summary>
   <label class="field"><span>Name of this mode</span><input type="text" maxlength="40" data-ps-name autocomplete="off"></label>
   <div class="row"><button type="button" class="btn" data-ps-rename>Save name</button><button type="button" class="btn" data-ps-rename-reset>Use the original name</button></div>
   <div class="row"><button type="button" class="btn" data-ps-change>Change the unlock PIN or password</button></div>

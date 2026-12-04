@@ -15,7 +15,7 @@
     steps: [
       { id: 'welcome', label: 'Welcome', note: 'What it does', info: true, title: 'Real builds from your checkout',
         intro: 'This runs the root build.bat and build-installer.bat of the checkout, shows each phase as it reports, and keeps the full log. Nothing is simulated.',
-        render(body) { body.innerHTML = '<div class="onb-tiles"><div class="onb-tile"><strong>Build</strong><span class="small">Runs build.bat /s.</span></div><div class="onb-tile"><strong>Build and run</strong><span class="small">Builds, then opens mvl.bat tui.</span></div><div class="onb-tile"><strong>Installer</strong><span class="small">Makes an unsigned Squirrel.Windows installer.</span></div></div>'; } },
+        render(body) { body.innerHTML = '<div class="onb-tiles"><div class="onb-tile"><span class="onb-ticon t1">' + window.MVLIcon.html('construction', { fill: true }) + '</span><strong>Build</strong><span class="small">Runs build.bat /s.</span></div><div class="onb-tile"><span class="onb-ticon t2">' + window.MVLIcon.html('play_circle', { fill: true }) + '</span><strong>Build and run</strong><span class="small">Builds, then opens mvl.bat tui.</span></div><div class="onb-tile"><span class="onb-ticon t3">' + window.MVLIcon.html('install_desktop', { fill: true }) + '</span><strong>Installer</strong><span class="small">Makes an unsigned Squirrel.Windows installer.</span></div></div>'; } },
       { id: 'repo', label: 'Repository', note: 'Required check', title: 'Confirm the repository',
         intro: 'Builds run in the checkout this app found. Make sure it is the one you mean.',
         render(body, ctx) {

@@ -370,7 +370,11 @@ fields, spring-shaped buttons and flowing progress. The shared layer and the man
 built; the build and documentation app screens follow. Icons everywhere are bundled Material Symbols
 Rounded, the Tools window is a grid of tool tiles, and the command palette and right-click menu have
 icon quick actions and live switches. Running operations shows each operation as a card with its
-real steps and output tail, and Media is a grid of cards with real statuses. See
+real steps and output tail, and Media is a grid of cards with real statuses. Settings has an icon
+section index that follows the scroll position, named 40 px colour swatches and no empty cards;
+page search hides from an icon button at the end of its field; the GitHub sign-in chip and the
+Receipts toolbar state real facts with icons; wizard steps have icons, checks and a progress bar;
+and the first-run welcome shows coloured icon tiles in a card that fits its content. See
 [The soft glass look](soft-glass-look.md).
 
 Status: **In progress**.

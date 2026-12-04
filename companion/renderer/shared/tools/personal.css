@@ -15,6 +15,16 @@
 .personal-more > summary, .personal-card details > summary, .ae-pop details > summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font: 650 14px/20px var(--body); color: var(--md-sys-color-primary); border-radius: 12px; }
 .personal-card details > summary:focus-visible, .ae-pop details > summary:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
 .personal-more { display: flex; flex-direction: column; gap: 10px; }
+/* The disclosure reads as a tonal button with a key icon and a chevron that turns when open (UglyFixes board, spot 6). */
+.personal-more > summary { list-style: none; align-self: flex-start; gap: 8px; padding: 0 14px 0 12px; border-radius: 24px; background: var(--glass-tonal, var(--md-sys-color-secondary-container)); color: var(--glass-on-tonal, var(--md-sys-color-on-secondary-container)); transition: border-radius var(--morph, .3s), background-color var(--fade, .2s); }
+.personal-more > summary::-webkit-details-marker { display: none; }
+.personal-more > summary:hover { border-radius: 16px; }
+.personal-more > summary:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.personal-more > summary .ms { --ms-size: 20px; }
+.personal-more > summary .pm-chev { transition: transform var(--mv-tab-dur, 200ms) var(--mv-tab-ease, ease); }
+.personal-more[open] > summary .pm-chev { transform: rotate(90deg); }
+:root[data-motion="off"] .personal-more > summary :is(.pm-chev), :root[data-motion="off"] .personal-more > summary, :root[data-reduce-motion="true"] .personal-more > summary, :root[data-reduce-motion="true"] .personal-more > summary .pm-chev { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion="false"]) .personal-more > summary, :root:not([data-reduce-motion="false"]) .personal-more > summary .pm-chev { transition: none !important; } }
 .personal-more[open] { padding-bottom: 4px; }
 .personal-honest { padding: 12px 16px; border-radius: 16px; background: var(--md-sys-color-surface-container-high); color: var(--ink2); }
 .personal-card [role="status"].warn { display: block; }

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ugly spots, fixed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&amp;display=swap">
+<style>
+body{margin:0}
+.uf{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:14px;line-height:20px}
+.uf *{box-sizing:border-box}
+.uf button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.uf .ms{font-family:'Material Symbols Rounded';font-weight:500;font-size:20px;line-height:1;font-variation-settings:'FILL' 0,'opsz' 20;letter-spacing:normal;text-transform:none;white-space:nowrap;-webkit-font-smoothing:antialiased;display:inline-block}
+.uf .f{font-variation-settings:'FILL' 1,'opsz' 20}
+.uf .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(80px);opacity:var(--bo)}
+.uf .cell{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:28px}
+.uf .tag{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.uf .pair{display:grid;grid-template-columns:1fr 1.5fr;gap:12px;flex:1;min-height:0}
+.uf .before{opacity:.8;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:6px;filter:saturate(.6)}
+.uf .after{border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.uf .nav{display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;border-radius:22px;font-weight:600;transition:background-color .2s}
+.uf .chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;border-radius:16px;font-weight:600;font-size:13px}
+.uf .btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 12px;border-radius:20px;font-weight:650}
+.uf .step{display:flex;align-items:center;gap:8px;flex:1;height:44px;padding:0 10px;border-radius:22px;font-weight:600;font-size:13px}
+.uf .tile{width:44px;height:44px;border-radius:14px;display:grid;place-items:center}
+.uf .pulse{animation:ufP 2s ease-in-out infinite}
+@keyframes ufP{50%{box-shadow:0 0 0 6px var(--pc)}}
+.uf .pop{animation:ufPop .5s cubic-bezier(.34,1.5,.64,1) both}
+@keyframes ufPop{from{transform:scale(.6);opacity:0}}
+.uf.still *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.uf *{animation:none!important}}
+</style>
+</helmet>
+<div class="uf {{stillClass}}" style="width:1440px;height:1000px;background:{{bg}};color:{{ink}};padding:28px 32px;display:flex;flex-direction:column;gap:16px;--bo:{{blobOp}};--pc:{{pc}}">
+  <div aria-hidden="true" style="position:absolute;inset:0;z-index:-1"><span class="blob" style="width:42%;left:-10%;top:-18%;background:{{seed}}"></span><span class="blob" style="width:38%;right:-8%;bottom:-20%;background:#C23A75"></span></div>
+  <div style="display:flex;align-items:baseline;gap:16px"><h2 style="margin:0;font-size:28px;font-weight:760;letter-spacing:-.02em">Ugly spots, fixed</h2><span style="color:{{mute}}">Found by walking every page in all three apps. Left: today. Right: the fix.</span></div>
+  <div style="flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:14px;min-height:0">
+
+    <!-- 1 settings nav -->
+    <section class="cell" style="background:{{glass}};box-shadow:inset 0 1px 0 {{edge}}">
+      <span class="tag" style="color:{{seedInk}}">1 · Settings section list</span>
+      <div class="pair">
+        <div class="before" style="background:{{card}}"><sc-for list="{{navB}}" as="n" hint-placeholder-count="7"><span style="padding:4px 6px">{{n}}</span></sc-for></div>
+        <div class="after" style="background:{{card}};padding:8px">
+          <sc-for list="{{nav}}" as="n" hint-placeholder-count="7"><button type="button" class="nav" onClick="{{n.pick}}" aria-current="{{n.cur}}" style="background:{{n.bg}};color:{{n.fg}}"><span class="ms {{n.fill}}" style="color:{{n.ic}}">{{n.icon}}</span>{{n.t}}</button></sc-for>
+        </div>
+      </div>
+      <span style="font-size:12px;color:{{mute}}">Icon per section, active section as a tonal pill that follows scroll; jump on click.</span>
+    </section>
+
+    <!-- 2 search disclosure -->
+    <section class="cell" style="background:{{glass}};box-shadow:inset 0 1px 0 {{edge}}">
+      <span class="tag" style="color:{{seedInk}}">2 · Lonely “Search” toggle</span>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="before" style="background:{{card}}"><span style="display:flex;align-items:center;gap:6px"><span class="ms" style="font-size:16px">expand_more</span>Search</span><span style="height:36px;border-radius:18px;background:{{field}};display:flex;align-items:center;padding:0 12px;color:{{mute}}">Search receipts</span></div>
+        <div class="after" style="background:{{card}}">
+          <div style="display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border-radius:24px;background:{{field}}"><span class="ms" style="color:{{mute}}">search</span><span style="flex:1;color:{{mute}}">Search receipts</span><span class="chip" style="height:36px;background:{{tonal}};color:{{seedInk}}"><span class="ms" style="font-size:18px">regular_expression</span>Regex</span><button type="button" class="tile" style="width:40px;height:40px;border-radius:20px" aria-label="Hide search"><span class="ms">unfold_less</span></button></div>
+        </div>
+      </div>
+      <span style="font-size:12px;color:{{mute}}">The text toggle goes; hiding the bar is an icon button at its end. Hidden, it collapses to a round search button in the page header.</span>
+    </section>
+
+    <!-- 3 status chips -->
+    <section class="cell" style="background:{{glass}};box-shadow:inset 0 1px 0 {{edge}}">
+      <span class="tag" style="color:{{seedInk}}">3 · Status chips and toolbars</span>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="before" style="background:{{card}}"><div style="display:flex;gap:8px;align-items:center"><span style="border:1px solid {{edge2}};border-radius:14px;padding:2px 10px">● gh signed in ·</span><span style="background:{{tonal}};border-radius:14px;padding:4px 12px">Check GitHub sign-in</span></div><div style="height:36px;border-radius:12px;background:{{field}};display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:0 8px;font-size:12px">Open runs folder · Refresh</div></div>
+        <div class="after" style="background:{{card}}">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="chip pulse" style="background:{{okBg}};color:{{ok}}"><span class="ms f" style="font-size:18px">verified_user</span>Signed in to GitHub as octo-lab</span><button type="button" class="btn" style="height:36px;background:{{tonal}};color:{{seedInk}}"><span class="ms" style="font-size:18px">sync</span>Check again</button></div>
+          <div style="display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border-radius:24px;background:{{field}}"><span class="ms" style="color:{{seedInk}}">receipt_long</span><b style="flex:1">0 receipts</b><button type="button" class="btn" style="background:transparent"><span class="ms">folder_open</span>Runs folder</button><button type="button" class="tile" style="width:40px;height:40px;border-radius:20px" aria-label="Refresh"><span class="ms">refresh</span></button></div>
+        </div>
+      </div>
+      <span style="font-size:12px;color:{{mute}}">Chips say a whole fact with an icon; no dangling dots. Toolbars carry a title and a count, not an empty glass bar.</span>
+    </section>
+
+    <!-- 4 stepper -->
+    <section class="cell" style="background:{{glass}};box-shadow:inset 0 1px 0 {{edge}}">
+      <span class="tag" style="color:{{seedInk}}">4 · Wizard steps</span>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="before" style="background:{{card}}"><div style="display:flex;gap:6px;font-size:12px"><span>① repository</span><span style="opacity:.6">2 Machine</span><span style="opacity:.6">3 Name and labels</span><span style="opacity:.6">4 Host it</span></div></div>
+        <div class="after" style="background:{{card}}">
+          <div style="display:flex;gap:4px;padding:4px;border-radius:26px;background:{{field}}"><sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><span class="step" style="background:{{s.bg}};color:{{s.fg}}"><span class="ms {{s.fill}}" style="font-size:18px;color:{{s.ic}}">{{s.icon}}</span>{{s.t}}</span></sc-for></div>
+          <div style="height:4px;border-radius:2px;background:{{edge2}}"><div style="width:37%;height:4px;border-radius:2px;background:{{seed}}"></div></div>
+        </div>
+      </div>
+      <span style="font-size:12px;color:{{mute}}">Each step has an icon; done steps get a filled check; current step is a raised pill; sentence-case labels.</span>
+    </section>
+
+    <!-- 5 onboarding tiles -->
+    <section class="cell" style="background:{{glass}};box-shadow:inset 0 1px 0 {{edge}}">
+      <span class="tag" style="color:{{seedInk}}">5 · First-run welcome tiles (Build and Docs)</span>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="before" style="background:{{card}}"><div style="display:flex;gap:8px"><span style="flex:1;border-radius:12px;background:{{field}};padding:8px">1<br><b>Build</b></span><span style="flex:1;border-radius:12px;background:{{field}};padding:8px">2<br><b>Build and run</b></span><span style="flex:1;border-radius:12px;background:{{field}};padding:8px">3<br><b>Installer</b></span></div><span style="font-size:12px;color:{{mute}}">…then 400 px of empty white</span></div>
+        <div class="after" style="background:{{card}}">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><sc-for list="{{tiles}}" as="t" hint-placeholder-count="3"><div class="pop" style="border-radius:20px;padding:12px;background:{{t.bg}};display:flex;flex-direction:column;gap:6px"><span class="tile" style="background:{{t.c}};color:#fff"><span class="ms f">{{t.icon}}</span></span><b>{{t.t}}</b><span style="font-size:12px;color:{{mute}}">{{t.d}}</span></div></sc-for></div>
+        </div>
+      </div>
+      <span style="font-size:12px;color:{{mute}}">Coloured icon tiles instead of digits; the card sizes to its content and the actions sit right under it.</span>
+    </section>
+
+    <!-- 6 swatches + links + empty cards -->
+    <section class="cell" style="background:{{glass}};box-shadow:inset 0 1px 0 {{edge}}">
+      <span class="tag" style="color:{{seedInk}}">6 · Colour swatches, bare links, empty cards</span>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="before" style="background:{{card}}"><div style="display:flex;gap:8px"><sc-for list="{{sw}}" as="c" hint-placeholder-count="7"><span style="width:22px;height:22px;border-radius:11px;background:{{c.c}}"></span></sc-for></div><span style="color:{{seedInk}};font-size:12px;font-weight:600">Name and unlock credential</span><span style="height:22px;border-radius:10px;background:{{field}}"></span></div>
+        <div class="after" style="background:{{card}}">
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{sw}}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" title="{{c.n}}" style="width:40px;height:40px;border-radius:{{c.r}};background:{{c.c}};display:grid;place-items:center;color:#fff;box-shadow:{{c.sh}};transition:border-radius .3s"><span class="ms f" style="display:{{c.cd}}">check</span></button></sc-for><span style="align-self:center;font-weight:600">{{swName}}</span></div>
+          <button type="button" class="btn" style="align-self:flex-start;background:{{tonal}};color:{{seedInk}}"><span class="ms">key</span>Name and unlock credential<span class="ms" style="font-size:18px">chevron_right</span></button>
+          <span style="font-size:12px;color:{{mute}}">Empty glass cards are removed; a card only renders when it has content.</span>
+        </div>
+      </div>
+      <span style="font-size:12px;color:{{mute}}">Swatches are 40 px, named, show a check and morph to a squircle when picked.</span>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { nav: 2, sw: 0 }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, mo = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const ink = d ? '#e3ecf2' : '#14202a', mute = d ? '#b4c2cd' : '#4b5a66', seedInk = d ? mix(s, 55, '#fff') : mix(s, 82, '#000');
+    const tonal = mix(s, d ? 30 : 16, d ? '#0b1420' : '#fff');
+    const N = [['State', 'folder_managed'], ['New machines', 'add_box'], ['Appearance', 'palette'], ['Language', 'translate'], ['Personal', 'person'], ['Animation', 'animation'], ['Notifications', 'notifications']];
+    const nav = N.map(([t, icon], i) => { const on = i === this.state.nav; return { t, icon, cur: on ? 'true' : 'false', fill: on ? 'f' : '', bg: on ? tonal : 'transparent', fg: on ? seedInk : ink, ic: on ? s : mute, pick: () => this.setState({ nav: i }) }; });
+    const ST = [['Repository', 'check_circle', 2], ['Machine', 'computer', 1], ['Name and labels', 'label', 0], ['Host it', 'rocket_launch', 0]];
+    const steps = ST.map(([t, icon, st]) => ({ t, icon, fill: st ? 'f' : '', bg: st === 1 ? (d ? '#1e3246' : '#fff') : 'transparent', fg: st ? (st === 2 ? seedInk : ink) : mute, ic: st === 2 ? (d ? '#6fdc8c' : '#1b7a3a') : st === 1 ? s : mute }));
+    const tiles = [['construction', 'Build', 'Runs build.bat /s', s], ['play_circle', 'Build and run', 'Builds, then opens the app', '#5B4FD6'], ['install_desktop', 'Installer', 'Unsigned Squirrel installer', '#C23A75']].map(([icon, t, dd, c]) => ({ icon, t, d: dd, c, bg: mix(c, d ? 18 : 9, d ? '#0b1420' : '#fff') }));
+    const SW = [['Lagoon', '#0B7DA3'], ['Iris', '#5B4FD6'], ['Ocean', '#1F5FAF'], ['Teal', '#0F7F7A'], ['Moss', '#3E7D2C'], ['Amber', '#8F6A0E'], ['Berry', '#A33A63']];
+    const sw = SW.map(([n, c], i) => { const on = i === this.state.sw; return { n, c, on: String(on), cd: on ? 'inline-block' : 'none', r: on ? '14px' : '20px', sh: on ? '0 0 0 3px ' + (d ? '#0b1420' : '#fff') + ',0 0 0 5px ' + c : 'none', pick: () => this.setState({ sw: i }) }; });
+    return { stillClass: mo ? '' : 'still', bg: d ? '#0b1420' : '#eef4f7', ink, mute, seed: s, seedInk, tonal, blobOp: d ? .36 : .42,
+      glass: d ? 'rgba(20,34,48,.62)' : 'rgba(255,255,255,.55)', edge: d ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.95)', edge2: d ? 'rgba(255,255,255,.12)' : 'rgba(20,32,42,.12)',
+      card: d ? 'rgba(30,46,62,.9)' : 'rgba(255,255,255,.9)', field: d ? 'rgba(255,255,255,.07)' : 'rgba(20,32,42,.05)',
+      ok: d ? '#6fdc8c' : '#1b7a3a', okBg: d ? 'rgba(111,220,140,.14)' : 'rgba(27,122,58,.1)', pc: d ? 'rgba(111,220,140,.12)' : 'rgba(27,122,58,.08)',
+      navB: N.map(n => n[0]), nav, steps, tiles, sw, swName: SW[this.state.sw][0] };
+  }
+}
+</script>
+</body>
+</html>

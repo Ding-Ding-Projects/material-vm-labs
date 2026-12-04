@@ -75,6 +75,17 @@ celebration headline reads "Personal wording".
   `media-view.js` and `ops-media.css`; frames `frames/opsmedia-*.png` (light, dark, 390 px phone
   and Cantonese, stubbed data in headless Chrome).
 
+- 2026-12-04: UglyFixes built in all three apps: Settings section index with an icon per section, a
+  tonal current pill that follows scroll and keyboard movement, empty cards not shown; the page
+  search hidden from an icon button at the end of its field and brought back from a round header
+  button; the GitHub sign-in chip and the Receipts toolbar with icons and real counts; runner and
+  domain controller wizard steps with icons, filled checks and a progress bar; coloured icon tiles
+  on the first-run welcome with the card sized to its content; 40 px named colour swatches and the
+  credential disclosure as a tonal key button. Source: `manager/app.js`, `runner.js`,
+  `dc-wizard.js`, `shared/panels.js`, `glass-screens.css`, `onboarding.css`, `mvl.css` and
+  `tools/personal.css`; frames `frames/ugly-*.png` (before and after, light, dark, 390 px phone and
+  Cantonese, stubbed data in headless Chrome).
+
 ## Not yet done
 
 - The apps and the site are not yet rebuilt to this design; that work follows in feature groups.
