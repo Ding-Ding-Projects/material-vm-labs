@@ -96,6 +96,8 @@
     { css: '../shared/tools/records-updates.css' },
     { js: '../shared/tools/records-zh-hk.js' },
     { js: '../shared/tools/records-provenance.js' },
+    { js: '../shared/tools/records-run-log.js' },
+    { js: '../shared/tools/records-run-detail.js' },
     { js: '../shared/tools/records-updates.js' },
     { css: '../shared/tools/data-tools.css' },
     { js: '../shared/tools/data-tools-core.js' },

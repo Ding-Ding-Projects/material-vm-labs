@@ -1,0 +1,247 @@
+{
+ "total_count": 4,
+ "jobs": [
+  {
+   "id": 144771971068,
+   "run_id": 47251240913,
+   "name": "select-runner / inventory",
+   "status": "completed",
+   "conclusion": "success",
+   "started_at": "2026-12-04T02:34:32Z",
+   "completed_at": "2026-12-04T02:34:37Z",
+   "runner_name": "GitHub Actions 1000121781",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "html_url": "https://github.com/Ding-Ding-Projects/material-vm-labs/actions/runs/47251240913/job/144771971068",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-12-04T02:34:32Z",
+     "completed_at": "2026-12-04T02:34:33Z"
+    },
+    {
+     "name": "Require a GitHub-hosted runner",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 2,
+     "started_at": "2026-12-04T02:34:33Z",
+     "completed_at": "2026-12-04T02:34:33Z"
+    },
+    {
+     "name": "Run actions/checkout@v4",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-12-04T02:34:33Z",
+     "completed_at": "2026-12-04T02:34:35Z"
+    },
+    {
+     "name": "Inspect runner inventory and select a target",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-12-04T02:34:35Z",
+     "completed_at": "2026-12-04T02:34:36Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v4",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-12-04T02:34:36Z",
+     "completed_at": "2026-12-04T02:34:36Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-12-04T02:34:36Z",
+     "completed_at": "2026-12-04T02:34:36Z"
+    }
+   ]
+  },
+  {
+   "id": 144771973009,
+   "run_id": 47251240913,
+   "name": "select-runner / approved",
+   "status": "completed",
+   "conclusion": "skipped",
+   "started_at": "2026-12-04T02:34:30Z",
+   "completed_at": "2026-12-04T02:34:30Z",
+   "runner_name": null,
+   "labels": [],
+   "html_url": "https://github.com/Ding-Ding-Projects/material-vm-labs/actions/runs/47251240913/job/144771973009",
+   "steps": []
+  },
+  {
+   "id": 144772026755,
+   "run_id": 47251240913,
+   "name": "release",
+   "status": "in_progress",
+   "conclusion": null,
+   "started_at": "2026-12-04T02:34:40Z",
+   "completed_at": null,
+   "runner_name": "GitHub Actions 1000121782",
+   "labels": [
+    "windows-2025"
+   ],
+   "html_url": "https://github.com/Ding-Ding-Projects/material-vm-labs/actions/runs/47251240913/job/144772026755",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-12-04T02:34:41Z",
+     "completed_at": "2026-12-04T02:34:42Z"
+    },
+    {
+     "name": "Require the selected runner environment",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 2,
+     "started_at": "2026-12-04T02:34:42Z",
+     "completed_at": "2026-12-04T02:34:42Z"
+    },
+    {
+     "name": "Record default runner",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 3,
+     "started_at": "2026-12-04T02:34:42Z",
+     "completed_at": "2026-12-04T02:34:42Z"
+    },
+    {
+     "name": "Run actions/checkout@v4",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-12-04T02:34:42Z",
+     "completed_at": "2026-12-04T02:34:50Z"
+    },
+    {
+     "name": "Run actions/setup-node@v4",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-12-04T02:34:50Z",
+     "completed_at": "2026-12-04T02:34:55Z"
+    },
+    {
+     "name": "Collect public build and release observations",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-12-04T02:34:55Z",
+     "completed_at": "2026-12-04T02:35:01Z"
+    },
+    {
+     "name": "Run actions/setup-dotnet@v4",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-12-04T02:35:01Z",
+     "completed_at": "2026-12-04T02:35:04Z"
+    },
+    {
+     "name": "Give this release its own package version",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-12-04T02:35:04Z",
+     "completed_at": "2026-12-04T02:35:04Z"
+    },
+    {
+     "name": "build.bat /s",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-12-04T02:35:04Z",
+     "completed_at": "2026-12-04T02:41:12Z"
+    },
+    {
+     "name": "build-installer.bat /s",
+     "status": "in_progress",
+     "conclusion": null,
+     "number": 10,
+     "started_at": "2026-12-04T02:41:12Z",
+     "completed_at": null
+    },
+    {
+     "name": "Phone PDF edition of the documentation",
+     "status": "pending",
+     "conclusion": null,
+     "number": 11,
+     "started_at": null,
+     "completed_at": null
+    },
+    {
+     "name": "Check every setup executable is unsigned",
+     "status": "pending",
+     "conclusion": null,
+     "number": 12,
+     "started_at": null,
+     "completed_at": null
+    },
+    {
+     "name": "Line count and code name",
+     "status": "pending",
+     "conclusion": null,
+     "number": 13,
+     "started_at": null,
+     "completed_at": null
+    },
+    {
+     "name": "Publish the release",
+     "status": "pending",
+     "conclusion": null,
+     "number": 14,
+     "started_at": null,
+     "completed_at": null
+    },
+    {
+     "name": "Post Run actions/setup-dotnet@v4",
+     "status": "pending",
+     "conclusion": null,
+     "number": 26,
+     "started_at": null,
+     "completed_at": null
+    },
+    {
+     "name": "Post Run actions/setup-node@v4",
+     "status": "pending",
+     "conclusion": null,
+     "number": 27,
+     "started_at": null,
+     "completed_at": null
+    },
+    {
+     "name": "Complete job",
+     "status": "pending",
+     "conclusion": null,
+     "number": 28,
+     "started_at": null,
+     "completed_at": null
+    }
+   ]
+  },
+  {
+   "id": 144772028452,
+   "run_id": 47251240913,
+   "name": "release-self-hosted",
+   "status": "completed",
+   "conclusion": "skipped",
+   "started_at": "2026-12-04T02:34:38Z",
+   "completed_at": "2026-12-04T02:34:37Z",
+   "runner_name": null,
+   "labels": [],
+   "html_url": "https://github.com/Ding-Ding-Projects/material-vm-labs/actions/runs/47251240913/job/144772028452",
+   "steps": []
+  }
+ ]
+}

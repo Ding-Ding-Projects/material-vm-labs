@@ -1,0 +1,41 @@
+﻿2026-12-04T02:34:41.1234567Z Current runner version: '2.338.2'
+2026-12-04T02:34:41.1234567Z ##[group]Operating System
+2026-12-04T02:34:41.1234567Z Microsoft Windows Server 2025
+2026-12-04T02:34:41.1234567Z ##[endgroup]
+2026-12-04T02:34:42.1234567Z ##[group]Run actions/checkout@v4
+2026-12-04T02:34:42.1234567Z with:
+2026-12-04T02:34:42.1234567Z   persist-credentials: false
+2026-12-04T02:34:42.1234567Z ##[endgroup]
+2026-12-04T02:34:49.1234567Z Syncing repository: Ding-Ding-Projects/material-vm-labs
+2026-12-04T02:34:50.1234567Z ##[group]Run actions/setup-node@v4
+2026-12-04T02:34:50.1234567Z ##[endgroup]
+2026-12-04T02:34:54.1234567Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/setup-node@v4.
+2026-12-04T02:34:55.1234567Z ##[group]Run node scripts/collect-observations.mjs
+2026-12-04T02:34:55.1234567Z ##[endgroup]
+2026-12-04T02:35:00.1234567Z observations: 3 releases, 12 runs read
+2026-12-04T02:35:04.1234567Z ##[group]Run build.bat /s
+2026-12-04T02:35:04.1234567Z ##[endgroup]
+2026-12-04T02:35:05.1234567Z [36m[phase 1/5][0m PowerShell tests
+2026-12-04T02:36:40.1234567Z [32mPASS[0m 412 guards, [33m3 SKIP[0m
+2026-12-04T02:36:41.1234567Z [36m[phase 2/5][0m node --test
+2026-12-04T02:38:02.1234567Z # pass 294  [31m# fail 0[0m
+2026-12-04T02:38:03.1234567Z [36m[phase 3/5][0m zip and SHA-256
+2026-12-04T02:38:20.1234567Z   dist\material-vm-labs-0.1.0.zip  9e3a0c41…77f0
+2026-12-04T02:38:21.1234567Z [36m[phase 4/5][0m guest Setup app
+2026-12-04T02:39:30.1234567Z [1;32mBuild succeeded.[0m 0 warnings, 0 errors
+2026-12-04T02:39:31.1234567Z [36m[phase 5/5][0m portable companion apps
+2026-12-04T02:40:41.1234567Z   manager -> dist\manager\Material VM Labs.exe
+2026-12-04T02:41:05.1234567Z   build   -> dist\build\Material VM Labs Build.exe
+2026-12-04T02:41:11.1234567Z   docs    -> dist\docs\Material VM Labs Docs.exe
+2026-12-04T02:41:12.1234567Z ##[group]Run build-installer.bat /s
+2026-12-04T02:41:12.1234567Z ##[endgroup]
+2026-12-04T02:41:13.1234567Z [36m[installer][0m Restoring Squirrel.Windows 2.0.1
+2026-12-04T02:41:40.1234567Z Writing Squirrel RELEASES and full package…
+2026-12-04T02:42:19.1234567Z [33mwarning:[0m package is not code-signed (by design)
+2026-12-04T02:42:31.1234567Z Checking Setup.exe reports NotSigned… [32mok[0m
+2026-12-04T02:42:48.1234567Z [1;31merror[0m MSB3073: The command "squirrel --releasify" exited with code 1. [companion\build\installer.targets]
+2026-12-04T02:42:48.1234567Z ##[error]MSB3073: The command "squirrel --releasify" exited with code 1.
+2026-12-04T02:42:50.1234567Z ##[error]Process completed with exit code 1.
+2026-12-04T02:42:51.1234567Z ##[group]Run actions/setup-dotnet@v4 (post)
+2026-12-04T02:42:51.1234567Z ##[endgroup]
+2026-12-04T02:42:52.1234567Z Cleaning up orphan processes

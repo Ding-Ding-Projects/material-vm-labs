@@ -281,6 +281,22 @@ function register(ipcMain, app, opts = {}) {
   let comingInfo = { status: 'idle', checkedAt: null, reason: null };
   let abort = null;
   const etags = new Map();
+  // Rich detail of the in-flight run (jobs, steps, problems, console). It polls only while a window
+  // says the Updates tool is showing, and is sent on its own channel so a large log never rides
+  // along with every download-progress message.
+  const detail = require('./update-run-detail').createRunDetail({
+    fetch: doFetch, repo,
+    onChange: () => {
+      const d = detail.view();
+      for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('updates:detail', d);
+      // Every job finished while the summary still says "building": read the run record again now
+      // instead of waiting for the next three-minute summary check.
+      if (d && coming && coming.phase === 'building' && d.jobs.length && d.jobs.every((j) => j.state !== 'running' && j.state !== 'waiting') && settledRun !== d.runId) {
+        settledRun = d.runId; setTimeout(() => refreshComing(), 0);
+      }
+    }
+  });
+  let settledRun = null;
 
   const broadcast = () => {
     const payload = snapshot();
@@ -473,6 +489,7 @@ function register(ipcMain, app, opts = {}) {
       } else if (view && candidate && candidate.head_commit) view.contains = [String(candidate.head_commit.message || '').split('\n')[0]];
       if (view && view.phase === 'published') { coming = null; check(false); }
       else coming = view;
+      detail.setRun(coming);
       comingInfo = { status: 'ok', checkedAt: now(), reason: null };
     } catch (e) {
       comingInfo = { status: e.offline ? 'offline' : 'unknown', checkedAt: now(), reason: e.message };
@@ -506,6 +523,15 @@ function register(ipcMain, app, opts = {}) {
   ipcMain.handle('updates:open-notes', () => {
     const url = (state.offer && state.offer.notesUrl) || `https://github.com/${repo}/releases/latest`;
     if (/^https:\/\/github\.com\//.test(url)) return shell.openExternal(url).then(() => true);
+    return false;
+  });
+  ipcMain.handle('updates:detail-state', () => detail.view());
+  ipcMain.handle('updates:detail-watch', (_e, on) => detail.setWatch(on));
+  ipcMain.handle('updates:detail-select', (_e, jobId) => detail.select(jobId));
+  ipcMain.handle('updates:detail-refresh', () => detail.refresh());
+  ipcMain.handle('updates:detail-open', (_e, key) => {
+    const url = detail.linkFor(key);
+    if (typeof url === 'string' && /^https:\/\/github\.com\//.test(url)) return shell.openExternal(url).then(() => true);
     return false;
   });
   ipcMain.handle('updates:open-build', () => {

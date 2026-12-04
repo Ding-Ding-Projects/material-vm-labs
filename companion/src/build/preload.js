@@ -56,6 +56,9 @@ contextBridge.exposeInMainWorld('mvlUpdates', {
   restart: (o) => ipcRenderer.invoke('updates:restart', o), later: () => ipcRenderer.invoke('updates:later'),
   setAuto: (on) => ipcRenderer.invoke('updates:set-auto', on), refreshComing: () => ipcRenderer.invoke('updates:coming-refresh'),
   openNotes: () => ipcRenderer.invoke('updates:open-notes'), openBuild: () => ipcRenderer.invoke('updates:open-build'),
+  detailState: () => ipcRenderer.invoke('updates:detail-state'), watchDetail: (on) => ipcRenderer.invoke('updates:detail-watch', on),
+  selectJob: (id) => ipcRenderer.invoke('updates:detail-select', id), refreshDetail: () => ipcRenderer.invoke('updates:detail-refresh'),
+  openDetailLink: (key) => ipcRenderer.invoke('updates:detail-open', key), onDetail: (cb) => ipcRenderer.on('updates:detail', (_e, d) => cb(d)),
   onState: (cb) => ipcRenderer.on('updates:state', (_e, s) => cb(s))
 });
 contextBridge.exposeInMainWorld('mvlExtensions', {

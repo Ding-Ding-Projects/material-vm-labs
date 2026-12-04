@@ -238,7 +238,9 @@ Status: **In progress**. [Full article](offline-documentation.md).
 The installed manager checks the release feed at startup and every 4 hours, verifies the feed and
 the package hashes, and shows a non-blocking banner with the version, a release-notes link, a clear
 note that the files are unsigned, and Restart to install update or Later. A build that is still
-being made shows as "Update coming soon" with its real stages ([article](update-coming-soon.md)).
+being made shows as "Update coming soon" with its real stages, every job and step with its runner,
+duration and bar, the run's problems linked to their log lines, and a console for the selected job's
+published log ([article](update-coming-soon.md)).
 The manager, the build app and the documentation app each register the update handler at startup;
 only the installed manager can apply an update, and the portable build and documentation apps say
 plainly that they cannot update themselves and link the release page. Releases have distinct package versions.

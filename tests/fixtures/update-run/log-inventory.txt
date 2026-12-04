@@ -1,0 +1,15 @@
+﻿2026-12-04T02:34:32.1234567Z Current runner version: '2.338.2'
+2026-12-04T02:34:32.1234567Z ##[group]Operating System
+2026-12-04T02:34:32.1234567Z Ubuntu
+2026-12-04T02:34:32.1234567Z 24.04.5
+2026-12-04T02:34:32.1234567Z ##[endgroup]
+2026-12-04T02:34:33.1234567Z ##[group]Run actions/checkout@v4
+2026-12-04T02:34:33.1234567Z ##[endgroup]
+2026-12-04T02:34:34.1234567Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4.
+2026-12-04T02:34:35.1234567Z ##[group]Run node .github/scripts/select-runner.mjs
+2026-12-04T02:34:35.1234567Z ##[endgroup]
+2026-12-04T02:34:35.1234567Z [1mRunner inventory[0m
+2026-12-04T02:34:35.1234567Z   hosted windows-2025   available
+2026-12-04T02:34:35.1234567Z   self-hosted windows   0 online
+2026-12-04T02:34:36.1234567Z selected: [32mwindows-2025[0m (GitHub-hosted)
+2026-12-04T02:34:36.1234567Z Cleaning up orphan processes
