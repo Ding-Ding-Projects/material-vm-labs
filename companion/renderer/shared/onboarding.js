@@ -5,7 +5,6 @@
 // Nothing here marks a step done on its own: a step is done only when its action reported success.
 (function () {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const MARK = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="2"></rect><rect x="3.5" y="13" width="17" height="7" rx="2"></rect><path d="M7.5 7.5h.01M7.5 16.5h.01"></path></svg>';
   const TICK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>';
   const STATUS = { ok: ['Done', 'lime'], fail: ['Needs attention', 'red'], skip: ['Skipped', 'amber'], run: ['Running', 'cyan'], stale: ['Not finished', 'amber'], info: ['Read', 'lime'] };
 
@@ -21,6 +20,7 @@
     const save = () => { try { localStorage.setItem(key, JSON.stringify(st)); } catch { /* storage unavailable: progress lasts for this session */ } };
     const steps = o.steps.concat([{ id: '_done', label: 'Finish', note: 'Review and open the app', title: 'Review your setup', done: true }]);
     let root = null, prevFocus = null, busy = false;
+    const hero = o.hero || (o.steps[0] && o.steps[0].title) || o.app;
 
     const result = (id) => st.results[id] || null;
     const stepDone = (s) => { const r = result(s.id); return !!r && (r.status === 'ok' || r.status === 'info' || r.status === 'skip'); };
@@ -54,14 +54,19 @@
       root.setAttribute('role', 'dialog');
       root.setAttribute('aria-modal', 'true');
       root.setAttribute('aria-labelledby', 'onbStepTitle');
+      // Soft glass layout (design/canvases/10-soft-glass/OnboardingGlass): the app mark, its promise
+      // and the step list on the colour field at the left; the current step in a raised glass card.
       root.innerHTML = `<div class="onb-frame">
-<header class="onb-top"><span class="onb-mark">${MARK}</span><span class="onb-name"><strong></strong><span class="small"></span></span><span class="grow"></span><button type="button" class="btn sm onb-later" data-later>Save and finish later</button></header>
-<div class="onb-prog"><div class="row"><span class="onb-ptext" data-ptext></span><span class="grow"></span><span class="small" data-pdone></span></div><div class="onb-bar" role="progressbar" aria-label="Setup progress" aria-valuemin="0"><i></i></div></div>
-<div class="onb-body"><ol class="onb-steps" aria-label="Setup steps"></ol><section class="onb-card" aria-live="off"><h2 id="onbStepTitle" tabindex="-1"></h2><p class="onb-intro"></p><div class="onb-content"></div><div class="onb-result" role="status" aria-live="polite"></div></section></div>
-<footer class="onb-foot"><button type="button" class="btn" data-back>Back</button><span class="grow"></span><span class="small onb-why" data-why></span><button type="button" class="btn" data-skip>Skip for now</button><button type="button" class="btn primary" data-next>Next</button></footer>
+<aside class="onb-side"><span class="onb-mark" aria-hidden="true"></span><span class="onb-eb" data-eb></span><p class="onb-hero" data-hero></p><nav class="onb-nav" aria-label="Setup steps"><ol class="onb-steps"></ol></nav></aside>
+<section class="onb-card" aria-labelledby="onbStepTitle">
+<div class="onb-prog"><div class="onb-prow"><span class="onb-ptext" data-ptext></span><span class="small onb-pdone" data-pdone></span><span class="grow"></span><button type="button" class="btn onb-later" data-later>Save and finish later</button></div><div class="onb-bar" role="progressbar" aria-label="Setup progress" aria-valuemin="0"><i></i></div></div>
+<span class="onb-note" data-note></span><h2 id="onbStepTitle" tabindex="-1"></h2><p class="onb-intro"></p><div class="onb-content"></div><div class="onb-result" role="status" aria-live="polite"></div>
+<span class="onb-fill"></span>
+<footer class="onb-foot"><button type="button" class="btn onb-skip" data-skip>Skip this step</button><span class="small onb-why" data-why></span><span class="grow"></span><button type="button" class="btn onb-back" data-back>Back</button><button type="button" class="btn primary onb-next" data-next>Next</button></footer>
+</section>
 </div>`;
-      root.querySelector('.onb-name strong').textContent = o.app;
-      root.querySelector('.onb-name .small').textContent = o.subtitle || 'First-run setup';
+      root.querySelector('[data-eb]').textContent = o.app + ' · ' + (o.subtitle || 'First-run setup');
+      root.querySelector('[data-hero]').textContent = hero;
       root.querySelector('[data-later]').addEventListener('click', later);
       root.querySelector('[data-back]').addEventListener('click', () => go(st.step - 1));
       root.querySelector('[data-skip]').addEventListener('click', () => {
@@ -131,7 +136,11 @@
     function show() {
       const s = steps[st.step];
       st.seen = Math.max(st.seen || 0, st.step);
-      root.querySelector('#onbStepTitle').textContent = s.title || s.label;
+      const title = s.title || s.label;
+      root.querySelector('#onbStepTitle').textContent = title === hero ? s.label : title;
+      const note = root.querySelector('[data-note]');
+      note.textContent = s.done ? 'Review' : s.optional ? 'Optional' : (s.info ? '' : s.note || '');
+      note.hidden = !note.textContent;
       const intro = root.querySelector('.onb-intro');
       intro.textContent = s.done ? 'Every result below is what actually happened. Steps that need attention can be finished now or later from Settings.' : (s.intro || '');
       intro.hidden = !intro.textContent;
@@ -177,6 +186,8 @@
     function finish() {
       st.done = true; st.finishedAt = new Date().toISOString(); save(); close();
       if (o.onFinish) o.onFinish(Object.assign({}, st.results), Object.assign({}, st.data));
+      // Setup leads into the productive workspace; the guided tour is offered there, never forced.
+      if (window.MVLTour && window.MVLTour.offer) setTimeout(() => window.MVLTour.offer(), 400);
     }
 
     return {

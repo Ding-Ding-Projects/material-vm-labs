@@ -59,6 +59,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 ### Apps and windows
 - [ ] Verify every redesigned screen in the packaged manager, documentation reader and build companion against its design reference.
 - [ ] Verify first-run setup, save and resume in each packaged companion. The manager, documentation reader and build companion all invoke their onboarding entrypoint. Guest Setup has a separate in-guest wizard.
+- [ ] Take a tour in the manager (workspace and every page), the build app and the documentation app, plus the soft glass first-run setup (built and checked in headless Chromium with stubbed data; not yet checked in a packaged Windows build)
 - [ ] Custom Material 3 title bar and window controls in the Electron apps (in progress)
 - [ ] Separate destinations with working navigation everywhere (in progress)
 - [ ] Truthful empty states and real actions checked on every screen (in progress)
