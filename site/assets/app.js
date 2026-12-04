@@ -395,6 +395,7 @@
   const pin = $('.palette-input');
   const plist = $('#palette-list');
   let pitems = [], psel = 0;
+  const registered = new Map();
   function paletteItems(query, regexTest) {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     const ok = regexTest || ((s) => { const l = s.toLowerCase(); return terms.every((t) => l.includes(t)); });
@@ -423,6 +424,11 @@
       { title: 'Toggle regex search', sub: rx.on ? 'Regex mode is on' : 'Regex mode is off', run: () => { setRegex(!rx.on); setTimeout(() => q.focus(), 0); } },
     ];
     for (const a of actions) if (ok(a.title + ' ' + a.sub + ' action')) out.push(Object.assign({ group: 'Actions' }, a));
+    // Commands the shared tool modules register (tools, School mode, focus modes, locks).
+    for (const r of registered.values()) {
+      if (r.when && !r.when()) continue;
+      if (ok(r.title + ' ' + (r.keywords || []).join(' ') + ' ' + (r.group || '') + ' tool')) out.push({ group: r.group || 'Tools', title: r.title, sub: r.sub || 'Tools page', run: () => { const v = r.run(); return v === 'stay' ? 'stay' : undefined; } });
+    }
     for (const p of INDEX.pages) if (ok(p.title + ' ' + window.MVLRouteLabels.pageLabel(p) + ' ' + (p.crumb || '') + ' page')) out.push({ group: 'Pages', title: window.MVLRouteLabels.pageLabel(p), sub: p.crumb || 'Page', kind: p.kind === 'article' ? 'Article' : 'Page', run: () => go(hrefOf(p.url)) });
     if (terms.length || regexTest) {
       for (const s of INDEX.sections) {
@@ -476,14 +482,14 @@
     const r = it.run();
     if (r === 'stay') renderPalette(true); else pal.close();
   }
-  function openPalette() {
+  function openPalette(query) {
     if (!pal) return;
     if (!pal.open) pal.showModal();
-    pin.value = '';
+    pin.value = typeof query === 'string' ? query : '';
     renderPalette();
     pin.focus();
   }
-  window.MVLPalette = { open: openPalette };
+  window.MVLPalette = { open: openPalette, register: (item) => { if (item && item.id && typeof item.run === 'function') registered.set(item.id, item); }, unregister: (id) => registered.delete(id) };
   if (pal) {
     const toggle = $('#palette-regex-toggle'), trigger = $('#palette-workbench-open');
     toggle.addEventListener('click', () => {
