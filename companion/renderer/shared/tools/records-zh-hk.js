@@ -71,6 +71,16 @@
     'Build time unavailable': '冇建置時間資料',
     'Version and build time unavailable: this build carries no version metadata.': '冇版本同建置時間：呢個建置冇附帶版本資料。',
     'Reading the version of this build…': '讀緊呢個建置嘅版本…',
-    'Update published': '更新已經發佈'
+    'Update published': '更新已經發佈',
+    // ---------- added from the visible-string coverage scan ----------
+    'This window has no build metadata service.': '呢個視窗冇建置資料服務。',
+    'Restart to install the update with unsaved work': '有未儲存嘅工作，都重新開機安裝更新',
+    'Cancel running jobs and restart to install the update': '取消進行緊嘅工作，重新開機安裝更新',
+    'Build progress is unknown while offline.': '離線嗰陣唔知建置進度。',
+    'Build progress is unknown.': '唔知建置進度。',
+    'Estimate': '估計',
+    'Read from the public GitHub Actions record. Nothing is downloaded or installed until the build is published.': '由公開嘅 GitHub Actions 紀錄讀出。正式發佈之前，乜都唔會下載或者安裝。',
+    'Checks at startup and every 4 hours. Installing always waits for you.': '開 app 嗰陣同每 4 個鐘檢查一次。安裝永遠會等你。',
+    'App': 'App'
   });
 })();
