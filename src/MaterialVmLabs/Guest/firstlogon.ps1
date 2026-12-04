@@ -61,8 +61,12 @@ New-ItemProperty -Path $au -Name NoAutoRebootWithLoggedOnUsers -Value 1 -Propert
 # Owner tools and the Setup app: only on machines set up "for you"
 # or with --tools. A lab machine Claude creates for fresh-host testing stays bare.
 $toolsRun = 'not requested'
-if ($seed.tools) {
+# The seed copy the guest tools and the Setup app read (it can carry the owner's personal wording,
+# which is never written to a log).
+if ($seed.tools -or $seed.owner -eq 'you') {
     $seed | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $work 'seed.json') -Encoding UTF8
+}
+if ($seed.tools) {
     Copy-Item -LiteralPath (Join-Path $seedRoot 'mvl\guest-tools.ps1') -Destination (Join-Path $work 'guest-tools.ps1') -Force
     $taskCmd = "-NoProfile -ExecutionPolicy Bypass -File `"$work\guest-tools.ps1`""
     $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $taskCmd

@@ -1,0 +1,83 @@
+/* Machine lifecycle moments (design/canvases/10-soft-glass/LifecycleMotion.dc.html), played by
+   lifecycle.js on a machine card or machine page header once a real operation has succeeded.
+   Create, start, stop, reset to baseline, snapshot and destroy. Every decorative element ignores the
+   pointer, and all of it stops with data-motion="off", data-reduce-motion="true" and
+   prefers-reduced-motion. The element animations use ":root .lc-play.lc-<kind>" so they win over the
+   list entrance animation (motion.css) on a card that has not been seen yet. */
+@property --lc-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+.lc-play { position: relative; isolation: isolate; }
+/* The machine page header has no surface of its own: its effects get a soft rounded outline. */
+.mhead > :is(.lc-fx, .lc-glow) { border-radius: 24px; }
+.mhead > .lc-ring { --lc-r: 24px; }
+.mhead > .lc-glow { inset: -6px; box-shadow: 0 0 36px 4px color-mix(in srgb, var(--md-sys-color-primary) 34%, transparent); }
+.lc-fx { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 2; }
+.lc-fx > *, .lc-ring, .lc-glow, .lc-sweep, .lc-shards, .lc-shard { pointer-events: none; }
+
+/* ---------- Create: the card assembles out of blur, a three-colour ring sweeps round it ---------- */
+@keyframes lc-assemble { 0% { opacity: 0; transform: scale(.6) rotate(-6deg); filter: blur(12px); } 60% { opacity: 1; transform: scale(1.04) rotate(1deg); filter: blur(0); } 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes lc-sweep { to { --lc-a: 360deg; } }
+@keyframes lc-sweep-back { to { --lc-a: -720deg; } }
+@keyframes lc-ring-out { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes lc-spin-up { 0% { transform: rotate(-180deg) scale(.4); } 100% { transform: none; } }
+.lc-ring {
+  position: absolute; inset: -5px; border-radius: calc(var(--lc-r, 28px) + 5px); padding: 3px; z-index: 3;
+  background: conic-gradient(from var(--lc-a), var(--md-sys-color-primary), #C23A75, #E0A21B, var(--md-sys-color-primary));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.mcard .lc-ring { --lc-r: 28px; }
+.lc-create .lc-ring { animation: lc-sweep .7s linear 2, lc-ring-out 1.4s ease both; }
+:root .lc-play.lc-create { animation: lc-assemble .9s cubic-bezier(.34, 1.3, .64, 1) both; }
+.lc-create :is(.osb, [data-osb]) { animation: lc-spin-up .8s cubic-bezier(.34, 1.56, .64, 1) .2s both; }
+
+/* ---------- Start: power ripples from the badge, the address row lights up, the card glows once ---------- */
+@keyframes lc-ripple { 0% { transform: translate(-50%, -50%) scale(.2); opacity: .75; } 100% { transform: translate(-50%, -50%) scale(var(--lc-s, 7)); opacity: 0; } }
+@keyframes lc-light { 0% { background-position: -100% 0; opacity: 1; } 100% { background-position: 200% 0; opacity: 1; } }
+@keyframes lc-glow { 0%, 100% { opacity: 0; } 45% { opacity: 1; } }
+.lc-ripple { position: absolute; left: var(--lc-x); top: var(--lc-y); width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle, transparent 35%, color-mix(in srgb, var(--md-sys-color-primary) 55%, transparent) 70%, transparent 72%);
+  animation: lc-ripple 1.2s cubic-bezier(.2, 0, 0, 1) both; }
+.lc-ripple.lc-r2 { animation-delay: .25s; }
+.lc-glow { position: absolute; inset: 0; border-radius: inherit; z-index: -1; box-shadow: 0 0 32px 6px color-mix(in srgb, var(--md-sys-color-primary) 50%, transparent), inset 0 0 0 2px color-mix(in srgb, var(--md-sys-color-primary) 55%, transparent); animation: lc-glow 1.6s ease .2s both; }
+.lc-sweep { position: absolute; inset: 0; border-radius: inherit; z-index: 1;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent) 50%, transparent 70%) no-repeat;
+  background-size: 50% 100%; animation: lc-light 1.1s ease .45s both; }
+
+/* ---------- Stop: the live colour drains away downwards, the card settles ---------- */
+@keyframes lc-drain { 0% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(100% 0 0 0); } }
+@keyframes lc-settle { 0% { transform: none; } 40% { transform: translateY(4px) scale(.985); } 100% { transform: none; } }
+.lc-tint { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--md-sys-color-primary) 42%, transparent), color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent)); animation: lc-drain 1.1s cubic-bezier(.4, 0, .2, 1) both; }
+:root .lc-play.lc-stop { animation: lc-settle .9s ease .5s both; }
+
+/* ---------- Reset to baseline: the badge rewinds twice, the ring runs backwards ---------- */
+@keyframes lc-rewind { 0% { transform: none; } 100% { transform: rotate(-720deg); } }
+.lc-reset :is(.osb, [data-osb]) { animation: lc-rewind 1.3s cubic-bezier(.65, 0, .35, 1) both; }
+.lc-ring.lc-back { background: conic-gradient(from var(--lc-a), transparent 0 55%, color-mix(in srgb, #5B4FD6 30%, transparent) 70%, #5B4FD6 92%, var(--md-sys-color-primary) 100%); animation: lc-sweep-back 1.3s cubic-bezier(.65, 0, .35, 1) both, lc-ring-out 1.3s ease both; }
+:root[data-theme="dark"] .lc-ring.lc-back { background: conic-gradient(from var(--lc-a), transparent 0 55%, color-mix(in srgb, #8f86ff 30%, transparent) 70%, #8f86ff 92%, var(--md-sys-color-primary) 100%); }
+
+/* ---------- Snapshot: a camera shutter closes and opens with a flash ---------- */
+@keyframes lc-flash { 0% { opacity: 0; } 10% { opacity: .9; } 100% { opacity: 0; } }
+@keyframes lc-shutter { 0%, 100% { transform: scaleY(0); } 45%, 55% { transform: scaleY(1); } }
+.lc-lid { position: absolute; left: 0; right: 0; top: 0; height: 50%; background: rgb(8 12 20 / .88); transform-origin: top; animation: lc-shutter .7s ease both; }
+.lc-lid.lc-bot { top: auto; bottom: 0; transform-origin: bottom; }
+.lc-flash { position: absolute; inset: 0; background: #fff; animation: lc-flash .7s ease .35s both; }
+
+/* ---------- Destroy: the card shakes, cracks into coloured shards that fall away, then fades ---------- */
+@keyframes lc-crack { 0% { transform: none; } 12% { transform: translateX(-6px) rotate(-1deg); } 24% { transform: translateX(6px) rotate(1deg); } 36% { transform: translateX(-4px); } 48% { transform: none; opacity: 1; filter: none; } 100% { opacity: 0; transform: scale(.92); filter: blur(4px); } }
+@keyframes lc-fall { 0% { transform: none; opacity: 0; } 8% { opacity: 1; } 100% { transform: translate(var(--dx), var(--fall, 160px)) rotate(var(--rot)); opacity: 0; } }
+:root .lc-play.lc-destroy { animation: lc-crack 1.2s ease both; pointer-events: none; }
+.lc-shards { position: fixed; z-index: 2147483000; overflow: visible; }
+.lc-shard { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); border-radius: 4px; background: var(--sc);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .45); animation: lc-fall 1.1s cubic-bezier(.4, 0, 1, 1) var(--d, .6s) both; }
+.lc-gone { opacity: 0 !important; pointer-events: none; }
+
+/* ---------- Motion off and reduced motion: nothing animates, the state simply changes ---------- */
+:root[data-motion="off"] :is(.lc-fx, .lc-ring, .lc-glow, .lc-sweep, .lc-shards),
+:root[data-reduce-motion="true"] :is(.lc-fx, .lc-ring, .lc-glow, .lc-sweep, .lc-shards) { display: none !important; }
+:root[data-motion="off"] :is(.lc-play, .lc-play :is(.osb, [data-osb])),
+:root[data-reduce-motion="true"] :is(.lc-play, .lc-play :is(.osb, [data-osb])) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="false"]) :is(.lc-fx, .lc-ring, .lc-glow, .lc-sweep, .lc-shards) { display: none !important; }
+  :root:not([data-reduce-motion="false"]) :is(.lc-play, .lc-play :is(.osb, [data-osb])) { animation: none !important; }
+}
+@media (forced-colors: active) { .lc-fx, .lc-ring, .lc-glow, .lc-sweep, .lc-shards { display: none !important; } }

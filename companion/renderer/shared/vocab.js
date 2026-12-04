@@ -6,7 +6,7 @@
 (function () {
   const KEY = 'mvl-personal-vocabulary';
   const SKIP = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'KBD', 'SAMP', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION']);
-  let map = null;       // { re, lookup } when active
+  let map = null;       // { re, exact, byLower, entries } when active
   let raw = null;       // validated entries object
   let observer = null;
   const originals = new WeakMap(); // text node -> original text
@@ -69,12 +69,48 @@
 
   function escapeRx(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
-  // Longest phrase first, whole words only, case-insensitive with the first letter's case kept.
+  // Longest phrase first, whole words only, case-insensitive. Which entry answers a match and how
+  // its case is adapted is decided by pick() below.
   function build(entries) {
     const keys = Object.keys(entries).sort((a, b) => b.length - a.length);
-    const lookup = new Map(keys.map((k) => [k.toLowerCase(), entries[k]]));
+    const exact = new Map(keys.map((k) => [k, entries[k]]));
+    const byLower = new Map();
+    for (const k of Object.keys(entries)) { const l = k.toLowerCase(); if (!byLower.has(l)) byLower.set(l, []); byLower.get(l).push(k); }
     const re = new RegExp('(?<![\\p{L}\\p{N}])(' + keys.map(escapeRx).join('|') + ')(?![\\p{L}\\p{N}])', 'giu');
-    return { re, lookup };
+    return { re, exact, byLower, entries };
+  }
+
+  // The case shape of a word: lower, upper (two or more letters, all capitals), title or mixed.
+  function shape(s) {
+    const lower = s.toLowerCase(); const upper = s.toUpperCase();
+    if (s === lower) return 'lower';
+    const letters = [...s].filter((c) => c.toLowerCase() !== c.toUpperCase()).length;
+    if (s === upper && letters > 1) return 'upper';
+    if (s[0] === upper[0] && s.slice(1) === lower.slice(1)) return 'title';
+    return 'mixed';
+  }
+
+  // The replacement for one matched phrase. An entry written with the same spelling wins as written.
+  // Otherwise the entry whose phrase has the same case shape, then an all-lowercase phrase, then the
+  // first one; its value is then adapted to the matched text's case. Capitals that only mirror the
+  // phrase's own style are not carried over, so "refused" never comes out in capitals because the file
+  // also has "REFUSED" (seen 2026-12-02 in a manager error message).
+  function pick(m, b) {
+    if (b.exact.has(m)) return b.exact.get(m);
+    const cands = b.byLower.get(m.toLowerCase());
+    if (!cands || !cands.length) return null;
+    const ms = shape(m);
+    const key = cands.find((k) => shape(k) === ms) || cands.find((k) => shape(k) === 'lower') || cands[0];
+    const v = b.entries[key];
+    if (!v) return v;
+    const ks = shape(key);
+    if (ks === ms) return v;
+    let base = v;
+    if (ks === 'upper' && shape(v) === 'upper') base = v.toLowerCase();
+    else if (ks === 'title' && shape(v) === 'title') base = v[0].toLowerCase() + v.slice(1);
+    if (ms === 'upper') return base.toUpperCase();
+    if (ms === 'title' || (ms === 'mixed' && m[0] !== m[0].toLowerCase())) return base[0] === base[0].toLowerCase() ? base[0].toUpperCase() + base.slice(1) : base;
+    return base;
   }
 
   // Exact technical text keeps its spelling: a word inside a host name, path, address, file name or
@@ -93,10 +129,8 @@
     map.re.lastIndex = 0;
     return text.replace(map.re, (m, _g, offset) => {
       if (technicalAt(text, offset, offset + m.length)) return m;
-      const v = map.lookup.get(m.toLowerCase());
-      if (v == null) return m;
-      const up = m[0] !== m[0].toLowerCase() && v[0] === v[0].toLowerCase();
-      return up ? v[0].toUpperCase() + v.slice(1) : v;
+      const v = pick(m, map);
+      return v == null ? m : v;
     });
   }
 
@@ -261,5 +295,16 @@
     return box;
   }
 
-  window.MVLVocab = { validate, translate, loadFile, clear, status, init, control, onChange: (f) => listeners.add(f), _build: build, _activate: (e) => { map = build(e); } };
+  // The applied wording as validated JSON text, for a lab machine created for the owner: it travels
+  // only on the CLI's standard input into that machine's seed. Null when none is applied, or while
+  // School mode suspends it.
+  function forGuest() {
+    if (window.MVLSchool && window.MVLSchool.active()) return null;
+    const s = stored();
+    if (!s) return null;
+    const text = JSON.stringify({ schemaVersion: 1, entries: s.entries });
+    return validate(text).ok ? text : null;
+  }
+
+  window.MVLVocab = { validate, translate, forGuest, loadFile, clear, status, init, control, onChange: (f) => listeners.add(f), _build: build, _activate: (e) => { map = build(e); } };
 })();

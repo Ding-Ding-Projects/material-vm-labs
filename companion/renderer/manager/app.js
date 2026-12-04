@@ -202,7 +202,11 @@
         else if (installLike) window.MVLNotify.failure(Object.assign(facts, { onRetry: op === 'dc' ? undefined : () => startJob(title, op, params, opts), onOpenLog: () => { card.scrollIntoView({ block: 'center' }); log.focus(); } }));
         else window.MVLNotify.push({ kind: r.ok ? 'success' : 'error', title: title + (r.ok ? ' finished' : ' failed'), body: r.ok ? (r.command || '') : r.error });
       }
+      // Lifecycle moments play once, only after a real success (lifecycle.js); a failure keeps its shake.
+      const lifecycle = r.ok && window.MVLLifecycle ? window.MVLLifecycle : null;
+      if (lifecycle) await lifecycle.beforeRefresh(op, params);
       await refreshMachines();
+      if (lifecycle) lifecycle.afterRefresh(op, params);
       if (op === 'dc' && !r.ok && !r.cancelled) await addServerRecovery(activity, params.name);
       // Wait for the follow-up refresh, so whoever awaits the job redraws from fresh state.
       if (opts.after) { try { await opts.after(r); } catch { /* a failed refresh never changes the job's result */ } }
@@ -654,6 +658,9 @@ ${working}${failBox}
         const size = SIZES.find((s) => s.id === form.size);
         const pw = f('pw').value;
         const params = { name, project: f('project').value.trim() || 'general', hv: form.hv, mem: size.mem, cpus: size.cpus, net: form.net, user: f('user').value.trim() || 'mvlbuilder', for: form.who, os: form.os, tools: form.os === 'windows' ? form.tools : undefined, share: form.share, requireTpm: form.os === 'windows' && f('tpm').checked, randomPassword: f('rand').checked, secret: f('rand').checked ? '' : pw };
+        // The applied personal wording follows into a Windows machine made for you, so its Setup app uses the same words.
+        const wording = form.who === 'you' && form.os === 'windows' && window.MVLVocab && window.MVLVocab.forGuest ? window.MVLVocab.forGuest() : null;
+        if (wording) params.wording = wording;
         f('pw').value = ''; close();
         const job = startJob(`Create ${name} (unattended install, about 13 minutes)`, 'new', params, { okText: 'The lab machine is ready at a clean baseline.' });
         if (onStarted) onStarted(name, job);

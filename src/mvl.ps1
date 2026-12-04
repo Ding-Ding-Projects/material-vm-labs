@@ -240,12 +240,15 @@ try {
             if (-not $name) { throw 'usage: mvl new <name>' }
             $pw = $null
             if (Has-Flag 'password-stdin') { $pw = [Console]::In.ReadLine(); if (-not $pw) { throw 'No password on standard input.' } }
+            # The owner's applied personal wording (one line of JSON after the password, if any) goes into the seed only.
+            $wording = $null
+            if (Has-Flag 'wording-stdin') { $wording = [Console]::In.ReadLine(); if (-not $wording) { throw 'No wording on standard input.' } }
             $s = New-MvlMachine -Name $name -Project (Get-Opt 'project' 'general') -Hypervisor (Get-Opt 'hv' 'auto') -MemoryMB ([int](Get-Opt 'mem' 8192)) `
                 -Cpus ([int](Get-Opt 'cpus' 4)) -DiskGB ([int](Get-Opt 'disk' 96)) -Network (Get-Opt 'net' 'nat') -RequireTpm:(Has-Flag 'require-tpm') `
                 -UserName (Get-Opt 'user' 'mvlbuilder') -Password $pw -RandomPassword:(Has-Flag 'random-password') `
                 -For $(if (Get-Opt 'for') { Get-Opt 'for' } elseif ($script:json) { 'agent' } else { 'you' }) `
-                -Tools:(Has-Flag 'tools') -NoTools:(Has-Flag 'no-tools') -Share:(Has-Flag 'share') -NoShare:(Has-Flag 'no-share') -NoOpenShare:(Has-Flag 'no-open') -Os (Get-Opt 'os' 'windows')
-            $pw = $null
+                -Tools:(Has-Flag 'tools') -NoTools:(Has-Flag 'no-tools') -Share:(Has-Flag 'share') -NoShare:(Has-Flag 'no-share') -NoOpenShare:(Has-Flag 'no-open') -Os (Get-Opt 'os' 'windows') -WordingJson $wording
+            $pw = $null; $wording = $null
             Out-Result ([pscustomobject]@{ name = $s.name; hypervisor = $s.hypervisor; status = $s.status; minutes = $s.provisioning.minutes; owner = $s.owner; tools = $s.tools; sharedFolder = $s.sharedFolder })
         }
         'up' {

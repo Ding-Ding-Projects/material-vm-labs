@@ -36,6 +36,9 @@ public partial class App : Application
             return;
         }
 
+        // The owner's personal wording, when the host put one in this machine's seed.
+        MaterialVmLabsSetup.Localization.Wording.LoadFromSeed();
+
         // Always come up in front: a launcher can pass a minimized show state (vmrun -interactive does),
         // and Setup is meant to be the first thing seen after sign-in.
         var main = new MainWindow();

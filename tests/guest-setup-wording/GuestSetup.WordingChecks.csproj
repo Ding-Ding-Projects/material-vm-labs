@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Checks the guest Setup app's personal wording rules on any OS (no WPF, no packages):
+       run it with dotnet run, project tests/guest-setup-wording. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../guest-setup/Localization/Wording.cs" />
+  </ItemGroup>
+</Project>

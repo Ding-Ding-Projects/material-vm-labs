@@ -36,7 +36,8 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Read back the public build, release and documentation runner choices in new hosted runs. The protected, dedicated runner selection and fallback rules have fixture coverage. Organization runner-group access was unavailable during the local inventory check.
 - [x] Remote Desktop, SSH, shared folders and NAT, bridged or host-only networking
 - [x] Guest Setup app: six steps with Back, Skip and resume
-- [ ] Guest Setup app restyled in Material 3 (in progress)
+- [ ] Guest Setup app restyled in soft glass, Lagoon cyan, with the Windows 11 acrylic backdrop where available (built; not yet checked on a real Windows guest)
+- [ ] Guest tools that wait for the network, fall back from Chocolatey to winget to the makers' signed installers, record each tool's real reason and blocked prerequisites, and retry only what did not install (built with text checks; not yet run on a real Windows guest)
 
 ### Windows domain lab
 - [x] Windows Server 2025 domain controller from a domain name, with a guided wizard (proven on VMware Workstation 26)
@@ -70,7 +71,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Rename the app (in progress: built in the three desktop apps; not checked in a packaged build)
 
 ### Language and wording
-- [ ] Personal-vocabulary JSON upload and drop in every app and on the site (in progress: limits, Guest Setup and TUI remain)
+- [ ] Personal-vocabulary JSON upload and drop in every app and on the site (in progress: size limits and the TUI remain; the Guest Setup app now uses the wording the manager applied, carried in the seed of a Windows machine created for you; a phrase written in several cases no longer capitalises a lowercase word)
 - [x] English, Cantonese and bilingual modes (three desktop apps and the site; only text in the phrase tables is translated; a 2026-12-03 source scan found 2,415 visible strings without Cantonese and added 2,257 phrases and 41 rules, leaving 176 names, keys and run-time fragments; no test yet checks app string coverage)
 - [ ] Playfulness level and dialog emoji (in progress: built in the three desktop apps; not on the site)
 - [ ] School mode (in progress: PIN or password unlock in the three desktop apps; passkey unlock unavailable; not on the site)

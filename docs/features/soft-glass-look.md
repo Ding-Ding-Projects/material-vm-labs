@@ -112,12 +112,20 @@ Settings and Phone pages of the canvas. Their layout is in `companion/renderer/s
   time each took; golden image builds list each GitHub step as it finishes. An operation that does
   not report steps says so and keeps a plain progress bar; no step, count or time is made up. A
   finished operation gives a short burst when it succeeds and a shake when it fails.
+- **Machine lifecycle moments.** When a create, start, stop, reset to baseline or destroy really
+  succeeds, the machine's card (and its open page header) plays one short moment: a new card
+  assembles inside a sweeping three-colour ring; a started machine sends power ripples from its
+  badge and lights its address; a stopped machine's colour drains away; a reset badge rewinds while
+  a ring runs backwards; a destroyed machine, after the two-key confirmation, cracks into coloured
+  shards that fall away and the other cards glide into the gap. Nothing plays on a click alone, and
+  a failure keeps its shake. A snapshot shutter is designed but the app has no snapshot action yet.
 - **Phones.** At 390 px the cards drop their facts and owner chips, Create machine is a floating
   button, the jump bar and the settings index scroll sideways, and sheets fill the screen.
 
 Motion off, Reduce motion and the system's reduced-motion setting stop the ring, the sweep, the
-burst, the shake and the rising sheets. Renders of each screen are in
-`design/canvases/10-soft-glass/frames/screen-*.png`.
+burst, the shake, the rising sheets and the lifecycle moments; the card simply changes state.
+Renders of each screen are in `design/canvases/10-soft-glass/frames/screen-*.png`, and frames of each
+lifecycle moment in `frames/lifecycle-*.png`.
 
 ## Status
 

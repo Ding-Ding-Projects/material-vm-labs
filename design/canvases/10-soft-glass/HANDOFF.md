@@ -51,6 +51,7 @@ ComponentSheet, ShellGlass, MachineCards and SettingsGlass.
   pops; the tour spotlight gliding to its target; the super confirmation arming glow and shockwave;
   the wording-file celebration; streaming build output; floating hero cards on the docs site.
 - Normal motion only: FeatureChecklist, PhoneSettings, StudioJson.
+- LifecycleMotion: the six machine lifecycle moments (create, start, stop, reset to baseline, snapshot, delete), each played once after the real operation succeeds; built in `companion/renderer/shared/lifecycle.js` and `lifecycle.css`, with frames in `frames/lifecycle-*.png`.
 - The `motion` Tweak and the system's reduced-motion setting stop all of it; every still frame reads
   on its own.
 

@@ -43,8 +43,15 @@ function New-MvlMachine {
         # official sign-ins, and a shared folder opened on this PC; "agent" stays bare for fresh-host tests.
         [ValidateSet('you', 'agent')][string]$For = 'agent',
         [switch]$Tools, [switch]$NoTools, [switch]$Share, [switch]$NoShare, [switch]$NoOpenShare,
-        [ValidateSet('windows', 'ubuntu', 'ubuntu-desktop', 'debian')][string]$Os = 'windows'
+        [ValidateSet('windows', 'ubuntu', 'ubuntu-desktop', 'debian')][string]$Os = 'windows',
+        # The owner's applied personal wording (validated JSON text). Only a Windows machine created for
+        # "you" carries it, in its seed, for the guest Setup app; it is never stored in vm.json or logged.
+        [string]$WordingJson
     )
+    if ($WordingJson) {
+        if ($Os -ne 'windows' -or $For -ne 'you') { throw 'Personal wording is only carried into a Windows machine created for you.' }
+        $WordingJson = ConvertTo-MvlGuestWording -Json $WordingJson
+    }
     if ($Os -ne 'windows') {
         $la = @{ Name = $Name; Os = $Os; Project = $Project; Network = $Network; Password = $Password; RandomPassword = $RandomPassword
             For = $For; Share = $Share; NoShare = $NoShare; NoOpenShare = $NoOpenShare; Hypervisor = $Hypervisor }
@@ -113,7 +120,8 @@ function New-MvlMachine {
 
     try {
         Write-MvlPhase "Writing answer file and seed image for '$Name'."
-        $seedIso = New-MvlSeed -State $state -Password $password -WaiveTpmRequirement:$waive
+        $seedIso = New-MvlSeed -State $state -Password $password -WaiveTpmRequirement:$waive -WordingJson $WordingJson
+        $WordingJson = $null
         $password = $null
         Write-MvlPhase "Creating $($hv.Kind) virtual machine ($MemoryMB MB, $Cpus vCPU, $DiskGB GB, $Network)."
         if ($hv.Kind -eq 'vmware') { $state.vmPath = New-MvlVmwareVm -State $state -InstallIso $media.path -SeedIso $seedIso }

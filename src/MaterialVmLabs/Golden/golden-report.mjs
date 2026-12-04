@@ -31,9 +31,13 @@ export function redact(text, secrets) {
 // One pass over the words, longest first, so a replacement is never replaced again.
 export function applyVocabulary(text, vocabulary) {
   if (!vocabulary.length) return text;
-  const map = new Map(vocabulary.map(([a, b]) => [a.toLowerCase(), b]));
+  // The same spelling wins; otherwise the first phrase written in lowercase, then the first one, so a
+  // file with both "Refused" and "REFUSED" never turns a lowercase word into capitals.
+  const exact = new Map(vocabulary.map(([a, b]) => [a, b]));
+  const map = new Map();
+  for (const [a, b] of vocabulary) { const l = a.toLowerCase(); if (!map.has(l) || (a === l && map.get(l)[0] !== l)) map.set(l, [a, b]); }
   const rx = new RegExp('(?<![\\p{L}\\p{N}])(' + vocabulary.map(([a]) => a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}\\p{N}])', 'giu');
-  return text.replace(rx, (m) => map.get(m.toLowerCase()) ?? m);
+  return text.replace(rx, (m) => (exact.has(m) ? exact.get(m) : map.get(m.toLowerCase())?.[1]) ?? m);
 }
 
 const GOLDEN = /GOLDEN (\d\d):(\d\d):(\d\d) (.*)$/;
