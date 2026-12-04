@@ -259,7 +259,7 @@ else (function () {
     if (M && M.setTheme) out.push({ id: 'dark', icon: 'dark_mode', label: 'Dark theme', on: () => root.dataset.theme === 'dark', set: (v) => { M.setTheme(v ? 'dark' : 'light'); notify({ theme: v ? 'dark' : 'light' }); } });
     if (M && M.setReduceMotion) out.push({ id: 'motion', icon: 'animation', label: 'Motion', on: () => root.dataset.reduceMotion !== 'true', set: (v) => { M.setReduceMotion(!v); if (window.MVLMotion && window.MVLMotion.apply) window.MVLMotion.apply(); notify({ reduceMotion: !v }); } });
     if (window.MVLNotify && window.MVLNotify.setPreference) out.push({ id: 'sounds', icon: 'volume_up', label: 'Action sounds', on: () => window.MVLNotify.preferences().sounds, set: (v) => window.MVLNotify.setPreference('sounds', v) });
-    if (window.MVLI18n && window.MVLI18n.setMode) out.push({ id: 'both', icon: 'translate', label: 'English and Cantonese', on: () => window.MVLI18n.mode() === 'both', set: (v) => window.MVLI18n.setMode(v ? 'both' : 'en') });
+    if (window.MVLI18n && window.MVLI18n.setMode) out.push({ id: 'both', icon: 'translate', label: 'English and Cantonese', on: () => window.MVLI18n.mode() === 'bi', set: (v) => window.MVLI18n.setMode(v ? 'bi' : 'en') });
     return out;
   }
   function renderQuick(searching) {

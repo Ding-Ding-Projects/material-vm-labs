@@ -24,14 +24,14 @@ function files(dir, exts, skip = /[\\/](vendor|dist|node_modules)[\\/]/) {
   return out;
 }
 const SIZES = new Set(['sm', 'md', 'lg', 'xl', 'xxl']);
-const MAPS = /\b(?:ICONS|ICON|OS_ICON|TOOL_ICON|GROUPS|CAT_ICON|ACTION_ICON|KIND_ICON|GROUP_ICON|ICON_BY_LABEL)\s*=\s*[{[]([\s\S]*?)\n?\s*[}\]];/g;
+const MAPS = /\b(?:AUTO_ICON|AUTO_PREFIX|ICONS|ICON|OS_ICON|TOOL_ICON|GROUPS|CAT_ICON|ACTION_ICON|KIND_ICON|GROUP_ICON|ICON_BY_LABEL)\s*=\s*[{[]([\s\S]*?)\n?\s*[}\]];/g;
 // Every icon name written in the source: icon helper calls, data-icon attributes, icon properties,
 // icon maps, *_ICON constants and CSS generated content.
 export function iconNames() {
   const names = new Map();
   const add = (n, f) => { if (/^[a-z0-9_]+$/.test(n) && !SIZES.has(n)) { if (!names.has(n)) names.set(n, new Set()); names.get(n).add(f); } };
   const all = [...files('companion/renderer', ['.js', '.html', '.css']), ...files('site', ['.js', '.html', '.css']), 'scripts/build-site.mjs'];
-  for (const f of all.filter((x) => !x.endsWith('shared/icons.js'))) {
+  for (const f of all) {
     const s = read(f);
     for (const m of s.matchAll(/data-icon="([a-z0-9_]+)"/g)) add(m[1], f);
     for (const m of s.matchAll(/\bicon:\s*([^,}]{0,120})/g)) for (const q of m[1].matchAll(/(===\s*|\(\s*)?'([a-z0-9_]+)'/g)) if (!q[1]) add(q[2], f);
@@ -73,6 +73,9 @@ test('the icon helper returns an aria-hidden span that keeps the name out of tex
   assert.equal(MVLIcon.html('settings'), '<span class="ms" data-icon="settings" aria-hidden="true"></span>');
   assert.equal(MVLIcon.html('check', { fill: true, size: 'sm' }), '<span class="ms fill sm" data-icon="check" aria-hidden="true"></span>');
   assert.throws(() => MVLIcon.html('<img>'));
+  assert.deepEqual(['Top', 'Bottom', 'Float', 'Reset', 'Export details', 'Light', 'Cancel'].map(MVLIcon.autoIconFor),
+    ['vertical_align_top', 'vertical_align_bottom', 'picture_in_picture', 'restart_alt', 'download', 'light_mode', 'close'], 'text-only buttons get an icon from their label');
+  assert.equal(MVLIcon.autoIconFor('Bilingual'), '', 'no guessed icon for a label it does not know');
   const css = read('companion/renderer/shared/icons.css');
   assert.match(css, /url\("fonts\/MaterialSymbolsRounded-subset\.woff2"\)/);
   assert.match(css, /\.ms::before \{\s*content: attr\(data-icon\)/);
