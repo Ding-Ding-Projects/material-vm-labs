@@ -70,7 +70,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 
 ### Language and wording
 - [ ] Personal-vocabulary JSON upload and drop in every app and on the site (in progress: limits, Guest Setup and TUI remain)
-- [x] English, Cantonese and bilingual modes (three desktop apps and the site; only text in the phrase table is translated)
+- [x] English, Cantonese and bilingual modes (three desktop apps and the site; only text in the phrase tables is translated; a 2026-12-03 source scan found 2,415 visible strings without Cantonese and added 2,257 phrases and 41 rules, leaving 176 names, keys and run-time fragments; no test yet checks app string coverage)
 - [ ] Playfulness level and dialog emoji (in progress: built in the three desktop apps; not on the site)
 - [ ] School mode (in progress: PIN or password unlock in the three desktop apps; passkey unlock unavailable; not on the site)
 - [ ] Spoken narration (in progress: built in the three desktop apps; no screen-reader detection; not on the site)
@@ -137,7 +137,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Soft glass documentation site: Lagoon cyan, glass panels over a drifting colour field, home with download area, feature articles and version line, framed screenshots and Read next in articles, phone layout, motion that stops with the Motion setting (in progress: built and checked in headless Chrome at 1440 and 390 px, light and dark; not yet checked on real phones or with a screen reader)
 - [x] Design canvas page listing every canvas, page and board from its canvas file, with checked-in renderings only and links to the board files
 - [x] Phone-size PDF edition of the documentation
-- [ ] One article per feature (in progress: every shipped and in-progress feature has one; Cantonese versions remain)
+- [x] One article per feature (every shipped and in-progress feature has one, and every documentation article has a Cantonese `.yue.md` twin, enforced by `tests/docs-cantonese-twins.test.mjs`)
 - [ ] Installer download button once a release is verified (planned)
 - [ ] Link previews (in progress: site tags and picture built; repository preview upload remains)
 - [ ] Bundled fonts with a checksum manifest (in progress)
