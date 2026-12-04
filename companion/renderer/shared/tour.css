@@ -1,0 +1,96 @@
+/* "Take a tour" (tour.js). Design source: design/canvases/10-soft-glass/TourGlass.
+   A spotlight ring on the real element, dimming the rest, and a raised glass coach card beside it.
+   The page stays usable underneath: nothing here takes pointer events except the card and notes.
+   With motion off or reduced, the spotlight and card jump to each step instead of gliding. */
+.tour-layer { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+.tour-live { position: fixed; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+.tour-spot {
+  position: fixed; pointer-events: none; border-radius: 24px;
+  box-shadow: 0 0 0 9999px rgb(14 22 38 / .34);
+  transition: left .55s cubic-bezier(.34, 1.3, .64, 1), top .55s cubic-bezier(.34, 1.3, .64, 1), width .55s cubic-bezier(.34, 1.3, .64, 1), height .55s cubic-bezier(.34, 1.3, .64, 1), border-radius .3s ease;
+}
+[data-theme="dark"] .tour-spot { box-shadow: 0 0 0 9999px rgb(2 6 14 / .5); }
+/* The ring: a theme-coloured band with a light inner edge, so it reads on any background. */
+.tour-spot::before { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 3px solid var(--md-sys-color-primary); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .9); }
+.tour-spot::after { content: ""; position: absolute; inset: -6px; border-radius: inherit; animation: tour-pulse 1.8s ease-out infinite; }
+@keyframes tour-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent), 0 0 0 0 rgb(255 111 163 / .45); }
+  100% { box-shadow: 0 0 0 16px transparent, 0 0 0 30px transparent; }
+}
+
+.tour-card {
+  position: fixed; left: 50%; top: 50%; width: 380px; max-width: calc(100vw - 24px); box-sizing: border-box;
+  max-height: calc(100vh - 24px); overflow-y: auto;
+  pointer-events: auto; display: flex; flex-direction: column; gap: 10px; padding: 20px 22px;
+  border-radius: 28px; background: var(--glass-raised, var(--md-sys-color-surface-container-high)); color: var(--ink);
+  -webkit-backdrop-filter: var(--glass-blur, none); backdrop-filter: var(--glass-blur, none);
+  box-shadow: inset 0 1px 0 var(--glass-edge, transparent), inset 0 0 0 1px var(--glass-edge-soft, transparent), var(--glass-shadow-raised, var(--md-sys-elevation-3));
+  transition: left .55s cubic-bezier(.34, 1.3, .64, 1), top .55s cubic-bezier(.34, 1.3, .64, 1);
+  animation: tour-in .4s cubic-bezier(.2, 0, 0, 1) both;
+}
+@keyframes tour-in { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+.tour-card:focus { outline: none; }
+.tour-card :focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.tour-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tour-step { font: 720 12px/16px var(--body); letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--md-sys-color-primary) 70%, var(--ink)); white-space: nowrap; }
+.tour-name { flex: 1; min-width: 0; font: 500 12px/16px var(--body); color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tour-x { width: 48px; height: 48px; margin: -10px -10px -10px 0; flex: none; display: inline-grid; place-items: center; border: 0; border-radius: 24px; background: transparent; color: var(--mute); cursor: pointer; transition: background-color .2s, border-radius .3s; pointer-events: auto; }
+.tour-x:hover { background: var(--glass-hover, color-mix(in srgb, var(--ink) 8%, transparent)); }
+.tour-x:active { border-radius: 12px; }
+.tour-card h2 { margin: 0; font: 720 22px/28px var(--display); letter-spacing: -.01em; }
+.tour-card h2:focus { outline: none; }
+.tour-card p { margin: 0; font: 400 15px/22px var(--body); color: var(--mute); }
+.tour-card .tour-miss { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 8px 8px 14px; border-radius: 18px; background: color-mix(in srgb, #ffc24a 24%, transparent); }
+.tour-card .tour-miss[hidden] { display: none; }
+.tour-card .tour-miss p { flex: 1 1 160px; color: var(--ink); font-weight: 600; }
+.tour-card .tour-miss .btn { min-height: 48px; }
+.tour-dots { display: flex; gap: 4px; }
+.tour-dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--glass-line-strong, var(--line)); transition: width .3s, background-color .3s; }
+.tour-dots i.past { background: color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent); }
+.tour-dots i.on { width: 24px; background: var(--md-sys-color-primary); }
+.tour-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tour-grow { flex: 1; }
+.tour-acts .btn { min-height: 48px; padding: 0 18px; }
+.tour-back { background: transparent; box-shadow: inset 0 0 0 1px var(--glass-line-strong, var(--line)); color: var(--ink); }
+.tour-skip { background: transparent; color: color-mix(in srgb, var(--md-sys-color-primary) 70%, var(--ink)); padding: 0 12px; }
+.tour-next { box-shadow: 0 10px 26px var(--glass-glow, transparent); }
+.tour-back:disabled { box-shadow: none; }
+
+/* Offer after setup, and the note after closing. */
+.tour-chip {
+  position: fixed; right: 24px; bottom: 24px; z-index: 69; max-width: min(560px, calc(100vw - 24px)); box-sizing: border-box;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 10px 10px 20px; border-radius: 28px;
+  background: var(--glass-raised, var(--md-sys-color-surface-container-high)); color: var(--ink);
+  -webkit-backdrop-filter: var(--glass-blur, none); backdrop-filter: var(--glass-blur, none);
+  box-shadow: inset 0 1px 0 var(--glass-edge, transparent), inset 0 0 0 1px var(--glass-edge-soft, transparent), var(--glass-shadow-raised, var(--md-sys-elevation-3));
+  font: 500 14px/20px var(--body); animation: tour-in .4s cubic-bezier(.2, 0, 0, 1) both;
+}
+.tour-chip-text { flex: 1 1 220px; min-width: 0; }
+.tour-chip .btn { min-height: 48px; }
+.tour-chip .tour-x { margin: 0; }
+
+/* Settings entries. */
+.tour-settings { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.tour-settings p { margin: 0; }
+.tour-pages { display: flex; flex-wrap: wrap; gap: 6px; }
+
+@media (max-width: 600px) {
+  .tour-card { padding: 16px 16px 14px; border-radius: 24px; }
+  .tour-card h2 { font-size: 20px; line-height: 26px; }
+  .tour-acts .btn { padding: 0 14px; }
+  .tour-chip { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+}
+
+/* Motion off and reduced motion: the spotlight and card move instantly, no pulse. */
+:root[data-motion="off"] :is(.tour-spot, .tour-card, .tour-chip, .tour-dots i), :root[data-reduce-motion="true"] :is(.tour-spot, .tour-card, .tour-chip, .tour-dots i) { transition: none !important; animation: none !important; }
+:root[data-motion="off"] .tour-spot::after, :root[data-reduce-motion="true"] .tour-spot::after { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="false"]) :is(.tour-spot, .tour-card, .tour-chip, .tour-dots i) { transition: none !important; animation: none !important; }
+  :root:not([data-reduce-motion="false"]) .tour-spot::after { animation: none !important; }
+}
+/* Forced colours: the ring uses the system highlight. */
+@media (forced-colors: active) {
+  .tour-spot { box-shadow: none; }
+  .tour-spot::before { border-color: Highlight; box-shadow: none; }
+  .tour-card, .tour-chip { border: 2px solid CanvasText; }
+}

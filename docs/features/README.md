@@ -188,6 +188,15 @@ companion still needs to confirm its setup actions, saved progress and return to
 
 Status: **In progress**.
 
+### Take a tour
+
+A guided walk through the real controls of each app: a coach card beside the live control with a
+highlight ring, "Step N of M", Back, Skip this step, Next and close. The manager has a workspace tour
+and one per page; the build and documentation apps have one each. Offered after first-run setup and
+always available from Settings and `Ctrl+Shift+F`. Not yet checked in a packaged build.
+
+Status: **In progress**. [Full article](take-a-tour.md).
+
 ### Custom window chrome
 
 Frameless windows with a Material 3 title bar and working minimize, maximize and close buttons.
