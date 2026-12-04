@@ -5,7 +5,7 @@
 // Nothing here marks a step done on its own: a step is done only when its action reported success.
 (function () {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const TICK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>';
+  const TICK = window.MVLIcon.html('check', { size: 'sm' });
   const STATUS = { ok: ['Done', 'lime'], fail: ['Needs attention', 'red'], skip: ['Skipped', 'amber'], run: ['Running', 'cyan'], stale: ['Not finished', 'amber'], info: ['Read', 'lime'] };
 
   // o: { id, app, subtitle, steps: [{ id, label, note, title, intro, optional, info, render(body, ctx), onNext(ctx) }],

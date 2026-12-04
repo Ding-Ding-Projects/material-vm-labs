@@ -23,12 +23,8 @@
   ];
   const ERASER = { id: 'eraser', name: 'Eraser', key: 'E' };
   const COLOURS = ['#1d1b20', '#b3261e', '#e8590c', '#f2c94c', '#2e7d32', '#00838f', '#1e63d6', '#6750a4', '#c2185b', '#ffffff'];
-  const ICON = {
-    pen: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3', eraser: 'M8 20h12M5 15l9-9 5 5-9 9H8z', palette: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.4 1-1.9 2.2-1.9H18a3 3 0 0 0 3-3C21 7.9 17 3 12 3zM7.5 12h.01M9.5 8h.01M14.5 8h.01',
-    size: 'M4 7h10M4 17h6M17 4v6M14 7h6M13 14v6M10 17h6', undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2', redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h2',
-    min: 'M6 12h12', back: 'M15 6l-6 6 6 6', trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', save: 'M5 3h11l3 3v15H5zM8 3v6h7M8 21v-7h8v7'
-  };
-  const svgIcon = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
+  const ICON = { pen: 'edit', eraser: 'ink_eraser', palette: 'palette', size: 'tune', undo: 'undo', redo: 'redo', min: 'remove', back: 'arrow_back', trash: 'delete', save: 'save' };
+  const svgIcon = (name) => window.MVLIcon.html(name);
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 

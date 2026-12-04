@@ -27,7 +27,7 @@ fieldset.who legend { padding: 0; margin-bottom: 8px; font: var(--md-sys-typesca
 /* Machine detail: a big header, the address as the hero card, and tonal cards around it. */
 .mhead { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; min-width: 0; }
 .mhead .osb { width: 64px; height: 64px; border-radius: 22px; }
-.mhead .osb svg { width: 28px; height: 28px; }
+.mhead .osb :is(svg, .ms) { width: 28px; height: 28px; --ms-size: 28px; }
 .mh-id { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 240px; }
 .mhead h1.mname { font: 820 clamp(40px, 5vw, 72px)/1.1 var(--display); overflow: visible; letter-spacing: -.035em; padding: 0; background: transparent; border-radius: 0; white-space: normal; overflow-wrap: anywhere; }
 .mh-state { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -165,7 +165,7 @@ fieldset.who legend { padding: 0; margin-bottom: 8px; font: var(--md-sys-typesca
 .mc-sub .small { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 16px; }
 .mc-id { gap: 4px; }
 .osb, .osb.linux, .osb.duty { width: 40px; height: 40px; border-radius: 12px; }
-.osb svg { width: 20px; height: 20px; }
+.osb :is(svg, .ms) { width: 20px; height: 20px; --ms-size: 20px; }
 .mcard:hover .osb { border-radius: 12px; transform: none; }
 .mcard .mc-top .mname { font: 650 20px/26px var(--display); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mcard .iconbtn { width: 40px; height: 40px; flex: none; }

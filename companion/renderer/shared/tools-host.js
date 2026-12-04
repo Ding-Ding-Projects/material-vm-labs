@@ -1,26 +1,65 @@
 'use strict';
 // Tools host: one full-window Tools surface in every companion. Each tool registers itself with
-// MVLTools.register({ id, title, group, summary, icon, mount(el, ctx), unmount? }) and appears in
-// the Tools list, in the command palette and in the rail's Tools button. Tools stay local: the host
-// gives them no network and no file system of their own.
+// MVLTools.register({ id, title, group, summary, icon, mount(el, ctx), unmount? }) and appears as a
+// tile in the Tools window (filtered by group and by the search with its regex builder), in the
+// command palette and behind the rail's Tools button. Tools stay local: the host gives them no
+// network and no file system of their own.
 (function () {
   const tools = new Map();
-  let dlg = null, current = null;
+  let dlg = null, current = null, group = null, search = null, lastTile = null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ICON = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"></path></svg>';
+  const ic = (name, o) => window.MVLIcon.html(name, o);
+  // ToolsWindow (design/canvases/10-soft-glass): every group has a Material Symbol and a hue; every
+  // tool a filled symbol in a tonal shape. Group names stay the ones the tools register with.
+  const GROUPS = {
+    App: ['widgets', 'var(--md-sys-color-primary)'], Create: ['brush', '#C23A75'], Customise: ['tune', '#5B4FD6'],
+    'Data tools': ['database', '#0F7F5A'], 'Developer tools': ['code', '#B4570E'], Safety: ['verified_user', '#A3214B'],
+    System: ['dns', '#7D5700'], Files: ['folder_open', '#0F7F5A'], Help: ['help', 'var(--md-sys-color-primary)'],
+    'History and exports': ['history', '#5B4FD6'], Information: ['info', 'var(--md-sys-color-primary)'], Personal: ['person', '#C23A75'],
+    Tools: ['handyman', 'var(--md-sys-color-primary)']
+  };
+  const TOOL_ICON = {
+    updates: 'system_update', drawing: 'draw', extensions: 'extension', 'base64-tools': 'data_object', 'file-converter': 'swap_horiz',
+    'json-editor': 'account_tree', 'type-generator': 'data_array', 'live-activity': 'monitoring', 'regex-workbench': 'regular_expression',
+    authenticator: 'shield_lock', 'qr-pairing': 'qr_code_2', 'element-locks': 'lock', 'unlock-ladder': 'stairs', 'support-tickets': 'support_agent',
+    'virtual-disk-manager': 'hard_drive', 'ollama-suite': 'neurology', 'minecraft-server-manager': 'sports_esports', changelog: 'history_edu',
+    'settings-history': 'manage_history', 'public-status': 'monitor_heart', 'external-editor': 'edit_note', 'personal-appearance': 'palette',
+    'personal-name': 'badge', 'personal-school': 'school', 'personal-adhd': 'psychology', 'personal-color': 'colorize', 'personal-logo': 'image',
+    'personal-schedule': 'schedule'
+  };
+  const SHAPES = 5;
+  const groupOf = (t) => t.group || 'Tools';
+  const groupMeta = (g) => GROUPS[g] || GROUPS.Tools;
+  const iconOf = (t) => TOOL_ICON[t.id] || (/^[a-z0-9_]+$/.test(t.icon || '') ? t.icon : groupMeta(groupOf(t))[0]);
+  const sorted = () => [...tools.values()].sort((a, b) => a.title.localeCompare(b.title));
+  const matches = (t) => !search || !search.active() || search.invalid() || search.test(`${t.title} ${t.summary || ''} ${groupOf(t)}`);
 
   function register(tool) {
     if (!tool || !tool.id || typeof tool.mount !== 'function') throw new Error('A tool needs an id and a mount function.');
     tools.set(tool.id, tool);
-    if (window.MVLPalette) window.MVLPalette.register({ id: 'tool-' + tool.id, title: 'Open ' + tool.title, group: 'Tools', keywords: [tool.group || '', tool.summary || ''], run: () => open(tool.id) });
-    if (dlg && dlg.open) renderList();
+    if (window.MVLPalette) window.MVLPalette.register({ id: 'tool-' + tool.id, title: 'Open ' + tool.title, group: 'Tools', icon: iconOf(tool), keywords: [tool.group || '', tool.summary || ''], run: () => open(tool.id) });
+    if (dlg && dlg.open) { renderNav(); if (!current) renderHome(); }
   }
 
-  function renderList() {
-    const list = dlg.querySelector('[data-tools-list]');
-    const groups = {};
-    for (const t of tools.values()) (groups[t.group || 'Tools'] = groups[t.group || 'Tools'] || []).push(t);
-    list.innerHTML = Object.keys(groups).sort().map((g) => `<li class="tools-group">${esc(g)}</li>` + groups[g].sort((a, b) => a.title.localeCompare(b.title)).map((t) => `<li><button type="button" class="tools-item" data-tool="${esc(t.id)}" aria-current="${current === t.id ? 'page' : 'false'}"><strong>${esc(t.title)}</strong><span>${esc(t.summary || '')}</span></button></li>`).join('')).join('');
+  function renderNav() {
+    const all = sorted();
+    const names = [...new Set(all.map(groupOf))].sort((a, b) => a.localeCompare(b));
+    const row = (id, label, icon, n) => `<li><button type="button" class="tools-nav" data-group="${esc(id)}" aria-current="${group === id ? 'true' : 'false'}">${ic(icon)}<span class="tools-nav-l">${esc(label)}</span><span class="tools-count">${n}</span></button></li>`;
+    dlg.querySelector('[data-tools-groups]').innerHTML = row('', 'All tools', 'apps', all.length)
+      + names.map((g) => row(g, g, groupMeta(g)[0], all.filter((t) => groupOf(t) === g).length)).join('');
+  }
+
+  function renderHome() {
+    const panel = dlg.querySelector('[data-tools-panel]');
+    const list = sorted().filter((t) => (!group || groupOf(t) === group) && matches(t));
+    const searching = !!(search && search.active() && !search.invalid());
+    const eyebrow = searching ? 'Search' : group ? 'Group' : 'All tools';
+    const heading = searching ? 'Matching tools' : group || 'Everything on this device';
+    panel.innerHTML = `<div class="tools-home"><div class="tools-intro"><span class="tools-eyebrow">${esc(eyebrow)}</span><h2 tabindex="-1">${esc(heading)}</h2><p class="small" role="status">${list.length === 1 ? '1 tool' : list.length + ' tools'}</p></div>`
+      + (list.length ? `<ul class="tools-grid">${list.map((t, i) => { const [, hue] = groupMeta(groupOf(t)); return `<li style="--i:${Math.min(i, 12)}"><button type="button" class="tools-tile" data-tool="${esc(t.id)}" style="--hue:${hue}"><span class="tools-shape sh${i % SHAPES}">${ic(iconOf(t), { fill: true, size: 'lg' })}</span><span class="tools-tile-t"><strong>${esc(t.title)}</strong><span>${esc(t.summary || '')}</span></span></button></li>`; }).join('')}</ul>`
+        : `<div class="empty" data-glyph="search"><h2>No tool matches</h2><p>Try fewer words, or switch search mode.</p></div>`)
+      + '</div>';
+    dlg.classList.remove('has-tool');
   }
 
   function show(id) {
@@ -28,39 +67,55 @@
     const panel = dlg.querySelector('[data-tools-panel]');
     const prev = current && tools.get(current);
     if (prev && prev.unmount) { try { prev.unmount(); } catch { /* a tool's teardown never blocks the host */ } }
-    current = id;
-    panel.innerHTML = `<header class="tools-head"><button type="button" class="iconbtn tools-back" data-tools-back aria-label="Back to the tools list">&larr;</button><h2 tabindex="-1">${esc(t.title)}</h2></header><div class="tools-body"></div>`;
+    current = id; lastTile = id;
+    const [, hue] = groupMeta(groupOf(t));
+    panel.innerHTML = `<header class="tools-head"><button type="button" class="iconbtn tools-back" data-tools-back aria-label="Back to all tools" title="Back to all tools">${ic('arrow_back')}</button><span class="tools-shape sm" style="--hue:${hue}">${ic(iconOf(t), { fill: true })}</span><h2 tabindex="-1">${esc(t.title)}</h2></header><div class="tools-body"></div>`;
     dlg.classList.add('has-tool');
     try { t.mount(panel.querySelector('.tools-body'), { toast: (m, k) => window.MVL && window.MVL.toast(m, k), notify: (n) => window.MVLNotify && window.MVLNotify.push(n), confirm: (o) => window.MVLSuperConfirm ? window.MVLSuperConfirm.ask(o) : Promise.resolve(window.confirm(o.action + '\n' + o.affected)) }); }
     catch (e) { panel.querySelector('.tools-body').innerHTML = `<p class="errbox">This tool could not start: ${esc(e.message)}</p>`; }
-    renderList();
     panel.querySelector('h2').focus();
+  }
+
+  function unmountCurrent() { const t = current && tools.get(current); if (t && t.unmount) { try { t.unmount(); } catch { /* ignore */ } } current = null; }
+  function backToGrid() {
+    unmountCurrent(); renderHome();
+    const tile = lastTile && dlg.querySelector(`[data-tool="${CSS.escape(lastTile)}"]`);
+    (tile || dlg.querySelector('[data-tools-panel] h2')).focus();
   }
 
   function open(id) {
     if (!dlg) {
       dlg = document.createElement('dialog');
-      dlg.className = 'tools-host'; dlg.setAttribute('aria-label', 'Tools');
-      dlg.innerHTML = `<div class="tools-top"><h1>Tools</h1><button type="button" class="iconbtn" data-tools-close aria-label="Close tools">&times;</button></div><div class="tools-split"><nav aria-label="Tools list"><ul class="tools-list" data-tools-list></ul></nav><section class="tools-panel" data-tools-panel aria-live="polite"><p class="empty-note">Pick a tool. Everything here runs on this device.</p></section></div>`;
+      dlg.className = 'tools-host'; dlg.setAttribute('aria-labelledby', 'tools-title');
+      dlg.innerHTML = `<header class="tools-top"><span class="tools-mark" aria-hidden="true">${ic('handyman', { fill: true, size: 'lg' })}</span><div class="tools-title"><h1 id="tools-title">Tools</h1><span class="small">Everything here runs on this device</span></div><div class="tools-search" data-tools-search></div><button type="button" class="iconbtn tools-close" data-tools-close aria-label="Close Tools" title="Close Tools (Esc)">${ic('close')}</button></header><div class="tools-split"><nav aria-label="Tool groups"><ul class="tools-groups" data-tools-groups></ul></nav><section class="tools-panel" data-tools-panel aria-label="Tools"></section></div>`;
+      if (window.MVL && window.MVL.makeSearch) {
+        search = window.MVL.makeSearch({ placeholder: 'Search tools', label: 'Search tools', snippetKey: 'tools', onChange: () => { if (dlg.open && current) unmountCurrent(); if (dlg.open) renderHome(); } });
+        dlg.querySelector('[data-tools-search]').append(search.el);
+      }
       dlg.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-tool]'); if (b) show(b.dataset.tool);
+        const g = e.target.closest('[data-group]');
+        if (g) { group = g.dataset.group || null; unmountCurrent(); renderNav(); renderHome(); const b = dlg.querySelector(`[data-group="${CSS.escape(group || '')}"]`); if (b) b.focus(); return; }
+        const b = e.target.closest('[data-tool]'); if (b) { show(b.dataset.tool); return; }
         if (e.target.closest('[data-tools-close]')) dlg.close();
-        if (e.target.closest('[data-tools-back]')) { dlg.classList.remove('has-tool'); const f = dlg.querySelector('[aria-current="page"]'); if (f) f.focus(); }
+        if (e.target.closest('[data-tools-back]')) backToGrid();
       });
       // Escape inside a tool belongs to the tool (clearing a search, closing a menu), not to the Tools window.
       dlg.addEventListener('cancel', (e) => { const a = document.activeElement; if (a && a.closest('.tools-body')) e.preventDefault(); });
-      dlg.addEventListener('close', () => { const t = current && tools.get(current); if (t && t.unmount) { try { t.unmount(); } catch { /* ignore */ } } current = null; dlg.classList.remove('has-tool'); });
+      dlg.addEventListener('close', () => { unmountCurrent(); dlg.classList.remove('has-tool'); });
       document.body.append(dlg);
     }
-    renderList();
+    renderNav();
+    if (!id || !tools.has(id)) renderHome();
     if (!dlg.open) dlg.showModal();
     if (id) show(id);
+    else { const f = search && search.input; if (f) f.focus(); }
   }
 
   function railButton() {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'iconbtn tools-rail'; b.setAttribute('aria-label', 'Tools'); b.title = 'Tools';
-    b.innerHTML = ICON;
+    b.type = 'button'; b.className = 'iconbtn tools-rail'; b.setAttribute('aria-label', 'Tools'); b.title = 'Tools (Ctrl+Shift+T)';
+    b.setAttribute('aria-keyshortcuts', 'Control+Shift+T');
+    b.innerHTML = ic('handyman');
     b.addEventListener('click', () => open());
     return b;
   }
@@ -144,5 +199,5 @@
   }
   if (document.readyState !== 'loading') setTimeout(() => loadFiles(FILES.slice()), 0); else document.addEventListener('DOMContentLoaded', () => loadFiles(FILES.slice()));
 
-  window.MVLTools = { register, open, list: () => [...tools.values()].map((t) => ({ id: t.id, title: t.title, group: t.group })) };
+  window.MVLTools = { register, open, list: () => [...tools.values()].map((t) => ({ id: t.id, title: t.title, group: t.group, icon: iconOf(t) })) };
 })();

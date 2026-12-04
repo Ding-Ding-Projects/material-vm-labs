@@ -6,12 +6,12 @@
     <div class="dl-area arrive" style="--i:3" id="get" aria-labelledby="get-title">
       <h2 class="sr" id="get-title">Download</h2>
       <div class="hero-cta">
-        <a class="m3-btn filled xl glow" href="{{download}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Download for Windows</a>
+        <a class="m3-btn filled xl glow" href="{{download}}"><span class="ms ic" data-icon="download" aria-hidden="true"></span>Download for Windows</a>
         <a class="m3-btn outlined xl" href="overview.html">Read the docs</a>
       </div>
       <p class="dl-facts">Setup.exe from the newest release on GitHub · runs on Windows only · not code-signed, so Windows asks before running it.</p>
       <details class="dl-check glass-raised">
-        <summary>Check the download before you run it<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></summary>
+        <summary>Check the download before you run it<span class="ms ic chev" data-icon="expand_more" aria-hidden="true"></span></summary>
         <p>The release page lists the SHA-256 of every file. In a console on your PC, compare it with:</p>
         <pre><code class="language-bat">certutil -hashfile MaterialVmLabsSetup.exe SHA256</code></pre>
         {{release}}
@@ -21,10 +21,10 @@
     <div class="arrive version-line" style="--i:4">{{provenance}}<p class="cta-note">Free, no paywalls, nothing locked.</p></div>
   </div>
   <div class="hero-float" role="img" aria-label="Illustration: a running Windows 11 lab machine with its address, a Debian machine on duty as a runner, and a passed fresh build of one commit.">
-    <div class="fcard glass-card f1" aria-hidden="true"><div class="fcard-row"><span class="fcard-ic"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></span><b>win11-lab</b><span class="pill ok">Running</span></div><span class="fcard-addr">192.0.2.21</span></div>
-    <div class="fcard glass-card f2" aria-hidden="true"><div class="fcard-row"><span class="fcard-ic warm"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h4"/></svg></span><b>debian-ci</b><span class="pill warn">Runner on duty</span></div><span class="flow-bar"><i></i></span></div>
+    <div class="fcard glass-card f1" aria-hidden="true"><div class="fcard-row"><span class="fcard-ic"><span class="ms fill" data-icon="grid_view" aria-hidden="true"></span></span><b>win11-lab</b><span class="pill ok">Running</span></div><span class="fcard-addr">192.0.2.21</span></div>
+    <div class="fcard glass-card f2" aria-hidden="true"><div class="fcard-row"><span class="fcard-ic warm"><span class="ms fill" data-icon="deployed_code" aria-hidden="true"></span></span><b>debian-ci</b><span class="pill warn">Runner on duty</span></div><span class="flow-bar"><i></i></span></div>
     <div class="fcard glass-card f3" aria-hidden="true"><div class="fcard-row"><span class="pill ok">Passed</span><span class="fcard-addr small">owner/my-app@3f9c2a1</span></div></div>
-    <button type="button" class="float-pause" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M9 6v12M15 6v12"/><path class="i-play" d="M8 5l11 7-11 7z"/></svg><span class="float-pause-label">Pause animation</span></button>
+    <button type="button" class="float-pause" aria-pressed="false" hidden><span class="ms ic i-pause fill" data-icon="pause" aria-hidden="true"></span><span class="ms ic i-play fill" data-icon="play_arrow" aria-hidden="true"></span><span class="float-pause-label">Pause animation</span></button>
   </div>
 </section>
 
@@ -56,9 +56,9 @@
   <h2 class="big reveal" id="features-title">Everything a fresh-host test needs, nothing it should not have.</h2>
 
   <div class="feat">
-    <div class="feat-txt reveal"><p class="kicker">Fresh-host builds</p><h3>Receipts bound to a commit</h3><p>A fresh clone at the exact commit, every entrypoint run with <code>/s</code>, and a receipt with exit codes, artifacts with SHA-256 and every dependency the build had to fetch.</p><a class="m3-btn text" href="building/receipts.html">How receipts work<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    <div class="feat-txt reveal"><p class="kicker">Fresh-host builds</p><h3>Receipts bound to a commit</h3><p>A fresh clone at the exact commit, every entrypoint run with <code>/s</code>, and a receipt with exit codes, artifacts with SHA-256 and every dependency the build had to fetch.</p><a class="m3-btn text" href="building/receipts.html">How receipts work<span class="ms ic" data-icon="arrow_forward" aria-hidden="true"></span></a></div>
     <div class="vis p reveal-s" aria-hidden="true"><div class="win par">
-      <div class="row2"><span class="ok-ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="ok-word">Passed</span></div>
+      <div class="row2"><span class="ok-ck"><span class="ms fill" data-icon="check" aria-hidden="true"></span></span><span class="ok-word">Passed</span></div>
       <span class="mono">owner/my-app@3f9c2a1</span>
       <div class="row2"><span class="status ok">exit 0</span><span class="mono small">build</span></div>
       <div class="row2"><span class="status ok">exit 0</span><span class="mono small">build-installer</span></div>
@@ -67,7 +67,7 @@
   </div>
 
   <div class="feat flip">
-    <div class="feat-txt reveal"><p class="kicker">Installer tests</p><h3>Watch the installer run, then see what it did</h3><p>The machine resets to its baseline, the installer runs in the signed-in session, and you get the exit code, the new folders and a screenshot.</p><a class="m3-btn text" href="building/installer-tests.html">Test an installer<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    <div class="feat-txt reveal"><p class="kicker">Installer tests</p><h3>Watch the installer run, then see what it did</h3><p>The machine resets to its baseline, the installer runs in the signed-in session, and you get the exit code, the new folders and a screenshot.</p><a class="m3-btn text" href="building/installer-tests.html">Test an installer<span class="ms ic" data-icon="arrow_forward" aria-hidden="true"></span></a></div>
     <div class="vis t reveal-s" aria-hidden="true"><div class="win par">
       <div class="shot"><span></span></div>
       <div class="row2"><span class="mono small">Setup.exe --silent</span><span class="grow"></span><span class="status ok">exit 0</span></div>
@@ -76,7 +76,7 @@
   </div>
 
   <div class="feat">
-    <div class="feat-txt reveal"><p class="kicker">Remote Desktop and SSH</p><h3>The IP on every card, already signed in</h3><p>Remote Desktop is on and opens signed in. Linux machines use SSH with their own key. NAT by default, bridged when you need it, with an automatic fallback to NAT.</p><a class="m3-btn text" href="getting-started/manage.html#network-modes">Network modes<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    <div class="feat-txt reveal"><p class="kicker">Remote Desktop and SSH</p><h3>The IP on every card, already signed in</h3><p>Remote Desktop is on and opens signed in. Linux machines use SSH with their own key. NAT by default, bridged when you need it, with an automatic fallback to NAT.</p><a class="m3-btn text" href="getting-started/manage.html#network-modes">Network modes<span class="ms ic" data-icon="arrow_forward" aria-hidden="true"></span></a></div>
     <div class="vis s reveal-s" aria-hidden="true"><div class="win par">
       <span class="over">IP address, NAT</span>
       <span class="big-ip">192.0.2.41</span>
@@ -86,7 +86,7 @@
   </div>
 
   <div class="feat flip">
-    <div class="feat-txt reveal"><p class="kicker">Self-hosted runners</p><h3>GitHub Actions runners for private repositories</h3><p>The registration token arrives on standard input and is cleared after use. Public repositories are refused, because a self-hosted runner there would run strangers' pull requests.</p><a class="m3-btn text" href="runners/register.html">Register a runner<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    <div class="feat-txt reveal"><p class="kicker">Self-hosted runners</p><h3>GitHub Actions runners for private repositories</h3><p>The registration token arrives on standard input and is cleared after use. Public repositories are refused, because a self-hosted runner there would run strangers' pull requests.</p><a class="m3-btn text" href="runners/register.html">Register a runner<span class="ms ic" data-icon="arrow_forward" aria-hidden="true"></span></a></div>
     <div class="vis p reveal-s" aria-hidden="true"><div class="win par">
       <div class="row2"><span class="status info">Private only</span><span class="status ok"><i class="dot"></i>Idle</span></div>
       <span class="mono strong">owner/my-api</span>
@@ -96,7 +96,7 @@
   </div>
 
   <div class="feat">
-    <div class="feat-txt reveal"><p class="kicker">Linux machines</p><h3>Ubuntu and Debian with Docker ready</h3><p>Verified official cloud images, VMware Workstation first, with Docker, Git, Node.js and the Codex CLI installed before the clean baseline.</p><a class="m3-btn text" href="getting-started/linux.html">Ubuntu and Debian<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    <div class="feat-txt reveal"><p class="kicker">Linux machines</p><h3>Ubuntu and Debian with Docker ready</h3><p>Verified official cloud images, VMware Workstation first, with Docker, Git, Node.js and the Codex CLI installed before the clean baseline.</p><a class="m3-btn text" href="getting-started/linux.html">Ubuntu and Debian<span class="ms ic" data-icon="arrow_forward" aria-hidden="true"></span></a></div>
     <div class="vis g reveal-s" aria-hidden="true"><div class="term par">
       <div><span class="m">$</span> mvl new deb-proof --os debian</div>
       <div><span class="m">$</span> mvl ssh deb-proof</div>
@@ -197,12 +197,12 @@
   <p class="kicker">Questions</p>
   <h2 class="big reveal" id="faq-title">Before you download.</h2>
   <div class="faq">
-    <details class="q reveal" name="faq" open><summary>Does it change my PC?<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></summary><p>No change to your sign-in, User Account Control or power state. It writes to its own state folder, <code>%LOCALAPPDATA%\MaterialVmLabs</code>. Installing a hypervisor needs your approval, and its administrator prompt is yours to answer.</p></details>
-    <details class="q reveal" name="faq"><summary>Why is it not code-signed?<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></summary><p>Releases are not code-signed, so Windows SmartScreen may warn. Each release lists the SHA-256 of every file so you can check what you downloaded.</p></details>
-    <details class="q reveal" name="faq"><summary>Has it been tested on real hardware?<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></summary><p>Not fully yet. Real lab machine creation on a Windows host, with VMware and VirtualBox, is still listed under "Not yet verified" in the <a href="{{repo}}/blob/main/ROADMAP.md#not-yet-verified">roadmap</a>, and shipped features have no recorded check from a built release yet. The <a href="features/index.html">features page</a> gives the status of each part.</p></details>
-    <details class="q reveal" name="faq"><summary>Which hypervisor does it use?<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></summary><p>VMware Workstation when it is installed and <code>vmrun</code> answers, otherwise VirtualBox. <code>mvl hv</code> says which one and why. See <a href="reference/hypervisors.html">Hypervisors</a>.</p></details>
-    <details class="q reveal" name="faq"><summary>Can my agents use it?<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></summary><p>Yes. Add <code>--json</code> to any command for one compact JSON object; exit codes are 0 done, 1 problem and 2 bad usage. See the <a href="reference/cli.html">CLI reference</a>.</p></details>
-    <details class="q reveal" name="faq"><summary>Why private repositories only for runners?<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></summary><p>A self-hosted runner on a public repository would run code from anyone who opens a pull request. <code>mvl</code> reads the visibility and refuses anything that is not private.</p></details>
+    <details class="q reveal" name="faq" open><summary>Does it change my PC?<span class="ms ic chev" data-icon="expand_more" aria-hidden="true"></span></summary><p>No change to your sign-in, User Account Control or power state. It writes to its own state folder, <code>%LOCALAPPDATA%\MaterialVmLabs</code>. Installing a hypervisor needs your approval, and its administrator prompt is yours to answer.</p></details>
+    <details class="q reveal" name="faq"><summary>Why is it not code-signed?<span class="ms ic chev" data-icon="expand_more" aria-hidden="true"></span></summary><p>Releases are not code-signed, so Windows SmartScreen may warn. Each release lists the SHA-256 of every file so you can check what you downloaded.</p></details>
+    <details class="q reveal" name="faq"><summary>Has it been tested on real hardware?<span class="ms ic chev" data-icon="expand_more" aria-hidden="true"></span></summary><p>Not fully yet. Real lab machine creation on a Windows host, with VMware and VirtualBox, is still listed under "Not yet verified" in the <a href="{{repo}}/blob/main/ROADMAP.md#not-yet-verified">roadmap</a>, and shipped features have no recorded check from a built release yet. The <a href="features/index.html">features page</a> gives the status of each part.</p></details>
+    <details class="q reveal" name="faq"><summary>Which hypervisor does it use?<span class="ms ic chev" data-icon="expand_more" aria-hidden="true"></span></summary><p>VMware Workstation when it is installed and <code>vmrun</code> answers, otherwise VirtualBox. <code>mvl hv</code> says which one and why. See <a href="reference/hypervisors.html">Hypervisors</a>.</p></details>
+    <details class="q reveal" name="faq"><summary>Can my agents use it?<span class="ms ic chev" data-icon="expand_more" aria-hidden="true"></span></summary><p>Yes. Add <code>--json</code> to any command for one compact JSON object; exit codes are 0 done, 1 problem and 2 bad usage. See the <a href="reference/cli.html">CLI reference</a>.</p></details>
+    <details class="q reveal" name="faq"><summary>Why private repositories only for runners?<span class="ms ic chev" data-icon="expand_more" aria-hidden="true"></span></summary><p>A self-hosted runner on a public repository would run code from anyone who opens a pull request. <code>mvl</code> reads the visibility and refuses anything that is not private.</p></details>
   </div>
 </section>
 
@@ -213,7 +213,7 @@
       <p>A Windows PC with VMware Workstation or VirtualBox. Not code-signed; the SHA-256 of every file is on the release page.</p>
     </div>
     <div class="band-cta">
-      <a class="m3-btn xl on-band filled" href="{{download}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Download for Windows</a>
+      <a class="m3-btn xl on-band filled" href="{{download}}"><span class="ms ic" data-icon="download" aria-hidden="true"></span>Download for Windows</a>
       <a class="m3-btn xl on-band outlined" href="overview.html">Read the docs</a>
     </div>
   </div>

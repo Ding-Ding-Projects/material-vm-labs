@@ -6,8 +6,8 @@
 .mvl-collapse .ctoggle { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 10px; border: 0; border-radius: var(--md-sys-shape-corner-full); background: transparent; color: var(--md-sys-color-on-surface-variant); font: var(--md-sys-typescale-label-large); cursor: pointer; position: relative; }
 .mvl-collapse .ctoggle:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .mvl-collapse .ctoggle:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
-.mvl-collapse .ctoggle svg { transition: transform var(--mv-tab-dur, 200ms) var(--mv-tab-ease, ease); }
-.mvl-collapse.collapsed .ctoggle svg { transform: rotate(-90deg); }
+.mvl-collapse .ctoggle :is(svg, .ms) { transition: transform var(--mv-tab-dur, 200ms) var(--mv-tab-ease, ease); }
+.mvl-collapse.collapsed .ctoggle :is(svg, .ms) { transform: rotate(-90deg); }
 .mvl-collapse .csum { min-width: 0; padding: 4px 12px; border-radius: var(--md-sys-shape-corner-small); background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); font: var(--md-sys-typescale-label-large); overflow-wrap: anywhere; }
 .mvl-collapse .cbody { min-width: 0; animation: mv-rise var(--mv-page-dur) var(--mv-page-ease) both; }
 .phead .srch .mvl-collapse { width: 100%; }

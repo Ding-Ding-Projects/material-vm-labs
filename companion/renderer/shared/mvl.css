@@ -89,7 +89,7 @@ code, .mono { font-family: var(--mono); }
 .btn.sm { min-height: 40px; padding: 0 16px; border-radius: 20px; font-size: 13px; }
 .btn.sm:active:not(:disabled) { border-radius: 10px; }
 .btn.btn:disabled { background: color-mix(in srgb, var(--ink) 12%, transparent); color: color-mix(in srgb, var(--ink) 38%, transparent); box-shadow: none; }
-.btn svg { flex: none; }
+.btn :is(svg, .ms) { flex: none; }
 .iconbtn { width: 48px; height: 48px; border-radius: 24px; border: 0; background: transparent; color: var(--ink2); cursor: pointer; display: grid; place-items: center; flex: none; transition: border-radius var(--morph), transform var(--morph); }
 .iconbtn:active { border-radius: 14px; transform: scale(.92); }
 .iconbtn.tonal { background: var(--md-sys-color-surface-container-highest); }
@@ -124,12 +124,12 @@ button.mark { cursor: pointer; padding: 0; }
 .cells { display: flex; flex-direction: column; gap: 4px; width: 100%; position: relative; z-index: 1; }
 .rail .tab { flex-direction: column; justify-content: center; gap: 4px; width: 100%; min-height: 68px; height: auto; padding: 4px 0 6px; border: 0; border-radius: var(--md-sys-shape-corner-large); background: transparent; color: var(--ink2); font: 600 12px/16px var(--body); cursor: pointer; display: flex; align-items: center; }
 .rail .tab::after { display: none; }
-.rail .tab svg, .rail .tab b { width: 56px; height: 36px; padding: 6px 16px; border-radius: 18px; transition: background-color var(--fade), transform var(--morph); box-sizing: border-box; display: grid; place-items: center; font-family: var(--mono); font-size: 13px; }
-.rail .tab:hover svg, .rail .tab:hover b { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.rail .tab:active svg, .rail .tab:active b { transform: scale(.88); }
+.rail .tab :is(svg, .ms), .rail .tab b { width: 56px; height: 36px; padding: 6px 16px; border-radius: 18px; transition: background-color var(--fade), transform var(--morph); box-sizing: border-box; display: grid; place-items: center; font-family: var(--mono); font-size: 13px; }
+.rail .tab:hover :is(svg, .ms), .rail .tab:hover b { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.rail .tab:active :is(svg, .ms), .rail .tab:active b { transform: scale(.88); }
 .rail .tab[aria-selected="true"], .rail .tab[aria-current="page"], .rail .tab[aria-pressed="true"] { color: var(--ink); font-weight: 800; }
-.rail .tab[aria-selected="true"] svg, .rail .tab[aria-current="page"] b, .rail .tab[aria-current="page"] svg, .rail .tab[aria-pressed="true"] b, .rail .tab[aria-pressed="true"] svg, .rail .tab[aria-selected="true"] b { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
-.rail.has-ind .tab[aria-selected="true"] svg, .rail.has-ind .tab[aria-current="page"] b, .rail.has-ind .tab[aria-current="page"] svg, .rail.has-ind .tab[aria-pressed="true"] b, .rail.has-ind .tab[aria-pressed="true"] svg, .rail.has-ind .tab[aria-selected="true"] b { background: transparent; }
+.rail .tab[aria-selected="true"] :is(svg, .ms), .rail .tab[aria-current="page"] b, .rail .tab[aria-current="page"] :is(svg, .ms), .rail .tab[aria-pressed="true"] b, .rail .tab[aria-pressed="true"] :is(svg, .ms), .rail .tab[aria-selected="true"] b { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.rail.has-ind .tab[aria-selected="true"] :is(svg, .ms), .rail.has-ind .tab[aria-current="page"] b, .rail.has-ind .tab[aria-current="page"] :is(svg, .ms), .rail.has-ind .tab[aria-pressed="true"] b, .rail.has-ind .tab[aria-pressed="true"] :is(svg, .ms), .rail.has-ind .tab[aria-selected="true"] b { background: transparent; }
 .rail-ind { position: absolute; left: 0; top: 0; width: 56px; height: 36px; border-radius: 18px; background: var(--md-sys-color-secondary-container); pointer-events: none; z-index: 0; opacity: 0; transform-origin: center; }
 .rail .tab .lbl { max-width: 88px; text-align: center; line-height: 16px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .rail .tab .x { position: absolute; top: 0; right: 2px; width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; font-size: 15px; line-height: 1; opacity: 0; transform: scale(.6); background: var(--md-sys-color-surface-container-highest); transition: opacity var(--fade), transform var(--morph); }
@@ -162,7 +162,7 @@ button.mark { cursor: pointer; padding: 0; }
 .phead .hero-nums { flex: 1 1 520px; justify-content: flex-end; align-self: flex-end; }
 /* The page's Create machine button floats as an extended FAB over the content. */
 .phead .btn.primary[data-create] { position: fixed; right: 28px; bottom: 28px; z-index: 31; min-height: 64px; padding: 0 26px 0 20px; border-radius: 22px; box-shadow: var(--e2); background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); font: 700 16px/20px var(--body); }
-.phead .btn.primary[data-create]::before { content: ''; width: 24px; height: 24px; flex: none; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5v14M5 12h14' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5v14M5 12h14' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.phead .btn.primary[data-create]::before { content: "add"; flex: none; font-size: 24px; font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; line-height: 1; font-feature-settings: "liga", "rlig"; font-variation-settings: "FILL" 1, "wght" 500; -webkit-font-smoothing: antialiased; }
 .phead .btn.primary[data-create]:hover { border-radius: 32px; box-shadow: var(--e3); transform: translateY(-2px); }
 .phead .btn.primary[data-create]:active { border-radius: 32px; transform: scale(.94); }
 .eyebrow { font: 700 11px/16px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--md-sys-color-primary); }
@@ -338,9 +338,9 @@ div.bar.run, .card div.bar.run, .inset div.bar.run { min-height: 0; padding: 0; 
 .phases { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 28px; background: var(--md-sys-color-surface-container-low); margin: 0; list-style: none; }
 .phases li { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 8px 14px; border-radius: 18px; font: 550 15px/22px var(--body); transition: background-color var(--fade), border-radius var(--morph); animation: mv-slide-in var(--mv-list-dur) var(--mv-list-ease) both; }
 .phases li.active { background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); border-radius: 26px; font-weight: 700; }
-.phases li.active svg { animation: mv-turn calc(var(--mv-progress-dur) * 4 + 1ms) linear infinite; }
+.phases li.active :is(svg, .ms) { animation: mv-turn calc(var(--mv-progress-dur) * 4 + 1ms) linear infinite; }
 .phases li.bad { background: var(--bad-bg); color: var(--on-bad-bg); }
-.phases li svg { flex: none; }
+.phases li :is(svg, .ms) { flex: none; }
 .phases .empty-note { color: var(--mute); font: var(--md-sys-typescale-body-medium); padding: 12px 14px; }
 @keyframes mv-slide-in { from { opacity: 0; transform: translateX(calc(var(--mv-list-dist) * -1.5)); } }
 @keyframes mv-turn { to { transform: rotate(360deg); } }
@@ -459,7 +459,7 @@ input[type="range"] { accent-color: var(--md-sys-color-primary); }
   .rail .mark, .rail .gauge, .rail .plabel, .rail-grow, .rail .hvchip { display: none; }
   .cells { flex-direction: row; width: auto; }
   .rail .tab { width: 76px; min-height: 64px; flex: none; }
-  .rail .tab svg, .rail .tab b { width: 64px; height: 32px; padding: 4px 20px; border-radius: 16px; }
+  .rail .tab :is(svg, .ms), .rail .tab b { width: 64px; height: 32px; padding: 4px 20px; border-radius: 16px; }
   .rail-ind { border-radius: 16px; }
   .page { padding: 8px 16px 40px; gap: 20px; }
   .standalone-top { padding: 12px 16px 4px; }

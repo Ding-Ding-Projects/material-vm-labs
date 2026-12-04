@@ -4,6 +4,7 @@
 (function () {
   const { esc, ring } = window.MVL;
   const ACTIONS = [['build', 'Build'], ['run', 'Build and run'], ['installer', 'Installer']];
+  const ACTION_ICON = { build: 'construction', run: 'play_arrow', installer: 'install_desktop' };
   const HELP = {
     build: 'Runs build.bat /s.',
     run: 'Runs build.bat /s, then opens mvl.bat tui in a new console.',
@@ -53,7 +54,7 @@
     const q = selector => sections.map(el => el.querySelector(selector)).find(Boolean) || root.querySelector(selector);
     let workspace;
     const log = q('[data-log]'), phases = q('.phases'), verdict = q('[data-verdict]'), bar = q('.bar');
-    if (cellsEl) cellsEl.innerHTML = ACTIONS.map(([id, l], i) => `<button type="button" class="tab" data-act="${id}" aria-pressed="${id === action}"><b>${i + 1}</b><span class="lbl">${l}</span></button>`).join('');
+    if (cellsEl) cellsEl.innerHTML = ACTIONS.map(([id, l], i) => `<button type="button" class="tab" data-act="${id}" aria-pressed="${id === action}">${window.MVLIcon.html(ACTION_ICON[id] || 'construction')}<span class="lbl">${l}</span></button>`).join('');
     const actBtns = [...(cellsEl || root).querySelectorAll('[data-act]')];
     const goBtn = q('[data-go]'), cancelBtn = q('[data-cancel]');
     const setHelp = () => {

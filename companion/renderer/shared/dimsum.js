@@ -28,7 +28,7 @@
     const lead = window.MVLFunny ? window.MVLFunny.style('info', 'A dim sum surprise', { lang: mode === 'yue' ? 'yue' : 'en' }) : 'A dim sum surprise';
     const card = document.createElement('aside');
     card.className = 'dimsum-card'; card.setAttribute('aria-label', 'Dim sum surprise');
-    card.innerHTML = `<img src="${dish.dataUrl}" alt="${esc(mode === 'yue' && dish.altYue ? dish.altYue : dish.altEn)}" width="72" height="72"><div><span class="dimsum-over" data-i18n-skip>${esc(lead)}</span><strong data-i18n-skip data-vocab-skip>${esc(name)}</strong></div><button type="button" class="iconbtn" aria-label="Close the dim sum surprise">&times;</button>`;
+    card.innerHTML = `<img src="${dish.dataUrl}" alt="${esc(mode === 'yue' && dish.altYue ? dish.altYue : dish.altEn)}" width="72" height="72"><div><span class="dimsum-over" data-i18n-skip>${esc(lead)}</span><strong data-i18n-skip data-vocab-skip>${esc(name)}</strong></div><button type="button" class="iconbtn" aria-label="Close the dim sum surprise">${window.MVLIcon.html('close')}</button>`;
     card.querySelector('button').addEventListener('click', () => card.remove());
     document.body.append(card);
     requestAnimationFrame(() => card.classList.add('in'));

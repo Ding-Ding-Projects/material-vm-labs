@@ -4,11 +4,32 @@
 // The search box is the shared MVL.makeSearch, so the full regex builder sits right beside it.
 // Choosing a page item teleports to it: its tab is activated if needed, it scrolls into view, takes focus
 // and flashes a highlight ring. Settings apply at once and the palette stays open so you can change them again.
-(function () {
+// With an empty search it also shows Quick actions (only those this app really has) and Quick toggles
+// (live switches for dark theme, motion, action sounds and English with Cantonese). Every result has its own
+// Material Symbol in a tonal tile and, where one exists, its working keyboard shortcut.
+
+// One "Go to" row per destination. A page can be reachable from more than one tab element (the rail and
+// the docked workspace's tab strip both list it), so rows are keyed by the page's stable id, then by title.
+// Pure, so Node tests can load it.
+function uniqueNav(entries) {
+  const out = [], byKey = new Map();
+  for (const e of entries) {
+    const keys = [e.key ? 'id:' + String(e.key).toLowerCase() : '', 'title:' + String(e.title || '').trim().toLowerCase()].filter(Boolean);
+    const hit = keys.map((k) => byKey.get(k)).find(Boolean);
+    if (hit) { if (e.current) hit.current = true; if (!hit.icon && e.icon) hit.icon = e.icon; for (const k of keys) byKey.set(k, hit); continue; }
+    const row = Object.assign({}, e); out.push(row);
+    for (const k of keys) byKey.set(k, row);
+  }
+  return out;
+}
+if (typeof module === 'object' && module.exports) module.exports = { uniqueNav };
+else (function () {
   const LIMIT = 200;
   const GROUPS = ['Go to', 'Actions', 'Settings', 'On this page'];
   const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']];
   const KIND = { button: 'Button', a: 'Link', input: 'Field', select: 'List', textarea: 'Field', switch: 'Switch', heading: 'Heading' };
+  const KIND_ICON = { button: 'smart_button', a: 'link', input: 'edit', select: 'list', textarea: 'edit', switch: 'toggle_on', heading: 'title' };
+  const GROUP_ICON = { Tools: 'handyman', Settings: 'settings', Help: 'help', Personal: 'person', Actions: 'bolt', App: 'widgets', 'ADHD modes': 'psychology' };
   const commands = new Map();
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 120);
@@ -48,15 +69,27 @@
   const inPalette = (el) => !!(dlg && dlg.contains(el));
 
   // ---------- index ----------
+  // The stable id of the page a tab element opens, whichever tab strip it sits in.
+  function navKey(el) {
+    const d = el.dataset || {};
+    const raw = d.tab || d.tabPanelId || d.act || (el.getAttribute('aria-controls') || '').replace(/^panel-/, '') || el.getAttribute('href') || (el.id || '').replace(/^tab-/, '');
+    return String(raw || '').replace(/^#\/?/, '#');
+  }
   function navItems() {
-    const out = [], seen = new Set();
+    const raw = [], seen = new Set();
     for (const el of document.querySelectorAll('.rail .tab, [role=tab]')) {
-      if (seen.has(el) || inPalette(el)) continue; seen.add(el);
+      if (seen.has(el) || inPalette(el) || el.closest('.ctx-menu, .tools-host')) continue; seen.add(el);
       const title = nameOf(el.querySelector('.lbl') || el) || nameOf(el); if (!title) continue;
       const current = el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-current') === 'page';
-      out.push({ group: 'Go to', title, hint: current ? 'Current page' : 'Page', keywords: 'go open page tab section navigate', run: () => goTo(el) });
+      const ms = el.querySelector('.ms[data-icon]');
+      raw.push({ key: navKey(el), title, current, icon: ms ? ms.dataset.icon : '', el, shortcut: keysOf(el) });
     }
-    return out;
+    return uniqueNav(raw).map((r) => ({ group: 'Go to', title: r.title, hint: r.current ? 'Current page' : 'Page', icon: r.icon || 'tab', shortcut: r.shortcut, keywords: 'go open page tab section navigate', run: () => goTo(r.el) }));
+  }
+  // aria-keyshortcuts written the way people type them.
+  function keysOf(el) {
+    const k = el && el.getAttribute && el.getAttribute('aria-keyshortcuts');
+    return k ? k.split(/\s+/)[0].replace(/Control/g, 'Ctrl').replace(/Meta/g, 'Cmd') : '';
   }
   function goTo(el) {
     const id = el.id;
@@ -76,7 +109,8 @@
       if (!page) names.add(key);
       const k = key + '|' + (page ? page.name : '');
       if (seen.has(k)) return; seen.add(k);
-      out.push({ group: 'On this page', title, hint: (KIND[kind] || 'Control') + (page ? ' on the ' + page.name + ' page' : ''), keywords: kind, other: !!page, run: () => teleport(el, page, title, kind) });
+      const own = el.querySelector && el.querySelector('.ms[data-icon]');
+      out.push({ group: 'On this page', title, hint: (KIND[kind] || 'Control') + (page ? ' on the ' + page.name + ' page' : ''), icon: own ? own.dataset.icon : KIND_ICON[kind] || 'radio_button_checked', shortcut: keysOf(el), keywords: kind, other: !!page, run: () => teleport(el, page, title, kind) });
     };
     for (const el of document.querySelectorAll(PAGE_SEL)) if (visible(el)) add(el, null);
     for (const panel of document.querySelectorAll('[role=tabpanel]')) {
@@ -92,21 +126,21 @@
     const root = document.documentElement.dataset, out = [], M = window.MVL;
     if (M && M.setTheme) {
       const pref = root.themePref || 'system';
-      for (const [v, l] of THEMES) out.push({ group: 'Settings', title: 'Theme: ' + l, value: pref === v ? 'Current' : '', keywords: 'appearance colour color mode light dark system', keep: true, run: () => { M.setTheme(v); notify({ theme: v }); say('Theme set to ' + l + '.'); } });
+      for (const [v, l] of THEMES) out.push({ group: 'Settings', icon: 'contrast', title: 'Theme: ' + l, value: pref === v ? 'Current' : '', keywords: 'appearance colour color mode light dark system', keep: true, run: () => { M.setTheme(v); notify({ theme: v }); say('Theme set to ' + l + '.'); } });
     }
     if (M && M.setSeed && window.MVL_SCHEMES) {
-      for (const s of Object.keys(window.MVL_SCHEMES)) out.push({ group: 'Settings', title: 'Seed colour: ' + s, swatch: window.MVL_SCHEMES[s].seed, value: root.seed === s ? 'Current' : '', keywords: 'appearance accent color colour scheme seed', keep: true, run: () => { M.setSeed(s); notify({ seed: s }); say('Seed colour set to ' + s + '.'); } });
+      for (const s of Object.keys(window.MVL_SCHEMES)) out.push({ group: 'Settings', icon: 'palette', title: 'Seed colour: ' + s, swatch: window.MVL_SCHEMES[s].seed, value: root.seed === s ? 'Current' : '', keywords: 'appearance accent color colour scheme seed', keep: true, run: () => { M.setSeed(s); notify({ seed: s }); say('Seed colour set to ' + s + '.'); } });
     }
     if (M && M.setReduceMotion) {
       const on = root.reduceMotion === 'true';
-      out.push({ group: 'Settings', title: 'Reduce motion', value: on ? 'On' : 'Off', keywords: 'animation accessibility motion switch toggle', keep: true, run: () => { M.setReduceMotion(!on); if (window.MVLMotion) window.MVLMotion.apply(); notify({ reduceMotion: !on }); say('Reduce motion is ' + (on ? 'off.' : 'on.')); } });
+      out.push({ group: 'Settings', icon: 'animation', title: 'Reduce motion', value: on ? 'On' : 'Off', keywords: 'animation accessibility motion switch toggle', keep: true, run: () => { M.setReduceMotion(!on); if (window.MVLMotion) window.MVLMotion.apply(); notify({ reduceMotion: !on }); say('Reduce motion is ' + (on ? 'off.' : 'on.')); } });
     }
     if (window.MVLMotion && window.MVLMotion.setProfile) {
       const cur = (window.MVLMotion.get() || {}).profile;
-      for (const p of ['Calm', 'Standard', 'Expressive', 'Playful']) out.push({ group: 'Settings', title: 'Motion profile: ' + p, value: cur === p ? 'Current' : '', keywords: 'animation motion profile speed', keep: true, run: () => { window.MVLMotion.setProfile(p); notify({ motionProfile: p }); say(p + ' motion profile applied.'); } });
+      for (const p of ['Calm', 'Standard', 'Expressive', 'Playful']) out.push({ group: 'Settings', icon: 'animation', title: 'Motion profile: ' + p, value: cur === p ? 'Current' : '', keywords: 'animation motion profile speed', keep: true, run: () => { window.MVLMotion.setProfile(p); notify({ motionProfile: p }); say(p + ' motion profile applied.'); } });
     }
     if (window.MVLVocab && window.MVLVocab.status && window.MVLVocab.status().loaded) {
-      out.push({ group: 'Settings', title: 'Clear personal vocabulary', hint: 'Restores the original wording', keywords: 'vocabulary wording words reset remove', keep: true, run: () => { window.MVLVocab.clear(); say('Personal vocabulary cleared. The original wording is back.'); } });
+      out.push({ group: 'Settings', icon: 'translate', title: 'Clear personal vocabulary', hint: 'Restores the original wording', keywords: 'vocabulary wording words reset remove', keep: true, run: () => { window.MVLVocab.clear(); say('Personal vocabulary cleared. The original wording is back.'); } });
     }
     return out;
   }
@@ -115,8 +149,8 @@
 
   function commandItems() {
     const builtIn = [];
-    if (window.MVLNotify && window.MVLNotify.openCentre) builtIn.push({ group: 'Actions', title: 'Open notifications', hint: 'Notification centre', keywords: 'notifications bell alerts messages centre center', run: () => { close(false); window.MVLNotify.openCentre(); } });
-    return builtIn.concat([...commands.values()].map((c) => ({ group: c.group || 'Actions', title: clean(c.title), hint: c.hint ? clean(c.hint) : '', keywords: Array.isArray(c.keywords) ? c.keywords.join(' ') : (c.keywords || ''), keep: !!c.keepOpen, run: c.run })));
+    if (window.MVLNotify && window.MVLNotify.openCentre) builtIn.push({ group: 'Actions', icon: 'notifications', shortcut: 'Ctrl+Shift+N', title: 'Open notifications', hint: 'Notification centre', keywords: 'notifications bell alerts messages centre center', run: () => { close(false); window.MVLNotify.openCentre(); } });
+    return builtIn.concat([...commands.values()].map((c) => ({ group: c.group || 'Actions', icon: /^[a-z0-9_]+$/.test(c.icon || '') ? c.icon : GROUP_ICON[c.group || 'Actions'] || 'bolt', shortcut: c.shortcut || '', title: clean(c.title), hint: c.hint ? clean(c.hint) : '', keywords: Array.isArray(c.keywords) ? c.keywords.join(' ') : (c.keywords || ''), keep: !!c.keepOpen, run: c.run })));
   }
 
   function rebuild() {
@@ -173,13 +207,15 @@
     rows.forEach((r, n) => {
       if (r.it.group !== group) { group = r.it.group; html += `<li role="presentation" class="pal-group" aria-hidden="true">${esc(group)}</li>`; }
       const it = r.it;
-      const val = it.value ? `<span class="pal-val${it.value === 'Current' || it.value === 'On' ? ' on' : ''}">${it.value === 'Current' ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>' : ''}${esc(it.value)}</span>` : '';
+      const val = it.value ? `<span class="pal-val${it.value === 'Current' || it.value === 'On' ? ' on' : ''}">${it.value === 'Current' ? icon('check', { size: 'sm' }) : ''}${esc(it.value)}</span>` : '';
+      const keys = it.shortcut ? `<kbd class="pal-key">${esc(it.shortcut)}</kbd>` : '';
       html += `<li role="option" id="pal-opt-${n}" class="pal-opt" data-i="${n}" aria-selected="${n === active}" aria-label="${esc(it.title + (it.value ? ', ' + it.value : '') + (it.hint ? ', ' + it.hint : '') + ', ' + it.group)}">`
-        + (it.swatch ? `<i class="pal-sw" style="background:${esc(it.swatch)}"></i>` : `<i class="pal-ic" data-g="${esc(gi(it.group))}"></i>`)
-        + `<span class="pal-txt"><span class="pal-title">${highlight(it.title, r.m)}</span>${it.hint ? `<span class="pal-hint">${esc(it.hint)}</span>` : ''}</span>${val}</li>`;
+        + (it.swatch ? `<i class="pal-sw" style="background:${esc(it.swatch)}"></i>` : `<span class="pal-ic" data-g="${esc(gi(it.group))}">${icon(it.icon || 'bolt', { size: 'md' })}</span>`)
+        + `<span class="pal-txt"><span class="pal-title">${highlight(it.title, r.m)}</span>${it.hint ? `<span class="pal-hint">${esc(it.hint)}</span>` : ''}</span>${val}${keys}</li>`;
     });
     if (!rows.length) html = `<li role="presentation" class="pal-empty">${search.invalid() ? 'That regex pattern is not valid yet, so nothing is listed. Fix the pattern or switch regex off.' : 'Nothing matches. Try fewer letters, or switch regex off.'}</li>`;
     list.innerHTML = html;
+    renderQuick(q);
     syncActive(false);
     const msg = !rows.length ? 'No results' : total > LIMIT ? `Showing the first ${LIMIT} of ${total} results` : total === 1 ? '1 result' : total + ' results';
     if (search.setStatus && search.isRegex()) search.setStatus(msg.toLowerCase());
@@ -201,12 +237,46 @@
     else if (dlg && dlg.open) close(true); // registered commands close the palette unless they set keepOpen
   }
 
+  // ---------- quick actions and quick toggles ----------
+  const icon = (name, o) => (window.MVLIcon ? window.MVLIcon.html(name, o) : '');
+  const byName = (re) => [...document.querySelectorAll('button, [role=button]')].find((b) => !inPalette(b) && visible(b) && re.test(nameOf(b)));
+  // Only actions this app really has right now; each runs the app's own control or API.
+  function quickActions() {
+    const out = [];
+    const create = document.getElementById('railCreate');
+    if (create) out.push({ id: 'create', icon: 'add_circle', label: 'Create machine', run: () => create.click() });
+    const newTab = document.getElementById('tabNew') || byName(/^New tab\b/);
+    if (newTab) out.push({ id: 'newtab', icon: 'tab', label: 'New tab', shortcut: 'Ctrl+T', run: () => newTab.click() });
+    if (window.MVLTour && window.MVLTour.list && window.MVLTour.list().length) out.push({ id: 'tour', icon: 'tour', label: 'Take a tour', run: () => window.MVLTour.start(window.MVLTour.list()[0].id) });
+    const exp = [...document.querySelectorAll('[data-export]')].find((b) => visible(b) && !inPalette(b));
+    if (exp) out.push({ id: 'export', icon: 'download', label: 'Export', run: () => exp.click() });
+    if (window.MVLTools) out.push({ id: 'tools', icon: 'handyman', label: 'Tools', shortcut: 'Ctrl+Shift+T', run: () => window.MVLTools.open() });
+    return out;
+  }
+  // Live switches wired to the real settings: flipping one applies it at once.
+  function quickToggles() {
+    const root = document.documentElement, M = window.MVL, out = [];
+    if (M && M.setTheme) out.push({ id: 'dark', icon: 'dark_mode', label: 'Dark theme', on: () => root.dataset.theme === 'dark', set: (v) => { M.setTheme(v ? 'dark' : 'light'); notify({ theme: v ? 'dark' : 'light' }); } });
+    if (M && M.setReduceMotion) out.push({ id: 'motion', icon: 'animation', label: 'Motion', on: () => root.dataset.reduceMotion !== 'true', set: (v) => { M.setReduceMotion(!v); if (window.MVLMotion && window.MVLMotion.apply) window.MVLMotion.apply(); notify({ reduceMotion: !v }); } });
+    if (window.MVLNotify && window.MVLNotify.setPreference) out.push({ id: 'sounds', icon: 'volume_up', label: 'Action sounds', on: () => window.MVLNotify.preferences().sounds, set: (v) => window.MVLNotify.setPreference('sounds', v) });
+    if (window.MVLI18n && window.MVLI18n.setMode) out.push({ id: 'both', icon: 'translate', label: 'English and Cantonese', on: () => window.MVLI18n.mode() === 'both', set: (v) => window.MVLI18n.setMode(v ? 'both' : 'en') });
+    return out;
+  }
+  function renderQuick(searching) {
+    const box = dlg && dlg.querySelector('[data-pal-quick]'); if (!box) return;
+    if (searching) { box.hidden = true; box.innerHTML = ''; return; }
+    const acts = quickActions(), togs = quickToggles();
+    box.hidden = !acts.length && !togs.length;
+    box.innerHTML = (acts.length ? `<section class="pal-qsec" aria-labelledby="pal-qa"><h3 class="pal-qh" id="pal-qa">Quick actions</h3><div class="pal-chips">${acts.map((a, i) => `<button type="button" class="pal-chip" data-quick="${a.id}" data-h="${i % 5}"${a.shortcut ? ` title="${esc(a.label)} (${esc(a.shortcut)})" aria-keyshortcuts="${esc(a.shortcut.replace(/Ctrl/g, 'Control'))}"` : ''}>${icon(a.icon, { fill: true })}<span>${esc(a.label)}</span></button>`).join('')}</div></section>` : '')
+      + (togs.length ? `<section class="pal-qsec" aria-labelledby="pal-qt"><h3 class="pal-qh" id="pal-qt">Quick toggles</h3><div class="pal-togs">${togs.map((t) => `<button type="button" role="switch" class="pal-tog" data-toggle="${t.id}" aria-checked="${t.on()}">${icon(t.icon)}<span class="pal-tog-l">${esc(t.label)}</span><span class="pal-sw-track" aria-hidden="true"><span class="pal-sw-knob"></span></span></button>`).join('')}</div></section>` : '');
+  }
+
   // ---------- dialog ----------
   function build() {
     dlg = document.createElement('dialog');
     dlg.className = 'pal'; dlg.id = 'mvl-palette';
     dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'pal-title');
-    dlg.innerHTML = `<div class="pal-body"><div class="pal-head"><h2 id="pal-title">Command palette</h2><span class="pal-keys" aria-hidden="true"><kbd>&uarr;</kbd><kbd>&darr;</kbd> move <kbd>Enter</kbd> choose <kbd>Esc</kbd> close</span><button type="button" class="pal-close" aria-label="Close the command palette" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div><div class="pal-search"></div><ul class="pal-list" id="pal-list" role="listbox" aria-label="Results"></ul><div class="sr" aria-live="polite" role="status" data-pal-live></div></div>`;
+    dlg.innerHTML = `<div class="pal-body"><div class="pal-head">${icon('keyboard_command_key', { fill: true, cls: 'pal-mark' })}<h2 id="pal-title">Command palette</h2><span class="pal-keys" aria-hidden="true"><kbd>&uarr;</kbd><kbd>&darr;</kbd> move <kbd>Enter</kbd> choose <kbd>Esc</kbd> close</span><button type="button" class="pal-close" aria-label="Close the command palette" title="Close">${icon('close')}</button></div><div class="pal-search"></div><div class="pal-quick" data-pal-quick></div><ul class="pal-list" id="pal-list" role="listbox" aria-label="Results"></ul><div class="sr" aria-live="polite" role="status" data-pal-live></div></div>`;
     search = window.MVL.makeSearch({ placeholder: 'Type a page, setting, command or control', label: 'Search commands, pages, settings and controls', onChange: () => { if (dlg.open) render(false); } });
     dlg.querySelector('.pal-search').append(search.el);
     list = dlg.querySelector('.pal-list'); live = dlg.querySelector('[data-pal-live]');
@@ -228,6 +298,10 @@
     list.addEventListener('mousedown', (e) => { if (e.target.closest('.pal-opt')) e.preventDefault(); });
     list.addEventListener('mousemove', (e) => { const o = e.target.closest('.pal-opt'); if (o && Number(o.dataset.i) !== active) { active = Number(o.dataset.i); syncActive(false); } });
     list.addEventListener('click', (e) => { const o = e.target.closest('.pal-opt'); if (o) choose(Number(o.dataset.i)); });
+    dlg.querySelector('[data-pal-quick]').addEventListener('click', (e) => {
+      const a = e.target.closest('[data-quick]'); if (a) { const q = quickActions().find((x) => x.id === a.dataset.quick); if (q) { close(false); q.run(); } return; }
+      const t = e.target.closest('[data-toggle]'); if (t) { const q = quickToggles().find((x) => x.id === t.dataset.toggle); if (q) { q.set(!q.on()); renderQuick(false); const b = dlg.querySelector(`[data-toggle="${q.id}"]`); if (b) b.focus(); say(q.label + (q.on() ? ' on.' : ' off.')); } }
+    });
     document.body.append(dlg);
   }
   // Typing is debounced inside makeSearch; Enter right after typing renders the newest results first.

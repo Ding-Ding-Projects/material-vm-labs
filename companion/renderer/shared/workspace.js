@@ -173,6 +173,17 @@
       }
     });
     const api = dock.api;
+    // Right-click a workspace tab: pinning and locking it are real switches in the context menu.
+    if (window.MVLContext) window.MVLContext.register('.dv-tab[data-tab-panel-id]', (tab) => {
+      if (!dockEl.contains(tab)) return [];
+      const id = tab.dataset.tabPanelId;
+      if (!api.getPanel(id)) return [];
+      return [
+        { label: 'Pin this tab', shortcut: 'Alt+Shift+P', icon: 'push_pin', toggle: true, checked: () => dock.pins.isPinned(id), run: () => dock.pins.setPinned(id, !dock.pins.isPinned(id)) },
+        { label: 'Lock this tab', icon: 'lock', toggle: true, checked: () => dock.locks.isLocked(id), run: () => dock.locks.setLocked(id, !dock.locks.isLocked(id)) },
+        { label: 'Close tab', icon: 'close', quick: true, short: 'Close', run: () => { if (!dock.locks.isLocked(id)) api.getPanel(id)?.api.close(); } }
+      ];
+    });
     liveApi = api;
     compactBaseline = dock.compact?.wideLayout;
     new MutationObserver(() => api.updateOptions({ theme: materialTheme() }))

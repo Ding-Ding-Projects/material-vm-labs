@@ -71,6 +71,13 @@ p, ul, ol { margin: 0 0 1rem; }
 [hidden] { display: none !important; }
 .ic { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ic .fill { fill: currentColor; stroke: none; }
+/* Material Symbols (shared/icons.css): an .ms.ic span is sized by its font size. */
+.ms.ic { width: auto; height: auto; font-size: 1.25rem; }
+.icon-btn .ms.ic, .m3-btn.xl .ms.ic { font-size: 1.4rem; }
+.meta-chips .ms.ic { font-size: 1rem; }
+.fcard-ic > .ms, .feat-ic > .ms, .ok-ck > .ms { font-size: 1.3rem; }
+.float-pause .ms.i-play, .float-pause[aria-pressed="true"] .ms.i-pause { display: none; }
+.float-pause[aria-pressed="true"] .ms.i-play { display: inline-block; }
 
 /* focus */
 :focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; border-radius: 4px; }

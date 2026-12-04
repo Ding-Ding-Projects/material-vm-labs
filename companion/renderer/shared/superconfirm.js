@@ -4,7 +4,7 @@
 // Escape or a click outside resolve false. Focus returns to the originating control either way.
 (function () {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const KEY_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"></circle><path d="m10.7 12.3 9.8-9.8M17 5l3 3M14 8l2 2"></path></svg>';
+  const KEY_SVG = window.MVLIcon.html('key');
 
   function ask(opts) {
     const anchor = opts.anchor || document.activeElement;

@@ -11,15 +11,11 @@
     tab: 'machines', machineTabs: [], jobs: new Map(), filter: 'all', loadError: '', busy: new Set(), recovered: []
   };
   const SECTIONS = [['machines', 'Machines'], ['runner', 'Runners'], ['receipts', 'Receipts'], ['media', 'Media'], ['build', 'Build'], ['docs', 'Docs'], ['settings', 'Settings']];
-  const ICONS = {
-    machines: 'M3 21V9l9-6 9 6v12M7 21v-6h10v6', runner: 'M3 12h4l2-6 4 12 2-6h6', receipts: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
-    media: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', build: 'M14 6l4 4-8 8H6v-4zM16 4l4 4',
-    docs: 'M5 4h10l4 4v12H5zM14 4v5h5', settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2', machine: 'M4 6h16v10H4zM9 20h6M12 16v4'
-  };
-  const PAL_ICON = 'M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8';
-  const OS_ICON = { windows: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', linux: 'M4 5h16v14H4zM8 10l3 2-3 2M13 15h4', duty: 'M3 12h4l2-6 4 12 2-6h6',
-    dc: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01M12 10v4', ubuntu: 'M4 5h16v14H4zM8 10l3 2-3 2M13 15h4', desktop: 'M3 4h18v12H3zM8 20h8M12 16v4M7 8h6',
-    debian: 'M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1' };
+  // Material Symbols names (shared/icons.css), as on the IconSet design board.
+  const ICONS = { machines: 'computer', runner: 'directions_run', receipts: 'receipt_long', media: 'album', build: 'construction', docs: 'menu_book', settings: 'settings', machine: 'computer' };
+  const PAL_ICON = 'keyboard_command_key';
+  // System badges: shapes, never vendor logos.
+  const OS_ICON = { windows: 'grid_view', linux: 'terminal', duty: 'bolt', dc: 'dns', ubuntu: 'terminal', desktop: 'desktop_mac', debian: 'deployed_code' };
   // One badge per system the Create machine form offers, so a Debian runner never looks like an Ubuntu desktop.
   const osVariant = (m, role) => {
     if (!m) return '';
@@ -29,12 +25,12 @@
   const OS_LABEL = { windows: 'Windows 11', ubuntu: 'Ubuntu 24.04', 'ubuntu-desktop': 'Ubuntu Desktop 24.04', debian: 'Debian 13' };
   const HV_LABEL = { hyperv: 'Hyper-V', 'hyper-v': 'Hyper-V', vmware: 'VMware', virtualbox: 'VirtualBox' };
   const hvLabel = (h) => HV_LABEL[String(h || '').toLowerCase()] || h;
-  const COPY_ICON = 'M9 9h11v11H9zM5 15H4V4h11v1';
-  const MORE_ICON = 'M12 5h.01M12 12h.01M12 19h.01';
-  const CHEV_ICON = 'M6 9l6 6 6-6';
-  const RDP_ICON = 'M3 5h18v11H3zM8 20h8M12 16v4';
-  const EXPORT_ICON = 'M12 3v12M7 10l5 5 5-5M5 21h14';
-  const icon = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
+  const COPY_ICON = 'content_copy';
+  const MORE_ICON = 'more_vert';
+  const CHEV_ICON = 'expand_more';
+  const RDP_ICON = 'desktop_windows';
+  const EXPORT_ICON = 'download';
+  const icon = (name, opts) => window.MVLIcon.html(name, opts);
   const OWNERS = { you: 'You', agent: 'Claude' };
   const WHO_NOTE = {
     you: 'Setup and the sign-in assist open at your first sign-in. You type your own password; nothing is stored by the tooling.',
@@ -278,7 +274,7 @@
     const items = tabItems();
     if (!items.some((t) => t.id === state.tab)) state.tab = items.length ? items[0].id : '';
     tabsEl.setAttribute('aria-orientation', narrow.matches ? 'horizontal' : 'vertical');
-    tabsEl.innerHTML = items.map((t) => `<button type="button" class="tab" role="tab" id="tab-${esc(t.id)}" data-tab="${esc(t.id)}" aria-controls="panel-${esc(t.id.startsWith('m:') ? 'm-' + key(t.id.slice(2)) : t.id)}" title="${esc(t.label)}" aria-selected="${state.tab === t.id}" ${state.tab === t.id ? 'aria-current="page"' : ''} tabindex="${state.tab === t.id ? 0 : -1}">${icon(t.ic)}<span class="lbl">${esc(t.label)}</span><span class="x" data-close-tab="${esc(t.id)}" role="button" aria-label="Close the ${esc(t.label)} tab" title="Close tab (Delete)" tabindex="-1">&times;</span></button>`).join('');
+    tabsEl.innerHTML = items.map((t) => `<button type="button" class="tab" role="tab" id="tab-${esc(t.id)}" data-tab="${esc(t.id)}" aria-controls="panel-${esc(t.id.startsWith('m:') ? 'm-' + key(t.id.slice(2)) : t.id)}" title="${esc(t.label)}" aria-selected="${state.tab === t.id}" ${state.tab === t.id ? 'aria-current="page"' : ''} tabindex="${state.tab === t.id ? 0 : -1}">${icon(t.ic)}<span class="lbl">${esc(t.label)}</span><span class="x" data-close-tab="${esc(t.id)}" role="button" aria-label="Close the ${esc(t.label)} tab" title="Close tab (Delete)" tabindex="-1">${window.MVLIcon.html('close')}</span></button>`).join('');
     if (workspace) {
       noTabs.hidden = !!workspace.api.panels.length;
     } else {
@@ -444,7 +440,7 @@
     if (!list.length) { box.innerHTML = ''; return; }
     const now = Date.now();
     const mins = (iso) => { const t = Date.parse(iso); return isNaN(t) ? '' : Math.max(0, Math.round((now - t) / 60000)) + ' min in'; };
-    box.innerHTML = `<div class="recov" role="status"><div class="rhead">${icon('M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5')}<strong>Recovered after the manager closed unexpectedly</strong></div><ul>${list.map((r) => {
+    box.innerHTML = `<div class="recov" role="status"><div class="rhead">${icon('history')}<strong>Recovered after the manager closed unexpectedly</strong></div><ul>${list.map((r) => {
       const msg = r.alive ? `still running (pid ${r.pid}${mins(r.startedUtc) ? ', ' + mins(r.startedUtc) : ''}); its receipt appears in Receipts when it finishes. The manager cannot reattach to its live output.`
         : r.wasAlive ? 'has ended since the manager reopened. If it finished, its receipt is in Receipts.'
         : 'stopped while the manager was closed: recorded as incomplete.';
@@ -500,10 +496,10 @@
       const nm = esc(m.Name);
       const ip = on && m.IP ? `<span class="ip mono">${esc(m.IP)}</span><button type="button" class="iconbtn" data-act="copy" data-n="${nm}" aria-label="Copy the IP address of ${nm}" title="Copy the IP address">${icon(COPY_ICON)}</button>` : `<span class="ip off">${on ? 'Waiting for an address' : 'Off, no address'}</span>`;
       const net = m.Network ? `<span class="tag">${esc(m.Network === 'hostonly' ? 'Host-only' : m.Network === 'nat' ? 'NAT' : m.Network.replace(/^./, (c) => c.toUpperCase()))}</span>` : '';
-      const rdp = on && m.IP ? `<span class="split mc-main"><button type="button" class="btn primary sm" data-act="rdp" data-n="${nm}">${icon(RDP_ICON)}${isLinux(m) ? 'SSH' : 'Remote Desktop'}</button><button type="button" class="btn primary sm" data-act="more" data-n="${nm}" aria-haspopup="menu" aria-label="More actions for ${nm}" title="More actions">${icon(CHEV_ICON)}</button></span>` : '';
+      const rdp = on && m.IP ? `<span class="split mc-main"><button type="button" class="btn primary sm" data-act="rdp" data-n="${nm}">${icon(isLinux(m) ? 'terminal' : RDP_ICON)}${isLinux(m) ? 'SSH' : 'Remote Desktop'}</button><button type="button" class="btn primary sm" data-act="more" data-n="${nm}" aria-haspopup="menu" aria-label="More actions for ${nm}" title="More actions">${icon(CHEV_ICON)}</button></span>` : '';
       // One action bar: every secondary action is the same text button; the single filled action
       // (Remote Desktop or SSH when running, Start when off) sits at the end.
-      const power = `<button type="button" class="${on ? 'btn t' : 'btn primary sm mc-main'}" data-act="power" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>${on ? 'Stop' : 'Start'}</button>`;
+      const power = `<button type="button" class="${on ? 'btn t' : 'btn primary sm mc-main'}" data-act="power" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>${icon(on ? 'stop' : 'play_arrow')}${on ? 'Stop' : 'Start'}</button>`;
       const site = role === 'child' && m.Joined && !m.ConfigMgrClient && (state.machines || []).some((d) => key(d.Name) === key(m.Parent) && (d.Roles || []).includes('configmgr'));
       const treeActs = site ? `<button type="button" class="btn t" data-act="client" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>Install client</button>` : role === 'parent' ? `<button type="button" class="btn t" data-act="member" data-n="${nm}" ${!ready ? 'disabled' : ''}>Add sub machine</button><button type="button" class="btn t" data-act="users" data-n="${nm}" ${!ready ? 'disabled' : ''}>Users</button><button type="button" class="btn t" data-act="roles" data-n="${nm}" ${!ready ? 'disabled' : ''}>Roles</button>` : '';
       const roleChips = role === 'parent' ? (m.Roles || []).map((r) => `<span class="chip"><i class="on"></i>${r === 'configmgr' ? 'Configuration Manager' : r === 'exchange' ? 'Exchange Server' : esc(r)}</span>`).join('') : '';
@@ -515,13 +511,13 @@
       const sub = [isLinux(m) ? (meta.osLabel || OS_LABEL[m.OS] || m.OS) : m.Role === 'domain-controller' ? 'Domain controller' : 'Windows 11', hvLabel(m.Hypervisor), m.Role === 'domain-controller' ? m.Domain : m.Project].filter(Boolean).join(' · ');
       const job = busy ? [...state.jobs.entries()].find(([, j]) => j.hold === key(m.Name)) : null;
       const working = busy ? `<div class="mc-busy" role="status"><span>Working on it. The running operations panel has the live output.</span><div class="bar run"><i></i></div>${job ? `<button type="button" class="btn light sm" data-act="cancel" data-job="${esc(job[0])}" data-n="${nm}">Cancel</button>` : ''}</div>` : creating ? `<div class="mc-busy" role="status"><span>Being created. Its live output is in the window that started it.</span><div class="bar run"><i></i></div></div>` : '';
-      const failBox = failed ? `<div class="mc-fail" role="status">${icon('M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z')}<span>This machine stopped before it was ready. Open it for its details; Scrap removes it.</span></div>` : '';
+      const failBox = failed ? `<div class="mc-fail" role="status">${icon('error')}<span>This machine stopped before it was ready. Open it for its details; Scrap removes it.</span></div>` : '';
       return `<article class="mcard is-${kind}${role ? ' mt-' + role : ''}" aria-label="${nm}"${seen.has(key(m.Name)) ? ' data-seen' : ''}><div class="mc-top">${p1 ? p1.cardCheck(m.Name) : ''}<span class="osb ${os} ${osv}" aria-hidden="true">${icon(OS_ICON[osv] || OS_ICON[os])}<i class="osb-dot${busy || creating ? ' busy' : failed ? ' bad' : on ? ' on' : ''}"></i></span><div class="mc-id"><button type="button" class="mname" data-act="open" data-n="${nm}" title="Open ${nm}">${nm}</button><span class="mc-sub"><span class="small" title="${esc(sub)}">${esc(sub)}</span></span></div><span class="pill ${p.pill[1]}">${on || busy ? '<i class="dot" aria-hidden="true"></i>' : ''}${esc(p.pill[0])}</span></div>
 <div class="ipbox">${ip}${net}</div>
 ${working}${failBox}
 <div class="mc-facts"><span class="mc-last ${lc}">${esc(ll)}</span>${spec ? `<span class="spec">${esc(spec)}</span>` : ''}${hv && (meta.hypervisorVersion || meta.secureBoot) ? `<span class="mc-hv">${esc(hv)}</span>` : ''}</div>
 <div class="chips" aria-label="Owner and shared folder">${chipsFor(m)}${roleChips}${kidChips}</div>
-<div class="mc-acts"><button type="button" class="btn t" data-act="open" data-n="${nm}">Open</button>${on ? power : ''}<button type="button" class="btn t" data-act="reset" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>Reset</button>${shareOf(m) ? `<button type="button" class="btn t" data-act="share" data-n="${nm}">Shared folder</button>` : ''}${isLinux(m) ? '' : `<button type="button" class="btn t" data-act="fresh" data-n="${nm}">Fresh build</button>`}${treeActs}<span class="grow"></span><span class="mc-end">${on ? rdp : power}<button type="button" class="iconbtn mc-more" data-act="more" data-n="${nm}" aria-haspopup="menu" aria-label="More options for ${nm}" title="More options">${icon(MORE_ICON)}</button></span></div></article>`;
+<div class="mc-acts"><button type="button" class="btn t" data-act="open" data-n="${nm}">${icon('open_in_new')}Open</button>${on ? power : ''}<button type="button" class="btn t" data-act="reset" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>${icon('restart_alt')}Reset</button>${shareOf(m) ? `<button type="button" class="btn t" data-act="share" data-n="${nm}">Shared folder</button>` : ''}${isLinux(m) ? '' : `<button type="button" class="btn t" data-act="fresh" data-n="${nm}">${icon('rocket_launch')}Fresh build</button>`}${treeActs}<span class="grow"></span><span class="mc-end">${on ? rdp : power}<button type="button" class="iconbtn mc-more" data-act="more" data-n="${nm}" aria-haspopup="menu" aria-label="More options for ${nm}" title="More options">${icon(MORE_ICON)}</button></span></div></article>`;
     };
     const dcs = list.filter((m) => m.Role === 'domain-controller');
     const kidsOf = (dc) => (state.machines || []).filter((k) => k.Parent && key(k.Parent) === key(dc.Name) && list.includes(k));
@@ -614,7 +610,7 @@ ${working}${failBox}
 <label class="row" style="gap:8px"><input type="checkbox" data-f="rand"> Make a random password (saved encrypted for this PC)</label>
 <label class="row" style="gap:8px" data-winonly><input type="checkbox" data-f="tpm"> Require a TPM</label>
 <div class="errbox" data-err hidden></div>
-<div class="row cs-foot"><button type="button" class="btn light" data-no>Cancel</button><button type="button" class="btn primary" data-go>Create</button></div><button type="button" class="iconbtn cs-x" data-x aria-label="Close" title="Close (Escape)">${icon('M6 6l12 12M18 6L6 18')}</button>`, (el, close) => {
+<div class="row cs-foot"><button type="button" class="btn light" data-no>Cancel</button><button type="button" class="btn primary" data-go>Create</button></div><button type="button" class="iconbtn cs-x" data-x aria-label="Close" title="Close (Escape)">${icon('close')}</button>`, (el, close) => {
       const f = (n) => $(`[data-f="${n}"]`, el);
       const sync = () => {
         for (const b of el.querySelectorAll('[data-hv]')) b.setAttribute('aria-pressed', String(b.dataset.hv === form.hv));
@@ -676,24 +672,24 @@ ${working}${failBox}
   function buildMachine(el, name) {
     // MachineDetail (design/canvases/10-soft-glass): a header with the state and the one filled action,
     // a jump bar to each section, the address and facts side by side, then the work sections.
-    el.innerHTML = `<div class="mhead"><button type="button" class="iconbtn tonal" data-back aria-label="Back to Machines"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button><span class="osb" data-osb aria-hidden="true"></span><div class="mh-id"><span class="eyebrow">Lab machine</span><h1 class="mname" data-mname></h1><span class="small" data-msub></span></div><div class="mh-state"><span class="pill" data-pill></span><span class="chips" data-chips></span></div>
-<div class="mh-acts"><button type="button" class="btn primary" data-d="power">Start</button><button type="button" class="btn" data-d="share" hidden>Shared folder</button><button type="button" class="btn" data-d="reset">Reset to baseline</button><button type="button" class="btn" data-d="shot">Screenshot</button><button type="button" class="btn" data-d="export">Export details</button><button type="button" class="btn danger" data-d="scrap">Scrap</button></div></div>
+    el.innerHTML = `<div class="mhead"><button type="button" class="iconbtn tonal" data-back aria-label="Back to Machines">${icon('arrow_back')}</button><span class="osb" data-osb aria-hidden="true"></span><div class="mh-id"><span class="eyebrow">Lab machine</span><h1 class="mname" data-mname></h1><span class="small" data-msub></span></div><div class="mh-state"><span class="pill" data-pill></span><span class="chips" data-chips></span></div>
+<div class="mh-acts"><button type="button" class="btn primary" data-d="power">Start</button><button type="button" class="btn" data-d="share" hidden>${icon('folder_open')}Shared folder</button><button type="button" class="btn" data-d="reset">${icon('restart_alt')}Reset to baseline</button><button type="button" class="btn" data-d="shot">${icon('screenshot_monitor')}Screenshot</button><button type="button" class="btn" data-d="export">${icon('download')}Export details</button><button type="button" class="btn danger" data-d="scrap">${icon('delete')}Scrap</button></div></div>
 <nav class="mjump" aria-label="Sections of this machine">${[['connect', 'Connect'], ['details', 'Details'], ['live', 'Live'], ['network', 'Network'], ['builds', 'Fresh builds'], ['runners', 'Runners']].map(([id, l], i) => `<button type="button" data-jump="${id}"${i === 0 ? ' aria-current="true"' : ''}>${l}</button>`).join('')}</nav>
 <div class="cols mcols">
-<section class="card hero-ip" aria-label="Connect" data-sec="connect"><span class="eyebrow">Connect</span><div class="ipline"><span class="ipbig" data-ip>no address</span><button type="button" class="btn sm" data-d="copy" aria-label="Copy the IP address">Copy</button><button type="button" class="btn sm" data-d="ip">Refresh</button></div>
+<section class="card hero-ip" aria-label="Connect" data-sec="connect"><span class="eyebrow">Connect</span><div class="ipline"><span class="ipbig" data-ip>no address</span><button type="button" class="btn sm" data-d="copy" aria-label="Copy the IP address">${icon('content_copy')}Copy</button><button type="button" class="btn sm" data-d="ip">${icon('refresh')}Refresh</button></div>
 <div class="row"><button type="button" class="btn big" data-d="rdp">Remote Desktop</button><span class="small" data-rdphint style="max-width:260px"></span></div>
 <div class="inset"><span class="small">Guest sign-in</span><div class="row"><span class="mono" data-user></span><span class="mono muted">&bull;&bull;&bull;&bull;</span><span class="pill amber" data-defpw hidden>default password</span></div><span class="small">The password is stored encrypted for this PC and is never shown here.</span><div class="row"><label class="field grow">New guest password<input data-f="newpw" type="password" autocomplete="new-password" placeholder="at least 4 characters"></label><button type="button" class="btn" data-d="passwd">Change password</button></div><div class="errbox" data-pwerr hidden></div><span class="small">Changing it resets to the clean baseline, sets the password and retakes the baseline with it.</span></div></section>
 <section class="card mfacts" aria-label="Details" data-sec="details"><span class="eyebrow">Details</span><dl class="kv" data-kv></dl></section>
-<section class="card mlive" aria-label="Live" data-sec="live"><span class="eyebrow">Live</span><div class="mlive-off"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"></path></svg><p><strong>Live processor and memory use is not available.</strong> The command line does not report guest load yet, so no chart is drawn rather than an invented one.</p></div></section>
+<section class="card mlive" aria-label="Live" data-sec="live"><span class="eyebrow">Live</span><div class="mlive-off">${icon('monitoring', { size: 'xl' })}<p><strong>Live processor and memory use is not available.</strong> The command line does not report guest load yet, so no chart is drawn rather than an invented one.</p></div></section>
 <section class="card" aria-label="Network" data-sec="network"><span class="eyebrow">Network</span><div class="seg" role="group" aria-label="Network mode">${NETS.map(([n, l]) => `<button type="button" data-net="${n}" aria-pressed="false">${l}</button>`).join('')}</div><p class="muted" style="margin:0;font-size:14px;line-height:21px" data-nethelp></p><div class="warn" data-lanwarn hidden>On your LAN with the default password: anyone on the LAN can sign in to this guest. Change the password, or stay on NAT.</div><div class="warn" data-fallback hidden></div><div class="note">Fallback: a bridged machine with no address after 3 minutes switches itself to NAT, and the machine list says so. The mode can only change while the machine is off.</div></section>
 <section class="card" aria-label="Fresh builds" data-sec="builds"><span class="eyebrow">Fresh builds</span>
 <label class="field">repository<input data-f="repo" class="mono" placeholder="owner/name" autocomplete="off" spellcheck="false"></label>
 <div class="row"><label class="field grow">Ref (optional commit or branch)<input data-f="ref" class="mono" autocomplete="off" spellcheck="false"></label></div>
-<div class="row"><div class="seg sm" role="group" aria-label="Entrypoints">${[['build', 'build.bat /s'], ['build-installer', 'build-installer.bat /s'], ['build,build-installer', 'both']].map(([v, l], i) => `<button type="button" data-entry="${v}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div><label class="row" style="gap:6px;font-size:13px"><input type="checkbox" data-f="noreset"> keep current state (no reset)</label><button type="button" class="btn cyan" style="margin-left:auto" data-d="build">Run fresh build</button></div>
+<div class="row"><div class="seg sm" role="group" aria-label="Entrypoints">${[['build', 'build.bat /s'], ['build-installer', 'build-installer.bat /s'], ['build,build-installer', 'both']].map(([v, l], i) => `<button type="button" data-entry="${v}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div><label class="row" style="gap:6px;font-size:13px"><input type="checkbox" data-f="noreset"> keep current state (no reset)</label><button type="button" class="btn cyan" style="margin-left:auto" data-d="build">${icon('rocket_launch')}Run fresh build</button></div>
 <div class="errbox" data-builderr hidden></div><div class="runlist" data-runs></div></section>
 <section class="card" aria-label="self-hosted runners" data-sec="runners"><span class="eyebrow">self-hosted runners</span><p class="muted" style="margin:0;font-size:14px">Private repositories only. Paste the registration token; it goes to the CLI on standard input and never touches a file.</p>
 <label class="field">Private repository<input data-f="ghrepo" class="mono" placeholder="owner/name" autocomplete="off" spellcheck="false"></label><label class="field">Labels (optional, comma separated)<input data-f="ghlabels" class="mono" autocomplete="off"></label><label class="field">Registration token<input data-f="ghtoken" type="password" class="mono" placeholder="kept in memory only" autocomplete="off"></label>
-<div class="errbox" data-gherr hidden></div><div class="row"><button type="button" class="btn amber" data-d="hire">Host a self-hosted runner</button></div><div class="runlist" data-gh></div></section>
+<div class="errbox" data-gherr hidden></div><div class="row"><button type="button" class="btn amber" data-d="hire">${icon('directions_run')}Host a self-hosted runner</button></div><div class="runlist" data-gh></div></section>
 <section class="card" aria-label="Screenshot" data-shotcard hidden><span class="eyebrow">Screenshot</span><p class="small" data-shotinfo></p><img class="shotimg" alt="Screenshot of the guest screen" data-shotimg></section>
 </div>`;
     // The jump bar scrolls to a section and moves focus there; it never hides any section.
@@ -782,10 +778,10 @@ ${working}${failBox}
     $('[data-d=share]', el).hidden = !shareOf(m);
     $('[data-ip]', el).textContent = on && m.IP ? m.IP : (on ? 'waiting for an address…' : 'off, no address');
     el.classList.toggle('is-run', on && !!m.IP); el.classList.toggle('is-off', !on);
-    const pw = $('[data-d=power]', el); pw.textContent = on ? 'Stop' : 'Start'; pw.disabled = !ready || busy;
+    const pw = $('[data-d=power]', el); pw.innerHTML = icon(on ? 'stop' : 'play_arrow') + (on ? 'Stop' : 'Start'); pw.disabled = !ready || busy;
     $('[data-d=reset]', el).disabled = !ready || busy; $('[data-d=shot]', el).disabled = !on; $('[data-d=scrap]', el).disabled = busy;
     $('[data-d=rdp]', el).disabled = !(on && m.IP); $('[data-d=copy]', el).disabled = !(on && m.IP); $('[data-d=ip]', el).disabled = !on;
-    $('[data-d="rdp"]', el).textContent = isLinux(m) ? 'SSH' : 'Remote Desktop';
+    $('[data-d="rdp"]', el).innerHTML = icon(isLinux(m) ? 'terminal' : 'desktop_windows') + (isLinux(m) ? 'SSH' : 'Remote Desktop');
     $('[data-rdphint]', el).textContent = isLinux(m) ? (on && m.IP ? 'Opens an SSH session with the key made for this machine.' : 'Start the machine to get an address.') : on && m.IP ? 'Opens Remote Desktop signed in with the credential saved for this address.' : 'Start the machine to get an address.';
     $('[data-user]', el).textContent = m.User || meta.userName || '';
     const dp = $('[data-defpw]', el); dp.hidden = meta.defaultPassword !== true; if (meta.defaultPassword === null || meta.defaultPassword === undefined) dp.hidden = true;

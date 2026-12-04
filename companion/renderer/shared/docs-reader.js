@@ -44,6 +44,7 @@
     }
     function renderRail() {
       const cs = cats.filter((x) => x.key !== '_root');
+      const CAT_ICON = { 'getting-started': 'rocket_launch', building: 'construction', runners: 'directions_run', reference: 'menu_book', features: 'widgets', extensions: 'extension', wiki: 'description' };
       const catOf = route.kind === 'doc' && byId.get(route.id) ? byId.get(route.id).categoryKey : (route.kind === 'cat' ? route.key : null);
       markTopic(catOf);
       const lit = cs.filter((c) => seen.has(c.key)).length;
@@ -55,8 +56,8 @@
       const cells = rail.querySelector('.cells');
       if (cells) {
         const act = !search.active();
-        cells.innerHTML = '<a class="tab" href="#/" ' + (route.kind === 'home' && act ? 'aria-current="page"' : '') + '><b>&#8962;</b><span class="lbl">Start</span></a>' +
-          cs.map((c, i) => '<a class="tab" href="#/cat/' + encodeURIComponent(c.key) + '" title="' + esc(c.title) + '" ' + (catOf === c.key && act ? 'aria-current="page"' : '') + '><b>' + String(i + 1).padStart(2, '0') + '</b><span class="lbl">' + esc(c.title) + '</span></a>').join('');
+        cells.innerHTML = '<a class="tab" href="#/" ' + (route.kind === 'home' && act ? 'aria-current="page"' : '') + '>' + window.MVLIcon.html('home') + '<span class="lbl">Start</span></a>' +
+          cs.map((c, i) => '<a class="tab" href="#/cat/' + encodeURIComponent(c.key) + '" title="' + esc(c.title) + '" ' + (catOf === c.key && act ? 'aria-current="page"' : '') + '>' + window.MVLIcon.html(CAT_ICON[c.key] || 'article') + '<span class="lbl">' + esc(c.title) + '</span></a>').join('');
       }
       const v = rail.querySelector('.hvchip');
       if (v) v.textContent = 'Bundled offline' + (data.version ? ' · v' + String(data.version).replace(/^v/, '') : '');

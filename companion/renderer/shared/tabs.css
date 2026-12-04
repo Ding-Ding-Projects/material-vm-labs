@@ -7,7 +7,7 @@
 .tabcat-item:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: -1px; }
 .tabcat-item .grow { min-width: 0; overflow-wrap: anywhere; }
 .tabcat-item .pill { flex: none; }
-.tabcat-item svg { flex: none; color: var(--md-sys-color-on-surface-variant); }
+.tabcat-item :is(svg, .ms) { flex: none; color: var(--md-sys-color-on-surface-variant); }
 .rail .tabnew { flex: none; width: 56px; height: 40px; border-radius: var(--md-sys-shape-corner-large); border: 0; background: var(--md-sys-color-surface-container-highest); color: var(--ink); display: grid; place-items: center; cursor: pointer; position: relative; }
 .rail .tabnew:hover { background: var(--md-sys-color-secondary-container); }
 .rail .tabnew:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }

@@ -469,6 +469,15 @@
    "title": "Material 3 icons: Material Symbols Rounded everywhere",
    "page": "foundations",
    "is_interactive": true
+  },
+  "QuickActions.dc.html": {
+   "x": 5880,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Command palette and right-click menu: quick buttons, toggles, icons",
+   "page": "shell",
+   "is_interactive": true
   }
  },
  "order": [
@@ -515,7 +524,8 @@
   "BuildApp.dc.html",
   "DocsReader.dc.html",
   "ToolsWindow.dc.html",
-  "IconSet.dc.html"
+  "IconSet.dc.html",
+  "QuickActions.dc.html"
  ],
  "notes": {
   "s_Main": {
@@ -965,6 +975,14 @@
    "page": "foundations",
    "fill": "blue",
    "text": "Material 3 icons everywhere.\n\nShows: Material Symbols Rounded replacing the hand-drawn line icons: navigation, machine actions, systems and states, everyday controls. Outlined at rest, filled when selected or hovered; each in a tonal shape tile.\n\nTry: hover a cell (it fills); Tweaks seed, dark, motion.\n\nStands for a bundled Material Symbols font in all three apps and the docs site (no network). Vendor logos are never used."
+  },
+  "s_QuickActions": {
+   "x": 7400,
+   "y": 0,
+   "w": 360,
+   "page": "shell",
+   "fill": "blue",
+   "text": "Command palette and right-click menu (every app).\n\nShows: the palette gains a Quick actions row of icon chips (only actions the app really has), a Quick toggles grid of live switches (dark theme, motion, action sounds, English and Cantonese), and every result in its own tonal icon tile with its shortcut; each page is listed once. The right-click menu gains a row of icon quick buttons, the filter field, icon rows with shortcuts and switch rows for real toggles such as pin and lock.\n\nTry: flip the switches; Tweaks seed, dark, motion.\n\nStands for shared/palette.js and shared/contextmenu.js."
   }
  },
  "designSystems": []

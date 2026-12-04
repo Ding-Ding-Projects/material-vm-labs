@@ -10,9 +10,7 @@
   font: 650 15px/48px var(--body); box-shadow: none;
 }
 .workspace-tools > .btn.sm::before {
-  content: ""; width: 18px; height: 18px; margin-right: 8px; flex: none; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / contain no-repeat;
+  content: "add"; margin-right: 8px; flex: none; font-size: 18px; font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; line-height: 1; font-feature-settings: "liga", "rlig"; font-variation-settings: "FILL" 1, "wght" 500; -webkit-font-smoothing: antialiased;
 }
 /* A native select stays underneath (keyboard, screen readers, the platform menu); only its chrome changes. */
 .workspace-host .workspace-tools select, .workspace-tools select {
@@ -58,9 +56,7 @@ p.mvl-provenance[data-state="unavailable"], .mvl-provenance.mvl-provenance[data-
 .fchip { height: 40px; padding: 0 16px; border-radius: 12px; font: 600 14px/16px var(--body); transition: background-color var(--fade), padding .2s var(--ease, ease); }
 .fchip[aria-pressed="true"] { padding-left: 10px; }
 .fchip[aria-pressed="true"]::before {
-  content: ""; width: 18px; height: 18px; flex: none; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  content: "check"; flex: none; font-size: 18px; font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; line-height: 1; font-feature-settings: "liga", "rlig"; font-variation-settings: "FILL" 1, "wght" 500; -webkit-font-smoothing: antialiased;
   animation: pl-check .22s var(--ease, ease) both;
 }
 @keyframes pl-check { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -68,7 +64,7 @@ p.mvl-provenance[data-state="unavailable"], .mvl-provenance.mvl-provenance[data-
 /* ---------- OS badges: one shape and tone per system, a live power dot ---------- */
 .osb { position: relative; }
 .mcard .osb, .mcard .osb.linux, .mcard .osb.duty { width: 48px; height: 48px; }
-.mcard .osb svg { width: 24px; height: 24px; }
+.mcard .osb :is(svg, .ms) { width: 24px; height: 24px; --ms-size: 24px; }
 .osb.dc { border-radius: 10px; background: color-mix(in srgb, #7d5700 16%, var(--md-sys-color-surface)); color: color-mix(in srgb, #7d5700 75%, #000); }
 .osb.ubuntu { border-radius: 14px 24px 14px 24px; background: color-mix(in srgb, #a5451b 16%, var(--md-sys-color-surface)); color: color-mix(in srgb, #a5451b 75%, #000); }
 .osb.desktop { border-radius: 24px 14px 24px 14px; background: color-mix(in srgb, #a5451b 16%, var(--md-sys-color-surface)); color: color-mix(in srgb, #a5451b 75%, #000); }
@@ -95,7 +91,7 @@ p.mvl-provenance[data-state="unavailable"], .mvl-provenance.mvl-provenance[data-
 .gd-wrap > .gd-entry .gd-info.iconbtn { position: relative; width: 36px; height: 36px; min-width: 36px; border-radius: 18px; transition: background-color var(--fade); }
 .gd-wrap > .gd-entry .gd-info.iconbtn:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent); }
 .gd-wrap > .gd-entry .gd-info.iconbtn::after { content: ""; position: absolute; inset: -6px; } /* 48 px target */
-.gd-wrap > .gd-entry .gd-info svg { width: 18px; height: 18px; }
+.gd-wrap > .gd-entry .gd-info :is(svg, .ms) { width: 18px; height: 18px; --ms-size: 18px; }
 /* Controls without a label row (switch rows, pickers): the button sits at the row's right edge. */
 .gd-wrap:not(:has(> .field)) > .gd-entry { top: 8px; right: -4px; }
 .gd-wrap:not(:has(> .field)) > .gd-host + *:not(.card) { margin-right: 44px; }
@@ -126,22 +122,22 @@ p.mvl-provenance[data-state="unavailable"], .mvl-provenance.mvl-provenance[data-
 .empty[data-glyph] p { max-width: 560px; }
 .empty[data-glyph] { display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 32px; }
 .empty[data-glyph]::before {
-  content: ""; width: 88px; height: 88px; margin-bottom: 14px; border-radius: 28px; flex: none;
+  width: 88px; height: 88px; margin-bottom: 14px; border-radius: 28px; flex: none;
   background-color: var(--md-sys-color-primary-container);
-  background-image: var(--empty-glyph); background-repeat: no-repeat; background-position: center; background-size: 40px;
+  content: var(--empty-glyph, "info"); display: grid; place-items: center; font-size: 44px; color: var(--md-sys-color-on-primary-container); font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; line-height: 1; font-feature-settings: "liga", "rlig"; font-variation-settings: "FILL" 1, "wght" 500; -webkit-font-smoothing: antialiased;
   box-shadow: 0 0 0 10px color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
   animation: pl-float 4s ease-in-out infinite;
 }
-.empty[data-glyph="search"]::before { border-radius: 28px 44px 28px 44px; background-color: var(--md-sys-color-tertiary-container); box-shadow: 0 0 0 10px color-mix(in srgb, var(--md-sys-color-tertiary) 8%, transparent); }
+.empty[data-glyph="search"]::before { border-radius: 28px 44px 28px 44px; background-color: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); box-shadow: 0 0 0 10px color-mix(in srgb, var(--md-sys-color-tertiary) 8%, transparent); }
 .empty[data-glyph="runner"]::before { border-radius: 50%; }
 .empty[data-glyph="load"]::before { animation: pl-float 4s ease-in-out infinite, pl-breathe 1.6s ease-in-out infinite; }
-.empty[data-glyph="receipt"] { --empty-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322005d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'/%3E%3C/svg%3E"); }
-.empty[data-glyph="machine"], .empty[data-glyph="load"] { --empty-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322005d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v11H4zM8 20h8M12 16v4'/%3E%3C/svg%3E"); }
-.empty[data-glyph="runner"] { --empty-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322005d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l2-6 4 12 2-6h6'/%3E%3C/svg%3E"); }
-.empty[data-glyph="doc"] { --empty-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322005d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l3 3v15H6zM9 11h6M9 15h6'/%3E%3C/svg%3E"); }
-.empty[data-glyph="search"] { --empty-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2331101d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4M8 11h6'/%3E%3C/svg%3E"); }
-[data-theme="dark"] .empty[data-glyph]::before { background-color: var(--md-sys-color-primary); }
-[data-theme="dark"] .empty[data-glyph="search"]::before { background-color: var(--md-sys-color-tertiary); }
+.empty[data-glyph="receipt"] { --empty-glyph: "receipt_long"; }
+.empty[data-glyph="machine"], .empty[data-glyph="load"] { --empty-glyph: "computer"; }
+.empty[data-glyph="runner"] { --empty-glyph: "directions_run"; }
+.empty[data-glyph="doc"] { --empty-glyph: "description"; }
+.empty[data-glyph="search"] { --empty-glyph: "search_off"; }
+[data-theme="dark"] .empty[data-glyph]::before { background-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+[data-theme="dark"] .empty[data-glyph="search"]::before { background-color: var(--md-sys-color-tertiary); color: var(--md-sys-color-on-tertiary); }
 @keyframes pl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes pl-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
 
@@ -173,9 +169,7 @@ p.mvl-provenance[data-state="unavailable"], .mvl-provenance.mvl-provenance[data-
 .seg:not(.sm):not(:has(> button:nth-child(4))) > button:last-child { border-radius: 8px 24px 24px 8px; }
 .seg:not(.sm):not(:has(> button:nth-child(4))) > button[aria-pressed="true"] { border-radius: 24px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
 .seg:not(.sm):not(:has(> button:nth-child(4))) > button:active:not(:disabled) { border-radius: 14px; }
-.seg button[aria-pressed="true"]::before { content: ""; display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.seg button[aria-pressed="true"]::before { content: "check"; display: inline-block; margin-right: 6px; vertical-align: -3px; font-size: 16px; font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; line-height: 1; font-feature-settings: "liga", "rlig"; font-variation-settings: "FILL" 1, "wght" 500; -webkit-font-smoothing: antialiased; }
 /* Switches: a check mark rides the handle when on. */
 input[role="switch"]::after { content: ""; position: absolute; top: 10px; left: 31px; width: 16px; height: 16px; opacity: 0; transform: scale(.4); background: var(--md-sys-color-primary); transition: opacity var(--fade), transform var(--morph);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;

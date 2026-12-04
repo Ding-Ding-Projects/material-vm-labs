@@ -20,7 +20,7 @@
   const MODES = ['en', 'yue', 'bi'];
   const ATTRS = ['aria-label', 'title', 'placeholder'];
   const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'KBD', 'SAMP', 'TEXTAREA', 'INPUT', 'SELECT', 'NOSCRIPT', 'svg']);
-  const SKIP_SEL = '[data-vocab-skip], [data-i18n-skip], [data-i18n-added], code, pre, kbd, samp, textarea, [contenteditable=""], [contenteditable="true"]';
+  const SKIP_SEL = '.ms, [data-vocab-skip], [data-i18n-skip], [data-i18n-added], code, pre, kbd, samp, textarea, [contenteditable=""], [contenteditable="true"]';
   const LONG = 28; // longer source text, or any sentence, goes on its own line in bilingual mode
 
   const table = (window.MVLI18nZhHK && window.MVLI18nZhHK.phrases) || {};

@@ -1,0 +1,38 @@
+/* Material Symbols Rounded, bundled (fonts/MaterialSymbolsRounded-subset.woff2, Apache 2.0; see
+   fonts/material-symbols-rounded.json for the pinned source and the icon list). Every app and the
+   documentation site draw icons with this one family: an icon is a span with class "ms" and the icon's
+   name in data-icon (drawn as generated content, so it never enters text, translation or copying), always aria-hidden; the control around it carries the accessible name.
+   Outlined at rest, filled when its control is selected, current, pressed, hovered or active. */
+@font-face { font-family: "Material Symbols Rounded"; src: url("fonts/MaterialSymbolsRounded-subset.woff2") format("woff2"); font-weight: 400 600; font-style: normal; font-display: block; }
+
+.ms {
+  --ms-fill: 0; --ms-wght: 500;
+  font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; font-size: var(--ms-size, 24px);
+  line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; word-wrap: normal; direction: ltr;
+  display: inline-block; flex: none; vertical-align: middle; user-select: none;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; font-feature-settings: "liga", "rlig";
+  font-variation-settings: "FILL" var(--ms-fill), "wght" var(--ms-wght);
+  transition: font-variation-settings var(--mv-hover-dur, 200ms) ease;
+}
+.ms::before {
+  content: attr(data-icon); font-family: "Material Symbols Rounded" !important; font-weight: normal; font-style: normal; font-size: inherit;
+  text-transform: none !important; letter-spacing: normal !important; font-feature-settings: "liga", "rlig"; font-variation-settings: inherit; line-height: 1;
+}
+.ms.sm { --ms-size: 18px; } .ms.md { --ms-size: 20px; } .ms.lg { --ms-size: 28px; } .ms.xl { --ms-size: 40px; } .ms.xxl { --ms-size: 48px; }
+.ms.fill,
+:is([aria-selected="true"], [aria-current]:not([aria-current="false"]), [aria-pressed="true"], [aria-checked="true"], [aria-expanded="true"]) > .ms,
+:is(button, a, [role="button"], [role="tab"], [role="menuitem"], [role="option"]):is(:hover, :active, :focus-visible) > .ms:not(.nofill) { --ms-fill: 1; }
+.ms.outline { --ms-fill: 0 !important; }
+:root[data-motion="off"] .ms { transition: none; }
+@media (prefers-reduced-motion: reduce) { .ms { transition: none; } }
+@media (forced-colors: active) { .ms { forced-color-adjust: auto; } }
+
+/* Placements shared by the apps */
+.rxbtn { display: inline-flex; align-items: center; gap: 6px; }
+.search > .search-ms { color: var(--mute); }
+.tk-icon .tk-ms { --ms-size: 56px; }
+.btn > .ms, .m3-btn > .ms { --ms-size: 20px; margin-inline-end: 2px; }
+.btn.sm > .ms { --ms-size: 18px; }
+.iconbtn > .ms, .tabnew > .ms, .mark > .ms { line-height: 1; }
+.tab .x > .ms { --ms-size: 18px; }
+.rail .tab > .ms { font-size: 24px; line-height: 1; }
