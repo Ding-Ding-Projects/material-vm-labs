@@ -358,7 +358,8 @@ Status: **In progress**. [Full article](dim-sum-surprise.md).
 ### Material 3 design
 
 All apps and the site use Material 3 colour tokens, typography and shapes, with light, dark and
-system themes and seven seed colours (Lagoon is the default). A per-screen record of which Material 3 component each control
+system themes and any seed colour: seven presets (Lagoon is the default), the animated rainbow, or
+any colour from the shared picker, with the full light and dark scheme made on the device. A per-screen record of which Material 3 component each control
 uses is still to come.
 
 Status: **In progress**.
@@ -396,10 +397,13 @@ Status: **In progress**.
 
 ### Full colour picker
 
-A continuous colour picker with HEX, RGB, HSL, OKLCH and other spaces, contrast checks, saved colours
-and an animated rainbow choice, which also sets the app accent. Built in all three desktop apps
-(Tools → Colour picker) and on the documentation site's Tools page, where the accent also colours the
-site. The fixed seed swatches remain beside it.
+One shared continuous colour picker for every colour choice: the seed colour of the whole app (any
+colour, with the full Material 3 light and dark scheme generated on the device and text kept at
+4.5:1), drawing pens, scheduled seed rules, the accent, element backgrounds and the logo. HEX, RGB,
+HSL, OKLCH and every other notation, a translator, contrast checks, paste, the eyedropper where the
+system has one, presets, the last 8 colours, named favourites, Surprise me, and the animated rainbow
+as one of the choices in every picker (including the seed, where the whole scheme turns). Built in
+all three desktop apps and on the documentation site.
 
 Status: **In progress**. [Full article](colour-picker.md).
 

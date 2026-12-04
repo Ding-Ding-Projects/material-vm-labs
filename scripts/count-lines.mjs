@@ -10,7 +10,7 @@ import { extname } from 'node:path';
 
 const git = (args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 28 });
 const EXCLUDED = [/^companion\/package-lock\.json$/, /^package-lock\.json$/, /\.(woff2|png|ico|jpg|pdf)$/i, /^design\/canvases\/.*\/frames\//];
-const GENERATED = [/^companion\/renderer\/shared\/schemes\.js$/, /^companion\/renderer\/shared\/m3-tokens\.css$/];
+const GENERATED = [/^companion\/renderer\/shared\/schemes\.js$/, /^companion\/renderer\/shared\/m3-tokens\.css$/, /^companion\/renderer\/vendor\/material-color-utilities\//];
 const TESTS = [/^tests\//, /\.test\.(js|mjs|ps1)$/];
 const STYLE = new Set(['.css', '.html', '.xaml', '.xml']);
 const SOURCE = new Set(['.ps1', '.psm1', '.js', '.mjs', '.cs', '.bat', '.cmd']);

@@ -159,6 +159,10 @@ main.landing { padding: 0; animation: none; }
 .swatch { width: 3rem; height: 3rem; border-radius: 50%; border: 0; background: var(--sw); cursor: pointer; box-shadow: 0 0 0 2px var(--c-lowest), 0 0 0 3px transparent; transition: transform var(--d-medium) var(--spring), border-radius var(--d-medium) var(--spring), box-shadow var(--d-short) var(--ease); }
 .swatch:hover { transform: scale(1.08); }
 .swatch[aria-pressed="true"] { border-radius: 1rem; box-shadow: 0 0 0 2px var(--c-lowest), 0 0 0 5px var(--sw); }
+.swatch.swatch-rb { background: conic-gradient(from 0deg, hsl(0 85% 55%), hsl(60 85% 55%), hsl(120 85% 45%), hsl(180 85% 45%), hsl(240 85% 60%), hsl(300 85% 55%), hsl(360 85% 55%)); }
+.swatch.swatch-any { background: var(--sw, conic-gradient(from 90deg, #f9a, #fd8, #9e9, #8de, #9af, #d9f, #f9a)); }
+.swatch.swatch-rb[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--c-lowest), 0 0 0 5px hsl(var(--mvl-rainbow-hue, 285) 80% 45%); }
+.swatch.swatch-any[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--c-lowest), 0 0 0 5px var(--c-on-surface); }
 .seed-demo { --seed: #6750A4; display: flex; align-items: center; gap: .75rem; margin-top: .25rem; }
 .seed-chip { display: inline-flex; align-items: center; min-height: 2rem; padding: 0 .9rem; border-radius: var(--r-full); background: color-mix(in srgb, var(--seed) 22%, var(--c-lowest)); color: color-mix(in srgb, var(--seed) 70%, var(--c-on-surface)); font: 700 .8rem/1 var(--brandf); transition: background var(--d-long) var(--ease), color var(--d-long) var(--ease); }
 .seed-fab { width: 3.25rem; height: 3.25rem; border-radius: 1rem; display: grid; place-items: center; background: var(--seed); color: #fff; font: 500 1.6rem/1 var(--brandf); transition: background var(--d-long) var(--ease), border-radius var(--d-long) var(--spring); }

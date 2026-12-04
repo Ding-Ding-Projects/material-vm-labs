@@ -27,7 +27,7 @@ settings that change it. The design boards are in `design/canvases/10-soft-glass
 | Setting | Where | Effect |
 | --- | --- | --- |
 | Theme | Settings → Appearance, or the command palette | System, Light or Dark. Dark uses the navy-black field. |
-| Seed colour | Settings → Appearance, or the command palette (`Seed colour: …`) | Recolours the glass tints, buttons and the colour field. The default is **Lagoon** (`#0B7DA3`). Violet, Blue, Teal, Green, Amber and Rose are still available, and a colour you chose earlier is kept. |
+| Seed colour | Settings → Appearance, or the command palette (`Seed colour: …`) | Recolours the glass tints, buttons and the colour field. The default is **Lagoon** (`#0B7DA3`). Violet, Blue, Teal, Green, Amber and Rose are still available, and a colour you chose earlier is kept. **Animated rainbow** turns the whole scheme with the one rainbow speed (it rests on one violet scheme with motion off), and **Custom colour** opens the [shared colour picker](colour-picker.md) for any colour, with the whole app following live. |
 | Reduce motion | Settings → Appearance | Stops the drifting field and the flowing progress. Every still frame still reads. |
 | Animation editor | Settings, in the animation editor card | Turning motion off stops the field, the flow and every other animation. |
 
@@ -38,7 +38,9 @@ colours) mode on, the colour field and the blur are removed and the system draws
 
 The look lives in `companion/renderer/shared/glass.css`, loaded last in all three apps, on top of
 the Material 3 tokens in `m3-tokens.css`. The Lagoon light and dark schemes were generated from the
-seed with `@material/material-color-utilities`, the same way as the other presets in `schemes.js`.
+seed with `@material/material-color-utilities`, the same way as the other presets in `schemes.js`. Any
+other seed is generated on the device by `seed-scheme.js` with the same engine, vendored under
+`companion/renderer/vendor/material-color-utilities/`.
 Everything is plain CSS: no images, no network and no change to how any control behaves.
 
 ## Icons, the Tools window, the command palette and the menu

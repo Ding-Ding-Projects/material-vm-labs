@@ -14,7 +14,7 @@ import path from 'node:path';
 export const EARLY_SCRIPTS = ['funny.js', 'narrator.js'];
 export const GLOBAL_SCRIPTS = [
   'notify.js', 'contextmenu.js', 'superconfirm.js',
-  'tools/personal-core.js', 'tools/personal-zh-hk.js', 'tools/personal-school.js', 'tools/personal-adhd.js',
+  'tools/personal-core.js', 'colour-picker.js', 'tools/personal-zh-hk.js', 'tools/personal-school.js', 'tools/personal-adhd.js',
   'tools/personal-color.js', 'tools/personal-appearance.js',
   'tools/safety-tools-zh-hk.js', 'tools/safety-tools-core.js', 'tools/safety-tools-kit.js', 'tools/safety-tools-auth.js', 'tools/safety-tools-locks.js',
 ];
@@ -23,7 +23,7 @@ export const TOOLS_PAGE_SCRIPTS = [
   'tools/data-tools-core.js', 'tools/data-tools-ui.js', 'tools/data-tools-base64.js', 'tools/data-tools-converter.js', 'tools/data-tools-zh-hk.js',
   'tools/manager-p1-zh-hk.js', 'tools/manager-p1-dates.js', 'tools/manager-p1-export.js', 'tools/manager-p1-changelog.js',
 ];
-export const GLOBAL_STYLES = ['notify.css', 'voice.css', 'tools/personal.css', 'tools/safety-tools.css'];
+export const GLOBAL_STYLES = ['notify.css', 'voice.css', 'colour-picker.css', 'tools/personal.css', 'tools/safety-tools.css'];
 export const TOOLS_PAGE_STYLES = ['tools/data-tools.css', 'tools/manager-p1.css'];
 
 export const SHARED_FILES = [...new Set([...EARLY_SCRIPTS, ...GLOBAL_SCRIPTS, ...TOOLS_PAGE_SCRIPTS, ...GLOBAL_STYLES, ...TOOLS_PAGE_STYLES])];

@@ -90,6 +90,19 @@
     return pts;
   }
 
+  // A rainbow pen stores the sentinel 'mvl:rainbow' as its colour (never a colour string, never in a
+  // palette). It is drawn by walking the hue wheel along the stroke: a linear gradient through seven
+  // hues from the stroke's first point to its farthest point. The stroke itself does not animate, so
+  // it looks the same with motion off and in an exported PNG or SVG.
+  const RAINBOW = 'mvl:rainbow';
+  const isRainbow = (c) => c === RAINBOW;
+  const HUES = [0, 60, 120, 180, 240, 300, 360];
+  function rainbowEnds(pts) {
+    const a = pts[0]; let b = pts[pts.length - 1], best = -1;
+    for (const p of pts) { const d = (p[0] - a[0]) ** 2 + (p[1] - a[1]) ** 2; if (d > best) { best = d; b = p; } }
+    return best < 1 ? [a, [a[0] + 1, a[1]]] : [a, b];
+  }
+  function inkStyle(c) { return isRainbow(c) ? 'conic-gradient(hsl(0 85% 55%), hsl(60 85% 55%), hsl(120 85% 45%), hsl(180 85% 45%), hsl(240 85% 60%), hsl(300 85% 55%), hsl(360 85% 55%))' : c; }
   function boardColour() { const cs = getComputedStyle(document.documentElement); return (cs.getPropertyValue('--md-sys-color-surface-container-lowest') || '#ffffff').trim() || '#ffffff'; }
   // Draws everything onto a 2D context at a scale (board units to pixels).
   function drawScene(g, scale, doc, bgImg, current) {
@@ -99,7 +112,8 @@
     for (const s of doc.strokes.concat(current ? [current] : [])) {
       if (!s.pts.length) continue;
       const poly = outline(s.pts, s.w || widths(s.pen, s.size, s.pts));
-      g.globalAlpha = strokeAlpha(s); g.fillStyle = s.color;
+      g.globalAlpha = strokeAlpha(s);
+      if (isRainbow(s.color)) { const [a, b] = rainbowEnds(s.pts); const gr = g.createLinearGradient(a[0], a[1], b[0], b[1]); HUES.forEach((h, i) => gr.addColorStop(i / (HUES.length - 1), `hsl(${h} 85% 50%)`)); g.fillStyle = gr; } else g.fillStyle = s.color;
       g.beginPath(); poly.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill('nonzero');
     }
     g.restore();
@@ -107,7 +121,15 @@
   function toSVG(doc, bgData, cssW, cssH) {
     const parts = [`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(cssW)}" height="${Math.round(cssH)}" viewBox="0 0 ${W} ${H}">`, `<rect width="${W}" height="${H}" fill="${esc(doc.bg)}"/>`];
     if (bgData && doc.bgSize) { const f = Math.min(W / doc.bgSize[0], H / doc.bgSize[1]); const w = doc.bgSize[0] * f, h = doc.bgSize[1] * f; parts.push(`<image href="${esc(bgData)}" x="${((W - w) / 2).toFixed(2)}" y="${((H - h) / 2).toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}"/>`); }
-    for (const s of doc.strokes) parts.push(`<path d="${pathD(outline(s.pts, s.w))}" fill="${esc(s.color)}" fill-opacity="${strokeAlpha(s)}" data-pen="${esc(s.pen)}"/>`);
+    doc.strokes.forEach((s, n) => {
+      let fill = esc(s.color);
+      if (isRainbow(s.color) && s.pts.length) {
+        const [a, b] = rainbowEnds(s.pts), id = 'rb' + n;
+        parts.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}">${HUES.map((h, i) => `<stop offset="${(i / (HUES.length - 1)).toFixed(3)}" stop-color="hsl(${h},85%,50%)"/>`).join('')}</linearGradient>`);
+        fill = `url(#${id})`;
+      }
+      parts.push(`<path d="${pathD(outline(s.pts, s.w))}" fill="${fill}" fill-opacity="${strokeAlpha(s)}" data-pen="${esc(s.pen)}"${isRainbow(s.color) ? ' data-ink="rainbow"' : ''}/>`);
+    });
     parts.push('</svg>');
     return parts.join('\n');
   }
@@ -161,21 +183,21 @@
       bar.dataset.shape = shape;
       const active = PENS.find((p) => p.id === tool) || ERASER;
       if (shape === 'disc') {
-        bar.innerHTML = `<button type="button" class="dw-disc" data-dw-shape="pens" aria-label="Show the drawing tools. Active: ${esc(active.name)}" title="Show the tools (M)" aria-keyshortcuts="M" style="--dw-ink:${esc(prefs.color)}">${svgIcon(tool === 'eraser' ? ICON.eraser : ICON.pen)}<span class="dw-disc-label">${esc(active.name)}</span></button>`;
+        bar.innerHTML = `<button type="button" class="dw-disc" data-dw-shape="pens" aria-label="Show the drawing tools. Active: ${esc(active.name)}" title="Show the tools (M)" aria-keyshortcuts="M" style="--dw-ink:${esc(inkStyle(prefs.color))}">${svgIcon(tool === 'eraser' ? ICON.eraser : ICON.pen)}<span class="dw-disc-label">${esc(active.name)}</span></button>`;
         return;
       }
       if (shape === 'palette') {
-        bar.innerHTML = `<button type="button" class="iconbtn" data-dw-shape="pens" aria-label="Back to the pens" title="Back (Escape)">${svgIcon(ICON.back)}</button>` + COLOURS.map((c) => `<button type="button" class="dw-swatch" data-dw-colour="${c}" aria-pressed="${c === prefs.color}" aria-label="Colour ${c}" title="Colour ${c}"><i style="background:${c}"></i></button>`).join('') + `<label class="dw-custom" title="Any colour"><span class="small">Any</span><input type="color" data-dw-anycolour value="${esc(prefs.color)}" aria-label="Any colour"></label>`;
+        bar.innerHTML = `<button type="button" class="iconbtn" data-dw-shape="pens" aria-label="Back to the pens" title="Back (Escape)">${svgIcon(ICON.back)}</button>` + COLOURS.map((c) => `<button type="button" class="dw-swatch" data-dw-colour="${c}" aria-pressed="${c === prefs.color}" aria-label="Colour ${c}" title="Colour ${c}"><i style="background:${c}"></i></button>`).join('') + `<button type="button" class="dw-swatch" data-dw-colour="${RAINBOW}" aria-pressed="${isRainbow(prefs.color)}" aria-label="Rainbow ink" title="Rainbow ink"><i style="background:${inkStyle(RAINBOW)}"></i></button>` + (window.MVLColourPicker ? `<button type="button" class="dw-custom" data-dw-anycolour aria-haspopup="dialog" aria-label="Any colour" title="Any colour"><span class="dw-dot" style="background:${esc(inkStyle(prefs.color))}"></span><span class="small">Any</span></button>` : `<label class="dw-custom" title="Any colour"><span class="small">Any</span><input type="color" data-dw-anycolour value="${esc(prefs.color)}" aria-label="Any colour"></label>`);
         return;
       }
       if (shape === 'sliders') {
         bar.innerHTML = `<button type="button" class="iconbtn" data-dw-shape="pens" aria-label="Back to the pens" title="Back (Escape)">${svgIcon(ICON.back)}</button><label class="dw-slider">Pen size <b data-v="size">${prefs.size}</b><input type="range" min="1" max="20" step="1" value="${prefs.size}" data-dw-size></label><label class="dw-slider">Eraser size <b data-v="eraser">${prefs.eraser}</b><input type="range" min="4" max="80" step="2" value="${prefs.eraser}" data-dw-esize></label>`;
         return;
       }
-      bar.innerHTML = PENS.map((p) => `<button type="button" class="dw-tool" data-dw-tool="${p.id}" aria-pressed="${tool === p.id}" aria-keyshortcuts="${p.key}" aria-label="${esc(p.name)}, ${esc(p.note)}" title="${esc(p.name)} (${p.key})"><span class="dw-nib dw-${p.id}" style="--dw-ink:${esc(prefs.color)}"></span><span class="dw-k">${p.key}</span></button>`).join('')
+      bar.innerHTML = PENS.map((p) => `<button type="button" class="dw-tool" data-dw-tool="${p.id}" aria-pressed="${tool === p.id}" aria-keyshortcuts="${p.key}" aria-label="${esc(p.name)}, ${esc(p.note)}" title="${esc(p.name)} (${p.key})"><span class="dw-nib dw-${p.id}" style="--dw-ink:${esc(inkStyle(prefs.color))}"></span><span class="dw-k">${p.key}</span></button>`).join('')
         + `<button type="button" class="dw-tool" data-dw-tool="eraser" aria-pressed="${tool === 'eraser'}" aria-keyshortcuts="E" aria-label="Eraser, removes part of a stroke" title="Eraser (E)">${svgIcon(ICON.eraser)}<span class="dw-k">E</span></button>`
         + '<span class="dw-sep" aria-hidden="true"></span>'
-        + `<button type="button" class="iconbtn" data-dw-shape="palette" aria-label="Colours" title="Colours (C)" aria-keyshortcuts="C"><span class="dw-dot" style="background:${esc(prefs.color)}"></span></button>`
+        + `<button type="button" class="iconbtn" data-dw-shape="palette" aria-label="Colours" title="Colours (C)" aria-keyshortcuts="C"><span class="dw-dot" style="background:${esc(inkStyle(prefs.color))}"></span></button>`
         + `<button type="button" class="iconbtn" data-dw-shape="sliders" aria-label="Sizes" title="Sizes (S)" aria-keyshortcuts="S">${svgIcon(ICON.size)}</button>`
         + `<button type="button" class="iconbtn" data-dw-undo aria-label="Undo" title="Undo (Ctrl+Z)" aria-keyshortcuts="Control+Z" ${doc.past.length ? '' : 'disabled'}>${svgIcon(ICON.undo)}</button>`
         + `<button type="button" class="iconbtn" data-dw-redo aria-label="Redo" title="Redo (Ctrl+Y)" aria-keyshortcuts="Control+Y" ${doc.future.length ? '' : 'disabled'}>${svgIcon(ICON.redo)}</button>`
@@ -199,7 +221,7 @@
       doc.bg = prefs.board === 'theme' ? boardColour() : prefs.board;
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height);
       drawScene(g, (cssW / W) * dpr, doc, doc.bgData ? bgImg : null, current);
-      if (document.activeElement === canvas && kbMode) { const s = (cssW / W) * dpr; g.save(); g.setTransform(s, 0, 0, s, 0, 0); g.strokeStyle = prefs.color; g.lineWidth = 1.5; g.beginPath(); g.arc(kb.x, kb.y, tool === 'eraser' ? prefs.eraser : 6, 0, Math.PI * 2); g.stroke(); g.restore(); }
+      if (document.activeElement === canvas && kbMode) { const s = (cssW / W) * dpr; g.save(); g.setTransform(s, 0, 0, s, 0, 0); g.strokeStyle = isRainbow(prefs.color) ? 'hsl(285 70% 50%)' : prefs.color; g.lineWidth = 1.5; g.beginPath(); g.arc(kb.x, kb.y, tool === 'eraser' ? prefs.eraser : 6, 0, Math.PI * 2); g.stroke(); g.restore(); }
     }
     let kbMode = false;
     const toBoard = (e) => { const r = canvas.getBoundingClientRect(); return [clamp((e.clientX - r.left) * W / r.width, 0, W), clamp((e.clientY - r.top) * H / r.height, 0, H), performance.now(), e.pointerType === 'pen' ? (e.pressure || 0.5) : 0]; };
@@ -249,7 +271,12 @@
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.dwTool) setTool(b.dataset.dwTool);
       else if (b.dataset.dwShape) setShape(b.dataset.dwShape);
-      else if (b.dataset.dwColour) { prefs.color = b.dataset.dwColour; write(PREFS, prefs); if (tool === 'eraser') tool = prefs.pen; renderBar(); say('Colour ' + prefs.color + '.'); }
+      else if (b.matches('button[data-dw-anycolour]')) {
+        const v = await window.MVLColourPicker.open({ title: 'Pen colour', rainbow: true, value: prefs.color, presets: COLOURS.map((c) => ({ name: 'Colour ' + c, value: c })), reset: { name: 'Ink', value: COLOURS[0] }, anchor: b });
+        if (v) { prefs.color = isRainbow(v) ? RAINBOW : v.toLowerCase(); write(PREFS, prefs); if (tool === 'eraser') tool = prefs.pen; renderBar(); say(isRainbow(prefs.color) ? 'Rainbow ink.' : 'Colour ' + prefs.color + '.'); }
+        const again = bar.querySelector('[data-dw-anycolour]'); if (again) again.focus();
+      }
+      else if (b.dataset.dwColour) { prefs.color = b.dataset.dwColour; write(PREFS, prefs); if (tool === 'eraser') tool = prefs.pen; renderBar(); say(isRainbow(prefs.color) ? 'Rainbow ink.' : 'Colour ' + prefs.color + '.'); }
       else if (b.hasAttribute('data-dw-undo')) undo();
       else if (b.hasAttribute('data-dw-redo')) redo();
       else if (b.hasAttribute('data-dw-clear')) clearAll();
@@ -264,7 +291,7 @@
       const t = e.target;
       if (t.matches('[data-dw-size]')) { prefs.size = Number(t.value); bar.querySelector('[data-v=size]').textContent = t.value; write(PREFS, prefs); }
       if (t.matches('[data-dw-esize]')) { prefs.eraser = Number(t.value); bar.querySelector('[data-v=eraser]').textContent = t.value; write(PREFS, prefs); }
-      if (t.matches('[data-dw-anycolour]')) { prefs.color = t.value; write(PREFS, prefs); }
+      if (t.matches('input[data-dw-anycolour]')) { prefs.color = t.value; write(PREFS, prefs); }
     });
     el.addEventListener('change', (e) => {
       const t = e.target;

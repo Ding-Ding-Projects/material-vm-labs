@@ -130,6 +130,12 @@ else (function () {
     }
     if (M && M.setSeed && window.MVL_SCHEMES) {
       for (const s of Object.keys(window.MVL_SCHEMES)) out.push({ group: 'Settings', icon: 'palette', title: 'Seed colour: ' + s, swatch: window.MVL_SCHEMES[s].seed, value: root.seed === s ? 'Current' : '', keywords: 'appearance accent color colour scheme seed', keep: true, run: () => { M.setSeed(s); notify({ seed: s }); say('Seed colour set to ' + s + '.'); } });
+      // Any colour: the shared picker opens once the palette has closed; the whole app follows live.
+      if (M.pickSeed && window.MVLColourPicker && window.MVLSeedScheme && window.MVLSeedScheme.available()) {
+        const rb = root.seed === M.RAINBOW, custom = root.seed && !rb && !window.MVL_SCHEMES[root.seed];
+        out.push({ group: 'Settings', icon: 'looks', title: 'Seed colour: Animated rainbow', value: rb ? 'Current' : '', keywords: 'appearance accent color colour scheme seed rainbow animated cycle hue', keep: true, run: () => { M.setSeed(M.RAINBOW); notify({ seed: M.RAINBOW }); say('Seed colour set to Animated rainbow.'); } });
+        out.push({ group: 'Settings', icon: 'palette', title: 'Seed colour: Any colour', swatch: custom ? root.seed : '', value: custom ? 'Current: ' + root.seed : '', keywords: 'appearance accent color colour scheme seed custom any picker hex rgb hsl', run: () => { setTimeout(() => M.pickSeed(null, (c) => { notify(c); say('Seed colour set to ' + M.seedLabel(c.seed) + '.'); }), 0); } });
+      }
     }
     if (M && M.setReduceMotion) {
       const on = root.reduceMotion === 'true';
