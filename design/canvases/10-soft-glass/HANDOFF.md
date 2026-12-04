@@ -25,7 +25,7 @@ as built: each board's note says what it stands for and what is unbuilt.
 | Soft glass Material 3 foundations | Main, ComponentSheet |
 | Shell, tabs and navigation | ShellGlass, PaletteGlass, MenusNotify |
 | Machines | MachinesGlass, MachineCards, MachineDetail, CreateSheet, DomainWizard |
-| Runners, receipts, media and builds | RunnersGlass, ReceiptsGlass, MediaGlass, BuildPanel |
+| Runners, receipts, media and builds | RunnersGlass, ReceiptsGlass, MediaGlass, BuildPanel, OperationsMedia |
 | Onboarding and Take a tour | OnboardingGlass, TourGlass |
 | Settings and personalisation | SettingsGlass, PersonalGlass, AppearanceGlass |
 | Safety, locks and records | SuperConfirm, LocksGlass, AuthGlass, RecordsGlass, ChangelogDocs |
@@ -65,6 +65,14 @@ Release times, version 0.1.1, shortened hashes, the hardware line and model-fit 
 made with a stand-in for the canvas runtime and the boards' own fonts. The review found no runtime
 errors and no content past a frame. One board change was made in review: the wording-file
 celebration headline reads "Personal wording".
+
+- 2026-12-03: OperationsMedia built in the manager: the Running operations panel (icon header,
+  connected Top, Bottom and Float group, reset and collapse icon buttons, one card per operation
+  with an icon tile, segmented step bar and step rows from real "Step N of M" and GitHub step
+  lines, status chip and output tail) and the Media card grid (six cards with real statuses and
+  progress only while this app is working). Source: `companion/renderer/manager/operations.js`,
+  `media-view.js` and `ops-media.css`; frames `frames/opsmedia-*.png` (light, dark, 390 px phone
+  and Cantonese, stubbed data in headless Chrome).
 
 ## Not yet done
 

@@ -93,12 +93,25 @@ Settings and Phone pages of the canvas. Their layout is in `companion/renderer/s
 - **Create a machine** rises over a blur with two-column choices, a highlighted note for the chosen
   system, a close button and a footer that stays in view. The domain controller wizard shows its
   steps in a side column (Done, Now, Later) beside the current step.
-- **Runners, Receipts and Media** sit in glass cards: the runner steps beside the runners on duty,
-  each receipt with its verdict on the right, and the files on this PC beside the server media.
+- **Runners and Receipts** sit in glass cards: the runner steps beside the runners on duty, and
+  each receipt with its verdict on the right.
+- **Media** is a grid of cards, one per kind of media: Windows 11 evaluation, Windows Server 2025,
+  the Configuration Manager, Exchange and test golden images, and the golden image builder. Each
+  card has an icon tile, a status chip (Verified, Not downloaded, Building on GitHub, Last build
+  succeeded and so on), the verified file with its SHA-256 when there is one, a progress bar only
+  while this app is really working on it, and its actions. Build reports and report wording sit in
+  a card below. Statuses come only from the media folder, the Server ISO inspection, `mvl golden
+  status` and the operations running in this app; the app never claims a golden image is on this PC.
 - **Settings** has a section index beside the cards; each entry scrolls to its card. Every card
   stays on the page.
-- **Running operations.** A finished operation gives a short burst when it succeeds and a shake
-  when it fails.
+- **Running operations.** The panel header has an icon, a running and finished count, a connected
+  **Top**, **Bottom** and **Float** group with icons, and icon buttons to reset and to collapse the
+  panel (collapsing is remembered). Each operation is a card with its own icon tile, where it runs,
+  the elapsed time, a status chip, **Cancel**, and its output tail beside it. When the command line
+  announces steps ("Step 2 of 5: ...") the card shows a segmented bar and one row per step with the
+  time each took; golden image builds list each GitHub step as it finishes. An operation that does
+  not report steps says so and keeps a plain progress bar; no step, count or time is made up. A
+  finished operation gives a short burst when it succeeds and a shake when it fails.
 - **Phones.** At 390 px the cards drop their facts and owner chips, Create machine is a floating
   button, the jump bar and the settings index scroll sideways, and sheets fill the screen.
 

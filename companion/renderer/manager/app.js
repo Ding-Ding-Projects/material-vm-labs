@@ -115,9 +115,11 @@
   const actSync = () => {
     const n = actBox.children.length, live = state.jobs.size;
     actPanel.hidden = n === 0;
+    actPanel.toggleAttribute('data-running', live > 0);
     $('#actCount').textContent = n ? (live ? live + ' running' : 'none running') + (n - live > 0 ? ', ' + (n - live) + ' finished' : '') : '';
   };
   new MutationObserver(actSync).observe(actBox, { childList: true });
+  const opsHead = window.MVLOps.header(actPanel, actBox, $('#actCollapse'));
   let jobSeq = 0;
   if (window.MVLI18nZhHK) Object.assign(window.MVLI18nZhHK.phrases, {
     'Resume this provisioning job': '繼續呢個佈建工作',
@@ -146,6 +148,7 @@
       const dismiss = $('[data-close]', card), badge = $('[data-st]', card), bar = $('.bar', card);
       dismiss.hidden = true; state.jobs.set(id, activity); actSync();
       badge.textContent = 'Running'; badge.className = 'chipst cyan'; bar.className = 'bar run';
+      if (activity.view) { activity.view.final = null; activity.view.follow.hidden = false; }
       let ready = false;
       try {
         const result = await cli('dc-resume', params, id, 'Resume this provisioning job');
@@ -155,6 +158,7 @@
       finally {
         badge.textContent = ready ? 'Done' : 'Failed'; badge.className = ready ? 'chipst lime' : 'chipst red';
         bar.className = ready ? 'bar done' : 'bar fail';
+        if (activity.view) window.MVLOps.settle(activity.view, ready ? 'done' : 'failed');
         dismiss.hidden = false; state.jobs.delete(id); actSync(); await refreshMachines();
       }
     }, { once: true });
@@ -164,13 +168,12 @@
     const id = 'j' + (++jobSeq) + '-' + Date.now().toString(36);
     const card = document.createElement('section');
     card.className = 'activity'; card.id = 'job-' + id;
-    card.innerHTML = `<div class="row"><span class="chipst cyan" data-st>Running</span><strong class="grow" data-title></strong><span class="small mono" data-tm></span><button type="button" class="btn danger sm" data-cancel>Cancel</button><button type="button" class="btn sm" data-close hidden>Dismiss</button></div><div class="bar run"><i></i></div><pre class="log" tabindex="0" role="log" aria-live="off"></pre>`;
-    $('[data-title]', card).textContent = title;
-    actBox.append(card);
+    const view = window.MVLOps.mount(card, { title, op, params });
+    actBox.append(card); opsHead.expand();
     const log = $('.log', card), st = $('[data-st]', card), bar = $('.bar', card), tm = $('[data-tm]', card);
     const t0 = Date.now();
     const timer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); tm.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 500);
-    const activity = { log, card, count: 0, op, serverJob: null, hold: opts.hold || null };
+    const activity = { log, card, view, count: 0, op, serverJob: null, hold: opts.hold || null };
     state.jobs.set(id, activity);
     $('[data-cancel]', card).addEventListener('click', () => { api.cancel(id); st.textContent = 'Cancelling'; st.className = 'chipst amber'; });
     $('[data-close]', card).addEventListener('click', () => card.remove());
@@ -187,6 +190,7 @@
       else if (r.cancelled) { st.textContent = 'Cancelled, incomplete'; st.className = 'chipst amber'; bar.className = 'bar fail'; note.className = 'err'; note.textContent = '[gui] ' + r.error; }
       else { st.textContent = 'Failed'; st.className = 'chipst red'; bar.className = 'bar fail'; note.className = 'err'; note.textContent = '[gui] ' + r.error; }
       log.append(note); log.scrollTop = log.scrollHeight;
+      window.MVLOps.settle(view, r.ok ? 'done' : r.cancelled ? 'cancelled' : 'failed');
       card.classList.add(r.ok ? 'gl-ok' : 'gl-fail'); // a success burst or a failure shake; still with motion off
       if (r.ok && opts.autoDismiss) setTimeout(() => card.remove(), 6000);
       // Installs (create, reset+create, installer tests, hypervisor install) get the full-screen takeover;
@@ -211,7 +215,7 @@
       const matched = /^\d{2}:\d{2}:\d{2} \[\.\.\] Server provisioning job ([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(p.text);
       if (matched) j.serverJob = matched[1];
     }
-    const div = document.createElement('div'); if (p.stream === 'err') div.className = 'err'; div.textContent = p.text;
+    const div = window.MVLOps.line(j.view, p);
     const stick = j.log.scrollTop + j.log.clientHeight >= j.log.scrollHeight - 30;
     j.log.append(div); if (++j.count > 3000) { j.log.firstChild.remove(); j.count--; }
     if (stick) j.log.scrollTop = j.log.scrollHeight;
@@ -830,56 +834,25 @@ ${working}${failBox}
   async function refreshReceipts() { const r = await api.receipts(); state.receipts = r.receipts || []; state.receiptsDir = r.dir; renderReceipts(); renderMachines(); for (const n of state.machineTabs) updateMachine(n); }
 
   // ---------- Media ----------
+  // Cards are drawn by media-view.js (OperationsMedia board); the behaviour stays here.
+  const MV = window.MVLMediaView;
   P.media.classList.add('media-grid');
-  P.media.innerHTML = '<section class="card media-main"><span class="eyebrow">Evaluation media</span><p class="muted" style="margin:0">Official Microsoft evaluation media used for unattended installs. Checking re-verifies the stored file; if it is missing, the CLI downloads it (several GB).</p><div id="mList" class="runlist"></div><div class="row"><button type="button" class="btn cyan" id="mCheck">Check media</button><button type="button" class="btn sm" id="mFolder">Open media folder</button></div></section>';
-  pageHead('media', 'Media', 'Evaluation media', null, () => p1 && p1.exportMedia());
-  function renderMedia() {
-    const m = state.media, list = $('#mList', P.media);
-    if (!m) { list.innerHTML = '<div class="small">Reading the media folder…</div>'; return; }
-    const rows = m.receipts.map((r) => `<div class="run mfile"><span class="dot lime"></span><span class="what">${esc(r.file || r.name)}<br><span class="small">sha256 ${esc(r.sha256 || 'unknown')}${r.host ? ' · from ' + esc(r.host) : ''}</span></span></div>`);
-    for (const f of m.files) rows.push(`<div class="run mfile"><span class="dot cyan"></span><span class="what">${esc(f.name)}</span><span class="verdict v-cyan">${esc(bytes(f.bytes))}</span></div>`);
-    list.innerHTML = rows.length ? rows.join('') : '<div class="small">No media downloaded yet in ' + esc(m.dir) + '.</div>';
-  }
+  P.media.innerHTML = MV.markup();
+  pageHead('media', 'Media', 'Media and golden images', null, () => p1 && p1.exportMedia());
+  function renderMedia() { MV.evaluation(P.media, state.media); }
   async function refreshMedia() { state.media = await api.mediaInfo(); renderMedia(); }
   $('#mCheck', P.media).addEventListener('click', async () => {
     if (!(await confirmSheet({ title: 'Check the evaluation media?', body: 'This runs mvl media. If the media is not on disk yet it is downloaded from Microsoft, which is several GB.', label: 'Run media check' }))) return;
     startJob('Check the evaluation media', 'media', {}, { okText: 'The media is present and verified.', after: refreshMedia });
   });
   $('#mFolder', P.media).addEventListener('click', () => api.openFolder('media'));
-  const serverMedia = document.createElement('section');
-  serverMedia.className = 'card media-server';
-  serverMedia.innerHTML = `<span class="eyebrow">Server 2025 installation media</span>
-    <div class="row"><button type="button" class="btn primary" id="serverMakeDc">Create a domain controller</button><button type="button" class="btn cyan" id="serverMediaChoose">Inspect Server ISO</button></div>
-    <p class="small" role="status" id="serverMediaStatus"></p>
-    <div class="runlist" id="serverMediaEditions"></div>`;
-  P.media.append(serverMedia);
+  const serverMedia = $('[data-media="server"]', P.media);
+  MV.server(P.media, 'idle');
   $('#serverMakeDc', serverMedia).addEventListener('click', openDc);
 
   // Golden images: built on GitHub's free public runners, published only as ciphertext that this PC's
   // own key opens. Everything goes through the GitHub CLI; the private key never leaves this PC.
-  const golden = document.createElement('section');
-  golden.className = 'card media-golden';
-  golden.innerHTML = `<span class="eyebrow">Golden images</span>
-    <h3 style="margin:0">Encrypted golden images</h3>
-    <p class="small" style="margin:0">Built on GitHub's free public runners in a repository of your GitHub account. Each image is encrypted to a key that never leaves this PC, so only ciphertext is published and only this PC can open it.</p>
-    <p class="small" role="status" id="goldenStatus">Reading the golden image setup…</p>
-    <label class="field">Repository name<input id="goldenRepo" value="material-vm-labs-golden" autocomplete="off" spellcheck="false"></label>
-    <p class="small">Each image build generates its own temporary guest setup credential.</p>
-    <button type="button" class="btn" id="goldenRefresh">Refresh builder status</button>
-    <label class="row" style="gap:8px"><input type="checkbox" id="goldenCheckHashes" checked> Check download hashes</label>
-    <p class="small" style="margin:0" id="goldenHashNote"></p>
-    <div class="row"><button type="button" class="btn primary" id="goldenSetup">Set up golden image builds</button><button type="button" class="btn cyan" id="goldenBuild">Build a test image</button><button type="button" class="btn cyan" id="goldenDownload">Download and check the test image</button></div>
-    <p class="small" style="margin:0">The Configuration Manager image is Windows Server 2025 (evaluation) with SQL Server, the Windows ADK and the Configuration Manager files already in place. Building it takes two to four hours on GitHub's runner; the download is about 15 GB.</p>
-    <div class="row"><button type="button" class="btn cyan" id="goldenBuildCm">Build the Configuration Manager image</button><button type="button" class="btn cyan" id="goldenDownloadCm">Download the Configuration Manager image</button></div>
-    <p class="small" style="margin:0">The Exchange image is Windows Server 2025 (evaluation) with every Windows update, the Windows features and runtimes Exchange needs, and the Exchange media already in place.</p>
-    <div class="row"><button type="button" class="btn cyan" id="goldenBuildEx">Build the Exchange image</button><button type="button" class="btn cyan" id="goldenDownloadEx">Download the Exchange image</button></div>
-    <h3 style="margin:0">Build reports</h3>
-    <p class="small" style="margin:0">Every detail, log and problem of a build, decrypted on this PC. Open a neutral report on loopback on this PC, or use the private desktop viewer. Authenticated HTTPS is required for LAN reporting and is currently unavailable.</p>
-    <div id="goldenReports" style="display:grid;gap:12px"></div>
-    <h3 style="margin:0">Your own wording in the report</h3>
-    <p class="small" style="margin:0">Selected wording is protected on this PC and applied after decryption when the private desktop report opens. The container report and downloads keep their original wording.</p>
-    <div class="row"><button type="button" class="btn" id="goldenWords">Use a vocabulary file</button><button type="button" class="btn" id="goldenWordsClear">Remove it</button><button type="button" class="btn" id="goldenOpenFiles">Open downloaded files</button></div>`;
-  P.media.append(golden);
+  const golden = P.media;
   const goldenHash = $('#goldenCheckHashes', golden);
   goldenHash.checked = localStorage.getItem('mvl.golden.checkHashes') !== 'off';
   const hashNote = () => { $('#goldenHashNote', golden).textContent = goldenHash.checked ? 'Every downloaded part is checked against its published SHA-256.' : 'Download hashes are not checked. Each part is still authenticated when it is decrypted, so a changed part is still refused.'; };
@@ -904,6 +877,7 @@ ${working}${failBox}
       'Builder protocol 2 is ready. Guest setup runs separately for each build.' :
       'Refresh the registered repository with Set up golden image builds before starting another build.';
     st.append(message);
+    MV.golden(P.media, { ok: !!r.ok, registered, ready, setup: registered ? setup : null });
     for (const id of ['#goldenBuild', '#goldenBuildCm', '#goldenBuildEx']) $(id, golden).disabled = !ready;
     for (const id of ['#goldenDownload', '#goldenDownloadCm', '#goldenDownloadEx']) $(id, golden).disabled = !registered;
     if (!registered) return;
@@ -954,7 +928,7 @@ ${working}${failBox}
   // ---- build reports ----
   const REPORTS = [['configmgr', 'Configuration Manager'], ['exchange', 'Exchange Server'], ['test', 'Test image']];
   const reportBox = $('#goldenReports', golden);
-  reportBox.innerHTML = REPORTS.map(([k, n]) => `<div class="card" data-rep="${k}" style="display:grid;gap:10px"><strong>${n}</strong><p class="small" role="status" data-state style="margin:0">Checking…</p><div class="row" data-link hidden><code data-url style="overflow-wrap:anywhere"></code><button type="button" class="btn primary" data-go="open">Open on this PC</button><button type="button" class="btn" data-go="copy">Copy this PC’s loopback link</button></div><div class="row" data-acts><button type="button" class="btn" data-go="stop" hidden>Stop</button><button type="button" class="btn cyan" data-go="host">Host on this PC only</button><button type="button" class="btn" data-go="desktop">Open the desktop report</button><button type="button" class="btn" data-go="get">Download the newest report</button></div></div>`).join('');
+  reportBox.innerHTML = REPORTS.map(([k, n]) => `<div class="card mg-rep" data-rep="${k}"><strong>${n}</strong><p class="small" role="status" data-state style="margin:0">Checking…</p><div class="row" data-link hidden><code data-url style="overflow-wrap:anywhere"></code><button type="button" class="btn primary" data-go="open">Open on this PC</button><button type="button" class="btn" data-go="copy">Copy this PC’s loopback link</button></div><div class="row" data-acts><button type="button" class="btn" data-go="stop" hidden>Stop</button><button type="button" class="btn cyan" data-go="host">Host on this PC only</button><button type="button" class="btn" data-go="desktop">Open the desktop report</button><button type="button" class="btn" data-go="get">Download the newest report</button></div></div>`).join('');
   async function refreshReport(kind) {
     const el = reportBox.querySelector(`[data-rep="${kind}"]`); const r = await cli('golden-report', { kind, what: 'status' });
     const d = (r.ok && r.data) || {};
@@ -998,6 +972,8 @@ ${working}${failBox}
     if (!r || !r.kind) { toast((r && r.error) || 'That folder does not hold a downloaded golden image.', 'error'); return; }
     startJob(`Open the downloaded ${r.kind} image`, 'golden-open', { kind: r.kind, from: picked }, { okText: 'The image is on this PC and matches its build.', after: refreshGolden });
   });
+  MV.golden(P.media, null);
+  MV.watch(P.media, actBox, renderMedia);
   refreshGolden();
   const serverMediaButton = $('#serverMediaChoose', serverMedia);
   serverMediaButton.addEventListener('click', async () => {
@@ -1006,20 +982,24 @@ ${working}${failBox}
     serverMediaButton.disabled = true;
     editions.replaceChildren();
     status.textContent = 'Choose a local ISO to inspect.';
+    MV.server(P.media, 'busy');
     try {
       const result = await api.selectServerMedia();
-      if (result.cancelled) { status.textContent = 'Media selection canceled.'; return; }
+      if (result.cancelled) { status.textContent = 'Media selection canceled.'; MV.server(P.media, { cancelled: true }); return; }
       if (!result.ok || !result.data?.editions?.length) {
         status.textContent = result.error || 'Media inspection returned no supported editions.';
+        MV.server(P.media, { error: true });
         return;
       }
       const media = result.data;
       editions.innerHTML = media.editions.map((edition) =>
-        `<div class="run"><span class="what">${esc(edition.name)}<br><span class="small">${esc(edition.installation)}</span></span><span class="verdict">Image ${esc(edition.index)}</span></div>`
+        `<div class="mg-file"><span class="mg-fn">${esc(edition.name)}</span><span class="mg-fh">${esc(edition.installation)} · Image ${esc(edition.index)}</span></div>`
       ).join('');
       status.textContent = `Verified ${media.path.split('\\').pop()}. SHA-256 ${media.sha256}`;
+      MV.server(P.media, { ok: true, path: media.path, sha256: media.sha256 });
     } catch (error) {
       status.textContent = error.message || 'Server media inspection could not start.';
+      MV.server(P.media, { error: true });
     } finally {
       serverMediaButton.disabled = false;
     }
