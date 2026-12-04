@@ -451,6 +451,15 @@
    "page": "apps",
    "is_interactive": true,
    "expand": "fill"
+  },
+  "UpdateRunDetail.dc.html": {
+   "x": 5880,
+   "y": 980,
+   "w": 1440,
+   "h": 1000,
+   "title": "Update coming soon: rich build detail, problem logs, live console",
+   "page": "tools",
+   "is_interactive": true
   }
  },
  "order": [
@@ -495,7 +504,8 @@
   "PhoneSettings.dc.html",
   "PhoneTabs.dc.html",
   "BuildApp.dc.html",
-  "DocsReader.dc.html"
+  "DocsReader.dc.html",
+  "UpdateRunDetail.dc.html"
  ],
  "notes": {
   "s_Main": {
@@ -929,6 +939,14 @@
    "kind": "title1",
    "maxW": 3840,
    "page": "apps"
+  },
+  "s_UpdateRunDetail": {
+   "x": 7400,
+   "y": 980,
+   "w": 360,
+   "page": "tools",
+   "fill": "blue",
+   "text": "Update coming soon with rich build detail (every app that updates itself).\n\nShows: a segmented whole-run bar, live counts, every job with an icon, state chip, runner, duration and its own progress bar (a wave where the record gives no real progress); problem logs linked to the exact GitHub log line; a live console streaming the running step with colours, timestamps, follow/pause, search, copy and jump to the first problem.\n\nTry: Tweaks stage (running, failed, delayed log), Following/Paused, seed, dark, motion (motion off stops the stream).\n\nStands for shared/tools/records-updates.js and companion/src/shared/updates-ipc.js. Log lines here are illustrative; the real console only shows what GitHub Actions publishes."
   }
  },
  "designSystems": []
