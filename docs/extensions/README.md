@@ -25,6 +25,12 @@ when its time runs out.
 Extensions live in the `extensions` folder inside the manager's app-data folder, usually
 `%APPDATA%\Material VM Labs\extensions`. Each extension has its own folder named after its `id`.
 
+The build and documentation apps have the same Extensions manager in their own **Tools**, with their
+own extensions folder inside their own app-data folder, so each app's choices and consent stay
+separate. Every hook today works on receipts and machines, which only the manager reads, so in those
+two apps you can add, allow, switch off and remove extensions, and an action's **Run** says to run it
+from the manager instead of guessing at data it cannot see.
+
 In the manager, open **Tools**, then **Extensions** (or press `Ctrl+Shift+F` and type *Extensions*):
 
 - **Add from a folder** copies a folder you choose into the extensions folder after checking its manifest.

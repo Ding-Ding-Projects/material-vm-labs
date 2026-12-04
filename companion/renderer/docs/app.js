@@ -5,6 +5,7 @@
   const rail = document.getElementById('rail');
   let workspace;
   const panes = new Map();
+  const pageIds = new WeakMap(); // reading pane element -> article id
   function navigate(href) {
     const match = /^#\/doc\/([^?]+)(?:\?a=(.*))?$/.exec(href);
     const id = match && decodeURIComponent(match[1]);
@@ -26,7 +27,7 @@
       create() {
         const page = document.createElement('section'); page.className = 'reading-pane';
         const pane = MvlDocsReader.mount(page, sharedData, { articleId: doc.id, navigate });
-        panes.set(doc.id, pane);
+        panes.set(doc.id, pane); pageIds.set(page, doc.id);
         return page;
       }
     });
@@ -118,6 +119,62 @@
       }
     }
   });
+  // ---------- Article source in an external editor ----------
+  // The main process checks the id against the bundled articles and finds the file in the source
+  // checkout (src/docs/article-source.js); the page never sends a path.
+  let allDocs = [];
+  reader.loaded().then((d) => { allDocs = (d && d.docs) || []; });
+  function articleIdFor(el) {
+    const page = el.closest('.reading-pane');
+    if (page && pageIds.has(page)) return pageIds.get(page);
+    const crumbs = el.closest('.reader')?.querySelector('.rmain .crumbs');
+    if (!crumbs) return null;
+    const cat = crumbs.querySelector('a[href^="#/cat/"]');
+    const key = cat ? decodeURIComponent(cat.getAttribute('href').slice(6)) : null;
+    const title = crumbs.textContent.split(' / ').pop().trim();
+    const d = allDocs.find((x) => x.title === title && (!key || x.categoryKey === key));
+    return d ? d.id : null;
+  }
+  const editorReport = (r) => (window.MVLEditor ? window.MVLEditor.report(r) : MVL.toast(r.ok ? 'Opened.' : 'Could not open it: ' + (r.error || 'no detail'), r.ok ? 'success' : 'error'));
+  async function openSource(el, editorKey) {
+    if (!window.mvlEditor || !window.mvlDocs.source) { MVL.toast('External editors are unavailable in this window: the editor channel is not connected.', 'error'); return; }
+    const id = articleIdFor(el);
+    if (!id) { MVL.toast('Open an article first, then open its source.', 'info'); return; }
+    const src = await window.mvlDocs.source(id);
+    if (!src || !src.ok) { MVL.toast('Could not find the source: ' + ((src && src.error) || 'no detail'), 'error'); return; }
+    editorReport(await window.mvlEditor.open(src.path, editorKey));
+  }
+  if (window.mvlEditor && window.mvlDocs.source) {
+    (window.MVLEditorTargets = window.MVLEditorTargets || []).push({
+      id: 'article-sources', label: 'Article sources', summary: 'The Markdown file of every bundled article, from the source checkout this app finds or unpacks. Finding it may unpack the embedded source the first time.', empty: 'No articles are bundled in this build.',
+      list: async () => (await reader.loaded()).docs.map((d) => ({ label: d.id, resolve: () => window.mvlDocs.source(d.id) }))
+    });
+    if (window.MVLContext) window.MVLContext.register('.reader .article', (el) => [
+      { label: 'Open the article source in VS Code', shortcut: '', run: () => openSource(el, 'vscode') },
+      { label: 'Open the article source in your editor', shortcut: '', run: () => openSource(el, null) }
+    ]);
+    // A button beside Copy as Markdown and Export, on every article the reader draws.
+    const addButtons = () => {
+      for (const acts of document.querySelectorAll('.reader .p1-art-acts:not([data-reach-src])')) {
+        acts.dataset.reachSrc = '';
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn sm'; b.textContent = 'Open the source in VS Code';
+        b.addEventListener('click', () => openSource(b, 'vscode'));
+        acts.append(b);
+      }
+    };
+    new MutationObserver(addButtons).observe(document.body, { childList: true, subtree: true });
+    addButtons();
+  }
+
+  // A pointer at the Language setting, with its quick add beside it (guidance-forms.js).
+  {
+    const p = document.createElement('p');
+    p.className = 'small reach-pointer'; p.dataset.reachPointer = 'language';
+    p.textContent = 'The articles are written in English. The app\'s own buttons and messages can show in Hong Kong Cantonese.';
+    root.append(p);
+  }
+
   if (window.MVLPalette) window.MVLPalette.register({ title: 'Run setup again', hint: 'First-run setup', keywords: ['onboarding', 'wizard', 'setup'], run: () => setup.start(true) });
   setup.startIfNeeded();
 })();

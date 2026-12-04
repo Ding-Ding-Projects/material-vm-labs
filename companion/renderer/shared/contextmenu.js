@@ -3,7 +3,20 @@
 // Material 3 menu for the element under it: what the element itself does, copying its text or
 // value, finding it in the command palette, and items the app registers for matching elements.
 // Every item shows its working keyboard shortcut, and each shortcut also works without the menu.
-(function () {
+// A filter field sits above the items, with the same field-local regex builder as every other search
+// (MVL.makeSearch): plain text by default, a regex when you open the builder. Typing while an item
+// has focus moves to the filter, so the menu can be narrowed from the keyboard alone.
+
+// Which items a filter keeps: all of them while the filter is empty or invalid, otherwise those whose
+// label or shortcut matches. test(text) is the field's own matcher. Pure, so Node tests can load it.
+function filterMenuItems(items, filter) {
+  const all = items.map((_it, i) => i);
+  if (!filter || !filter.active || !filter.active() || (filter.invalid && filter.invalid())) return { shown: all, filtered: false };
+  const shown = all.filter((i) => !!filter.test(items[i].shortcut ? `${items[i].label} ${items[i].shortcut}` : items[i].label));
+  return { shown, filtered: true };
+}
+if (typeof module === 'object' && module.exports) module.exports = { filterMenuItems };
+else (function () {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const registry = []; // { selector, items: (el) => [{ label, shortcut, run, danger }] }
   let menu = null, lastFocus = null;
@@ -53,28 +66,78 @@
 
   function close() { if (!menu) return; menu.remove(); menu = null; if (lastFocus && lastFocus.isConnected) lastFocus.focus(); }
 
+  function injectStyle() {
+    if (document.getElementById('ctx-filter-style')) return;
+    const st = document.createElement('style'); st.id = 'ctx-filter-style';
+    st.textContent = '.ctx-menu{max-height:calc(100vh - 16px);overflow:auto}.ctx-filter{padding:4px 4px 8px}.ctx-filter .rtop{gap:8px!important}.ctx-filter .search{min-height:48px}.ctx-filter .rxpanel{max-width:100%}.ctx-count{margin:0 8px 4px;font-size:.8rem;color:var(--mute)}.ctx-none{margin:8px 12px;color:var(--mute)}';
+    document.head.append(st);
+  }
+
   function open(target, x, y) {
     close();
     lastFocus = document.activeElement;
     const items = itemsFor(target);
+    const name = 'Actions for ' + (nameOf(actionable(target) || target) || 'this element');
+    // The wrapper holds the filter and the menu; role="menu" contains only menu items.
     menu = document.createElement('div');
-    menu.className = 'ctx-menu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Actions for ' + (nameOf(actionable(target) || target) || 'this element'));
-    menu.innerHTML = items.map((it, i) => `<button type="button" role="menuitem" class="ctx-item${it.danger ? ' danger' : ''}" data-i="${i}" tabindex="-1"><span class="ctx-label">${esc(it.label)}</span>${it.shortcut ? `<kbd class="ctx-key">${esc(it.shortcut)}</kbd>` : ''}</button>`).join('');
+    menu.className = 'ctx-menu'; menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', name);
+    const listId = 'ctx-list-' + Math.random().toString(36).slice(2, 7);
+    menu.innerHTML = `<div class="ctx-filter" data-ctx-filter></div><p class="ctx-count" role="status" aria-live="polite" data-ctx-count></p><div role="menu" id="${listId}" aria-label="${esc(name)}">${items.map((it, i) => `<button type="button" role="menuitem" class="ctx-item${it.danger ? ' danger' : ''}" data-i="${i}" tabindex="-1"><span class="ctx-label">${esc(it.label)}</span>${it.shortcut ? `<kbd class="ctx-key">${esc(it.shortcut)}</kbd>` : ''}</button>`).join('')}</div><p class="ctx-none" data-ctx-none hidden>No action matches the filter.</p>`;
+    const all = [...menu.querySelectorAll('[role="menuitem"]')];
+    let btns = all.slice();
+    let search = null;
+    function applyFilter() {
+      const res = filterMenuItems(items, search);
+      const keep = new Set(res.shown);
+      all.forEach((b, i) => { b.hidden = !keep.has(i); });
+      btns = all.filter((b) => !b.hidden);
+      menu.querySelector('[data-ctx-none]').hidden = btns.length > 0;
+      menu.querySelector('[data-ctx-count]').textContent = res.filtered ? `${btns.length} of ${all.length} actions` : '';
+      if (search && search.active()) search.setStatus(`${btns.length} of ${all.length}`);
+      place();
+    }
+    // Keeps the whole menu on screen as the filter or its regex builder changes its height.
+    function place() {
+      if (!menu || !menu.isConnected) return;
+      const r = menu.getBoundingClientRect();
+      menu.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px';
+      menu.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
+    }
+    if (window.MVL && typeof window.MVL.makeSearch === 'function') {
+      injectStyle();
+      search = window.MVL.makeSearch({ placeholder: 'Filter actions', label: 'Filter the actions in this menu', snippetKey: 'context-menu', onChange: applyFilter });
+      search.input.setAttribute('aria-controls', listId);
+      menu.querySelector('[data-ctx-filter]').append(search.el);
+    } else menu.querySelector('[data-ctx-filter]').remove();
     document.body.append(menu);
-    const r = menu.getBoundingClientRect();
-    menu.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px';
-    menu.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
-    const btns = [...menu.querySelectorAll('[role="menuitem"]')];
+    place();
+    if (window.ResizeObserver) new ResizeObserver(place).observe(menu);
     btns[0] && btns[0].focus();
     menu.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const it = items[+b.dataset.i]; close(); it.run(); });
+    // Escape in a filter that has text clears it (the field does that itself); Escape otherwise closes.
+    let hadFilter = false;
+    menu.addEventListener('keydown', (e) => { hadFilter = !!(search && e.target.closest('[data-ctx-filter]') && (search.input.value || (search.isRegex() && search.term()))); }, true);
     menu.addEventListener('keydown', (e) => {
+      const inItems = !!e.target.closest('[role="menu"]');
       const i = btns.indexOf(document.activeElement);
+      if (e.key === 'Escape') { if (hadFilter) return; e.preventDefault(); close(); return; }
+      if (!inItems) {
+        if (e.key === 'ArrowDown' && e.target === (search && search.input) && btns.length) { e.preventDefault(); btns[0].focus(); }
+        return; // the filter and its regex builder keep their own keys, Tab included
+      }
+      if (!btns.length) return;
       if (e.key === 'ArrowDown') { e.preventDefault(); btns[(i + 1) % btns.length].focus(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); btns[(i - 1 + btns.length) % btns.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (i <= 0 && search) search.input.focus(); else btns[(i - 1 + btns.length) % btns.length].focus(); }
       else if (e.key === 'Home') { e.preventDefault(); btns[0].focus(); }
       else if (e.key === 'End') { e.preventDefault(); btns[btns.length - 1].focus(); }
-      else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); close(); }
+      else if (e.key === 'Tab') { e.preventDefault(); close(); }
+      else if (search && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && e.key !== ' ') {
+        // Type to filter: the character goes into the filter field.
+        e.preventDefault(); search.input.focus(); search.input.value += e.key; search.input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     });
+    // Leaving the menu with the keyboard closes it, as a click outside does.
+    menu.addEventListener('focusout', (e) => { if (menu && e.relatedTarget && !menu.contains(e.relatedTarget)) { const m = menu; setTimeout(() => { if (menu === m && !m.contains(document.activeElement)) close(); }, 0); } });
   }
 
   document.addEventListener('contextmenu', (e) => {
@@ -101,7 +164,7 @@
   for (const ev of ['pointerup', 'pointermove', 'pointercancel']) document.addEventListener(ev, () => clearTimeout(pressTimer));
   document.addEventListener('pointerdown', (e) => { if (menu && !e.target.closest('.ctx-menu')) close(); }, true);
   window.addEventListener('blur', close);
-  window.addEventListener('resize', close);
+  window.addEventListener('resize', () => { if (menu && !menu.contains(document.activeElement)) close(); });
 
-  window.MVLContext = { register: (selector, items) => { const r = { selector, items }; registry.push(r); return () => registry.splice(registry.indexOf(r), 1); }, open, close };
+  window.MVLContext = { register: (selector, items) => { const r = { selector, items }; registry.push(r); return () => registry.splice(registry.indexOf(r), 1); }, open, close, filterMenuItems };
 })();

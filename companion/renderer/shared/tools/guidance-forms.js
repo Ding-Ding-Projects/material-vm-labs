@@ -219,9 +219,11 @@ ${details.length ? `<dl class="kv gd-details">${details.map(([k, v]) => `<dt>${e
     if (v == null) return `Not set on this device; using the built-in default: ${R.LOCAL_DEFAULT_TEXT[s.key] || s.label(s.def)}.`;
     return `Saved on this device: ${s.label(v)}.`;
   }
+  // A row's settings surface: the manager's Settings page, or the build and docs apps' Settings dialog.
+  const rootOf = (row) => document.querySelector(row.root || '#panel-settings');
   function decorateProvenance() {
-    const page = document.getElementById('panel-settings'); if (!page) return;
     for (const row of R.SETTINGS) {
+      const page = rootOf(row); if (!page) continue;
       const t = page.querySelector(row.sel); if (!t) continue;
       const anchor = anchorOf(t, row.anchor);
       const wrap = wrapOf(anchor);
@@ -233,7 +235,14 @@ ${details.length ? `<dl class="kv gd-details">${details.map(([k, v]) => `<dt>${e
 
   // ---------- Quick add ----------
   // Writes through the Settings row's own control so validation, saving and the page state are one path.
-  async function quickSave(key, value) {
+  async function quickSave(key, value, ptr) {
+    if (ptr && ptr.write) {
+      // Local settings of the build and docs apps: press the Settings dialog's own control.
+      const dlg = window.MVL && window.MVL.getSettingsDialog ? window.MVL.getSettingsDialog() : null;
+      const b = dlg && dlg.querySelector(ptr.write.replace('{v}', CSS.escape(value)));
+      if (b) { b.click(); return { ok: true }; }
+      return { ok: false, error: 'The Settings control for this value is not available in this window.' };
+    }
     const page = document.getElementById('panel-settings');
     if (key === 'stateRoot') {
       const inp = page && page.querySelector('#sRoot'), apply = page && page.querySelector('#sApply');
@@ -246,7 +255,8 @@ ${details.length ? `<dl class="kv gd-details">${details.map(([k, v]) => `<dt>${e
     if (window.mvl && typeof window.mvl.setSettings === 'function') { await window.mvl.setSettings({ [key]: value }); return { ok: true }; }
     return { ok: false, error: 'Settings cannot be saved from this window.' };
   }
-  function currentSetting(key) {
+  function currentSetting(key, ptr) {
+    if (ptr && typeof ptr.read === 'function') { let v = null; try { v = localStorage.getItem(key); } catch { /* storage unavailable */ } return ptr.read(v); }
     const page = document.getElementById('panel-settings');
     if (key === 'stateRoot') { const i = page && page.querySelector('#sRoot'); return i ? i.value : ''; }
     if (key === 'defaultNet') { const b = page && page.querySelector('#sNet [aria-pressed="true"]'); return b ? b.dataset.n : 'nat'; }
@@ -266,12 +276,12 @@ ${details.length ? `<dl class="kv gd-details">${details.map(([k, v]) => `<dt>${e
     box.className = 'gd-quick'; box.dataset.gdKey = p.key; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Quick add: ' + p.label);
     const id = uid('gdq');
     if (p.kind === 'choice') {
-      const cur = currentSetting(p.key);
+      const cur = currentSetting(p.key, p);
       box.innerHTML = `<span class="small">${esc(p.label)}</span><div class="seg sm" role="group" aria-label="${esc(p.label)}">${Object.entries(p.options).map(([v, l]) => `<button type="button" data-q="${esc(v)}" aria-pressed="${v === cur}">${esc(l)}</button>`).join('')}</div><button type="button" class="btn sm primary" data-q-save>Save as default</button><span class="small gd-qmsg" role="status"></span>`;
       box.addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (b) box.querySelectorAll('[data-q]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
     } else {
       box.innerHTML = `<label class="field grow" for="${id}">${esc(p.label)}<input id="${id}" class="mono" autocomplete="off" spellcheck="false"></label><button type="button" class="btn sm primary" data-q-save>Save</button><span class="small gd-qmsg" role="status"></span>`;
-      box.querySelector('input').value = currentSetting(p.key);
+      box.querySelector('input').value = currentSetting(p.key, p);
     }
     box.querySelector('[data-q-save]').addEventListener('click', async () => {
       const msg = box.querySelector('.gd-qmsg');
@@ -280,7 +290,7 @@ ${details.length ? `<dl class="kv gd-details">${details.map(([k, v]) => `<dt>${e
       const chk = p.check ? R.CHECKS[p.check](value) : { ok: true };
       if (!chk.ok) { msg.textContent = 'Not saved: ' + chk.message; msg.classList.add('bad'); return; }
       msg.classList.remove('bad');
-      const r = await quickSave(p.key, value);
+      const r = await quickSave(p.key, value, p);
       if (!r.ok) { msg.textContent = 'Not saved: ' + r.error; msg.classList.add('bad'); return; }
       msg.textContent = 'Saved. Settings shows the same value.';
       toast('Saved. Settings shows the same value.');
@@ -371,8 +381,8 @@ ${details.length ? `<dl class="kv gd-details">${details.map(([k, v]) => `<dt>${e
   function start() {
     loadProvenance().then(schedule);
     observer.observe(document.body, { childList: true, subtree: true });
-    document.addEventListener('change', (e) => { if (e.target.closest('#panel-settings')) setTimeout(() => loadProvenance().then(schedule), 300); });
-    document.addEventListener('click', (e) => { if (e.target.closest('#panel-settings button')) setTimeout(() => loadProvenance().then(schedule), 300); });
+    document.addEventListener('change', (e) => { if (e.target.closest('#panel-settings, #settingsDialog')) setTimeout(() => loadProvenance().then(schedule), 300); });
+    document.addEventListener('click', (e) => { if (e.target.closest('#panel-settings button, #settingsDialog button, .gd-quick button')) setTimeout(() => loadProvenance().then(schedule), 300); });
     window.addEventListener('storage', schedule);
     schedule();
   }
@@ -412,8 +422,7 @@ ${details.length ? `<dl class="kv gd-details">${details.map(([k, v]) => `<dt>${e
       if (!q || !q.classList.contains('gd-quick')) missing.push({ id: p.id, problem: 'no quick-add beside the pointer' });
       else if (q.dataset.gdKey !== key) missing.push({ id: p.id, problem: 'quick add writes a different key' });
     }
-    const page = document.getElementById('panel-settings');
-    if (page) for (const row of R.SETTINGS) { if (!page.querySelector(row.sel)) continue; checked++; if (!page.querySelector(`[data-gd-prov="${row.id}"]`)) missing.push({ id: row.id, problem: 'no provenance line' }); if (!R.CONTROLS.some((c) => c.id === row.id)) missing.push({ id: row.id, problem: 'no explanation' }); }
+    for (const row of R.SETTINGS) { const page = rootOf(row); if (!page || !page.querySelector(row.sel)) continue; checked++; if (!page.querySelector(`[data-gd-prov="${row.id}"]`)) missing.push({ id: row.id, problem: 'no provenance line' }); if (!R.CONTROLS.some((c) => c.id === row.id)) missing.push({ id: row.id, problem: 'no explanation' }); }
     return { checked, missing, green: missing.length === 0 };
   }
 

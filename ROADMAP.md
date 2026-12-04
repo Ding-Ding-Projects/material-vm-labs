@@ -63,7 +63,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Separate destinations with working navigation everywhere (in progress)
 - [ ] Truthful empty states and real actions checked on every screen (in progress)
 - [ ] Offline documentation inside the apps (in progress: English articles are bundled and searchable offline; no check fails the build when an article or link target is missing from the bundle, and Cantonese articles are on the site only)
-- [ ] Verify update discovery, staging and application across consecutive installed releases. The manager registers the update handler at startup and the publisher gives each release a distinct package version.
+- [ ] Verify update discovery, staging and application across consecutive installed releases. The manager, build and documentation apps register the update handler at startup (only the installed manager can apply an update) and the publisher gives each release a distinct package version.
 - [x] Version and build time on the first screen (site and all three desktop apps; the app line loads through the shared tools host and shows the commit time when recorded; not yet checked in a packaged build)
 - [ ] Rename the app (in progress: built in the three desktop apps; not checked in a packaged build)
 
@@ -98,10 +98,10 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Tabs: every-tab-open, docking, New tab catalog, search and bulk close (in progress)
 - [ ] Search with a regex builder, then a complete regex workbench (in progress)
 - [ ] Command palette on `Ctrl+Shift+F` in every app (in progress: shipped on the site)
-- [ ] Context menus with shortcuts (in progress: built in the three desktop apps; no filter field; not on the site)
+- [ ] Context menus with shortcuts (in progress: built in the three desktop apps with a filter field and regex builder; standalone shortcuts not checked everywhere; not on the site)
 - [ ] Live controls in lists and results (in progress)
-- [ ] Guided forms and info buttons (in progress: the shared guided-form and info-button tools load in the manager only)
-- [ ] Explained settings and quick entry (planned)
+- [ ] Guided forms and info buttons (in progress: in all three desktop apps, including the build controls, docs search and article actions, and the build and docs Settings dialog; not on the site)
+- [ ] Explained settings and quick entry (in progress: provenance in all three desktop apps; one Language pointer in the build and docs apps; more pointers and the site unbuilt)
 
 ### Safety and confirmation
 - [ ] Two-key confirmation for every destructive action (in progress: type-the-name today)
@@ -117,7 +117,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Bulk actions (in progress: manager machines and receipts, notifications and tab closing in all three apps; media, runners and the site remain)
 - [ ] Changelog viewer (in progress: built in the three desktop apps; the changelog has one unreleased section)
 - [ ] Rendered release notes (in progress: safe renderer built, used only for manager extension reports; release notes still open outside the app)
-- [ ] Open in your editor (in progress: manager only; state root, runs and receipts)
+- [ ] Open in your editor (in progress: all three desktop apps; state root, runs and receipts in the manager, build logs in the build app, article sources in the docs app)
 
 ### Built-in tools
 - [ ] Virtual disk manager (in progress: create, attach, resize, compact, convert and quick pack built; a real quick pack run, merge, checkpoints, metadata, mirror, Dev Drive, native boot and reparent remain)
@@ -127,7 +127,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Ollama manager (in progress: status, pull, chat, unload and delete; the guided installer is unbuilt)
 - [ ] Minecraft server manager and world generator (in progress: see the Minecraft studio items above; the whitelist self-approval page is unbuilt)
 - [x] Drawing on screenshots (blank board or an opened image in the three desktop apps; no screen capture; no automated test yet)
-- [ ] Extensions (in progress: manager only, with two built-in extensions and an author guide with samples)
+- [ ] Extensions (in progress: manager in all three desktop apps with two built-in extensions and an author guide; hooks for the build and docs apps unbuilt)
 - [ ] Status page (in progress: a Status tool in the three desktop apps and a Status page on the site)
 
 ### Documentation site

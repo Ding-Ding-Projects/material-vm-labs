@@ -2,7 +2,7 @@
 
 The installed manager checks for a new release in the background, downloads and checks it, and installs it only when you choose **Restart to install update**.
 
-Status: **In progress**.
+Status: **In progress**. The update handler is registered in all three desktop apps. Only the installed manager can apply an update; the standalone build and documentation apps are portable copies, so they check and then say plainly that they cannot update themselves and link the release page.
 
 ## What it does
 

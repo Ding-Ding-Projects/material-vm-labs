@@ -67,9 +67,9 @@ operational skill.
 **Partial** covers everything else that applies. Many partial features are built in all three
 desktop apps but are missing from the documentation site (for example playfulness levels, School
 mode, narration, focus modes, dim sum surprise, the colour picker, element locks and the
-authenticator). Several reach the manager only: guided forms and info buttons, extensions, the
-external editor and live charts. Each section below says which apps a feature reaches and what is
-not done.
+authenticator). Guided forms and info buttons, extensions, the external editor and update checks
+now reach all three desktop apps; live charts remain manager only. Each section below says which
+apps a feature reaches and what is not done.
 
 Twelve list items do not apply here: a job-document wording rule, browser-extension download
 hand-off, three status-service integrations, the encrypted builder for private repositories, a rule
@@ -225,7 +225,9 @@ The installed manager checks the release feed at startup and every 4 hours, veri
 the package hashes, and shows a non-blocking banner with the version, a release-notes link, a clear
 note that the files are unsigned, and Restart to install update or Later. A build that is still
 being made shows as "Update coming soon" with its real stages ([article](update-coming-soon.md)).
-The manager registers the update handler at startup. Releases have distinct package versions.
+The manager, the build app and the documentation app each register the update handler at startup;
+only the installed manager can apply an update, and the portable build and documentation apps say
+plainly that they cannot update themselves and link the release page. Releases have distinct package versions.
 Applying a staged update and reopening the installed manager still need an end-to-end check.
 
 Status: **In progress**. [Full article](automatic-updates.md).
@@ -438,8 +440,9 @@ Status: **In progress**.
 ### Context menus with shortcuts
 
 Right-click, the Menu key, Shift+F10 or a long press opens a menu for the element under it, and each
-item shows its keyboard shortcut. Built in all three desktop apps. The menu has no filter field yet,
-standalone shortcuts are not checked on every surface, and the documentation site has no custom menu.
+item shows its keyboard shortcut. Built in all three desktop apps, with a filter field and the
+field-local regex builder at the top of every menu. Standalone shortcuts are not checked on every
+surface, and the documentation site has no custom menu.
 
 Status: **In progress**. [Full article](context-menus.md).
 
@@ -455,17 +458,23 @@ Status: **In progress**.
 Forms start from valid defaults, validate as you type, and each control has an info button with a
 short explanation and optional guided steps. The create-machine form already has presets, validation
 and network help. The shared guided-form and info-button tools (`guidance-registry.js`,
-`guidance-forms.js`) load in the manager only; the documentation reader, build companion and site
-do not have them.
+`guidance-forms.js`) load in all three desktop apps: the build app's Start, Cancel, dist folder,
+live log and log-editor controls, the documentation reader's search and article actions, and every
+control in the build and documentation Settings dialog have info buttons with steps, a worked example
+and a practice area. The documentation site does not have them.
 
 Status: **In progress**.
 
 ### Explained settings and quick entry
 
 Every setting explains what it does and whether its value came from a file or the built-in default,
-and any message that asks you to set something offers the input right there.
+and any message that asks you to set something offers the input right there. Built in all three
+desktop apps: the manager's Settings page, and the build and documentation apps' Settings dialog,
+where each setting says whether it is saved on this device or using its built-in default. A Language
+pointer in the build and documentation apps saves through the Settings dialog's own buttons. Pointers
+for other settings in those two apps, and the documentation site, are not built.
 
-Status: **Planned**.
+Status: **In progress**.
 
 ## Safety and confirmation
 
@@ -559,8 +568,9 @@ Status: **In progress**. [Full article](rendered-provider-text.md).
 ### Open in your editor
 
 Open the state root, the runs folder and receipts in the editor you choose, or in Visual Studio Code
-in one click; with no VS Code it offers the download page. Manager only (Tools → External editor);
-the documentation reader, build companion and site do not have it.
+in one click; with no VS Code it offers the download page. In all three desktop apps (Tools →
+External editor): the build app opens its saved build logs and the documentation reader opens the
+Markdown source of an article. The site does not have it.
 
 Status: **In progress**. [Full article](external-editor.md).
 
@@ -641,7 +651,9 @@ Status: **Shipped**. [Full article](drawing.md).
 A versioned extension format (`extension.json`) whose programs run out of process with one JSON line
 in and out, declared permissions with consent on new or changed permissions, time and size limits, no
 secrets handed over, a searchable manager, two built-in extensions and an author guide with samples.
-Manager only (Tools → Extensions); the documentation reader and build companion have no extensions.
+In all three desktop apps (Tools → Extensions), each with its own folder and consent. Every hook
+today reads receipts or machines, so actions run only in the manager; the build and documentation
+apps manage extensions but have no hooks of their own yet.
 
 Status: **In progress**. [Author guide](../extensions/README.md).
 

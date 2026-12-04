@@ -101,6 +101,8 @@ ${d.removed.length ? `<h3>No longer asked for</h3><ul class="gx-perms">${permLis
       let getCtx = null;
       if (a.hook === 'receipt' || a.hook === 'machine') {
         let items = [];
+        // Receipts and machines are read by the manager; the build and docs apps have no channel to them.
+        if (!window.mvl) { pick.innerHTML = `<div class="warn" role="status">This action runs on ${a.hook === 'receipt' ? 'a fresh-build receipt' : 'a lab machine'}, and only the manager app can read ${a.hook === 'receipt' ? 'receipts' : 'machines'}. Run it from the manager's Tools, Extensions. You can still allow, switch and manage it here.</div>`; return; }
         try {
           if (a.hook === 'receipt') items = ((await window.mvl.receipts()).receipts || []).map((r) => ({ label: `${r.repository || 'receipt'}@${String(r.commit || '').slice(0, 10)} ${r.verdict || ''} ${r.finishedUtc || ''}`, value: r }));
           else { const r = await window.mvl.run('ls', {}); items = (r.ok ? (Array.isArray(r.data) ? r.data : r.data ? [r.data] : []) : []).map((m) => ({ label: `${m.Name} (${m.Os || 'windows'}, ${m.Power || m.Status || ''})`, value: m })); }

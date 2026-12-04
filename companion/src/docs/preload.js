@@ -2,7 +2,8 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('mvlDocs', {
   load: () => ipcRenderer.invoke('docs:data'),
-  openExternal: (url) => ipcRenderer.invoke('docs:open-external', url)
+  openExternal: (url) => ipcRenderer.invoke('docs:open-external', url),
+  source: (id) => ipcRenderer.invoke('docs:source', id)
 });
 contextBridge.exposeInMainWorld('mvlDimsum', { pick: () => ipcRenderer.invoke('dimsum:pick') });
 contextBridge.exposeInMainWorld('mvlSafety', {
@@ -42,6 +43,34 @@ contextBridge.exposeInMainWorld('mvlOllama', { status: () => ipcRenderer.invoke(
 const MC = ['versions', 'versionInfo', 'paperVersions', 'paperBuilds', 'java', 'targets', 'list', 'create', 'remove', 'readProperties', 'writeProperties', 'eula', 'acceptEula', 'setRuntime', 'start', 'stop', 'kill', 'command', 'backup', 'openFolder', 'openEula', 'extract', 'browse', 'generate', 'cancel'];
 contextBridge.exposeInMainWorld('mvlMinecraft', Object.assign(Object.fromEntries(MC.map((a) => [a, (x) => ipcRenderer.invoke('minecraft:' + a, x)])), { onEvent: sub('minecraft:event') }));
 contextBridge.exposeInMainWorld('mvlVdisk', { probe: () => ipcRenderer.invoke('vdisk:probe'), run: (a) => ipcRenderer.invoke('vdisk:run', a), preview: (a) => ipcRenderer.invoke('vdisk:preview', a), browse: (a) => ipcRenderer.invoke('vdisk:browse', a), pathFor: (file) => { try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } } });
+
+// Updates, extensions and the external editor (same channels as the manager's preload).
+contextBridge.exposeInMainWorld('mvlUpdates', {
+  state: () => ipcRenderer.invoke('updates:state'), check: () => ipcRenderer.invoke('updates:check'),
+  download: () => ipcRenderer.invoke('updates:download'), cancel: () => ipcRenderer.invoke('updates:cancel'),
+  restart: (o) => ipcRenderer.invoke('updates:restart', o), later: () => ipcRenderer.invoke('updates:later'),
+  setAuto: (on) => ipcRenderer.invoke('updates:set-auto', on), refreshComing: () => ipcRenderer.invoke('updates:coming-refresh'),
+  openNotes: () => ipcRenderer.invoke('updates:open-notes'), openBuild: () => ipcRenderer.invoke('updates:open-build'),
+  onState: (cb) => ipcRenderer.on('updates:state', (_e, s) => cb(s))
+});
+contextBridge.exposeInMainWorld('mvlExtensions', {
+  list: () => ipcRenderer.invoke('ext:list'), reload: () => ipcRenderer.invoke('ext:reload'),
+  setEnabled: (id, on) => ipcRenderer.invoke('ext:set-enabled', id, on),
+  allow: (id, version, permissions) => ipcRenderer.invoke('ext:allow', id, version, permissions),
+  master: (off) => ipcRenderer.invoke('ext:master', off),
+  run: (id, action, context) => ipcRenderer.invoke('ext:run', id, action, context),
+  actionsFor: (hook) => ipcRenderer.invoke('ext:actions-for', hook),
+  openFolder: (id) => ipcRenderer.invoke('ext:open-folder', id), pickFolder: () => ipcRenderer.invoke('ext:pick-folder'),
+  install: (token, replace) => ipcRenderer.invoke('ext:install', token, replace),
+  remove: (id) => ipcRenderer.invoke('ext:remove', id), restoreBuiltins: () => ipcRenderer.invoke('ext:restore-builtins')
+});
+contextBridge.exposeInMainWorld('mvlEditor', {
+  list: () => ipcRenderer.invoke('editor:list'), choose: (key) => ipcRenderer.invoke('editor:choose', key),
+  add: () => ipcRenderer.invoke('editor:add'), forgetCustom: () => ipcRenderer.invoke('editor:forget-custom'),
+  open: (target, editorKey) => ipcRenderer.invoke('editor:open', target, editorKey),
+  pickAndOpen: (folder, editorKey) => ipcRenderer.invoke('editor:pick-and-open', folder, editorKey),
+  downloadVsCode: () => ipcRenderer.invoke('editor:download-vscode')
+});
 
 contextBridge.exposeInMainWorld('mvlLocations', {
   read: () => ipcRenderer.invoke('locations:read'),
