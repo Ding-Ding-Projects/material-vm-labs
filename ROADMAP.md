@@ -62,28 +62,28 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Custom Material 3 title bar and window controls in the Electron apps (in progress)
 - [ ] Separate destinations with working navigation everywhere (in progress)
 - [ ] Truthful empty states and real actions checked on every screen (in progress)
-- [x] Offline documentation inside the apps
+- [ ] Offline documentation inside the apps (in progress: English articles are bundled and searchable offline; no check fails the build when an article or link target is missing from the bundle, and Cantonese articles are on the site only)
 - [ ] Verify update discovery, staging and application across consecutive installed releases. The manager registers the update handler at startup and the publisher gives each release a distinct package version.
-- [ ] Version and build time on the first screen (in progress: site done, app line waits for its script tag)
-- [ ] Rename the app (planned)
+- [x] Version and build time on the first screen (site and all three desktop apps; the app line loads through the shared tools host and shows the commit time when recorded; not yet checked in a packaged build)
+- [ ] Rename the app (in progress: built in the three desktop apps; not checked in a packaged build)
 
 ### Language and wording
 - [ ] Personal-vocabulary JSON upload and drop in every app and on the site (in progress: limits, Guest Setup and TUI remain)
-- [ ] English, Cantonese and bilingual modes (planned)
-- [ ] Playfulness level and dialog emoji (planned)
-- [ ] School mode (planned)
-- [ ] Spoken narration (planned)
+- [x] English, Cantonese and bilingual modes (three desktop apps and the site; only text in the phrase table is translated)
+- [ ] Playfulness level and dialog emoji (in progress: built in the three desktop apps; not on the site)
+- [ ] School mode (in progress: PIN or password unlock in the three desktop apps; passkey unlock unavailable; not on the site)
+- [ ] Spoken narration (in progress: built in the three desktop apps; no screen-reader detection; not on the site)
 - [ ] Action sounds with a Settings switch (in progress)
-- [ ] Scheduled settings (planned)
-- [ ] Focus and low-stimulation modes (planned)
-- [ ] Dim sum surprise (planned)
+- [ ] Scheduled settings (in progress: local rules built in the three desktop apps; HTTPS and Home Assistant sources unbuilt; not on the site)
+- [ ] Focus and low-stimulation modes (in progress: all five switches built in the three desktop apps; not on the site)
+- [ ] Dim sum surprise (in progress: built in the three desktop apps; does not check for errors, updates or running tasks; not on the site)
 
 ### Look and feel
 - [ ] Material 3 design with a per-screen component record (in progress)
 - [ ] Motion with a full reduced-motion path and install animations (in progress)
 - [ ] Appearance editor (in progress: theme, seed colour, motion and animation timing)
-- [ ] Full colour picker (planned)
-- [ ] Logo choice (planned)
+- [ ] Full colour picker (in progress: built in the three desktop apps and sets the accent; seed swatches remain; not on the site)
+- [ ] Logo choice (in progress: presets and custom image in the three desktop apps; in-page logo only, not the window or installer icon; not on the site)
 - [ ] Panels that fit, resize and move (in progress)
 - [ ] Soft glass redesign of every app screen and the site: design boards done (design/canvases/10-soft-glass, 42 boards, new default colour Lagoon cyan); apps and site not yet rebuilt to it
 - [x] Calm Machines page: compact top bar, always-visible filter chips, cards with one action row and one filled action (design/canvases/04-manager-calm)
@@ -92,43 +92,43 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Collapsible search rows on the other pages (planned; the Machines filter chips stay visible by design)
 - [ ] Accessibility tools menu (in progress: site text size and motion)
 - [ ] Phone and tablet layout for the site, checked on real devices (in progress)
-- [ ] Live charts (planned)
+- [ ] Live charts (in progress: shared chart built; one Live activity tool in the manager only)
 
 ### Navigation, search and commands
 - [ ] Tabs: every-tab-open, docking, New tab catalog, search and bulk close (in progress)
 - [ ] Search with a regex builder, then a complete regex workbench (in progress)
 - [ ] Command palette on `Ctrl+Shift+F` in every app (in progress: shipped on the site)
-- [ ] Context menus with shortcuts (planned)
+- [ ] Context menus with shortcuts (in progress: built in the three desktop apps; no filter field; not on the site)
 - [ ] Live controls in lists and results (in progress)
-- [ ] Guided forms and info buttons (in progress)
+- [ ] Guided forms and info buttons (in progress: the shared guided-form and info-button tools load in the manager only)
 - [ ] Explained settings and quick entry (planned)
 
 ### Safety and confirmation
 - [ ] Two-key confirmation for every destructive action (in progress: type-the-name today)
 - [ ] Long operations with real progress, recovery help and re-sign-in (in progress)
-- [ ] Element locks, unlock ladder and support tickets (planned)
-- [ ] Built-in authenticator (planned)
+- [ ] Element locks, unlock ladder and support tickets (in progress: built in the three desktop apps with the ladder graded in the main process; not on the site)
+- [ ] Built-in authenticator and QR pairing (in progress: built in the three desktop apps; QR image import depends on the platform barcode detector; not on the site)
 - [x] No paywalls or nagging
 
 ### Records, history and messages
 - [ ] Notifications and notification centre (in progress)
-- [ ] Local history with undo (planned)
+- [ ] Local history with undo (in progress: settings history in the three desktop apps; machine and receipt changes are not recorded; not on the site)
 - [ ] Export everything (in progress: CLI `--json` and JSON receipts)
-- [ ] Bulk actions (planned)
-- [ ] Changelog viewer (planned)
-- [ ] Rendered release notes (planned)
-- [ ] Open in your editor (planned)
+- [ ] Bulk actions (in progress: manager machines and receipts, notifications and tab closing in all three apps; media, runners and the site remain)
+- [ ] Changelog viewer (in progress: built in the three desktop apps; the changelog has one unreleased section)
+- [ ] Rendered release notes (in progress: safe renderer built, used only for manager extension reports; release notes still open outside the app)
+- [ ] Open in your editor (in progress: manager only; state root, runs and receipts)
 
-### Built-in tools (planned)
+### Built-in tools
 - [ ] Virtual disk manager (in progress: create, attach, resize, compact, convert and quick pack built; a real quick pack run, merge, checkpoints, metadata, mirror, Dev Drive, native boot and reparent remain)
-- [ ] File converter
-- [ ] Base64 tools
-- [ ] quicktype studio
-- [ ] Ollama manager
-- [ ] Minecraft server manager and world generator
-- [ ] Drawing on screenshots
-- [ ] Extensions
-- [ ] Status page
+- [ ] File converter (in progress: images, text, data, Base64, ZIP and gzip work; PDF, office, audio, video and other formats need adapters that are not bundled)
+- [ ] Base64 tools (in progress: built in the three desktop apps; not checked in a packaged build)
+- [ ] Type generator and JSON editor (in progress: JSON samples to nine targets; JSON Schema, TypeScript and GraphQL input unbuilt)
+- [ ] Ollama manager (in progress: status, pull, chat, unload and delete; the guided installer is unbuilt)
+- [ ] Minecraft server manager and world generator (in progress: see the Minecraft studio items above; the whitelist self-approval page is unbuilt)
+- [x] Drawing on screenshots (blank board or an opened image in the three desktop apps; no screen capture; no automated test yet)
+- [ ] Extensions (in progress: manager only, with two built-in extensions and an author guide with samples)
+- [ ] Status page (in progress: a Status tool in the three desktop apps and a Status page on the site)
 
 ### Documentation site
 - [ ] GitHub Pages documentation site with interactive walkthroughs and a site equivalent for every feature (in progress)

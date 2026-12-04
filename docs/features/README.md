@@ -25,6 +25,57 @@ Related guides:
 - [Reference](../reference/README.md): commands, media checks, hypervisors and security.
 
 
+## Required features inventory
+
+This inventory counts the project's required feature list against the code on December 3, 2026. It
+is a reading of the source, not release proof: no feature below has been verified end to end in a
+packaged release on every surface it applies to.
+
+- **Built**: code exists that covers the main requirement on every surface the feature applies to
+  (the three desktop apps, the documentation site or the repository).
+- **Partial**: some of it is in the code, or it reaches only some of its surfaces.
+- **Unbuilt**: no code for it yet.
+
+114 features apply to this project: **16 built**, **92 partial** and **6 unbuilt**.
+
+| Group | Applies | Built | Partial | Unbuilt |
+| --- | ---: | ---: | ---: | ---: |
+| Language, voice and personalisation | 12 | 1 | 11 | 0 |
+| Material design, appearance and layout | 12 | 0 | 12 | 0 |
+| Navigation, search and commands | 13 | 0 | 13 | 0 |
+| Safety, locks and authentication | 8 | 1 | 7 | 0 |
+| Records, history and messages | 9 | 1 | 8 | 0 |
+| Built-in tools and hand-off | 12 | 1 | 10 | 1 |
+| Completeness and evidence | 8 | 2 | 4 | 2 |
+| Documentation site and shared links | 9 | 2 | 7 | 0 |
+| Status reporting | 1 | 0 | 1 | 0 |
+| Build and install | 9 | 2 | 7 | 0 |
+| Release pipeline | 7 | 0 | 7 | 0 |
+| Repository records | 14 | 6 | 5 | 3 |
+| **Total** | **114** | **16** | **92** | **6** |
+
+**Built:** language modes; no paywalls; dockview workspaces; drawing and annotation; front-screen
+version and updated-at line; design files in `design/`; the site linked from the repository; the
+phone-size PDF edition; `build.bat` and `build-installer.bat`; the unsigned Squirrel.Windows
+installer; the sanitized instruction mirror and the vocabulary-discipline section in `AGENTS.md`;
+the roadmap checklist; the recorded absence of an HTTP API; `HANDOFF.md`; and `CLOSEOUT_PROMPT.md`.
+
+**Unbuilt:** a Minecraft whitelist self-approval page, a screen recording of a real run, the layout
+probe matrix for every built surface, discussion records, a linked project board, and a repository
+operational skill.
+
+**Partial** covers everything else that applies. Many partial features are built in all three
+desktop apps but are missing from the documentation site (for example playfulness levels, School
+mode, narration, focus modes, dim sum surprise, the colour picker, element locks and the
+authenticator). Several reach the manager only: guided forms and info buttons, extensions, the
+external editor and live charts. Each section below says which apps a feature reaches and what is
+not done.
+
+Twelve list items do not apply here: a job-document wording rule, browser-extension download
+hand-off, three status-service integrations, the encrypted builder for private repositories, a rule
+for wording shown only after sign-in (the site has no signed-in area), three deliverables of the
+shared instruction source itself, and two game-specific items.
+
 ## Lab machines
 
 ### Create a lab machine with one command
@@ -161,11 +212,12 @@ Status: **In progress**.
 
 ### Offline documentation inside the apps
 
-Every Markdown article in `docs/` is bundled at build time and readable offline in the documentation
-reader and in the manager's Docs destination, with search. A check that fails the build when an
-article is missing from the bundle is still to come.
+Every English Markdown article in `docs/` is bundled at build time and readable offline in the
+documentation reader and in the manager's Docs destination, with search. Missing: a check that fails
+the build when an article or a link target is missing from the bundle, and offline Cantonese articles
+(the `.yue.md` twins are only on the site).
 
-Status: **Shipped**. [Full article](offline-documentation.md).
+Status: **In progress**. [Full article](offline-documentation.md).
 
 ### Update checks and the update banner
 
@@ -181,17 +233,19 @@ Status: **In progress**. [Full article](automatic-updates.md).
 ### Version and build time on the first screen
 
 Each app and the site show the running version and when that build was made, with seconds and a
-time zone, read from the build itself. The site line is built; the app line is built and waits for
-its script to be added to each app.
+time zone, read from the build itself. The app line loads in all three desktop apps through the shared
+tools host and shows the commit time when the build recorded it, otherwise the build time. Not yet
+checked in a packaged Windows build.
 
-Status: **In progress**. [Full article](version-on-first-screen.md).
+Status: **Shipped**. [Full article](version-on-first-screen.md).
 
 ### Rename the app
 
-Change the name an app shows you, with a one-click reset. Data folders, installer ids and the update
-feed never change.
+Change the name an app shows you (window title, rail, About, notifications), with a one-click
+reset. Data folders, installer ids and the update feed never change. Built in all three desktop apps
+(Tools → App name); not checked in a packaged build.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](rename-the-app.md).
 
 ## Language and wording
 
@@ -206,32 +260,36 @@ Status: **In progress**.
 
 ### English, Cantonese and bilingual modes
 
-A persisted language choice with English, playful Hong Kong Cantonese and a bilingual mode that
-stays readable at narrow widths.
+A persisted language choice with English, Hong Kong Cantonese and a bilingual mode that stays
+readable at narrow widths. Built in all three desktop apps and on the documentation site (Settings and
+the command palette). Only text in the phrase table is translated; other text stays in English.
 
-Status: **Planned**.
+Status: **Shipped**. [Full article](language-modes.md).
 
 ### Playfulness level and dialog emoji
 
 Two sliders, one per language, from 1 (fully serious) to 5 (most playful), changing tone but never
-facts, plus a switch that adds one decorative emoji to dialogs.
+facts, plus a switch that adds one decorative emoji to dialogs. Built in all three desktop apps; the
+documentation site has neither.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](playfulness-and-emoji.md).
 
 ### School mode
 
-One shared switch that keeps every app in plain English and hides the playful extras until it is
-turned off again with a local PIN, password or passkey. It is a comfort setting, not a security
-boundary.
+One shared switch that keeps every desktop app in plain English and removes the playful extras until
+it is turned off again with a local PIN or password. It is a comfort setting, not a security boundary.
+Built in all three desktop apps. Passkey unlock is not available (the apps have no WebAuthn relying
+party), and the documentation site has no School mode.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](school-mode.md).
 
 ### Spoken narration
 
-An optional narrator for app events with a voice picker per language, rate and pitch, that stays
-quiet while a screen reader is running.
+An optional narrator for app messages with a voice picker per language, rate and pitch. Built in all
+three desktop apps. It does not yet detect a running screen reader, so it does not go quiet on its
+own; the documentation site has no narrator.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](spoken-narration.md).
 
 ### Action sounds
 
@@ -243,25 +301,28 @@ Status: **In progress**.
 
 ### Scheduled settings
 
-Rules that switch language, theme, motion and other appearance values by day and time, or from a
-validated HTTPS source or a Home Assistant switch, falling back safely when a source is offline.
+Rules that switch language, theme, seed colour, motion, the display name and the focus modes by day
+and time. Local rules are built in all three desktop apps. HTTPS and Home Assistant sources are not
+built: such rules are kept, shown as unavailable and skipped. The documentation site has no schedule.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](scheduled-settings.md).
 
 ### Focus and low-stimulation modes
 
 Separate switches for Focus, Low stimulation, Time awareness, One thing at a time and Momentum, each
-off by default and described in plain, non-medical words.
+off by default and described in plain, non-medical words. Built in all three desktop apps (Tools →
+ADHD modes); the documentation site has none of them.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](focus-modes.md).
 
 ### Dim sum surprise
 
-Now and then at startup an app shows one dim sum dish with its English and Cantonese names and a
-picture from the public dim sum catalogue. It never blocks work and never appears during first run,
-an error, an update or a running task.
+Now and then at startup a desktop app shows one dim sum dish with its English and Cantonese names
+and a photo from the public dim sum catalogue. It never takes focus and is not shown during first-run
+setup or while a dialog is open. Built in all three desktop apps. It does not check for an error, an
+update or a running task before showing, and the documentation site has no surprise.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](dim-sum-surprise.md).
 
 ## Look and feel
 
@@ -290,16 +351,20 @@ Status: **In progress**.
 
 ### Full colour picker
 
-A continuous colour picker with HEX, RGB, HSL, OKLCH and other spaces, contrast checks and an
-animated rainbow choice, replacing today's fixed seed swatches.
+A continuous colour picker with HEX, RGB, HSL, OKLCH and other spaces, contrast checks, saved colours
+and an animated rainbow choice, which also sets the app accent. Built in all three desktop apps
+(Tools → Colour picker). The fixed seed swatches remain beside it, and the documentation site has no
+picker.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](colour-picker.md).
 
 ### Logo choice
 
-A few built-in logos plus your own image, decoded and checked locally, with crop and fit.
+Five built-in logos plus your own image, decoded and checked locally, with fit, zoom and focal
+point. Built in all three desktop apps. It changes the logo inside the app pages only, not the
+window, taskbar or installer icon, and the documentation site has no logo choice.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](logo-choice.md).
 
 ### Panels that fit and can be resized
 
@@ -331,10 +396,11 @@ Status: **In progress**.
 
 ### Live charts
 
-Any chart that updates while you watch it uses a smooth live line with keyboard scrubbing, a screen
-reader summary and honest stale and paused states. No live chart exists yet.
+A shared live line chart with keyboard scrubbing, an arrow-and-words trend and no invented points.
+It is used by one tool, **Live activity**, in the manager only (machine counts every 30 seconds and
+build run times from receipts). The documentation reader, build companion and site have no live chart.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](live-charts.md).
 
 ## Navigation, search and commands
 
@@ -363,10 +429,11 @@ Status: **In progress**.
 
 ### Context menus with shortcuts
 
-A right-click menu on every element, with a filter field, keyboard and touch equivalents, and each
-item's real shortcut shown on the right.
+Right-click, the Menu key, Shift+F10 or a long press opens a menu for the element under it, and each
+item shows its keyboard shortcut. Built in all three desktop apps. The menu has no filter field yet,
+standalone shortcuts are not checked on every surface, and the documentation site has no custom menu.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](context-menus.md).
 
 ### Live controls in lists and results
 
@@ -379,7 +446,9 @@ Status: **In progress**.
 
 Forms start from valid defaults, validate as you type, and each control has an info button with a
 short explanation and optional guided steps. The create-machine form already has presets, validation
-and network help.
+and network help. The shared guided-form and info-button tools (`guidance-registry.js`,
+`guidance-forms.js`) load in the manager only; the documentation reader, build companion and site
+do not have them.
 
 Status: **In progress**.
 
@@ -409,17 +478,20 @@ Status: **In progress**.
 
 ### Element locks, unlock ladder and support tickets
 
-Just-for-fun locks on any element with a PIN, password or authenticator code, a playful unlock ladder
-and a local support desk that points at the data folder. Clearly not a security feature.
+Just-for-fun locks on any element with a PIN, password or authenticator code, an unlock ladder graded
+in the main process, and a local Support Tickets desk that points at the data folder. Clearly not a
+security feature. Built in all three desktop apps; the documentation site has none of it.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](element-locks.md).
 
 ### Built-in authenticator
 
-A local TOTP authenticator destination with QR import and pairing, stored in the system credential
-vault.
+A local TOTP and HOTP authenticator sealed under your passphrase and kept in the operating-system
+credential store when it is usable, plus QR pairing with an in-app QR encoder. Built in all three
+desktop apps (Tools). QR image import needs the platform's barcode detector; the documentation site
+has no authenticator.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](authenticator.md).
 
 ### No paywalls or nagging
 
@@ -438,10 +510,12 @@ Status: **In progress**.
 
 ### Local history with undo
 
-An append-only local history beside the app data, so any settings or record change can be browsed,
-compared, restored and exported.
+An append-only local history of settings and preferences that can be browsed, filtered, undone,
+redone, restored and exported. Built in all three desktop apps (Tools → Settings history). It records
+settings only, not machine or receipt changes, keeps the newest 300 revisions in the app's local
+storage, and the documentation site has no history.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](settings-history.md).
 
 ### Export everything
 
@@ -452,35 +526,40 @@ Status: **In progress**.
 
 ### Bulk actions
 
-Select many machines, receipts or notifications with click, Shift and keyboard and act on all of
-them with a preview of exactly what will happen.
+Select many items with click, Shift and keyboard and act on all of them after a preview of exactly
+what will happen. Machines and receipts in the manager; notifications and bulk tab closing in all three
+desktop apps. Media, runners and the documentation site have no bulk selection yet.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](bulk-actions.md).
 
 ### Changelog viewer
 
-Every released version with its date, changes and commit, searchable and filterable by date inside
-the apps.
+Every version in the bundled `CHANGELOG.md` with its date, changes and commit, searchable by text
+and date, in all three desktop apps (Tools → Changelog). The changelog has one unreleased section so
+far, and the site shows it only as an ordinary page.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](changelog-viewer.md).
 
 ### Rendered release notes
 
-Release notes and other provider text shown as formatted Markdown in a safe, isolated view, with an
-honest "no notes were provided" state.
+Provider text shown as formatted Markdown in a safe, isolated view, with an honest empty state. The
+shared renderer is built and loads in all three desktop apps, but only the manager's extension reports
+use it. Release notes still open on the release page outside the app.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](rendered-provider-text.md).
 
 ### Open in your editor
 
-Open receipts, evidence folders and exports in the editor you choose, or in Visual Studio Code in
-one click.
+Open the state root, the runs folder and receipts in the editor you choose, or in Visual Studio Code
+in one click; with no VS Code it offers the download page. Manager only (Tools → External editor);
+the documentation reader, build companion and site do not have it.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](external-editor.md).
 
 ## Built-in tools
 
-Each tool below is planned as a full feature in its own destination.
+Each tool below opens from **Tools** (or the command palette) in all three desktop apps unless the
+paragraph says otherwise. None of them is on the documentation site.
 
 ### Virtual disk manager
 
@@ -503,56 +582,68 @@ a full pack on a real disk has not been run yet.
 
 ### File converter
 
-A local converter for documents, PDFs, images, audio, video, archives and data, using only bundled
-tools.
+A local converter with a searchable catalogue. Images (built-in decoders), text and structured data,
+Base64, hex and binary text, ZIP and gzip work. PDF, office documents, audio, video, HEIC, TIFF, RAR, 7z
+and the other listed formats show as unavailable with the missing bundled adapter.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](data-tools.md).
 
 ### Base64 tools
 
-Encode and decode text and files in every Base64 variant, with streaming, hash checks and safe
-previews.
+Encode and decode text, files and `data:` URLs in standard, URL-safe and MIME forms, with a SHA-256
+round-trip check, same-folder saving and a local history with undo.
 
-Status: **Planned**.
+Status: **In progress**. Not checked in a packaged build. [Full article](data-tools.md).
 
 ### quicktype studio
 
-Generate typed models from JSON, JSON Schema, TypeScript and GraphQL, plus a full JSON editor.
+A type generator that turns JSON samples into TypeScript, C#, Python, Go, Rust, Java, Kotlin, Swift
+or JSON Schema (written in this repository, not the quicktype library), plus a JSON editor with tree,
+code, split and table views. JSON Schema, TypeScript and GraphQL as input are not built.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](type-generator.md).
 
 ### Ollama manager
 
-A guided local Ollama installer and model manager over Ollama's local API.
+A local model manager over Ollama's local API: install state, pull with progress, chat, unload and
+delete, through a fixed loopback endpoint. The guided installer is not built: when Ollama is missing
+it opens the official download page.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](ollama-models.md).
 
 ### Minecraft server manager and world generator
 
-Create and manage Java and Bedrock servers locally, in Docker or over SSH, and pre-generate worlds.
+Create and manage Java (Vanilla, Paper) and Bedrock servers locally, in Docker or over SSH, generate
+worlds, and export or host a bootable appliance image (Tools → Minecraft servers, in all three desktop
+apps). Not verified across every target and edition; the Raspberry Pi image is not a verified bootable
+distribution; a whitelist self-approval page for players is not built.
 
-Status: **Planned**.
+Status: **In progress**. [Studio article](minecraft-server-studio.md) · [Appliance article](minecraft-appliance.md).
 
 ### Drawing on screenshots
 
-Draw on screenshots, previews or a blank board with seven pens, an eraser, undo and SVG or PNG
-export.
+Draw on a blank board or an image you open, with seven pens, an area eraser, undo and redo that
+survive a restart, saved versions and SVG or PNG export. There is no built-in screen capture; open a
+screenshot you took. No automated test or packaged run yet.
 
-Status: **Planned**.
+Status: **Shipped**. [Full article](drawing.md).
 
 ### Extensions
 
-A versioned extension format with declared permissions, consent, time and size limits, a searchable
-manager, built-in extensions and an author guide.
+A versioned extension format (`extension.json`) whose programs run out of process with one JSON line
+in and out, declared permissions with consent on new or changed permissions, time and size limits, no
+secrets handed over, a searchable manager, two built-in extensions and an author guide with samples.
+Manager only (Tools → Extensions); the documentation reader and build companion have no extensions.
 
-Status: **Planned**.
+Status: **In progress**. [Author guide](../extensions/README.md).
 
 ### Status page
 
-A status destination that shows build and release health for the project with the evidence behind
-each state.
+A **Status** tool in all three desktop apps and a Status page on the documentation site show the
+public build and release records with their source revisions and observation times. Refresh reloads
+the packaged or published snapshot; it never starts a build.
 
-Status: **Planned**.
+Status: **In progress**. [Full article](public-status.md).
 
 ## Documentation site
 

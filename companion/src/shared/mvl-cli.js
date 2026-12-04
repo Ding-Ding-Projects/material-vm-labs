@@ -216,7 +216,7 @@ function runGh(args, opts) {
     const end = (r) => { if (done) return; done = true; clearTimeout(timer); resolve(r); };
     child.stdout.on('data', (d) => { if (out.length < 2000000) out += d.toString('utf8'); });
     child.stderr.on('data', (d) => { if (err.length < 20000) err += d.toString('utf8'); });
-    child.on('error', (e) => end({ ok: false, out: '', error: e.code === 'ENOENT' ? 'The GitHub CLI (gh) is not installed. Install it, then sign in with gh auth login.' : 'The GitHub CLI (gh) failed to start: ' + e.message }));
+    child.on('error', (e) => end({ ok: false, out: '', error: e.code === 'ENOENT' ? 'The GitHub CLI (gh) was not found on this computer. The runner and repository features need it, and download-dependencies does not pin or fetch it. The Self-hosted runners article (docs/features/self-hosted-runners.md) explains what it is used for.' : 'The GitHub CLI (gh) failed to start: ' + e.message }));
     child.on('close', (code) => {
       if (timedOut) return end({ ok: false, out, code, error: 'The GitHub CLI did not answer in time.' });
       if (code === 0) return end({ ok: true, out, code });

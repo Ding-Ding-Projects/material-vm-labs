@@ -2,7 +2,7 @@
 
 每個 app 同個網站都會喺第一個畫面顯示行緊嘅版本同佢幾時整出嚟，精確到秒，仲有時區。
 
-狀態：**進行中**。
+狀態：**已推出**，三個桌面 app 同網站都有。未喺打包好嘅 Windows 版本度檢查過。
 
 ## 佢做啲咩
 
@@ -12,7 +12,9 @@
 
 ## 狀態同仲有咩未做
 
-網站嗰行已經整好。App 嗰行亦整好咗，只要將佢嘅 script 加入每個 app，就會喺 manager 嘅第一個畫面出現。App 而家顯示嘅係建置時間；要改為顯示 commit 時間，就要建置 metadata 記錄埋佢先得。
+網站嗰行已經整好。App 嗰行亦整好咗，而且每個桌面 app 都會載入：共用工具主機（`companion/renderer/shared/tools-host.js`）會喺 manager、文件閱讀器同建置 GUI 載入 `records-provenance.js`，然後將嗰行加去每個 app 嘅第一個畫面。有 Git 嘅時候，建置會記錄 commit 時間，嗰行就會寫 **Updated** 同嗰個時間；冇嘅話就寫 **Built** 同建置時間。
+
+未做：喺每個 app 嘅打包 Windows 版本度檢查嗰行。
 
 ## 建議文章
 

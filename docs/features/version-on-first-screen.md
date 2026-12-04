@@ -2,7 +2,7 @@
 
 Each app and the site show the running version and when it was made, with seconds and a time zone, on the first screen.
 
-Status: **In progress**.
+Status: **Shipped** in the three desktop apps and on the site. Not yet checked in a packaged Windows build.
 
 ## What it does
 
@@ -17,7 +17,13 @@ icon rather than as error-coloured text, because a development build without a s
 
 ## Status and what is left
 
-The site line is built. The app line is built and shows on the manager's first screen once its script is added to each app. The app currently shows the build time; showing the commit time instead needs the build metadata to record it.
+The site line is built. The app line is built and loads in every desktop app: the shared tools host
+(`companion/renderer/shared/tools-host.js`) loads `records-provenance.js` in the manager, the
+documentation reader and the build companion, and the line is added to each app's first screen. The
+build records the commit time when Git is available, and the line then says **Updated** with that
+time; without it, it says **Built** with the build time.
+
+Not yet done: a check of the line in a packaged Windows build of each app.
 
 ## Suggested articles
 
