@@ -39,7 +39,10 @@
 
 /* ---------- Clear controls ---------- */
 .gd-clearwrap { position: relative; display: flex; flex-direction: column; min-width: 0; }
-.gd-clearwrap.in-search { flex: 1; }
+/* In a search pill the field fills the pill's full height, so its clear button sits wholly inside it
+   and the whole pill height is the field's click target. */
+.gd-clearwrap.in-search { flex: 1 1 120px; align-self: stretch; justify-content: center; }
+span.gd-clearwrap.in-search > input { flex: 1 1 auto; height: auto; min-height: 44px; }
 span.gd-clearwrap > input, span.gd-clearwrap > textarea { width: 100%; padding-right: 48px; box-sizing: border-box; flex: none; }
 /* A wrapped field keeps the growth its row gave it, so wrapping never shrinks a touch target. */
 .sys-step > .gd-clearwrap { flex: 1; min-width: 64px; }

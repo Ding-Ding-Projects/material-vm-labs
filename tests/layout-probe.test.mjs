@@ -42,6 +42,29 @@ test('overlapping targets are found, nested and embedded ones are not failures',
   assert.deepEqual(out.embedded.map((o) => `${o.a}/${o.b}`), ['field/clear']);
 });
 
+test('an overlap with a floating bar is excused only for pairs the browser scrolled clear', () => {
+  const r = (left, top, width, height) => ({ left, top, width, height });
+  const targets = [
+    { index: 0, label: 'bar tab', rect: r(0, 700, 80, 80), ancestors: [] },
+    { index: 1, label: 'content button', rect: r(10, 690, 120, 48), ancestors: [] },
+    { index: 2, label: 'stuck button', rect: r(60, 720, 60, 48), ancestors: [] }
+  ];
+  const out = findOverlaps(targets, { scrollsClear: [[0, 1]] });
+  assert.deepEqual(out.map((o) => `${o.a}/${o.b}`), ['bar tab/stuck button', 'content button/stuck button']);
+  assert.deepEqual(out.underFloating.map((o) => `${o.a}/${o.b}`), ['bar tab/content button']);
+  assert.equal(findOverlaps(targets).length, 3, 'without a measured scroll every overlap still fails');
+  const j = judge({ loaded: true, doc: { scrollWidth: 390, clientWidth: 390 }, targets: targets.slice(0, 2), scrollsClear: [[0, 1]], errors: [] });
+  assert.equal(j.pass, true);
+  assert.equal(j.counts.underFloatingTargets, 1);
+});
+
+test('the receipts explain every overlap exception', () => {
+  const md = renderMarkdown(sampleReport());
+  assert.match(md, /How overlapping targets are judged/);
+  assert.match(md, /data-layout-floating/);
+  assert.match(md, /Embedded/);
+});
+
 test('clipped text separates silent cuts from ellipses and ignores visible overflow', () => {
   const base = { label: 'x', text: 'Long label', clientWidth: 50, scrollWidth: 90, clientHeight: 20, scrollHeight: 20 };
   const res = classifyClips([

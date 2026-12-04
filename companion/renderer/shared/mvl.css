@@ -248,7 +248,7 @@ button.mark { cursor: pointer; padding: 0; }
 .mcard .facts { display: flex; flex-direction: column; gap: 4px; font: var(--md-sys-typescale-body-medium); color: var(--mute); min-width: 0; overflow-wrap: anywhere; }
 .ring text { font-family: var(--display); font-weight: 700; fill: var(--ink); }
 .empty { padding: 40px 28px; border-radius: 36px; background: var(--md-sys-color-surface-container-low); text-align: center; color: var(--mute); }
-.empty h2 { font: 760 28px/34px var(--display); letter-spacing: -.01em; color: var(--ink); margin-bottom: 8px; }
+.empty h2 { font: 760 28px/34px var(--display); letter-spacing: -.01em; color: var(--ink); margin-bottom: 8px; max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); color: var(--ink2); font: 600 13px/16px var(--body); }
 .chip i { width: 8px; height: 8px; border-radius: 4px; background: var(--md-sys-color-outline); }

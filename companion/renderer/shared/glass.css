@@ -277,6 +277,13 @@ input[role="switch"]:checked { background: var(--md-sys-color-primary); box-shad
   border-radius: 16px; background: var(--glass-field); box-shadow: inset 0 0 0 1px var(--glass-line);
 }
 .search { border-radius: 9999px; }
+/* When the pill is too narrow for the field and the regex switch on one line (a phone window at
+   high zoom), the switch moves to a second line instead of being pushed out of the window. */
+.search { flex-wrap: wrap; height: auto; min-height: 56px; row-gap: 0; }
+.search > .rxbtn { margin-left: auto; }
+@media (max-width: 480px) { .search { border-radius: 28px; } }
+/* Below 300 CSS px the magnifier gives its room to the field. */
+@media (max-width: 300px) { .search > svg { display: none; } .search { padding-left: 12px; } }
 .search:focus-within { border-radius: 20px; box-shadow: inset 0 0 0 2px var(--md-sys-color-primary), 0 0 0 4px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent); }
 .field input:hover, .field select:hover, .field textarea:hover { box-shadow: inset 0 0 0 1px var(--glass-line-strong); }
 .field input:focus, .field select:focus, .field textarea:focus {

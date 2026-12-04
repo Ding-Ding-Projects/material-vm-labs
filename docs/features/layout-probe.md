@@ -20,6 +20,13 @@ For each combination it records:
 - clickable targets that overlap without one being inside the other,
 - console and page errors, and a SHA-256 of the screenshot.
 
+Some overlaps are by design and are listed in the receipts without failing: a control nested in
+another, a control at least 99% inside another (the clear button inside a search field), and page
+content under an app's phone navigation bar. That bar is marked `data-layout-floating`; its overlap
+with page content is excused only when the probe actually scrolls the content clear of the bar and
+hits it there. A control wholly hidden by a scrolling area it sits in is not counted as a target.
+The rules are written out in `verification/layout/README.md`.
+
 Screen-reader-only text and skip links parked off the page are not findings. The receipts go to
 `verification/layout/layout-probe.json` with a summary in `verification/layout/README.md`, tied to
 the commit they were made from.
@@ -35,8 +42,9 @@ Ubuntu images include Google Chrome, so a workflow can pass its path; no workflo
 
 ## Status and what is left
 
-The committed receipts are real measurements, and they include failing combinations that still
-need fixing in the screens' stylesheets. The apps run in Chromium with their main-process bridges
+The committed receipts are real measurements. All 144 app combinations (manager, documentation
+reader and build app) pass; 51 of the 144 site combinations still fail and need fixing in the site
+stylesheets (237 of 288 pass in all). The apps run in Chromium with their main-process bridges
 replaced by stand-ins that answer "not available", so the screens show their empty states. This is
 not the check of the packaged Windows app that a release needs: that still has to run against the
 built `.exe` on Windows, with per-combination screenshots kept as evidence.

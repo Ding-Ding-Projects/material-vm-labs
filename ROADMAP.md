@@ -157,7 +157,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] GitHub Actions: build, installer, Pages and tagged releases (in progress)
 - [ ] Release timing, line counts, time estimate and code names in the notes (in progress: estimate added to the workflow, not yet in a published release)
 - [ ] Screenshots of every screen and a screen recording (in progress: three sample screenshots; `scripts/record-app.mjs` written but not yet run on a Windows desktop, no recording committed)
-- [ ] Layout probe matrix for every built surface (in progress: `scripts/layout-probe.mjs` runs the three app renderers and three site pages at 288 width, zoom, language and theme combinations in headless Chromium, receipts in `verification/layout/`; findings remain to fix and the packaged Windows app is not yet probed)
+- [ ] Layout probe matrix for every built surface (in progress: `scripts/layout-probe.mjs` runs the three app renderers and three site pages at 288 width, zoom, language and theme combinations in headless Chromium, receipts in `verification/layout/`; all 144 app combinations pass and 237 of 288 pass overall; 51 site combinations remain to fix and the packaged Windows app is not yet probed)
 
 ### Repository records
 - [x] Roadmap checklist
