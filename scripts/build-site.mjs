@@ -16,11 +16,13 @@ import { createHash } from 'node:crypto';
 
 import { publicSnapshot } from './public-status.mjs';
 import { BOARD_PAGES, boardPage, boardCss } from './site-boards.mjs';
+import { canvasPage } from './site-canvases.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
 const SITE = path.join(ROOT, 'site');
 const BOARDS = path.join(ROOT, 'design', 'canvases', '07-docs-site');
+const CANVASES = path.join(ROOT, 'design', 'canvases');
 const DIST = path.join(SITE, 'dist');
 const SHARED = path.join(ROOT, 'companion', 'renderer', 'shared');
 
@@ -30,7 +32,7 @@ export const PDF_FILE = 'material-vm-labs-docs.pdf';
 const DEFAULT_REPO = 'Ding-Ding-Projects/material-vm-labs';
 // Link previews: the shared-link picture is the root social-preview.png (made by
 // scripts/make-social-preview.mjs), served under a content-hashed name so a changed picture gets a new URL.
-const THEME_COLOR = '#6750A4';
+const THEME_COLOR = '#0B7DA3'; // Lagoon cyan, the soft glass default colour
 const PREVIEW_ALT = 'Material VM Labs: the manager app showing lab machines, beside the title Throwaway lab machines for fresh-host builds.';
 function pngSize(buf) {
   if (buf.length < 24 || buf.toString('ascii', 1, 4) !== 'PNG') throw new Error('social-preview.png is not a PNG');
@@ -62,6 +64,7 @@ const HAND_PAGES = [
   { out: 'status.html', file: 'status.html', title: 'Status', description: 'Source revisions and observation times for public build and release records.' },
   { out: 'guides.html', file: 'guides.html', title: 'Guided tasks', description: 'Interactive walkthroughs: fresh builds, installer tests, self-hosted runners and Linux lab machines.' },
   ...BOARD_PAGES.map((p) => ({ out: p.out, boards: p, title: p.title, description: p.description })),
+  { out: 'canvas.html', canvas: true, title: 'Design canvas', description: 'Every design canvas, its pages and boards, with the checked-in renderings and links to the board files.' },
   { out: 'changelog.html', file: null, title: 'Changelog', description: 'What changed in each version of Material VM Labs.' },
   { out: 'settings.html', file: 'settings.html', title: 'Settings', description: 'Theme, motion, text size, tabs and personal vocabulary for this site.' },
 ];
@@ -285,6 +288,7 @@ function shell({ out, title, description, body, docs, tops, kind, version, links
   const section = out === 'index.html' ? 'home' : out === 'changelog.html' ? 'changelog' : 'docs';
   const navCur = (k) => (k === section ? ' aria-current="page"' : '');
   const board = layout === 'board';
+  const canvas = out === 'canvas.html';
   const landing = layout === 'landing' || board;
   const foot = (o, label) => `<a href="${root}${o}">${esc(label)}</a>`;
   return `<!doctype html>
@@ -320,20 +324,23 @@ function shell({ out, title, description, body, docs, tops, kind, version, links
 <link rel="stylesheet" href="${root}shared/tools/regex-workbench.css">
 ${out === 'status.html' ? `<link rel="stylesheet" href="${root}shared/public-status.css">` : ''}
 ${kind !== 'page' ? `<link rel="stylesheet" href="${root}shared/dockview/dockview.css"><link rel="stylesheet" href="${root}shared/workspace.css"><link rel="stylesheet" href="${root}shared/tabs.css">` : ''}
-${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n<link rel="stylesheet" href="${root}assets/boards.css">\n` : ''}${board ? `<link rel="stylesheet" href="${root}assets/board-pages.css">\n` : ''}${out === 'index.html' ? `<script src="${root}assets/provenance.js" defer></script>\n` : ''}</head>
+${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n<link rel="stylesheet" href="${root}assets/boards.css">\n` : ''}${board ? `<link rel="stylesheet" href="${root}assets/board-pages.css">\n` : ''}<link rel="stylesheet" href="${root}assets/glass.css">\n${out === 'index.html' ? `<script src="${root}assets/provenance.js" defer></script>\n` : ''}</head>
 <body data-page="${out}" data-root="${root}" data-kind="${kind}" data-layout="${layout}">
 <a class="skip" href="#main">Skip to content</a>
+<div class="glass-field" aria-hidden="true"><span class="gf gf1"></span><span class="gf gf2"></span><span class="gf gf3"></span><span class="gf gf4"></span><span class="gf gf5"></span></div>
 <header class="topbar">
   <div class="topbar-row">
     <button type="button" class="icon-btn menu-btn" aria-expanded="false" aria-controls="rail" aria-label="Menu">${icon('menu')}</button>
-    <a class="brand" href="${root}index.html">${SITE_NAME}</a>
+    <a class="brand" href="${root}index.html"><span class="brand-mark" aria-hidden="true"></span>${SITE_NAME}</a>
     <nav class="sitenav" aria-label="Site">
-      <a href="${root}index.html#features">Features</a>
-      <a href="${root}domain-lab.html"${out === 'domain-lab.html' ? ' aria-current="page"' : ''}>Domain lab</a>
-      <a href="${root}overview.html"${board ? '' : navCur('docs')}>Docs</a>
+      <a href="${root}index.html"${navCur('home')}>Home</a>
+      <a href="${root}overview.html"${board || canvas || out === 'status.html' ? '' : navCur('docs')}>Docs</a>
       <a href="${root}index.html#download">Download</a>
+      <a href="${root}canvas.html"${canvas ? ' aria-current="page"' : ''}>Canvas</a>
       <a href="${root}changelog.html"${navCur('changelog')}>Changelog</a>
-      <a href="${esc(links.repo)}">GitHub</a>
+      <a href="${root}status.html"${out === 'status.html' ? ' aria-current="page"' : ''}>Status</a>
+      <a href="${root}domain-lab.html" class="nav-extra"${out === 'domain-lab.html' ? ' aria-current="page"' : ''}>Domain lab</a>
+      <a href="${esc(links.repo)}" class="nav-extra">GitHub</a>
     </nav>
     <div class="search" role="search">
       <div class="search-field">
@@ -371,6 +378,7 @@ ${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n<link rel
     </div>
     <button type="button" class="icon-btn search-btn" aria-expanded="false" aria-label="Search the docs">${icon('search')}</button>
     <button type="button" class="palette-btn" aria-label="Commands and settings (Ctrl+Shift+F)" title="Commands and settings (Ctrl+Shift+F)">${icon('keyboard')}<span class="palette-label">Commands</span><kbd>Ctrl+Shift+F</kbd></button>
+    <div class="lang-seg" role="group" aria-label="Language" data-i18n-attrs hidden><button type="button" data-lang-pick="en" lang="en" data-i18n-skip aria-pressed="true">EN</button><button type="button" data-lang-pick="yue" lang="zh-HK" data-i18n-skip aria-pressed="false" aria-label="廣東話">粵</button><button type="button" data-lang-pick="bi" lang="en" data-i18n-skip aria-pressed="false" aria-label="English and Cantonese">Both</button></div>
     <button type="button" class="icon-btn theme-btn" aria-label="Theme" title="Theme">${icon('theme')}</button>
     <a class="m3-btn filled dl-btn" href="${esc(links.download)}">${icon('download')}Download</a>
   </div>
@@ -400,6 +408,7 @@ ${landing
 <div class="toast" role="status" aria-live="polite"></div>
 <script src="${root}shared/i18n-zh-hk.js"></script>
 <script src="${root}shared/tools/regex-zh-hk.js"></script>
+<script src="${root}assets/i18n-site.js"></script>
 <script src="${root}shared/i18n.js"></script>
 <script src="${root}shared/vocab.js"></script>
 <script src="${root}assets/search-index.js"></script>
@@ -409,6 +418,7 @@ ${landing
 <script src="${root}shared/tools/regex-workbench.js"></script>
 <script src="${root}assets/app.js"></script>
 <script src="${root}assets/demos.js"></script>
+<script src="${root}assets/glass.js"></script>
 ${out === 'status.html' ? `<script type="application/json" id="public-status-data">${JSON.stringify(links.status).replace(/</g,'\\u003c')}</script><script src="${root}shared/public-status-model.js"></script><script src="${root}shared/public-status-view.js"></script><script src="${root}assets/status.js"></script>` : ''}
 ${kind !== 'page' ? `<script src="${root}shared/dockview/dockview.js"></script><script src="${root}shared/tabs.js"></script><script src="${root}shared/workspace-layout.js"></script><script src="${root}shared/workspace.js"></script><script src="${root}assets/workspace-articles.js"></script><script src="${root}assets/workspace.js"></script>` : ''}
 ${landing ? `<script src="${root}assets/${board ? 'boards' : 'landing'}.js"></script>\n` : ''}</body>
@@ -538,6 +548,10 @@ function breadcrumbs(d, docs, root) {
   }).join('')}</ol></nav>`;
 }
 
+// A paragraph that holds only a screenshot becomes a framed figure. The caption repeats the
+// picture's description for sighted readers and is hidden from screen readers, which read the alt text.
+const shotFrames = (html) => html.replace(/<p>(<img [^>]*alt="([^"]*)"[^>]*>)<\/p>/g, (m, img, alt) => `<figure class="shot-frame">${img.replace('<img ', '<img loading="lazy" ')}${alt ? `<figcaption aria-hidden="true">${alt}</figcaption>` : ''}</figure>`);
+
 function articleBody(d, docs, root) {
   const cat = docs.find((x) => x.src === `${d.category}/README.md`);
   const meta = ARTICLE_META[d.src];
@@ -559,6 +573,7 @@ function articleBody(d, docs, root) {
       if (mm && (fh < 0 || mm.index < fh)) html = html.slice(0, mm.index) + html.slice(mm.index + mm[0].length);
     }
   }
+  html = shotFrames(html);
   // Numbered lists describe what the tool does: show them as a flow.
   html = html.replace(/<ol>/g, '<ol class="flow-list">');
   // Troubleshooting sections become an accordion.
@@ -577,7 +592,7 @@ function articleBody(d, docs, root) {
   const siblings = docs.filter((x) => x.category === d.category && !x.isCategory);
   const i = siblings.indexOf(d);
   const pn = [siblings[i - 1], siblings[i + 1]];
-  const nav = pn.some(Boolean) ? `<nav class="prevnext" aria-label="More in ${esc(cat ? cat.title : 'this section')}">${pn[0] ? `<a class="pn prev" href="${relHref(d.out, pn[0].out)}"><span>Previous</span>${esc(pn[0].title)}</a>` : '<span></span>'}${pn[1] ? `<a class="pn next" href="${relHref(d.out, pn[1].out)}"><span>Next</span>${esc(pn[1].title)}</a>` : ''}</nav>` : '';
+  const nav = pn.some(Boolean) ? `<h2 class="read-next-title" id="read-next">Read next</h2><nav class="prevnext" aria-label="More in ${esc(cat ? cat.title : 'this section')}">${pn[0] ? `<a class="pn prev" href="${relHref(d.out, pn[0].out)}"><span>Previous</span>${esc(pn[0].title)}</a>` : '<span></span>'}${pn[1] ? `<a class="pn next" href="${relHref(d.out, pn[1].out)}"><span>Next</span>${esc(pn[1].title)}</a>` : ''}</nav>` : '';
   const useful = `<div class="useful" data-useful="${esc(d.out)}"><p class="useful-q" id="useful-q">Was this page useful?</p><div class="row" role="group" aria-labelledby="useful-q"><button type="button" class="m3-btn tonal" data-useful-answer="yes" aria-pressed="false">Yes</button><button type="button" class="m3-btn tonal" data-useful-answer="no" aria-pressed="false">Not yet</button></div><p class="useful-note small">Your answer stays in this browser. Nothing is sent.</p></div>`;
   const en = `<h1 id="${h1id}">${esc(d.title)}</h1>
 ${lede ? `<p class="lede">${lede}</p>` : ''}
@@ -589,7 +604,7 @@ ${meta && html.trim() ? '<div class="article-rest">' : ''}${html}${meta && html.
   let main = en, tocHtml = tocEn;
   if (d.yueHtml) {
     // The Cantonese body keeps its own title and lede; numbered lists read as a flow, as in English.
-    let yue = d.yueHtml.replace(/<ol>/g, '<ol class="flow-list">');
+    let yue = shotFrames(d.yueHtml).replace(/<ol>/g, '<ol class="flow-list">');
     yue = yue.replace(/^(<h1 [^>]*>[\s\S]*?<\/h1>\n?)<p>([\s\S]*?)<\/p>/, '$1<p class="lede">$2</p>');
     main = langPair(en, yue, YUE_SEP);
     const tocYue = tocList(yue);
@@ -622,6 +637,40 @@ function landingDocCards(docs) {
     const sub = kids.length ? kids.slice(0, 4).map((k) => routeLabel(k.title, k.yueTitle)).join(', ') : esc(c.summary);
     return `<li class="reveal" style="--i:${i}"><a href="${c.out}"><span class="land-docs-num">${String(i + 1).padStart(2, '0')}</span><span class="land-docs-title">${routeLabel(c.title, c.yueTitle)}</span><span class="land-docs-sub">${sub}</span>${icon('arrow')}</a></li>`;
   }).join('') + '</ul>';
+}
+
+// The home page's feature article list: eight articles in the order of the design board, each with
+// its short name, its own one-line summary and its Cantonese title where the article has one.
+const HOME_FEATURES = [
+  ['lab-machines', 'Lab machines', 'M4 6h16v10H4zM9 20h6M12 16v4'],
+  ['domain-lab', 'Windows domain lab', 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01M12 10v4'],
+  ['fresh-build-receipts', 'Fresh builds and receipts', 'M14 6l4 4-8 8H6v-4zM16 4l4 4'],
+  ['installer-tests', 'Installer tests', 'M12 4v12M7 11l5 5 5-5M5 20h14'],
+  ['self-hosted-runners', 'Self-hosted runners', 'M3 12h4l2-6 4 12 2-6h6'],
+  ['media-verification', 'Media verification', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
+  ['remote-access-and-networking', 'Remote access and networking', 'M3 5h18v11H3zM8 20h8M12 16v4'],
+  ['docked-workspaces', 'Docked workspaces', 'M3 4h18v16H3zM12 4v16'],
+];
+function featureCards(docs) {
+  const all = docs.filter((d) => d.category === 'features' && !d.isCategory);
+  const cards = HOME_FEATURES.map(([name, short, ic], i) => {
+    const d = all.find((x) => x.src === `features/${name}.md`);
+    if (!d) throw new Error(`The home page lists features/${name}.md, which does not exist.`);
+    const sum = (d.summary || '').split(/(?<=\.)\s/)[0];
+    const yp = d.yueHtml && d.yueHtml.match(/<\/h1>\s*<p>([\s\S]*?)<\/p>/);
+    const ysum = yp ? stripTags(yp[1]).split(/(?<=。)/)[0] : '';
+    return `<li class="feat-card glass-card arrive" style="--i:${i}"><a href="${d.out}"><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${ic}"/></svg></span><span class="feat-name">${routeLabel(short, d.yueTitle)}</span><span class="feat-sum">${routeLabel(sum, ysum)}</span></a></li>`;
+  }).join('');
+  return `<ul class="feat-cards">${cards}</ul><p class="feat-all"><a class="m3-btn text" href="features/index.html">${routeLabel(`All ${all.length} feature articles`, `全部 ${all.length} 篇功能文章`)}${icon('arrow')}</a></p>`;
+}
+
+// The newest release in the public status records, stated with the time it was observed.
+function releaseLine(status) {
+  const r = (status && status.records || []).filter((x) => x.kind === 'release').sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
+  if (!r) return `<p class="dl-release">${routeLabel('No published release is recorded yet. The download button opens the releases page on GitHub.', '仲未有已發佈嘅版本紀錄。下載掣會打開 GitHub 上面嘅發佈頁面。')}</p>`;
+  const when = (t) => String(t).replace('T', ' ').replace(/:\d\dZ$/, ' UTC');
+  const state = r.state === 'published' ? ['published', '已發佈'] : [r.state, r.state];
+  return `<p class="dl-release">${routeLabel(`Newest recorded release: ${r.id}, ${state[0]} ${when(r.updatedAt)}, record observed ${when(r.observedAt)}.`, `最新記錄咗嘅發佈：${r.id}，${when(r.updatedAt)} ${state[1]}，紀錄喺 ${when(r.observedAt)} 讀取。`)} <a href="status.html">${routeLabel('Every record', '全部紀錄')}</a></p>`;
 }
 
 function categoryBody(d, docs, root) {
@@ -692,6 +741,7 @@ export function build() {
     { out: 'guides.html', title: 'Guided tasks' },
     { out: 'status.html', title: 'Status' },
     ...BOARD_PAGES.map((p) => ({ out: p.out, title: p.title })),
+    { out: 'canvas.html', title: 'Design canvas' },
     overview && { out: overview.out, title: 'All documentation' },
     ...CATEGORY_ORDER.map((c) => docs.find((d) => d.src === `${c}/README.md`)).filter(Boolean).map((d) => ({ out: d.out, title: d.title })),
     { out: 'changelog.html', title: 'Changelog' },
@@ -701,13 +751,15 @@ export function build() {
   const index = { pages: [], sections: [], tops: tops.map((t) => t.out) };
   const write = (out, html) => { const f = path.join(DIST, out); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, html); };
   const hrefs = new Map();
+  const frames = [];
 
   for (const p of HAND_PAGES) {
-    const body = p.out === 'changelog.html' ? changelogBody() : p.boards ? boardPage(BOARDS, p.boards) : fs.readFileSync(path.join(SITE, 'pages', p.file), 'utf8')
+    const body = p.out === 'changelog.html' ? changelogBody() : p.canvas ? canvasPage(CANVASES, links, (from, to) => frames.push([from, to])) : p.boards ? boardPage(BOARDS, p.boards) : fs.readFileSync(path.join(SITE, 'pages', p.file), 'utf8')
       .replaceAll('{{pdf}}', PDF_FILE).replaceAll('{{version}}', esc(version))
       .replaceAll('{{download}}', esc(links.download)).replaceAll('{{repo}}', esc(links.repo))
-      .replace('{{doc-cards}}', () => landingDocCards(docs)).replace('{{provenance}}', () => provenance(version));
-    write(p.out, shell({ out: p.out, title: p.title, description: p.description, body, docs, tops, kind: 'page', version, links, layout: p.out === 'index.html' ? 'landing' : p.boards ? 'board' : 'docs' }));
+      .replace('{{doc-cards}}', () => landingDocCards(docs)).replace('{{provenance}}', () => provenance(version))
+      .replace('{{feature-cards}}', () => featureCards(docs)).replace('{{release}}', () => releaseLine(links.status));
+    write(p.out, shell({ out: p.out, title: p.title, description: p.description, body, docs, tops, kind: 'page', version, links, layout: p.out === 'index.html' || p.canvas ? 'landing' : p.boards ? 'board' : 'docs' }));
     index.pages.push({ url: p.out, title: p.title, yueTitle: p.out === 'index.html' ? '首頁' : null, kind: 'page', summary: p.description });
     index.sections.push(...sections(body, p.out, p.title));
     hrefs.set(p.out, body);
@@ -767,6 +819,8 @@ export function build() {
   write('assets/workspace-articles.js', 'window.MVL_WORKSPACE_ARTICLES=' + JSON.stringify(articles) + ';\n');
   copyDir(path.join(SHARED, 'fonts'), path.join(DIST, 'shared', 'fonts'));
   copyDir(path.join(SITE, 'assets'), path.join(DIST, 'assets'));
+  // Checked-in board renderings shown on the Design canvas page, byte for byte.
+  for (const [from, to] of frames) { fs.mkdirSync(path.dirname(path.join(DIST, to)), { recursive: true }); fs.copyFileSync(from, path.join(DIST, to)); }
   fs.writeFileSync(path.join(DIST, 'assets', 'board-pages.css'), boardCss(BOARDS));
   // Images and other non-Markdown files under docs/ keep their relative paths, so an article's
   // relative image links work unchanged (pages mirror the docs/ folder layout).
