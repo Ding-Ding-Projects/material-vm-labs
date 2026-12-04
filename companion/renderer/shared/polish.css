@@ -29,26 +29,7 @@
 .workspace-tools select:hover { background-color: color-mix(in srgb, var(--ink) 8%, var(--md-sys-color-surface-container-high)); }
 .workspace-tools select option { font: 400 15px var(--body); }
 
-/* ---------- Tab strip: a tonal pill for the active tab, Close only where it is wanted ---------- */
-.dockview-theme-material .dv-tabs-and-actions-container {
-  height: 56px; padding: 4px; border: 0; border-radius: 28px; box-sizing: border-box;
-  background: var(--md-sys-color-surface-container);
-}
-.dockview-theme-material .dv-tab {
-  height: 48px; margin-right: 4px; border-radius: 24px; padding-left: 8px;
-  transition: background-color .2s var(--ease, ease), color .2s var(--ease, ease), box-shadow .2s;
-}
-.dockview-theme-material .dv-tab.dv-active-tab {
-  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
-  font-weight: 700; box-shadow: 0 1px 2px rgb(0 0 0 / .14);
-}
-.dockview-theme-material .dv-tab.dv-inactive-tab:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.dockview-theme-material .dv-tab .dv-material-tab-close { border-radius: 24px; transition: opacity .15s, background-color .15s; }
-/* The close button keeps its space and focus order; it only fades in. Touch screens always show it. */
-@media (hover: hover) {
-  .dockview-theme-material .dv-tab.dv-inactive-tab .dv-material-tab-close { opacity: 0; }
-  .dockview-theme-material .dv-tab.dv-inactive-tab:is(:hover, :focus-within, :focus-visible) .dv-material-tab-close { opacity: 1; }
-}
+/* The tab strip is drawn by glass.css (soft glass shell). */
 
 /* ---------- Front-screen version line: a quiet chip, not an error ---------- */
 p.mvl-provenance[data-state="unavailable"], .mvl-provenance.mvl-provenance[data-state="unavailable"] {
@@ -209,37 +190,12 @@ input[role="switch"]:checked::after { opacity: 1; transform: none; }
 * { scrollbar-width: thin; scrollbar-color: var(--md-sys-color-outline-variant) transparent; }
 
 /* ---------- Dramatic moments: each one has a cause, none hides content or blocks input ---------- */
-/* Page heads: a cluster of Material shapes drifts slowly behind the right side of the heading. */
+/* Page heads keep their stacking context; the decorative drifting shapes moved to the colour
+   field behind the whole window (glass.css). */
 .phead { position: relative; isolation: isolate; z-index: 2; } /* above the cards, so the floating Create machine button inside it stays on top */
-/* Three Material shapes in three theme colours, each drifting on its own path and speed. */
-.phead::after, .phead .ttl::after, .phead .ttl::before {
-  content: ""; position: absolute; z-index: -1; pointer-events: none;
-}
-.phead::after {
-  top: -58px; right: 40px; width: 150px; height: 150px; opacity: .6;
-  background: var(--md-sys-color-primary-container);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50%204c6%200%209%206%2015%207s12-3%2016%201%201%2011%205%2016%2010%207%2010%2014-6%209-7%2015%203%2012-1%2016-11%201-16%205-7%2010-14%2010-9-6-15-7-12%203-16-1-1-11-5-16S4%2057%204%2050s6-9%207-15-3-12%201-16%2011-1%2016-5S43%204%2050%204z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50%204c6%200%209%206%2015%207s12-3%2016%201%201%2011%205%2016%2010%207%2010%2014-6%209-7%2015%203%2012-1%2016-11%201-16%205-7%2010-14%2010-9-6-15-7-12%203-16-1-1-11-5-16S4%2057%204%2050s6-9%207-15-3-12%201-16%2011-1%2016-5S43%204%2050%204z'/%3E%3C/svg%3E") center / contain no-repeat;
-  animation: pl-drift 26s ease-in-out infinite alternate, pl-spin-slow 60s linear infinite;
-}
-.phead .ttl::after {
-  top: 34px; right: 150px; width: 128px; height: 54px; opacity: .55;
-  background: var(--md-sys-color-tertiary-container);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 60'%3E%3Crect width='140' height='60' rx='30'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 60'%3E%3Crect width='140' height='60' rx='30'/%3E%3C/svg%3E") center / contain no-repeat;
-  animation: pl-drift-b 19s ease-in-out infinite alternate;
-}
-.phead .ttl::before {
-  top: -30px; right: -8px; width: 52px; height: 52px; border-radius: 50%; opacity: .6;
-  background: var(--ok-bg, var(--md-sys-color-secondary-container));
-  animation: pl-drift-c 14s ease-in-out infinite alternate;
-}
-@keyframes pl-drift { 0% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(-28px, 12px) rotate(6deg); } 100% { transform: translate(-8px, -10px) rotate(-4deg); } }
-@keyframes pl-drift-b { 0% { transform: translate(0, 0) rotate(-14deg); } 100% { transform: translate(36px, -14px) rotate(8deg); } }
-@keyframes pl-drift-c { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(-30px, 22px) scale(1.25); } }
-@keyframes pl-spin-slow { to { rotate: 360deg; } }
-@media (max-width: 720px) { .phead::after { width: 96px; height: 96px; right: 8px; } .phead .ttl::after { display: none; } }
 
-/* Sheets arrive over a blurred page and rise into place. */
-.scrim { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: pl-fade .28s ease both; }
+/* Sheets arrive over a blurred page and rise into place (the scrim's blur is in glass.css). */
+.scrim { animation: pl-fade .28s ease both; }
 .scrim > .sheet { animation: pl-rise .5s var(--ease, cubic-bezier(.2,0,0,1)) both; }
 @keyframes pl-fade { from { opacity: 0; } }
 @keyframes pl-rise { from { opacity: 0; transform: translateY(28px) scale(.97); } }

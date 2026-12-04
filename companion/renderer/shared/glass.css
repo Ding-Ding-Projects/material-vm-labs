@@ -1,0 +1,334 @@
+/* Soft glass: the shared look of the manager, the build app and the documentation app.
+   Design source: design/canvases/10-soft-glass (Main, ComponentSheet, ShellGlass, PaletteGlass,
+   MenusNotify). Loaded last, after polish.css.
+
+   Layers, back to front:
+   1. The colour field: a pale (light) or navy-black (dark) base with five soft colour shapes in
+      theme hues that drift on 26 to 41 second cycles. Pure CSS, behind everything, no pointer events.
+   2. Glass: translucent surfaces with a background blur and saturation, a one-pixel light inner
+      edge and a soft shadow (rail, tab strip, panels, the window-button cap).
+   3. Raised glass: a more opaque surface behind text-dense areas, menus, sheets, dialogs, the
+      command palette, notifications and inputs, so text keeps at least 4.5:1 contrast.
+   Shapes: panels 32px, cards 24px, fields 16px, chips 12px, buttons full.
+   Motion stops with data-motion="off", data-reduce-motion="true" and prefers-reduced-motion. */
+
+/* ---------- Glass roles ---------- */
+:root, :root[data-theme="light"] {
+  --glass-base: color-mix(in srgb, var(--md-sys-color-primary) 7%, #e8eef7);
+  --glass: rgb(255 255 255 / .62);
+  --glass-raised: rgb(255 255 255 / .86);
+  --glass-solid: rgb(255 255 255 / .94);
+  --glass-card: rgb(255 255 255 / .72);
+  --glass-field: rgb(255 255 255 / .78);
+  --glass-off: color-mix(in srgb, var(--md-sys-color-on-surface) 7%, transparent);
+  --glass-hover: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+  --glass-line: color-mix(in srgb, var(--md-sys-color-on-surface) 13%, transparent);
+  --glass-line-strong: color-mix(in srgb, var(--md-sys-color-on-surface) 36%, transparent);
+  --glass-edge: rgb(255 255 255 / .95);
+  --glass-edge-soft: rgb(255 255 255 / .5);
+  --glass-shadow: 0 24px 64px rgb(28 56 110 / .13), 0 2px 6px rgb(28 56 110 / .05);
+  --glass-shadow-raised: 0 30px 80px rgb(28 56 110 / .2), 0 4px 12px rgb(28 56 110 / .08);
+  --glass-tonal: color-mix(in srgb, var(--md-sys-color-primary) 18%, #ffffff);
+  --glass-on-tonal: color-mix(in srgb, var(--md-sys-color-primary) 55%, #000000);
+  --glass-glow: color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent);
+  --glass-blur: blur(28px) saturate(1.7);
+  --glass-field-opacity: .5;
+  --glass-hue-a: var(--md-sys-color-primary);
+  --glass-hue-b: color-mix(in srgb, var(--md-sys-color-tertiary) 35%, #ff6fa3);
+  --glass-hue-c: color-mix(in srgb, var(--md-sys-color-secondary) 20%, #ffc24a);
+  --glass-hue-d: color-mix(in srgb, var(--md-sys-color-tertiary) 35%, #7b68ff);
+  --glass-hue-e: color-mix(in srgb, var(--md-sys-color-primary) 30%, #2fd59a);
+}
+:root[data-theme="dark"] {
+  --glass-base: color-mix(in srgb, var(--md-sys-color-primary) 5%, #060a14);
+  --glass: color-mix(in srgb, color-mix(in srgb, var(--md-sys-color-primary) 6%, #111a2d) 70%, transparent);
+  --glass-raised: color-mix(in srgb, color-mix(in srgb, var(--md-sys-color-primary) 8%, #1c2640) 90%, transparent);
+  --glass-solid: color-mix(in srgb, color-mix(in srgb, var(--md-sys-color-primary) 8%, #1c2640) 96%, transparent);
+  --glass-card: color-mix(in srgb, color-mix(in srgb, var(--md-sys-color-primary) 8%, #1a2440) 78%, transparent);
+  --glass-field: rgb(6 10 20 / .5);
+  --glass-off: rgb(255 255 255 / .1);
+  --glass-hover: rgb(255 255 255 / .09);
+  --glass-line: rgb(255 255 255 / .14);
+  --glass-line-strong: rgb(255 255 255 / .34);
+  --glass-edge: rgb(255 255 255 / .16);
+  --glass-edge-soft: rgb(255 255 255 / .08);
+  --glass-shadow: 0 24px 64px rgb(0 0 0 / .42), 0 2px 6px rgb(0 0 0 / .2);
+  --glass-shadow-raised: 0 30px 80px rgb(0 0 0 / .55), 0 4px 12px rgb(0 0 0 / .3);
+  --glass-tonal: color-mix(in srgb, var(--md-sys-color-primary) 34%, #101a30);
+  --glass-on-tonal: #ffffff;
+  --glass-glow: color-mix(in srgb, var(--md-sys-color-primary) 35%, transparent);
+  --glass-field-opacity: .58;
+}
+
+/* ---------- 1. The colour field ---------- */
+html { background: var(--glass-base); min-height: 100%; }
+html body, html body.vocab-drop { background: transparent; }
+html::before, html::after, body::before {
+  content: ""; position: fixed; inset: -12%; z-index: -1; pointer-events: none;
+  opacity: var(--glass-field-opacity); will-change: transform;
+}
+html::before {
+  background:
+    radial-gradient(38vmax circle at 18% 14%, var(--glass-hue-a), transparent 70%),
+    radial-gradient(30vmax circle at 52% 104%, var(--glass-hue-d), transparent 70%);
+  animation: glass-drift-a 26s ease-in-out infinite alternate;
+}
+html::after {
+  background:
+    radial-gradient(34vmax circle at 92% 24%, var(--glass-hue-b), transparent 70%),
+    radial-gradient(20vmax circle at 76% 92%, var(--glass-hue-c), transparent 70%);
+  animation: glass-drift-b 32s ease-in-out infinite alternate;
+}
+body::before {
+  background: radial-gradient(18vmax circle at 16% 80%, var(--glass-hue-e), transparent 70%);
+  animation: glass-drift-c 41s ease-in-out infinite alternate-reverse;
+}
+@keyframes glass-drift-a { to { transform: translate(6%, 5%) scale(1.12); } }
+@keyframes glass-drift-b { to { transform: translate(-7%, 4%) scale(.9); } }
+@keyframes glass-drift-c { to { transform: translate(5%, -7%) scale(1.1); } }
+
+/* ---------- 2. Glass surfaces: shell ---------- */
+/* The cap behind the native window buttons. */
+body::after {
+  background: var(--glass-raised); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 -1px 0 var(--glass-edge-soft); border-bottom-left-radius: 18px;
+}
+.stage { background: transparent; box-shadow: none; border-radius: 0; margin-top: 0; padding: 40px 12px 12px 0; min-height: 100vh; }
+
+/* Navigation rail: a floating glass column. */
+.rail {
+  top: 12px; height: calc(100vh - 24px); margin: 12px 12px 12px 12px; padding: 24px 8px 14px; width: 96px;
+  border-radius: 32px; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-edge-soft), var(--glass-shadow);
+}
+.rail .mark {
+  width: 56px; height: 56px; border-radius: 20px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);
+  box-shadow: 0 10px 26px var(--glass-glow);
+}
+a.mark:hover, button.mark:hover { border-radius: 28px; box-shadow: 0 14px 34px var(--glass-glow); }
+.rail .tab svg, .rail .tab b { width: 52px; height: 32px; padding: 5px 15px; border-radius: 16px; }
+.rail .tab[aria-selected="true"] svg, .rail .tab[aria-current="page"] b, .rail .tab[aria-current="page"] svg,
+.rail .tab[aria-pressed="true"] b, .rail .tab[aria-pressed="true"] svg, .rail .tab[aria-selected="true"] b,
+.rail-ind { background: var(--glass-tonal); color: var(--glass-on-tonal); }
+.rail .tab .x, .gauge, .rail .tabnew { background: var(--glass-off); }
+.rail .tabnew:hover { background: var(--glass-tonal); }
+.rail .tab:hover svg, .rail .tab:hover b { background: var(--glass-hover); }
+
+/* Front-screen version chip and the workspace bar sit straight on the field. */
+.mvl-provenance.mvl-provenance[data-state] { background: var(--glass-raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--glass-edge-soft); }
+.workspace-tools > .btn.sm { background: var(--glass-raised); color: var(--ink); box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow); }
+.workspace-host .workspace-tools select, .workspace-tools select { background-color: var(--glass-raised); box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow); }
+.workspace-tools select:hover { background-color: var(--glass-solid); }
+
+/* Workspace (dockview): every group is a glass panel; the tab strip is a glass pill above it. */
+html .dockview-theme-light.dockview-theme-material {
+  --dv-group-view-background-color: transparent;
+  --dv-tabs-and-actions-container-background-color: transparent;
+  --dv-activegroup-visiblepanel-tab-background-color: var(--glass-tonal);
+  --dv-activegroup-visiblepanel-tab-color: var(--glass-on-tonal);
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--glass-off);
+  --dv-separator-border: transparent;
+  --dv-context-menu-background-color: var(--glass-solid);
+  --dv-floating-border: 1px solid var(--glass-edge-soft);
+  --dv-floating-box-shadow: var(--glass-shadow-raised);
+}
+.dv-grid-view.dv-dockview, .dv-groupview { background: transparent; }
+/* Leave room for the panel's bottom edge and shadow inside the window. */
+.stage .workspace-dock { height: max(28rem, calc(100dvh - 13rem)); }
+.dockview-theme-material .dv-tabs-and-actions-container {
+  height: 56px; padding: 4px; border: 0; border-radius: 28px; box-sizing: border-box; margin: 0 0 10px;
+  background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-edge-soft), var(--glass-shadow);
+}
+.dockview-theme-material .dv-tab {
+  height: 48px; margin-right: 4px; border-radius: 24px; padding-left: 8px; font-weight: 600;
+  transition: background-color .2s var(--ease, ease), color .2s var(--ease, ease), box-shadow .2s, border-radius .35s var(--md-sys-motion-easing-spring);
+}
+.dockview-theme-material .dv-tab.dv-active-tab { font-weight: 720; box-shadow: inset 0 1px 0 var(--glass-edge-soft); }
+.dockview-theme-material .dv-tab.dv-inactive-tab:hover { background: var(--glass-hover); }
+.dockview-theme-material .dv-tab .dv-material-tab-close { border-radius: 24px; transition: opacity .15s, background-color .15s; }
+/* Close keeps its space and focus order; it shows on the active tab, on hover and on focus. Touch screens always show it. */
+@media (hover: hover) {
+  .dockview-theme-material .dv-tab.dv-inactive-tab .dv-material-tab-close { opacity: 0; }
+  .dockview-theme-material .dv-tab.dv-inactive-tab:is(:hover, :focus-within, :focus-visible) .dv-material-tab-close { opacity: 1; }
+}
+.dockview-theme-material .dv-tabs-container>.dv-tab.dv-material-sticky-tab:not(.dv-active-tab) { background-image: none; background-color: var(--glass-raised); }
+.dv-content-container {
+  border-radius: 32px; overflow: hidden;
+  background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-edge-soft), var(--glass-shadow);
+}
+.dv-groupview.dv-groupview-header-top > .dv-content-container { height: calc(100% - 66px); }
+.dv-sash { border-radius: 4px; }
+
+/* Running operations panel and floating panels. */
+.actpanel, .pn[data-dock] {
+  border-radius: 32px; background: var(--glass-raised); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-edge-soft), var(--glass-shadow);
+}
+
+/* ---------- Cards and content surfaces inside a panel ---------- */
+/* Cards are raised glass without their own blur (the panel already blurs), so nested glass stays crisp. */
+.card, .mcard, .empty, .cardlink, .task, .stat, .onb-tile, div.run, .gh-card {
+  background: var(--glass-card);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-edge-soft);
+}
+.card, .mcard, .gh-card { border-radius: 24px; }
+.card:hover { border-radius: 28px; }
+.mcard:hover, .cardlink:hover, .task:hover, .onb-tile:hover { box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-edge-soft), var(--glass-shadow); }
+.empty { border-radius: 32px; }
+.inset, .card div.run, .inset div.run, .ipbox { background: var(--glass-off); }
+.mcard .osb .osb-dot { box-shadow: 0 0 0 3px var(--glass-raised); }
+.hero { box-shadow: inset 0 1px 0 var(--glass-edge-soft), 0 18px 48px var(--glass-glow); }
+.rnav a[aria-current="page"] { background: var(--glass-tonal); color: var(--glass-on-tonal); }
+.rnav a:hover { background: var(--glass-hover); }
+.article pre, .article code { background: var(--glass-off); }
+.article pre code { background: transparent; }
+
+/* Quiet inner surfaces: notes, activity, phase lists, guidance quick forms, setup rows. */
+.note, .activity, .phases, .gd-quick, .onb-result, .onb-rows, .onb-sum li, .onb-pick button, .chipst {
+  background: var(--glass-off); box-shadow: inset 0 0 0 1px var(--glass-edge-soft);
+}
+.onb-dot { background: var(--glass-off); }
+.gd-fields textarea, .gd-quick textarea { background: var(--glass-field); box-shadow: inset 0 0 0 1px var(--glass-line); border-radius: 16px; }
+
+/* First-run setup: the field shows through a blurred veil; the card is raised glass. */
+.onb { background: color-mix(in srgb, var(--glass-base) 55%, transparent); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); }
+.onb-card { border-radius: 32px; }
+.onb-foot { background: transparent; }
+
+/* ---------- 3. Raised glass: menus, sheets, dialogs, palette, notifications ---------- */
+.scrim { background: color-mix(in srgb, var(--glass-base) 30%, rgb(20 30 50 / .26)); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
+[data-theme="dark"] .scrim { background: rgb(2 6 14 / .55); }
+.sheet, .m3-dialog, .pal, .ctx-menu, .tabcat, .rxpanel, .notify-centre, .onb-card, .vocab-celebrate-card, .tk-card {
+  background: var(--glass-raised); color: var(--ink);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-edge-soft), var(--glass-shadow-raised);
+}
+.sheet, .m3-dialog, .pal { border-radius: 32px; }
+.m3-dialog::backdrop, .pal::backdrop { background: rgb(20 30 50 / .22); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+[data-theme="dark"] .m3-dialog::backdrop, [data-theme="dark"] .pal::backdrop { background: rgb(2 6 14 / .55); }
+
+/* Command palette (PaletteGlass). */
+.pal-group { background: transparent; position: static; }
+.pal-list { scroll-padding-top: 8px; }
+.pal-search .search { background: var(--glass-field); box-shadow: inset 0 0 0 1px var(--glass-line); }
+.pal-opt:hover { background: var(--glass-hover); }
+.pal-opt[aria-selected="true"] { background: var(--glass-tonal); color: var(--glass-on-tonal); }
+.pal-keys kbd { background: var(--glass-off); }
+
+/* Context menu (MenusNotify). */
+.ctx-menu { border-radius: 24px; padding: 8px; }
+.ctx-item { border-radius: 14px; }
+.ctx-item:hover, .ctx-item:focus-visible { background: var(--glass-hover); }
+.ctx-key { background: transparent; color: var(--mute); }
+
+/* Notification centre: a raised glass sheet with glass cards. */
+.notify-centre { margin: 12px 12px 12px auto; height: calc(100vh - 24px); max-height: calc(100vh - 24px); border-radius: 32px; }
+.notify-item { background: var(--glass-card); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-edge-soft); border-radius: 22px; }
+.notify-item.unread { background: var(--glass-solid); color: var(--ink); }
+.toast { background: var(--md-sys-color-inverse-surface); box-shadow: var(--glass-shadow-raised); border-radius: 18px; }
+
+/* ---------- Components on glass (ComponentSheet) ---------- */
+/* Buttons: full pills that square off to 12px with a spring on press. */
+.btn, .m3-btn { border-radius: 9999px; transition: border-radius .35s var(--md-sys-motion-easing-spring), transform .2s var(--ease), background-color .2s, box-shadow .25s; }
+.btn.sm, .btn.primary.xl, .btn.big { border-radius: 9999px; }
+.btn:active:not(:disabled), .m3-btn:active, .btn.sm:active:not(:disabled), .btn.primary.xl:active:not(:disabled), .btn.big:active:not(:disabled) { border-radius: 12px; transform: scale(.97); }
+.btn, .btn.cyan, .m3-btn.tonal { background: var(--glass-tonal); color: var(--glass-on-tonal); }
+.btn.primary, .m3-btn.filled { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); box-shadow: 0 10px 26px var(--glass-glow); }
+.btn.primary:hover:not(:disabled) { box-shadow: 0 14px 34px var(--glass-glow); }
+.btn.light, .m3-btn.outlined { background: var(--glass-raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--glass-line-strong); }
+.btn.go { background: transparent; color: var(--md-sys-color-primary); box-shadow: none; }
+.btn.danger { background: var(--md-sys-color-error); color: var(--md-sys-color-on-error); }
+.btn.amber { background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
+.btn:disabled, .btn.btn:disabled, .btn.primary:disabled, .btn.danger:disabled, .btn.light:disabled { background: var(--glass-off); color: color-mix(in srgb, var(--ink) 50%, transparent); box-shadow: none; }
+.iconbtn:hover { background: var(--glass-hover); }
+.phead .btn.primary[data-create] { box-shadow: 0 14px 34px var(--glass-glow); }
+
+/* Connected button groups: tight inner corners, full outer corners, the chosen one becomes a pill with a check. */
+.seg:not(.sm):not(:has(> button:nth-child(4))) > button { background: var(--glass-off); }
+.seg:not(.sm):not(:has(> button:nth-child(4))) > button[aria-pressed="true"] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.seg:not(.sm):has(> button:nth-child(4)) > button { background: var(--glass-raised); box-shadow: inset 0 0 0 1px var(--glass-line); }
+.seg:not(.sm):has(> button:nth-child(4)) > button[aria-pressed="true"] { background: var(--glass-tonal); color: var(--glass-on-tonal); box-shadow: none; }
+
+/* Filter chips: 12px glass chips; the selected chip is tonal and shows a check. */
+.fchip, .seg.sm button, .chip { border-radius: 12px; background: var(--glass-raised); box-shadow: inset 0 0 0 1px var(--glass-line); color: var(--ink); }
+.fchip[aria-pressed="true"], .seg.sm button[aria-pressed="true"] { background: var(--glass-tonal); color: var(--glass-on-tonal); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent); border-radius: 12px; }
+.chipbtn { background: var(--glass-off); }
+.chipbtn[aria-pressed="true"], .rxbtn[aria-pressed="true"] { background: var(--glass-tonal); color: var(--glass-on-tonal); }
+
+/* Switches keep their check (polish.css); the off track reads on glass. */
+input[role="switch"] { background: var(--glass-field); box-shadow: inset 0 0 0 2px var(--glass-line-strong); }
+input[role="switch"]:checked { background: var(--md-sys-color-primary); box-shadow: 0 6px 16px var(--glass-glow); }
+
+/* Option switches (manager): a glass row; the handle carries a check when on. */
+.sw { background: var(--glass-card); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-edge-soft); }
+.sw .trk { background: var(--glass-field); box-shadow: inset 0 0 0 2px var(--glass-line-strong); }
+.sw[aria-checked="true"] .trk { background: var(--md-sys-color-primary); box-shadow: 0 6px 16px var(--glass-glow); }
+.sw[aria-checked="true"] .knob { display: grid; place-items: center; }
+.sw[aria-checked="true"] .knob::after {
+  content: ""; width: 14px; height: 14px; background: var(--md-sys-color-primary);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Fields: 16px raised glass boxes with a focus glow. */
+.field input, .field select, .field textarea, .search, .rxpanel .pat {
+  border-radius: 16px; background: var(--glass-field); box-shadow: inset 0 0 0 1px var(--glass-line);
+}
+.search { border-radius: 9999px; }
+.search:focus-within { border-radius: 20px; box-shadow: inset 0 0 0 2px var(--md-sys-color-primary), 0 0 0 4px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent); }
+.field input:hover, .field select:hover, .field textarea:hover { box-shadow: inset 0 0 0 1px var(--glass-line-strong); }
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-radius: 16px; background: var(--glass-solid);
+  box-shadow: inset 0 0 0 2px var(--md-sys-color-primary), 0 0 0 4px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
+}
+.field select option { background: var(--md-sys-color-surface-container); }
+.palbtn { background: var(--glass-raised); box-shadow: inset 0 0 0 1px var(--glass-line); }
+.palbtn kbd, .kbd { background: var(--glass-off); }
+
+/* Progress: active stages flow through three theme hues. */
+.bar, .bar.run::before { background: var(--glass-off); }
+.bar:not(.done):not(.fail) > i, .bar.run > i, .onb-bar > i {
+  background: linear-gradient(90deg, var(--glass-hue-a), var(--glass-hue-b), var(--glass-hue-d), var(--glass-hue-a));
+  background-size: 300% 100%;
+}
+.bar:not(.done):not(.fail) > i { animation: glass-flow 2.4s linear infinite; }
+.bar.run > i { animation: mv-wave calc(var(--mv-progress-dur, 300ms) * 3 + 1ms) linear infinite, glass-flow 2.4s linear infinite; }
+.onb-bar > i { animation: pl-fill .9s var(--ease, ease) both, glass-flow 2.4s linear infinite; }
+.mc-busy { background: var(--glass-tonal); color: var(--glass-on-tonal); }
+.mc-busy .bar > i, .mc-busy div.bar.run > i { background: linear-gradient(90deg, var(--glass-hue-a), var(--glass-hue-b), var(--glass-hue-d), var(--glass-hue-a)); background-size: 300% 100%; }
+@keyframes glass-flow { to { background-position: -300% 0; } }
+
+/* Pills on glass read as tinted chips. */
+.pill { box-shadow: inset 0 0 0 1px var(--glass-edge-soft); }
+
+/* ---------- Phones (390px wide and up) ---------- */
+@media (max-width: 720px) {
+  .stage { padding: 40px 0 104px; }
+  .rail {
+    left: 8px; right: 8px; bottom: 8px; top: auto; margin: 0; width: auto; height: 80px; padding: 8px;
+    border-radius: 28px; background: var(--glass-raised);
+  }
+  .dockview-theme-material .dv-tabs-and-actions-container { margin: 0 8px 8px; }
+  .dv-content-container { border-radius: 24px; margin: 0 8px; }
+  .notify-centre { margin: 8px; width: calc(100vw - 16px); height: calc(100vh - 16px); max-height: calc(100vh - 16px); border-radius: 28px; }
+  .card, .mcard { border-radius: 24px; }
+}
+
+/* ---------- Motion off and reduced motion: still frames that read ---------- */
+:root[data-motion="off"]::before, :root[data-motion="off"]::after, :root[data-motion="off"] body::before,
+:root[data-reduce-motion="true"]::before, :root[data-reduce-motion="true"]::after, :root[data-reduce-motion="true"] body::before,
+:root[data-motion="off"] :is(.bar > i, .onb-bar > i), :root[data-reduce-motion="true"] :is(.bar > i, .onb-bar > i) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="false"])::before, :root:not([data-reduce-motion="false"])::after, :root:not([data-reduce-motion="false"]) body::before,
+  :root:not([data-reduce-motion="false"]) :is(.bar > i, .onb-bar > i) { animation: none !important; }
+}
+
+/* Forced colours: the operating system draws the surfaces; drop the field and the blur. */
+@media (forced-colors: active) {
+  html::before, html::after, body::before { display: none; }
+  .rail, .dv-content-container, .dockview-theme-material .dv-tabs-and-actions-container, .sheet, .m3-dialog, .pal, .ctx-menu, .notify-centre, .card, .mcard {
+    -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid CanvasText;
+  }
+}

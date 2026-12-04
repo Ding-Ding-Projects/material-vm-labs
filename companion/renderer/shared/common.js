@@ -8,7 +8,7 @@
   const mql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function resolvedTheme(t) { return t === 'light' || t === 'dark' ? t : (mql && !mql.matches ? 'light' : 'dark'); }
   function applySeed(name) {
-    const all = window.MVL_SCHEMES || {}; const s = all[name] ? name : 'Violet';
+    const all = window.MVL_SCHEMES || {}; const s = all[name] ? name : 'Lagoon';
     const scheme = all[s] && all[s][document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
     const root = document.documentElement.style;
     if (scheme) for (const k in scheme) root.setProperty('--md-sys-color-' + k, scheme[k]);
@@ -19,7 +19,7 @@
     document.documentElement.dataset.themePref = t || 'system';
     document.documentElement.dataset.theme = resolvedTheme(t);
     if (reduce === true) document.documentElement.dataset.reduceMotion = 'true'; else if (reduce === false) delete document.documentElement.dataset.reduceMotion;
-    applySeed(document.documentElement.dataset.seed || store.get('mvl-seed') || 'Violet');
+    applySeed(document.documentElement.dataset.seed || store.get('mvl-seed') || 'Lagoon');
   }
   function initTheme() {
     applyTheme(store.get('mvl-theme') || 'system', store.get('mvl-reduce-motion') === 'true' ? true : undefined);
@@ -44,9 +44,9 @@
   function appearanceControls(onChange) {
     const box = document.createElement('div');
     box.className = 'appearance';
-    const seeds = Object.keys(window.MVL_SCHEMES || { Violet: 1 });
+    const seeds = Object.keys(window.MVL_SCHEMES || { Lagoon: 1 });
     box.innerHTML = `<div class="seg" role="group" aria-label="Theme">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button type="button" data-theme-pick="${v}">${l}</button>`).join('')}</div>
-<div class="swatches" role="group" aria-label="Seed colour">${seeds.map((s) => `<button type="button" class="swatch" data-seed-pick="${esc(s)}" aria-label="${esc(s)}" title="${esc(s)}"><i style="background:${esc((window.MVL_SCHEMES || {})[s] ? window.MVL_SCHEMES[s].seed : '#6750A4')}"></i></button>`).join('')}</div>
+<div class="swatches" role="group" aria-label="Seed colour">${seeds.map((s) => `<button type="button" class="swatch" data-seed-pick="${esc(s)}" aria-label="${esc(s)}" title="${esc(s)}"><i style="background:${esc((window.MVL_SCHEMES || {})[s] ? window.MVL_SCHEMES[s].seed : '#0B7DA3')}"></i></button>`).join('')}</div>
 <label class="switch-row"><span>Reduce motion</span><input type="checkbox" role="switch" data-motion-pick></label>`;
     function sync() {
       const pref = document.documentElement.dataset.themePref || 'system';

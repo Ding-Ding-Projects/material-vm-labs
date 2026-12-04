@@ -329,8 +329,16 @@ Status: **In progress**. [Full article](dim-sum-surprise.md).
 ### Material 3 design
 
 All apps and the site use Material 3 colour tokens, typography and shapes, with light, dark and
-system themes and six seed colours. A per-screen record of which Material 3 component each control
+system themes and seven seed colours (Lagoon is the default). A per-screen record of which Material 3 component each control
 uses is still to come.
+
+Status: **In progress**.
+
+### Soft glass look
+
+Glass panels over a drifting colour field in every app, with raised glass behind text, menus and
+fields, spring-shaped buttons and flowing progress. The shared layer is built; individual screen
+layouts follow. See [The soft glass look](soft-glass-look.md).
 
 Status: **In progress**.
 
