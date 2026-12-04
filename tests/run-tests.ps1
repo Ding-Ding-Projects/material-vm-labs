@@ -375,6 +375,30 @@ Check 'the guest scripts never read or write sign-in credentials' {
     -not ($g -match 'auth\.json|hosts\.yml|GH_TOKEN|OPENAI_API_KEY|--with-token|--with-api-key|password')
 }
 
+Check 'the guest tools keep the real reason: meaningful output lines, redaction, backoff and blockers' {
+    . (Join-Path $root 'src\MaterialVmLabs\Guest\guest-tools.ps1') -DefineOnly
+    $lines = Get-MvlMeaningfulLines @('', '  - ', '\', '[=====>    ] 45%', 'choco: Installing git...', 'choco: Installing git...',
+        'GET https://example.test/f.exe?sig=abc123 failed', 'token=ghp_abcdefghijklmnopqrstuvwx', ('x' * 400)) 12 300
+    $redacted = ($lines -join "`n") -notmatch 'abc123|ghp_abcdefghijklmnopqrstuvwx'
+    $items = @{ node = @{ status = 'failed' }; cli = @{ status = 'pending' } }
+    $blocked = (Get-MvlBlocker 'cli' $items) -eq 'node'
+    $items.node.status = 'done'
+    $free = $null -eq (Get-MvlBlocker 'cli' $items) -and $null -eq (Get-MvlBlocker 'git' $items)
+    $reason = Format-MvlReason @('Chocolatey: not available, skipped', 'winget: not available in this guest.')
+    ($lines.Count -eq 4) -and ($lines[0] -eq 'choco: Installing git...') -and ($lines[-1].Length -eq 300) -and $redacted -and
+        ((Get-MvlNetworkBackoff 1) -eq 5) -and ((Get-MvlNetworkBackoff 9) -eq 60) -and $blocked -and $free -and
+        ($reason -eq 'Chocolatey: not available, skipped. winget: not available in this guest.') -and
+        ((Get-MvlKnownToolPaths 'gh') -match 'GitHub CLI\\gh\.exe$')
+}
+Check 'personal wording for a guest keeps phrases that differ only in case and refuses what the apps refuse' {
+    $ok = & $mod { ConvertTo-MvlGuestWording -Json '{"schemaVersion":1,"entries":{"Refused":"Declined","REFUSED":"DECLINED"}}' }
+    $refused = 0
+    foreach ($bad in @('[]', '{"schemaVersion":2,"entries":{"a":"b"}}', '{"schemaVersion":1,"entries":{}}', '{"schemaVersion":1,"entries":{"a":1}}', '{"schemaVersion":1,"entries":{" ":"b"}}')) {
+        try { & $mod { param($j) ConvertTo-MvlGuestWording -Json $j } $bad | Out-Null } catch { $refused++ }
+    }
+    ($ok -match '"Refused":"Declined"') -and ($ok -match '"REFUSED":"DECLINED"') -and ($refused -eq 5)
+}
+
 Check 'every guest script that calls VBoxControl also looks in System32, where Guest Additions 7.x install it' {
     # Seen 2026-11-24 with Guest Additions 7.2.22: only the System32 copy exists, so a Program Files-only
     # path never signalled readiness and VirtualBox machine creation waited for its full timeout.

@@ -181,12 +181,43 @@ function New-MvlSeedIso {
     return (Get-Item -LiteralPath $IsoPath)
 }
 
+function ConvertTo-MvlGuestWording {
+    <# Validates personal wording JSON with the same rules as the apps' vocab.js validate() and returns it
+       as compact JSON. Phrases that differ only in case are distinct entries, so this uses a
+       case-sensitive parser rather than ConvertFrom-Json. Throws a plain reason; never echoes the content. #>
+    param([Parameter(Mandatory)][string]$Json)
+    if ($Json.Length -gt 2MB) { throw 'The wording file is larger than 2 MB.' }
+    Add-Type -AssemblyName System.Web.Extensions
+    $ser = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+    $ser.MaxJsonLength = 8MB
+    try { $data = $ser.DeserializeObject($Json) } catch { throw 'The wording is not valid JSON.' }
+    if (-not ($data -is [System.Collections.Generic.IDictionary[string, object]])) { throw 'The wording must be a JSON object.' }
+    if (-not $data.ContainsKey('schemaVersion') -or -not ($data['schemaVersion'] -is [int]) -or $data['schemaVersion'] -ne 1) { throw 'Unsupported wording schemaVersion; expected 1.' }
+    $entries = $(if ($data.ContainsKey('entries')) { $data['entries'] } else { $null })
+    if (-not ($entries -is [System.Collections.Generic.IDictionary[string, object]])) { throw 'The wording needs an "entries" object.' }
+    if ($entries.Count -eq 0) { throw 'The wording "entries" object is empty.' }
+    $clean = New-Object 'System.Collections.Generic.Dictionary[string,object]' ([StringComparer]::Ordinal)
+    foreach ($k in $entries.Keys) {
+        $v = $entries[$k]
+        if (-not ($v -is [string])) { throw 'Every wording value must be text.' }
+        if (-not $k.Trim()) { throw 'A wording entry has an empty phrase.' }
+        if (($k + $v) -match '[\x00-\x1f]') { throw 'A wording entry contains a control character.' }
+        $clean[$k] = $v
+    }
+    $out = New-Object 'System.Collections.Generic.Dictionary[string,object]' ([StringComparer]::Ordinal)
+    $out['schemaVersion'] = 1
+    $out['entries'] = $clean
+    return $ser.Serialize($out)
+}
+
 function New-MvlSeed {
     <# Writes the per-VM seed folder (answer file + guest scripts) and its ISO into the VM folder. #>
     param(
         [Parameter(Mandatory)]$State,
         [Parameter(Mandatory)][string]$Password,
-        [switch]$WaiveTpmRequirement
+        [switch]$WaiveTpmRequirement,
+        # Validated personal wording JSON for the guest Setup app; only for a machine created for "you".
+        [string]$WordingJson
     )
     $vmDir = Get-MvlVmDir $State.name
     $seedDir = Join-Path $vmDir 'seed'
@@ -201,8 +232,12 @@ function New-MvlSeed {
     $share = if ($State.PSObject.Properties['sharedFolder'] -and $State.sharedFolder) { $State.sharedFolder } else { $null }
     if ($tools) { Copy-Item -LiteralPath (Join-Path $script:MvlModuleRoot 'Guest\guest-tools.ps1') -Destination (Join-Path $seedDir 'mvl\guest-tools.ps1') }
     if ($owner -eq 'you') { Copy-Item -LiteralPath (Get-MvlGuestSetupExe) -Destination (Join-Path $seedDir 'mvl\MaterialVmLabsSetup.exe') }
-    [ordered]@{ name = $State.name; hypervisor = $State.hypervisor; project = $State.project; owner = $owner; tools = $tools; share = $share } |
-        ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $seedDir 'mvl\seed.json') -Encoding ASCII
+    $seedData = [ordered]@{ name = $State.name; hypervisor = $State.hypervisor; project = $State.project; owner = $owner; tools = $tools; share = $share }
+    # The wording stays one JSON string inside the seed, so its phrases keep their exact spelling and case
+    # through every read and write on the way to the guest Setup app.
+    if ($WordingJson -and $owner -eq 'you') { $seedData['wording'] = $WordingJson }
+    # UTF-8 with a byte order mark: Windows PowerShell 5.1 reads it back correctly, and wording may hold any language.
+    $seedData | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $seedDir 'mvl\seed.json') -Encoding UTF8
     $iso = New-MvlSeedIso -SourceDir $seedDir -IsoPath (Join-Path $vmDir 'seed.iso')
     for ($i = 1; $i -le 10; $i++) {
         try { Remove-Item -LiteralPath $seedDir -Recurse -Force -ErrorAction Stop; break }

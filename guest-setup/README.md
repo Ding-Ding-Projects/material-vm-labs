@@ -2,7 +2,9 @@
 
 README for the guest-side Setup app. It runs INSIDE a Windows 11 lab machine at the owner's
 first sign-in and walks through six steps: Tools, Codex desktop, Codex CLI, Sign in,
-Shared folder, Ready. The look is plain Material Design 3 (baseline dark scheme, seed #6750A4).
+Shared folder, Ready. The look is the soft glass look of the host apps (design/canvases/10-soft-glass):
+translucent glass panels over a dark colour field, Lagoon cyan seed #0B7DA3, with the Windows 11
+acrylic backdrop on 22H2 and later (otherwise the colour field is opaque and looks the same).
 
 ## Build
 
@@ -37,7 +39,7 @@ a drag strip with Material 3 icon buttons for minimise, maximise and close. Unde
 folds into a compact top app bar. Material 3 components: a circular progress indicator for overall
 progress, one list item per tool with its own small indicator, a stepper with a linear track per step,
 filled, tonal, outlined and text buttons (40 px, fully rounded), 12 px cards and linear progress.
-Colours are Material 3 tokens in `App.xaml` (mirrored in `Palette`). Segoe UI Variable (Roboto Flex is
+Colours are the soft glass tokens in `App.xaml` (mirrored in `Palette`). Segoe UI Variable (Roboto Flex is
 not bundled with WPF) and Cascadia Mono.
 
 Takeovers: when a tool finishes, a full-window success surface shows a check, the tool, version, command,
@@ -60,6 +62,22 @@ A crash writes `setup-crash.log` beside the state file and shows a message inste
 `App.xaml(.cs)` startup and `--first-run`; `MainWindow.xaml(.cs)` view; `ViewModels/` (`MainViewModel`,
 bindable items); `Services/` (`StateService`, `ProcessRunner`, `SignInService`, `LogTail`); `Controls/` (`RingProgress`); `Models/SetupState.cs`.
 Build output (`bin/`, `obj/`, `out/`) is ignored.
+
+## Tool states and reasons
+
+Each tool shows an icon and a state: installed, installing, waiting, waiting for the network, failed or
+blocked. The state file can carry `network` (`checking`, `waiting`, `ready`, `unreachable` with a
+detail), and per tool `route`, `exitCode`, `attempts` and `output` (the last meaningful lines of a
+failed install). A failed tool's whole reason is shown as wrapped, selectable text, never cut off.
+Retry runs the tools task again; it skips everything already installed.
+
+## Personal wording
+
+`Localization/Wording.cs` reads `wording` (a JSON string) from `C:\MaterialVmLabs\seed.json`, validated
+like the apps' `vocab.js`, and applies it after the language to every visible string: whole words,
+longest phrase first, case kept, exact technical text untouched. With no wording in the seed nothing
+changes. `MVL_SETUP_SEED` points it at a practice seed. The content is never logged.
+`tests/guest-setup-wording` checks the rules on any OS with the .NET SDK.
 
 ## Display language
 

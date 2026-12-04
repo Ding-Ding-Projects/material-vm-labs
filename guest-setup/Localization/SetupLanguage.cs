@@ -19,7 +19,11 @@ internal static class SetupLanguage
 
     public static void Select(string? mode) => Mode = mode is "yue" or "bi" ? mode : "en";
 
-    public static string Text(string english)
+    // Every visible string goes through here: the chosen language first, then the owner's personal
+    // wording from the seed (if the host applied one), the same order the host apps use.
+    public static string Text(string english) => Wording.Apply(Localize(english));
+
+    static string Localize(string english)
     {
         if (Mode == "en" || !Cantonese.TryGetValue(english, out string? translated)) return english;
         if (Mode == "yue") return translated;
@@ -27,7 +31,11 @@ internal static class SetupLanguage
     }
 
     public static string Format(string template, params object[] values) =>
-        string.Format(CultureInfo.CurrentCulture, Text(template), values);
+        Wording.Apply(string.Format(CultureInfo.CurrentCulture, Localize(template), values));
+
+    // A visible string that is not translated (a tool or machine name, a reason from the install script):
+    // only the personal wording applies.
+    public static string Words(string text) => Wording.Apply(text);
 
     public static void UpdateWindowResources(ResourceDictionary resources)
     {

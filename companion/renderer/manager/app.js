@@ -654,6 +654,9 @@ ${working}${failBox}
         const size = SIZES.find((s) => s.id === form.size);
         const pw = f('pw').value;
         const params = { name, project: f('project').value.trim() || 'general', hv: form.hv, mem: size.mem, cpus: size.cpus, net: form.net, user: f('user').value.trim() || 'mvlbuilder', for: form.who, os: form.os, tools: form.os === 'windows' ? form.tools : undefined, share: form.share, requireTpm: form.os === 'windows' && f('tpm').checked, randomPassword: f('rand').checked, secret: f('rand').checked ? '' : pw };
+        // The applied personal wording follows into a Windows machine made for you, so its Setup app uses the same words.
+        const wording = form.who === 'you' && form.os === 'windows' && window.MVLVocab && window.MVLVocab.forGuest ? window.MVLVocab.forGuest() : null;
+        if (wording) params.wording = wording;
         f('pw').value = ''; close();
         const job = startJob(`Create ${name} (unattended install, about 13 minutes)`, 'new', params, { okText: 'The lab machine is ready at a clean baseline.' });
         if (onStarted) onStarted(name, job);
