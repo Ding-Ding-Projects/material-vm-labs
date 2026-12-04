@@ -349,7 +349,7 @@
    "page": "uh-features",
    "is_interactive": true
   },
-  "OakKayRecords.dc.html": {
+  "RepositoryRecords.dc.html": {
    "x": 1960,
    "y": 0,
    "w": 1440,
@@ -485,7 +485,7 @@
   "UpdatesGlass.dc.html",
   "MinecraftGlass.dc.html",
   "FeatureChecklist.dc.html",
-  "OakKayRecords.dc.html",
+  "RepositoryRecords.dc.html",
   "DocsHome.dc.html",
   "DocsArticle.dc.html",
   "DocsCanvas.dc.html",
@@ -810,13 +810,13 @@
    "fill": "yellow",
    "text": "required features checklist for Material VM Labs (every app, the docs site and the repository).\n\nShows: all 121 catalogue ids whose Applies to covers a app, the docs site or the repository, grouped as in FEATURES.md, each with its name, what it applies to, and the board on this canvas that draws it. Status says Not checked everywhere on purpose: the lead fills real status from the completeness inventory. Two rows are marked as gaps to confirm (no job workflows, no accounts). Eight catalogue ids do not apply (Status Hub only, maintainer only, game only) and are listed at the bottom.\n\nTry: filter by group. Tweaks seed, dark, motion.\n\nNothing here claims a feature is built."
   },
-  "s_OakKayRecords": {
+  "s_RepositoryRecords": {
    "x": 3480,
    "y": 0,
    "w": 360,
    "page": "uh-features",
    "fill": "yellow",
-   "text": "The Oak Kay-side required features in one place, so they are on the canvas.\n\nShows: a release with its files (Setup.exe, RELEASES, full and delta .nupkg), workflow start, finish and duration in UTC, line counts counted by the release workflow, a dim sum code name with its public photo reference; the tabbed README; one-command entry points (build.bat, build-installer.bat, download-dependencies.bat, mvl.bat with the setup TUI); the records files the repository carries; the layout workaround matrix (viewport, language, theme, scale) for built surfaces; and the pre-dewed screen recording slot.\n\nTry: switch README tabs. Tweaks seed, dark, motion, stage (loaded, empty: matrix not run).\n\nTimes and counts are illustrative, not real release data. File names are the real ones in the repository."
+   "text": "The repository-side required features in one place, so they are on the canvas.\n\nShows: a release with its files (Setup.exe, RELEASES, full and delta .nupkg), workflow start, finish and duration in UTC, line counts counted by the release workflow, a dim sum code name with its public photo reference; the tabbed README; one-command entry points (build.bat, build-installer.bat, download-dependencies.bat, mvl.bat with the setup TUI); the records files the repository carries; the layout workaround matrix (viewport, language, theme, scale) for built surfaces; and the pre-dewed screen recording slot.\n\nTry: switch README tabs. Tweaks seed, dark, motion, stage (loaded, empty: matrix not run).\n\nTimes and counts are illustrative, not real release data. File names are the real ones in the repository."
   },
   "t_uh-features": {
    "x": 0,

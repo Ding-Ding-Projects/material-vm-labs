@@ -30,7 +30,7 @@ as built: each board's note says what it stands for and what is unbuilt.
 | Settings and personalisation | SettingsGlass, PersonalGlass, AppearanceGlass |
 | Safety, locks and records | SuperConfirm, LocksGlass, AuthGlass, RecordsGlass, ChangelogDocs |
 | Built-in tools | ConverterBase64, StudioJson, DiskOllama, DrawExtensions, UpdatesGlass, MinecraftGlass |
-| Required features | FeatureChecklist (every applicable catalogue id and the board that covers it), OakKayRecords |
+| Required features | FeatureChecklist (every applicable catalogue id and the board that covers it), RepositoryRecords |
 | Docs site | DocsHome, DocsArticle, DocsCanvas, DocsPhone |
 | Phone boards | PhoneMachines, PhoneDetail, PhoneSettings, PhoneTabs |
 | Build and Docs apps | BuildApp, DocsReader |
