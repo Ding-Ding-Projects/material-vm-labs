@@ -124,16 +124,8 @@ p.mvl-provenance[data-state="unavailable"], .mvl-provenance.mvl-provenance[data-
 .onb-bar > i { transform-origin: left; animation: pl-fill .9s var(--ease, ease) both; }
 @keyframes pl-fill { from { transform: scaleX(0); } }
 .onb-step[aria-current="step"] .onb-dot { border-radius: 10px; }
-.onb-tiles { counter-reset: onbt; }
-.onb-tile { counter-increment: onbt; gap: 8px; padding: 20px; border-radius: 24px; transition: transform .25s var(--ease, ease), box-shadow .25s; }
+.onb-tile { gap: 8px; padding: 20px; border-radius: 24px; transition: transform .25s var(--ease, ease), box-shadow .25s; }
 .onb-tile:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgb(0 0 0 / .10); }
-.onb-tile::before {
-  content: counter(onbt); width: 40px; height: 40px; margin-bottom: 4px; display: grid; place-items: center;
-  border-radius: 14px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);
-  font: 800 16px/1 var(--display);
-}
-.onb-tile:nth-child(2)::before { border-radius: 50%; background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
-.onb-tile:nth-child(3)::before { border-radius: 14px 22px 14px 22px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 
 /* ---------- Material 3 Expressive finish for every element ---------- */
 /* Pickers of two or three choices become a connected button group: full outer corners, tight inner

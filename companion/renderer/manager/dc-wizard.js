@@ -14,6 +14,8 @@
     ['media', 'Installation media'],
     ['review', 'Review and create']
   ];
+  // The icon each step shows until it is done; done steps show a filled check (UglyFixes board, spot 4).
+  const STEP_ICON = { intro: 'info', domain: 'dns', password: 'password', media: 'album', review: 'fact_check' };
 
   // Same rules as the CLI's Get-MvlNetbiosSuggestion: first label with a letter, up to 15 characters.
   function netbiosFor(domain, computer) {
@@ -61,7 +63,8 @@
 
     // DomainWizard (design/canvases/10-soft-glass): the steps in a side column, the current step beside them.
     openSheet(`<div class="dcw-side"><span class="eyebrow">New domain controller</span><h2 data-title>Make a domain controller</h2>
-<ol class="dcw-steps" aria-label="Steps">${STEPS.map(([id, label], i) => `<li data-stepdot="${i}"><span class="dcw-num" aria-hidden="true">${i + 1}</span><span class="dcw-lab">${esc(label)}<span class="dcw-when" data-when></span></span></li>`).join('')}</ol>
+<ol class="dcw-steps" aria-label="Steps">${STEPS.map(([id, label], i) => `<li data-stepdot="${i}"><span class="dcw-num" aria-hidden="true">${window.MVLIcon.html(STEP_ICON[id])}</span><span class="dcw-lab">${esc(label)}<span class="dcw-when" data-when></span></span></li>`).join('')}</ol>
+<div class="dcw-pbar" aria-hidden="true"><i data-pbar></i></div>
 <p class="small dcw-note">Windows Server 2025, promoted to a domain controller by the command line. The install runs unattended and can take about an hour.</p></div>
 <div class="dcw-main"><span class="eyebrow dcw-stepof" data-stepof></span>
 <div class="dcw-body" data-body tabindex="-1"></div>
@@ -103,7 +106,11 @@
           li.classList.toggle('done', i < w.step); li.classList.toggle('now', i === w.step);
           if (i === w.step) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
           li.querySelector('[data-when]').textContent = i < w.step ? 'Done' : i === w.step ? 'Now' : 'Later';
+          const ic = li.querySelector('.dcw-num .ms');
+          ic.dataset.icon = i < w.step ? 'check_circle' : STEP_ICON[STEPS[i][0]];
+          ic.classList.toggle('fill', i <= w.step);
         }
+        el.querySelector('[data-pbar]').style.width = Math.round(((w.step + 0.5) / STEPS.length) * 100) + '%';
         el.querySelector('[data-stepof]').textContent = `Step ${w.step + 1} of ${STEPS.length}`;
         el.querySelector('[data-back]').hidden = w.step === 0;
         el.querySelector('[data-next]').textContent = id === 'review' ? 'Create domain controller' : 'Next';

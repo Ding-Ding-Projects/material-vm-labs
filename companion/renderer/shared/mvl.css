@@ -366,12 +366,20 @@ div.bar.run, .card div.bar.run, .inset div.bar.run { min-height: 0; padding: 0; 
 
 /* Appearance controls and the personal vocabulary control */
 .appearance { display: flex; flex-direction: column; gap: 16px; }
-.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-.swatch { width: 48px; height: 48px; border-radius: 24px; border: 0; padding: 0; background: transparent; cursor: pointer; display: grid; place-items: center; transition: transform var(--morph); }
-.swatch:hover { transform: scale(1.08); }
-.swatch i { width: 34px; height: 34px; border-radius: 17px; display: block; transition: border-radius var(--morph), transform var(--morph); }
-.swatch[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--ink); border-radius: 16px; }
-.swatch[aria-pressed="true"] i { border-radius: 10px; transform: rotate(45deg); }
+/* Colour swatches (UglyFixes board, spot 6): a 40 px disc in a 48 px target, named by label and
+   tooltip; the chosen one shows a check and morphs to a squircle with a ring, and its name sits beside the row. */
+.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.swatch { width: 48px; height: 48px; border-radius: 24px; border: 0; padding: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+.swatch i { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; color: #fff; transition: border-radius var(--morph), box-shadow var(--morph), transform var(--morph); }
+.swatch:hover i { transform: scale(1.06); }
+.swatch .sw-check { --ms-size: 22px; opacity: 0; transform: scale(.4); transition: opacity var(--fade), transform var(--morph); text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
+.swatch[aria-pressed="true"] i { border-radius: 14px; box-shadow: 0 0 0 2px var(--md-sys-color-surface, #fff), 0 0 0 4px var(--ink); }
+.swatch[aria-pressed="true"] .sw-check { opacity: 1; transform: none; }
+.swatch:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 0; }
+.swatch-name { flex-basis: 100%; margin: 2px 0 0 6px; font: 600 14px/20px var(--body); color: var(--ink); }
+.swatch-name:empty { display: none; }
+:root[data-motion="off"] :is(.swatch i, .swatch .sw-check), :root[data-reduce-motion="true"] :is(.swatch i, .swatch .sw-check) { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion="false"]) :is(.swatch i, .swatch .sw-check) { transition: none !important; } }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; font: var(--md-sys-typescale-body-large); }
 input[role="switch"] { appearance: none; width: 56px; height: 34px; border-radius: 17px; background: var(--md-sys-color-surface-container-highest); box-shadow: inset 0 0 0 2px var(--md-sys-color-outline); position: relative; cursor: pointer; flex: none; margin: 0; transition: background-color var(--fade); }
 input[role="switch"]::before { content: ''; position: absolute; top: 9px; left: 9px; width: 16px; height: 16px; border-radius: 8px; background: var(--md-sys-color-outline); transition: all var(--morph); }

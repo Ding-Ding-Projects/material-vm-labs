@@ -5,7 +5,9 @@
 (function () {
   const REPO_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\/[A-Za-z0-9._-]{1,100}$/;
   const LABEL_RE = /^[A-Za-z0-9._-]{1,50}$/;
-  const STEPS = ['repository', 'Machine', 'Name and labels', 'Host it'];
+  // Wizard steps: sentence-case label and the icon each step shows until it is done (UglyFixes board, spot 4).
+  const STEPS = ['Repository', 'Machine', 'Name and labels', 'Host it'];
+  const STEP_ICON = ['book', 'computer', 'label', 'rocket_launch'];
   const PROGRESS = [['private', 'Private check'], ['token', 'Registration token'], ['install', 'Installed'], ['online', 'Online']];
   const WORD = { '': 'Waiting', run: 'Working', ok: 'Done', fail: 'Failed' };
   const DOT = { '': '', run: 'cyan', ok: 'lime', fail: 'red' };
@@ -28,16 +30,31 @@
     const machSearch = makeSearch({ placeholder: 'Filter machines by name, project or system', label: 'Filter machines', onChange: () => renderMachineList() });
     const dutySearch = makeSearch({ placeholder: 'Search the self-hosted runners on duty', label: 'Search the self-hosted runners on duty', onChange: () => renderDuty() });
 
-    panel.innerHTML = `<div class="gh-top"><span class="chip" id="ghChip" role="status"></span><button type="button" class="btn sm" id="ghRecheck">Check GitHub sign-in</button></div>
+    panel.innerHTML = `<div class="gh-top"><span class="chip st-chip" id="ghChip" role="status"></span><button type="button" class="btn sm tonal" id="ghRecheck">${window.MVLIcon.html('sync')}Check GitHub sign-in</button><p class="small gh-why" id="ghWhy" hidden></p></div>
 <section class="card gh-card" id="ghAssist" aria-label="Host a self-hosted runner"></section>
 <section class="gh-duty" aria-labelledby="ghDutyH"><div class="row" style="align-items:baseline"><h2 id="ghDutyH" style="margin:0;font-size:22px">self-hosted runners on duty</h2><span class="small" id="ghDutyN"></span><span class="grow"></span><button type="button" class="btn sm" id="ghLive">Check live state</button></div><div class="small" id="ghLiveMsg" role="status"></div><div class="gh-dutylist" id="ghDuty"></div></section>`;
     const assist = $('#ghAssist', panel);
 
     // ---------- GitHub sign-in ----------
+    // The chip states one whole fact with an icon, from the real gh answer only (UglyFixes board, spot 3).
+    // A login is shown only when gh returned one; nothing is guessed.
+    const SIGNIN = 'Sign in to GitHub with gh auth login first.';
     function renderChip() {
-      const c = $('#ghChip', panel);
-      if (!W.ghChecked) { c.innerHTML = '<i></i>Checking GitHub sign-in'; return; }
-      c.innerHTML = W.gh && W.gh.ok ? `<i class="on"></i>gh signed in · ${esc(W.gh.login)}` : `<i class="bad"></i>${esc((W.gh && W.gh.error) || 'GitHub sign-in unknown')}`;
+      const c = $('#ghChip', panel), why = $('#ghWhy', panel), btn = $('#ghRecheck', panel);
+      const I = (n, fill) => window.MVLIcon.html(n, { fill: !!fill });
+      btn.disabled = !W.ghChecked;
+      why.hidden = true; why.textContent = '';
+      if (!W.ghChecked) { c.className = 'chip st-chip busy'; c.innerHTML = I('progress_activity') + '<span>Checking GitHub sign-in</span>'; return; }
+      if (W.gh && W.gh.ok) {
+        const login = String(W.gh.login || '').trim();
+        c.className = 'chip st-chip ok';
+        c.innerHTML = I('verified_user', true) + (login ? `<span>Signed in to GitHub as <b class="mono">${esc(login)}</b></span>` : '<span>Signed in to GitHub</span>');
+        return;
+      }
+      const err = String((W.gh && W.gh.error) || '');
+      if (err === SIGNIN) { c.className = 'chip st-chip bad'; c.innerHTML = I('lock') + '<span>Not signed in to GitHub</span>'; why.textContent = 'Run gh auth login, then check again.'; why.hidden = false; return; }
+      c.className = 'chip st-chip warn'; c.innerHTML = I('warning', true) + '<span>GitHub sign-in could not be checked</span>';
+      why.textContent = err || 'gh gave no reason.'; why.hidden = false;
     }
     async function checkGh() {
       W.ghChecked = false; renderChip();
@@ -59,8 +76,15 @@
 
     // ---------- the assist ----------
     function render() {
-      const tabs = STEPS.map((l, i) => `<button type="button" class="gh-tab" role="tab" aria-label="Step ${i + 1}: ${esc(l)}" id="ghtab-${i}" aria-selected="${W.step === i}" aria-controls="ghpanel" tabindex="${W.step === i ? 0 : -1}" data-step="${i}" ${reachable(i) && !W.hosting ? '' : 'disabled'}><span class="n">${i + 1}</span>${esc(l)}</button>`).join('');
-      assist.innerHTML = `<div class="gh-tabs" role="tablist" aria-label="self-hosted runner steps">${tabs}</div><div class="gh-body gh-rise" id="ghpanel" role="tabpanel" aria-labelledby="ghtab-${W.step}">${body()}</div><div class="gh-foot" id="ghFoot"></div>`;
+      // Done steps show a filled check; the current step is a raised pill with its own filled icon.
+      const doneStep = (i) => (W.done ? true : i < W.step && valid(i));
+      const tabs = STEPS.map((l, i) => {
+        const done = doneStep(i), cur = W.step === i;
+        const ic = window.MVLIcon.html(done ? 'check_circle' : STEP_ICON[i], { fill: done || cur, cls: 'gh-tic' });
+        return `<button type="button" class="gh-tab${done ? ' done' : ''}" role="tab" aria-label="Step ${i + 1} of ${STEPS.length}: ${esc(l)}${done ? ', done' : ''}" id="ghtab-${i}" aria-selected="${cur}" aria-controls="ghpanel" tabindex="${cur ? 0 : -1}" data-step="${i}" ${reachable(i) && !W.hosting ? '' : 'disabled'}>${ic}<span class="gh-tl">${esc(l)}</span></button>`;
+      }).join('');
+      const pct = W.done ? 100 : Math.round(((W.step + 0.5) / STEPS.length) * 100);
+      assist.innerHTML = `<div class="gh-tabs" role="tablist" aria-label="self-hosted runner steps">${tabs}</div><div class="gh-pbar" role="progressbar" aria-label="Runner setup progress" aria-valuemin="0" aria-valuemax="${STEPS.length}" aria-valuenow="${W.done ? STEPS.length : W.step + 1}" aria-valuetext="Step ${W.step + 1} of ${STEPS.length}"><i style="width:${pct}%"></i></div><div class="gh-body gh-rise" id="ghpanel" role="tabpanel" aria-labelledby="ghtab-${W.step}">${body()}</div><div class="gh-foot" id="ghFoot"></div>`;
       mountBody(); renderFoot();
     }
     function body() {

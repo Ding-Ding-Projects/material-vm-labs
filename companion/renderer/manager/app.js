@@ -423,11 +423,14 @@
   $('#gFilter', P.machines).addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; state.filter = b.dataset.f; for (const x of $('#gFilter', P.machines).querySelectorAll('[data-f]')) x.setAttribute('aria-pressed', String(x === b)); renderMachines(); });
   // The filter chips are always visible; the one statistic not shown in the header (the last fresh
   // build) sits at the end of the same row. The header counts carry the rest.
-  // A header search that can collapse; collapsed, it says whether a search is still narrowing the list.
-  function collapsibleSearch(id, search) {
-    const c = window.MVLPanels.collapsible({ id, label: 'Search', content: search.el, summary: () => (search.active() ? `Search on: "${search.term()}"` : 'No search on') });
-    search.input.addEventListener('input', () => c.refresh());
-    return c;
+  // A header search that can be hidden: an icon button at the end of the field hides it, and a round
+  // search button in the page header brings it back (UglyFixes board, spot 2). Pressing / shows and
+  // focuses it. Hidden, a chip beside that button says whether a search is still narrowing the list.
+  const hideables = {};
+  function hideableSearch(id, page, search) {
+    const h = window.MVLPanels.hideableSearch({ id, search });
+    hideables[page] = h;
+    return h;
   }
 
   function machineText(m) { const p = plan(m); return [m.Name, m.Project, m.Hypervisor, m.Status, m.Power, m.Network, m.IP, m.User, p.pill[0], p.meta.hypervisorVersion].join(' '); }
@@ -816,8 +819,11 @@ ${working}${failBox}
 
   // ---------- Receipts ----------
   const recSearch = makeSearch({ placeholder: 'Search receipts', label: 'Search receipts', onChange: () => renderReceipts() });
-  P.receipts.innerHTML = '<div class="row rbar"><span class="small" id="rInfo"></span><span class="grow"></span><button type="button" class="btn sm" id="rFolder">Open runs folder</button><button type="button" class="btn sm" id="rRefresh">Refresh</button></div><div class="runlist" id="rList"></div>';
-  pageHead('receipts', 'Receipts', 'No receipts yet', collapsibleSearch('receipts-search', recSearch).el, () => p1 && p1.exportReceipts());
+  // UglyFixes board, spot 3: the toolbar names what it is and carries the real count, not an empty bar.
+  P.receipts.innerHTML = `<div class="row rbar" role="group" aria-labelledby="rCount">${icon('receipt_long', { cls: 'rb-ic' })}<span class="rb-title"><b id="rCount" role="status">Reading receipts</b><span class="small" id="rInfo"></span></span><button type="button" class="btn sm rb-folder" id="rFolder" title="Open the runs folder">${icon('folder_open')}Runs folder</button><button type="button" class="iconbtn" id="rRefresh" aria-label="Refresh receipts" title="Refresh receipts">${icon('refresh')}</button></div><div class="runlist" id="rList"></div>`;
+  let receiptsRead = false;
+  const recHide = hideableSearch('receipts-search', 'receipts', recSearch);
+  recHide.mount(pageHead('receipts', 'Receipts', 'No receipts yet', recHide.el, () => p1 && p1.exportReceipts()));
   const receiptText = (r) => [r.runId, r.repository, r.commit, r.verdict, r.machine && r.machine.name, r.machine && r.machine.project].join(' ');
   $('#rFolder', P.receipts).addEventListener('click', () => api.openFolder('runs'));
   $('#rRefresh', P.receipts).addEventListener('click', refreshReceipts);
@@ -825,7 +831,9 @@ ${working}${failBox}
   function renderReceiptCards() {
     const list = $('#rList', P.receipts), info = $('#rInfo', P.receipts);
     setHead('receipts', state.receipts.length ? `${state.receipts.length} receipt${state.receipts.length === 1 ? '' : 's'}` : 'No receipts yet');
-    info.textContent = state.receiptsDir ? `${state.receipts.length} receipts in ${state.receiptsDir}` : '';
+    const n = state.receipts.length;
+    $('#rCount', P.receipts).textContent = !receiptsRead ? 'Reading receipts' : recSearch.active() && !recSearch.invalid() ? `${state.receipts.filter((r) => recSearch.test(receiptText(r))).length} of ${n} receipts` : n === 1 ? '1 receipt' : `${n} receipts`;
+    info.textContent = state.receiptsDir ? `Stored in ${state.receiptsDir}` : '';
     if (recSearch.invalid()) { list.innerHTML = '<div class="errbox">That regex pattern is not valid, so nothing was filtered.</div>'; return; }
     let rs = state.receipts;
     if (recSearch.active()) { rs = rs.filter((r) => recSearch.test(receiptText(r))); recSearch.setStatus(rs.length + ' of ' + state.receipts.length + ' receipts'); }
@@ -838,7 +846,7 @@ ${working}${failBox}
 <dl class="kv"><dt>Machine</dt><dd>${r.machine ? `<span class="mname">${esc(r.machine.name)}</span> ${esc([r.machine.hypervisor, r.machine.memoryMB ? fmtGB(r.machine.memoryMB) : '', r.machine.cpus ? r.machine.cpus + ' vCPU' : '', r.machine.network].filter(Boolean).join(' · '))}` : 'unknown'}</dd><dt>Run time</dt><dd>${esc(r.hostMinutes != null ? r.hostMinutes + ' min' : 'unknown')}</dd><dt>Entrypoints</dt><dd>${r.entrypoints.map((e) => esc((e.name || 'entry') + ': ' + (e.result || '?'))).join(' · ') || 'none recorded'}</dd>${sf ? `<dt>Acquired</dt><dd>${esc(sf.replace('dependencies acquired: ', ''))}</dd>` : ''}<dt>Run id</dt><dd class="mono">${esc(r.runId)}</dd></dl></article>`;
     }).join('');
   }
-  async function refreshReceipts() { const r = await api.receipts(); state.receipts = r.receipts || []; state.receiptsDir = r.dir; renderReceipts(); renderMachines(); for (const n of state.machineTabs) updateMachine(n); }
+  async function refreshReceipts() { const r = await api.receipts(); receiptsRead = true; state.receipts = r.receipts || []; state.receiptsDir = r.dir; renderReceipts(); renderMachines(); for (const n of state.machineTabs) updateMachine(n); }
 
   // ---------- Media ----------
   // Cards are drawn by media-view.js (OperationsMedia board); the behaviour stays here.
@@ -1021,38 +1029,97 @@ ${working}${failBox}
   MvlDocsReader.mount($('#docRoot', P.docs), window.mvlDocs);
 
   // ---------- Settings ----------
-  P.settings.innerHTML = `<div class="cols"><section class="card"><span class="eyebrow">State</span><label class="field">State root (machines, runs, media)<input id="sRoot" class="mono" autocomplete="off" spellcheck="false"></label><p class="small" id="sResolved"></p><div class="row"><button type="button" class="btn tonal sm" id="sBrowse">Browse…</button><button type="button" class="btn primary sm" id="sApply">Apply state root</button><button type="button" class="btn sm" id="sFolder">Open it</button></div><p class="small">Leave it empty to use MVL_HOME or %LOCALAPPDATA%\\MaterialVmLabs. Applying reloads the machine list.</p><div class="errbox" id="sErr" hidden></div></section>
-<section class="card"><span class="eyebrow">New machines</span><div class="seg" role="group" aria-label="Default network" id="sNet">${NETS.map(([n, l]) => `<button type="button" data-n="${n}" aria-pressed="false">${l}</button>`).join('')}</div><p class="small">The network mode the Create sheet starts with. Bridged exposes the guest on your LAN.</p></section>
-<section class="card"><span class="eyebrow">Appearance</span><div id="sAppearance"></div></section>
-<section class="card" id="sLang"></section>
-<section class="card" id="sPersonal"><span class="eyebrow">Personal</span></section>
-<section class="card" id="sVocab"></section>
-<section class="card" id="sMotionEditor"></section>
-<section class="card"><span class="eyebrow">Notifications and sounds</span><div id="sNotify"></div></section>
-<section class="card" id="sFunny"></section><section class="card"><span class="eyebrow">Dim sum</span><div id="sDimsum"></div></section><section class="card" id="sNarrator"></section>
-<section class="card"><span class="eyebrow">Setup</span><p class="small" id="sSetupState"></p><div class="row"><button type="button" class="btn sm" id="sSetup">Run setup again</button></div></section>
-<section class="card"><span class="eyebrow">Tabs and panels</span><p class="small">Closed tabs stay closed until you reopen them from New tab or Open every tab. The running operations panel remembers where you put it.</p><div class="row"><button type="button" class="btn sm" id="sTabsAll">Open every tab</button><button type="button" class="btn sm" id="sTabsNew">New tab</button><button type="button" class="btn sm" id="sTabsBulk">Close tabs in bulk</button><button type="button" class="btn sm" id="sPanelReset">Reset the running operations panel</button></div></section>
-<section class="card"><span class="eyebrow">History and exports</span><p class="small">Every settings change is kept on this device with undo, redo and restore. Export your settings in JSON, YAML, TOML and more, and import them again.</p><div class="row"><button type="button" class="btn sm" id="sHistory">Settings history</button><button type="button" class="btn sm" id="sExport">Export settings</button></div></section>
-<section class="card"><span class="eyebrow">About</span><dl class="kv" id="sAbout"></dl><div class="row"><button type="button" class="btn sm" id="sChangelog">Changelog</button></div></section></div>`;
+  P.settings.innerHTML = `<div class="cols"><section class="card" data-sec-icon="folder_managed"><span class="eyebrow">State</span><label class="field">State root (machines, runs, media)<input id="sRoot" class="mono" autocomplete="off" spellcheck="false"></label><p class="small" id="sResolved"></p><div class="row"><button type="button" class="btn tonal sm" id="sBrowse">Browse…</button><button type="button" class="btn primary sm" id="sApply">Apply state root</button><button type="button" class="btn sm" id="sFolder">Open it</button></div><p class="small">Leave it empty to use MVL_HOME or %LOCALAPPDATA%\\MaterialVmLabs. Applying reloads the machine list.</p><div class="errbox" id="sErr" hidden></div></section>
+<section class="card" data-sec-icon="add_box"><span class="eyebrow">New machines</span><div class="seg" role="group" aria-label="Default network" id="sNet">${NETS.map(([n, l]) => `<button type="button" data-n="${n}" aria-pressed="false">${l}</button>`).join('')}</div><p class="small">The network mode the Create sheet starts with. Bridged exposes the guest on your LAN.</p></section>
+<section class="card" data-sec-icon="palette"><span class="eyebrow">Appearance</span><div id="sAppearance"></div></section>
+<section class="card" id="sLang" data-sec-icon="translate"></section>
+<section class="card" id="sPersonal" data-sec-icon="person"><span class="eyebrow">Personal</span></section>
+<section class="card" id="sVocab" data-sec-icon="dictionary"></section>
+<section class="card" id="sMotionEditor" data-sec-icon="animation"></section>
+<section class="card" data-sec-icon="notifications"><span class="eyebrow">Notifications and sounds</span><div id="sNotify"></div></section>
+<section class="card" id="sFunny" data-sec-icon="mood"></section><section class="card" data-sec-icon="bakery_dining"><span class="eyebrow">Dim sum</span><div id="sDimsum"></div></section><section class="card" id="sNarrator" data-sec-icon="record_voice_over"></section>
+<section class="card" data-sec-icon="checklist"><span class="eyebrow">Setup</span><p class="small" id="sSetupState"></p><div class="row"><button type="button" class="btn sm" id="sSetup">Run setup again</button></div></section>
+<section class="card" data-sec-icon="tab"><span class="eyebrow">Tabs and panels</span><p class="small">Closed tabs stay closed until you reopen them from New tab or Open every tab. The running operations panel remembers where you put it.</p><div class="row"><button type="button" class="btn sm" id="sTabsAll">Open every tab</button><button type="button" class="btn sm" id="sTabsNew">New tab</button><button type="button" class="btn sm" id="sTabsBulk">Close tabs in bulk</button><button type="button" class="btn sm" id="sPanelReset">Reset the running operations panel</button></div></section>
+<section class="card" data-sec-icon="history"><span class="eyebrow">History and exports</span><p class="small">Every settings change is kept on this device with undo, redo and restore. Export your settings in JSON, YAML, TOML and more, and import them again.</p><div class="row"><button type="button" class="btn sm" id="sHistory">Settings history</button><button type="button" class="btn sm" id="sExport">Export settings</button></div></section>
+<section class="card" data-sec-icon="info"><span class="eyebrow">About</span><dl class="kv" id="sAbout"></dl><div class="row"><button type="button" class="btn sm" id="sChangelog">Changelog</button></div></section></div>`;
   pageHead('settings', 'Settings', 'Settings', null, () => window.MVLHistory && window.MVLHistory.exportSettings());
   // SettingsGlass: a section index beside the cards. Each entry scrolls to its card and moves focus
   // there; every card stays on the page, so search, the palette and guidance still find them.
+  // UglyFixes board, spots 1 and 6: every entry has an icon; the section in view is a tonal pill with
+  // a filled icon that follows the scroll position (aria-current); arrow keys, Home and End move
+  // between entries; a card with nothing in it (a module that is not loaded) is not shown at all.
   const setCols = $('.cols', P.settings), setLayout = document.createElement('div'), setIndex = document.createElement('nav');
   setLayout.className = 'set-layout'; setIndex.className = 'set-index'; setIndex.setAttribute('aria-label', 'Settings sections');
   setCols.classList.add('set-cards'); setCols.before(setLayout); setLayout.append(setIndex, setCols);
-  let setIndexTimer = 0;
-  function renderSetIndex() {
-    const secs = [...setCols.querySelectorAll(':scope > section, :scope > .gd-wrap > section')].filter((x) => !x.hidden);
-    const items = secs.map((sec, i) => { const h = sec.querySelector('h2, h3, .eyebrow, legend'); const t = (h && h.textContent.trim()) || sec.getAttribute('aria-label'); if (!sec.dataset.setIdx) sec.dataset.setIdx = String(i); return t ? [sec.dataset.setIdx, t] : null; }).filter(Boolean);
-    const sig = JSON.stringify(items); if (setIndex.dataset.sig === sig) return; setIndex.dataset.sig = sig;
-    setIndex.innerHTML = items.map(([id, t]) => `<button type="button" data-set-jump="${esc(id)}">${esc(t)}</button>`).join('');
+  let setIndexTimer = 0, setSpyLock = 0, setCurrent = '';
+  const setSections = () => [...setCols.querySelectorAll(':scope > section, :scope > .gd-wrap > section')];
+  // Hides only cards this code found empty, and shows them again once something is put in them.
+  function hideEmptyCards() {
+    for (const sec of setSections()) {
+      const empty = !sec.children.length && !sec.textContent.trim();
+      if (empty && !sec.hidden) { sec.hidden = true; sec.dataset.emptyHidden = ''; }
+      else if (!empty && sec.dataset.emptyHidden != null) { sec.hidden = false; delete sec.dataset.emptyHidden; }
+    }
   }
-  new MutationObserver(() => { clearTimeout(setIndexTimer); setIndexTimer = setTimeout(renderSetIndex, 120); }).observe(setCols, { childList: true, subtree: true });
+  function renderSetIndex() {
+    hideEmptyCards();
+    const secs = setSections().filter((x) => !x.hidden);
+    const items = secs.map((sec, i) => {
+      const h = sec.querySelector('h2, h3, .eyebrow, legend'); const t = (h && h.textContent.trim()) || sec.getAttribute('aria-label');
+      if (!sec.dataset.setIdx) sec.dataset.setIdx = 'n' + i + Math.random().toString(36).slice(2, 5);
+      if (!sec.dataset.secIcon && sec.classList.contains('data-locations')) sec.dataset.secIcon = 'storage';
+      return t ? [sec.dataset.setIdx, t, /^[a-z0-9_]+$/.test(sec.dataset.secIcon || '') ? sec.dataset.secIcon : 'tune'] : null;
+    }).filter(Boolean);
+    const sig = JSON.stringify(items); if (setIndex.dataset.sig === sig) return; setIndex.dataset.sig = sig;
+    const hadFocus = setIndex.contains(document.activeElement) ? document.activeElement.dataset.setJump : '';
+    setIndex.innerHTML = items.map(([id, t, ic]) => `<button type="button" data-set-jump="${esc(id)}">${icon(ic)}<span class="si-t">${esc(t)}</span></button>`).join('');
+    if (!items.some(([id]) => id === setCurrent)) setCurrent = items.length ? items[0][0] : '';
+    markSetCurrent(false);
+    if (hadFocus) setIndex.querySelector(`[data-set-jump="${CSS.escape(hadFocus)}"]`)?.focus();
+    observeSetSections();
+  }
+  function markSetCurrent(reveal) {
+    let cur = null;
+    for (const x of setIndex.querySelectorAll('[data-set-jump]')) {
+      if (x.dataset.setJump === setCurrent) { x.setAttribute('aria-current', 'true'); cur = x; } else x.removeAttribute('aria-current');
+    }
+    // In the phone layout the index is a sideways strip: keep the current entry in view without moving the page.
+    if (reveal && cur && setIndex.scrollWidth > setIndex.clientWidth + 1) {
+      const left = cur.offsetLeft - (setIndex.clientWidth - cur.offsetWidth) / 2;
+      setIndex.scrollTo({ left: Math.max(0, left), behavior: document.documentElement.dataset.motion === 'off' ? 'auto' : 'smooth' });
+    }
+  }
+  // Scroll-spy: the current section is the first visible one whose top has passed the upper third of
+  // the window, or the first one showing when none has.
+  let setSpy = null;
+  const setSeen = new Map();
+  function observeSetSections() {
+    if (typeof IntersectionObserver === 'undefined') return;
+    if (!setSpy) setSpy = new IntersectionObserver((entries) => {
+      for (const en of entries) setSeen.set(en.target, en.isIntersecting);
+      if (Date.now() < setSpyLock) return;
+      const vis = setSections().filter((x) => !x.hidden && setSeen.get(x));
+      if (!vis.length) return;
+      const id = vis[0].dataset.setIdx;
+      if (id && id !== setCurrent) { setCurrent = id; markSetCurrent(true); }
+    }, { rootMargin: '-15% 0px -55% 0px', threshold: 0 });
+    setSpy.disconnect(); setSeen.clear();
+    for (const sec of setSections()) if (!sec.hidden) setSpy.observe(sec);
+  }
+  new MutationObserver(() => { clearTimeout(setIndexTimer); setIndexTimer = setTimeout(renderSetIndex, 120); }).observe(setCols, { childList: true, subtree: true, characterData: true });
   setIndex.addEventListener('click', (e) => {
     const b = e.target.closest('[data-set-jump]'); if (!b) return;
     const sec = setCols.querySelector(`[data-set-idx="${CSS.escape(b.dataset.setJump)}"]`); if (!sec) return;
-    for (const x of setIndex.querySelectorAll('[data-set-jump]')) { if (x === b) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); }
-    sec.tabIndex = -1; sec.scrollIntoView({ block: 'start', behavior: document.documentElement.dataset.motion === 'off' ? 'auto' : 'smooth' }); sec.focus({ preventScroll: true });
+    const still = document.documentElement.dataset.motion === 'off' || document.documentElement.dataset.reduceMotion === 'true';
+    setCurrent = b.dataset.setJump; markSetCurrent(true); setSpyLock = Date.now() + (still ? 150 : 900);
+    sec.tabIndex = -1; sec.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }); sec.focus({ preventScroll: true });
+  });
+  setIndex.addEventListener('keydown', (e) => {
+    const all = [...setIndex.querySelectorAll('[data-set-jump]')]; const i = all.indexOf(document.activeElement);
+    if (i < 0) return;
+    const next = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[e.key];
+    if (next == null) return;
+    e.preventDefault(); all[(next + all.length) % all.length].focus();
   });
   setTimeout(renderSetIndex, 0);
   function renderSettings() {
@@ -1100,7 +1167,8 @@ ${working}${failBox}
 
   // ---------- self-hosted runners: the hosting assist (renderer/manager/runner.js) ----------
   gh = window.MVLRunner.create({ state, $, esc, makeSearch, toast, api, key, panel: P.runner, openCreate, confirmSheet, startJob, refreshMachines });
-  pageHead('runner', 'Runners', 'Host a self-hosted runner for a private repository', collapsibleSearch('runners-search', gh.dutySearch).el);
+  const runHide = hideableSearch('runners-search', 'runner', gh.dutySearch);
+  runHide.mount(pageHead('runner', 'Runners', 'Host a self-hosted runner for a private repository', runHide.el));
 
   // Context menu items for a machine card: the same actions as its buttons, with their shortcuts.
   if (window.MVLContext) window.MVLContext.register('.mcard', (card) => {
@@ -1139,7 +1207,7 @@ ${working}${failBox}
     steps: [
       { id: 'welcome', label: 'Welcome', note: 'What it does', info: true, title: 'Throwaway machines for honest proof',
         intro: 'Material VM Labs creates clean Windows 11, Ubuntu and Debian machines on this PC, so you can prove a repository builds and installs on a fresh host, test installers, and host self-hosted runners for private repositories.',
-        render(body) { body.innerHTML = '<div class="onb-tiles"><div class="onb-tile"><strong>Machines</strong><span class="small">Unattended install to a clean baseline, Remote Desktop or SSH ready.</span></div><div class="onb-tile"><strong>Fresh builds</strong><span class="small">One exact commit, entrypoints run silently, a receipt bound to it.</span></div><div class="onb-tile"><strong>Runners</strong><span class="small">Self-hosted runners for private repositories only.</span></div></div><p class="small" style="margin:0">A few minutes. Optional steps can be skipped and done later. Close this at any time with Save and finish later; it picks up where you stopped.</p>'; } },
+        render(body) { body.innerHTML = '<div class="onb-tiles"><div class="onb-tile"><span class="onb-ticon t1">' + window.MVLIcon.html('computer', { fill: true }) + '</span><strong>Machines</strong><span class="small">Unattended install to a clean baseline, Remote Desktop or SSH ready.</span></div><div class="onb-tile"><span class="onb-ticon t2">' + window.MVLIcon.html('verified', { fill: true }) + '</span><strong>Fresh builds</strong><span class="small">One exact commit, entrypoints run silently, a receipt bound to it.</span></div><div class="onb-tile"><span class="onb-ticon t3">' + window.MVLIcon.html('directions_run', { fill: true }) + '</span><strong>Runners</strong><span class="small">Self-hosted runners for private repositories only.</span></div></div><p class="small" style="margin:0">A few minutes. Optional steps can be skipped and done later. Close this at any time with Save and finish later; it picks up where you stopped.</p>'; } },
       { id: 'hv', label: 'Hypervisor', note: 'Required check', title: 'Check the hypervisor',
         intro: 'VMware Workstation is used first. VirtualBox is the fallback, and the one used for a required TPM.',
         render(body, ctx) {
@@ -1304,7 +1372,11 @@ ${working}${failBox}
   }
   function reloadAll() { state.machines = null; renderMachines(); loadHv(); refreshMachines(); refreshReceipts(); refreshMedia(); }
 
-  document.addEventListener('keydown', (e) => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && state.tab === 'machines') { e.preventDefault(); machineSearch.input.focus(); } });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
+    if (state.tab === 'machines') { e.preventDefault(); machineSearch.input.focus(); }
+    else if (hideables[state.tab]) { e.preventDefault(); hideables[state.tab].show(true); }
+  });
   setInterval(() => { if (!document.hidden && state.jobs.size === 0 && (state.tab === 'machines' || state.tab === 'runner' || state.tab.startsWith('m:'))) refreshMachines(); if (!document.hidden && state.recovered.length) loadRecovered(false); }, 30000);
 
   // A machine tab carries the machine's system badge icon, as its card does.

@@ -46,12 +46,16 @@
     box.className = 'appearance';
     const seeds = Object.keys(window.MVL_SCHEMES || { Lagoon: 1 });
     box.innerHTML = `<div class="seg" role="group" aria-label="Theme">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button type="button" data-theme-pick="${v}">${l}</button>`).join('')}</div>
-<div class="swatches" role="group" aria-label="Seed colour">${seeds.map((s) => `<button type="button" class="swatch" data-seed-pick="${esc(s)}" aria-label="${esc(s)}" title="${esc(s)}"><i style="background:${esc((window.MVL_SCHEMES || {})[s] ? window.MVL_SCHEMES[s].seed : '#0B7DA3')}"></i></button>`).join('')}</div>
+<div class="swatches" role="group" aria-label="Seed colour">${seeds.map((s) => `<button type="button" class="swatch" data-seed-pick="${esc(s)}" aria-label="${esc(s)}" title="${esc(s)}"><i style="background:${esc((window.MVL_SCHEMES || {})[s] ? window.MVL_SCHEMES[s].seed : '#0B7DA3')}">${window.MVLIcon ? window.MVLIcon.html('check', { fill: true, cls: 'sw-check' }) : ''}</i></button>`).join('')}<span class="swatch-name" aria-hidden="true"></span></div>
 <label class="switch-row"><span>Reduce motion</span><input type="checkbox" role="switch" data-motion-pick></label>`;
     function sync() {
       const pref = document.documentElement.dataset.themePref || 'system';
       for (const b of box.querySelectorAll('[data-theme-pick]')) b.setAttribute('aria-pressed', String(b.dataset.themePick === pref));
-      for (const b of box.querySelectorAll('[data-seed-pick]')) b.setAttribute('aria-pressed', String(b.dataset.seedPick === document.documentElement.dataset.seed));
+      // The chosen colour is named beside the swatches (each swatch is also named by its label and tooltip).
+      let picked = '';
+      const seedNow = document.documentElement.dataset.seed || store.get('mvl-seed') || 'Lagoon';
+      for (const b of box.querySelectorAll('[data-seed-pick]')) { const on = b.dataset.seedPick === seedNow; b.setAttribute('aria-pressed', String(on)); if (on) picked = b.dataset.seedPick; }
+      box.querySelector('.swatch-name').textContent = picked ? 'Chosen: ' + picked : '';
       box.querySelector('[data-motion-pick]').checked = document.documentElement.dataset.reduceMotion === 'true';
     }
     box.addEventListener('click', (e) => {
@@ -60,6 +64,8 @@
       sync();
     });
     box.querySelector('[data-motion-pick]').addEventListener('change', (e) => { setReduceMotion(e.target.checked); if (onChange) onChange({ reduceMotion: e.target.checked }); });
+    // The theme and seed can be applied after this control is built (or changed elsewhere): follow them.
+    new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-seed', 'data-theme-pref', 'data-reduce-motion'] });
     sync();
     return box;
   }

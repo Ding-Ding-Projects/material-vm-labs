@@ -338,14 +338,59 @@
 .set-index { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 24px; max-height: calc(100dvh - 120px); overflow-y: auto;
   background: var(--glass-card); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-edge-soft); }
 .set-index:empty { display: none; }
-.set-index button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: transparent; color: var(--ink2); text-align: left; font: 600 14px/18px var(--body); cursor: pointer; transition: background-color .2s, border-radius .3s var(--gs-spring); }
+.set-index button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: transparent; color: var(--ink2); text-align: left; font: 600 14px/18px var(--body); cursor: pointer; transition: background-color .2s, color .2s, border-radius .3s var(--gs-spring); }
+.set-index button > .ms { --ms-size: 20px; color: var(--mute); transition: color .2s, font-variation-settings .2s; }
+.set-index button .si-t { min-width: 0; }
+.set-index button[aria-current="true"] > .ms { color: var(--md-sys-color-primary); --ms-fill: 1; }
 .set-index button:hover { background: var(--glass-hover); color: var(--ink); }
 .set-index button[aria-current="true"] { background: var(--glass-tonal); color: var(--glass-on-tonal); border-radius: 22px; }
+[data-theme="dark"] .set-index button[aria-current="true"] > .ms { color: var(--glass-on-tonal); }
 .set-index button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: -3px; }
 .set-cards.cols { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; align-items: start; }
 .set-cards > .card, .set-cards > .gd-wrap > .card { border-radius: 28px; padding: 22px; scroll-margin-top: 12px; }
 .set-cards > .card > .eyebrow:first-child, .set-cards > .gd-wrap > .card > .eyebrow:first-child { font: 760 18px/24px var(--display); text-transform: none; letter-spacing: -.005em; color: var(--ink); }
 .set-cards > .card:focus, .set-cards > .gd-wrap > .card:focus { outline: none; box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 2px var(--md-sys-color-primary); }
+
+/* ---------- UglyFixes board (design/canvases/10-soft-glass/UglyFixes.dc.html) ---------- */
+/* 3. Status chips state a whole fact with an icon. */
+.chip.st-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; height: auto; padding: 6px 14px 6px 10px; border-radius: 9999px; box-shadow: none; font: 650 13px/18px var(--body); white-space: normal; overflow-wrap: anywhere; }
+.chip.st-chip > .ms { --ms-size: 18px; }
+.chip.st-chip.ok { background: var(--ok-bg, color-mix(in srgb, #1b7a3a 12%, transparent)); color: var(--on-ok-bg, #1b5e30); }
+.chip.st-chip.bad { background: var(--bad-bg, color-mix(in srgb, #b3261e 12%, transparent)); color: var(--on-bad-bg, #8c1d18); }
+.chip.st-chip.warn { background: color-mix(in srgb, #e3a008 20%, transparent); color: var(--ink); }
+.chip.st-chip.busy { background: var(--glass-off); color: var(--ink2); }
+.chip.st-chip.busy > .ms { animation: gs-spin 1.1s linear infinite; }
+.chip.st-chip.ok > .ms { animation: gs-pulse-ok 2.4s ease-in-out 1; border-radius: 50%; }
+@keyframes gs-spin { to { transform: rotate(360deg); } }
+@keyframes gs-pulse-ok { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, #1b7a3a 14%, transparent); } }
+.gh-top .btn.tonal { min-height: 40px; }
+.gh-top .gh-why { flex: 1 1 100%; margin: 0; color: var(--mute); overflow-wrap: anywhere; }
+.gh-top .gh-why[hidden] { display: none; }
+/* 3. The Receipts toolbar: icon, title and the real count on the left; folder and refresh on the right. */
+.rbar { gap: 10px; min-height: 56px; flex-shrink: 0; }
+.rbar > .rb-ic { color: var(--md-sys-color-primary); }
+.rbar .rb-title { display: flex; flex-direction: column; min-width: 0; flex: 1 1 160px; }
+.rbar .rb-title b { font: 700 15px/20px var(--body); }
+.rbar .rb-title .small { color: var(--mute); overflow-wrap: anywhere; }
+.rbar .rb-title .small:empty { display: none; }
+.rbar .btn.rb-folder { background: transparent; color: var(--ink); }
+.rbar .btn.rb-folder:hover { background: var(--glass-hover); }
+.rbar .iconbtn { width: 44px; height: 44px; border-radius: 22px; color: var(--ink2); }
+.rbar .iconbtn:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+/* 4. Wizard steps: an icon per step, a filled check when done, the current step raised, a thin progress bar. */
+.gh-tab { gap: 8px; }
+.gh-tab > .gh-tic { --ms-size: 20px; color: var(--mute); }
+.gh-tab.done { color: var(--ink); }
+.gh-tab.done > .gh-tic { color: var(--ok, #1b7a3a); }
+.gh-tab[aria-selected="true"] > .gh-tic { color: var(--md-sys-color-primary); }
+.gh-tab:disabled { opacity: .55; }
+.gh-pbar, .dcw-pbar { height: 4px; border-radius: 2px; background: var(--glass-line, color-mix(in srgb, var(--ink) 12%, transparent)); overflow: hidden; margin: 10px 4px 4px; }
+.gh-pbar > i, .dcw-pbar > i { display: block; height: 100%; border-radius: 2px; background: var(--md-sys-color-primary); transition: width .4s var(--gs-spring, ease); }
+.dcw-pbar { margin: 0 12px; }
+.dcw .dcw-num > .ms { --ms-size: 18px; }
+.dcw .dcw-steps li.done .dcw-num { color: var(--ok, #1b7a3a); background: var(--ok-bg, var(--glass-tonal)); }
+:root[data-motion="off"] :is(.chip.st-chip > .ms, .gh-pbar > i, .dcw-pbar > i), :root[data-reduce-motion="true"] :is(.chip.st-chip > .ms, .gh-pbar > i, .dcw-pbar > i) { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion="false"]) :is(.chip.st-chip > .ms, .gh-pbar > i, .dcw-pbar > i) { animation: none !important; transition: none !important; } }
 
 /* ---------- Tablets ---------- */
 @media (max-width: 1100px) {
@@ -418,6 +463,10 @@
   .rcard .kv dd { margin-bottom: 8px; }
   .set-index { border-radius: 22px; }
   .gh-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  /* Steps other than the current one show just their icon; each keeps its full accessible name. */
+  .gh-tab:not([aria-selected="true"]) { flex: 0 0 auto; padding: 0 12px; }
+  .gh-tab:not([aria-selected="true"]) .gh-tl { display: none; }
+  .gh-tab[aria-selected="true"] { flex: 1 0 auto; }
 }
 
 /* ---------- Motion off and reduced motion: every still frame reads on its own ---------- */

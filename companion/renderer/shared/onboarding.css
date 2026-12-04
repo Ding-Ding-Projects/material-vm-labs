@@ -29,7 +29,7 @@ html.onb-open, html.onb-open body { overflow: hidden; }
 .onb .onb-dot.bad { background: var(--bad-bg); color: var(--on-bad-bg); }
 
 /* ---------- right: the step card ---------- */
-.onb .onb-card { min-width: 0; min-height: calc(100vh - 96px); box-sizing: border-box; padding: 36px 40px; border-radius: 40px; display: flex; flex-direction: column; gap: 16px; }
+.onb .onb-card { min-width: 0; min-height: 0; align-self: start; box-sizing: border-box; padding: 36px 40px; border-radius: 40px; display: flex; flex-direction: column; gap: 16px; }
 .onb .onb-card.onb-enter > :is(.onb-note, h2, .onb-intro, .onb-content) { animation: mv-rise var(--mv-page-dur, 300ms) var(--mv-page-ease, ease) both; }
 .onb .onb-prog { display: flex; flex-direction: column; gap: 8px; }
 .onb .onb-prow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -44,7 +44,8 @@ html.onb-open, html.onb-open body { overflow: hidden; }
 .onb .onb-content { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .onb .onb-result { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 20px; background: var(--glass-card, var(--md-sys-color-surface-container)); font: 600 14px/20px var(--body); overflow-wrap: anywhere; }
 .onb .onb-result .pill { flex: none; }
-.onb .onb-fill { flex: 1; }
+.onb .onb-fill { display: none; } /* the card sizes to its content; Back and Next sit right under it */
+.onb .onb-foot { margin-top: 8px; }
 .onb .onb-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .onb .onb-why { color: var(--mute); }
 .onb .onb-skip { background: transparent; color: color-mix(in srgb, var(--md-sys-color-primary) 70%, var(--ink)); padding: 0 14px; }
@@ -56,6 +57,18 @@ html.onb-open, html.onb-open body { overflow: hidden; }
 .onb .onb-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
 .onb .onb-tile { padding: 20px; border-radius: 24px; display: flex; flex-direction: column; gap: 6px; }
 .onb .onb-tile strong { font: 700 16px/22px var(--body); }
+/* Welcome tiles: a coloured icon tile instead of a digit (UglyFixes board, spot 5). */
+.onb .onb-tile { --tc: var(--md-sys-color-primary); background: color-mix(in srgb, var(--tc) 9%, var(--glass-card, var(--md-sys-color-surface-container))); }
+.onb .onb-tile:nth-child(2) { --tc: #5B4FD6; }
+.onb .onb-tile:nth-child(3) { --tc: #C23A75; }
+[data-theme="dark"] .onb .onb-tile { background: color-mix(in srgb, var(--tc) 18%, var(--glass-card, var(--md-sys-color-surface-container))); }
+/* In dark themes the primary is a light tone, so the first tile deepens it to keep the white icon readable. */
+[data-theme="dark"] .onb .onb-tile:first-child { --tc: color-mix(in srgb, var(--md-sys-color-primary) 50%, #000); }
+.onb .onb-ticon { width: 44px; height: 44px; margin-bottom: 4px; border-radius: 14px; display: grid; place-items: center; background: var(--tc); color: #fff; animation: onb-pop .5s cubic-bezier(.34, 1.5, .64, 1) both; }
+.onb .onb-ticon > .ms { --ms-size: 24px; }
+.onb .onb-tile:nth-child(2) .onb-ticon { border-radius: 50%; animation-delay: .06s; }
+.onb .onb-tile:nth-child(3) .onb-ticon { border-radius: 14px 22px 14px 22px; animation-delay: .12s; }
+@keyframes onb-pop { from { transform: scale(.6); opacity: 0; } }
 .onb .onb-rows { display: flex; flex-direction: column; gap: 10px; background: transparent; box-shadow: none; overflow: visible; border-radius: 0; }
 .onb .onb-rows > div { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 20px; min-width: 0; background: var(--glass-card, var(--md-sys-color-surface-container)); box-shadow: inset 0 1px 0 var(--glass-edge, transparent), inset 0 0 0 1px var(--glass-edge-soft, transparent); }
 .onb .onb-rows .grow { min-width: 0; overflow-wrap: anywhere; }
@@ -89,8 +102,8 @@ html.onb-open, html.onb-open body { overflow: hidden; }
 }
 
 /* ---------- motion off ---------- */
-:root[data-motion="off"] .onb :is(.onb-step, .onb-dot, .onb-bar > i, .onb-card > *), :root[data-reduce-motion="true"] .onb :is(.onb-step, .onb-dot, .onb-bar > i, .onb-card > *) { transition: none !important; animation: none !important; }
+:root[data-motion="off"] .onb :is(.onb-step, .onb-dot, .onb-bar > i, .onb-card > *, .onb-ticon), :root[data-reduce-motion="true"] .onb :is(.onb-step, .onb-dot, .onb-bar > i, .onb-card > *, .onb-ticon) { transition: none !important; animation: none !important; }
 :root[data-motion="off"] .onb, :root[data-reduce-motion="true"] .onb { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-reduce-motion="false"]) .onb :is(.onb-step, .onb-dot, .onb-bar > i, .onb-card > *) { transition: none !important; animation: none !important; }
+  :root:not([data-reduce-motion="false"]) .onb :is(.onb-step, .onb-dot, .onb-bar > i, .onb-card > *, .onb-ticon) { transition: none !important; animation: none !important; }
 }

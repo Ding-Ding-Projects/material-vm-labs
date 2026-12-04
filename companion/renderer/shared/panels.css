@@ -12,6 +12,27 @@
 .mvl-collapse .cbody { min-width: 0; animation: mv-rise var(--mv-page-dur) var(--mv-page-ease) both; }
 .phead .srch .mvl-collapse { width: 100%; }
 
+/* Hideable page search: an icon button at the end of the field hides it; a round search button in
+   the page header brings it back (design/canvases/10-soft-glass/UglyFixes.dc.html, spot 2). */
+.mvl-hsearch { min-width: 0; width: 100%; animation: mv-rise var(--mv-page-dur) var(--mv-page-ease) both; }
+.mvl-hsearch[hidden] { display: none; }
+.search > .hs-hide { width: 44px; height: 44px; border-radius: 22px; color: var(--ink2); }
+.search > .hs-hide:hover { color: var(--ink); }
+/* Room for the hide button on the same line as the regex switch in a phone-width window. */
+.search:has(> .hs-hide) > .gd-clearwrap { flex-basis: 96px; }
+.search > .hs-hide:focus-visible, .hs-show:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.hs-reveal { order: 2; display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin-left: auto; }
+.hs-reveal[hidden] { display: none; }
+.phead .hs-reveal:not([hidden]) + .palbtn { margin-left: 0; }
+.hs-show { position: relative; background: var(--glass-tonal, var(--md-sys-color-secondary-container)); color: var(--glass-on-tonal, var(--md-sys-color-on-secondary-container)); transition: border-radius var(--morph, .3s), transform var(--morph, .3s); }
+.hs-show:hover { border-radius: 16px; }
+.hs-show .hs-dot { position: absolute; top: 9px; right: 9px; width: 9px; height: 9px; border-radius: 5px; background: var(--md-sys-color-tertiary, var(--md-sys-color-primary)); box-shadow: 0 0 0 2px var(--glass-raised, var(--md-sys-color-surface)); display: none; }
+.hs-show.on .hs-dot { display: block; }
+.hs-on { min-width: 0; max-width: 260px; padding: 4px 12px; border-radius: 9999px; background: var(--glass-off, var(--md-sys-color-secondary-container)); color: var(--ink); font: 600 13px/18px var(--body); overflow-wrap: anywhere; }
+.hs-on[hidden] { display: none; }
+:root[data-motion="off"] :is(.mvl-hsearch, .hs-show), :root[data-reduce-motion="true"] :is(.mvl-hsearch, .hs-show) { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion="false"]) :is(.mvl-hsearch, .hs-show) { animation: none !important; transition: none !important; } }
+
 /* Panels: docked to the top or bottom of the content, or floating */
 .pn { position: relative; box-sizing: border-box; }
 .pn[data-dock="top"] { position: sticky; top: max(8px, env(titlebar-area-height, 0px)); z-index: 20; max-height: var(--pn-size, 260px); }
