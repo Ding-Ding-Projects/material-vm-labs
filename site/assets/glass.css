@@ -410,3 +410,35 @@ html.motion-ok .arrive { animation: gArrive .7s var(--g-ease) both; animation-de
 .cv-page h3 { display: inline-flex; padding: .45rem 1rem; border-radius: 999px; }
 .cv-status:not(:empty) { display: inline-block; padding: .35rem .9rem; border-radius: 999px; }
 @media (max-width: 720px) { .feat-head { padding: .5rem .75rem; } }
+
+/* ---------- very narrow windows: a 320 px phone at 125 to 200 % zoom leaves 160 to 256 CSS px ---------- */
+fieldset { min-inline-size: 0; }
+@media (max-width: 440px) {
+  .foot-brand .brand { white-space: normal; }
+  .topbar-row { padding-left: .6rem; }
+  .tabstrip { flex-wrap: wrap; }
+  .tabstrip .tabs { flex: 1 1 100%; }
+  .tabstrip .open-all { margin-inline-start: auto; }
+  .stats { grid-template-columns: minmax(0, 1fr); }
+  .stat:nth-child(n) { border-left: 0; }
+  .stat:nth-child(n+2) { border-top: 1px solid var(--g-line); }
+  .seg span { white-space: normal; text-align: center; }
+  .seg label { flex: 1 1 100%; min-width: 0; }
+  .seg span { flex-wrap: wrap; }
+  .seg label span, .seg label:first-of-type span, .seg label:last-of-type span { border-radius: var(--r-field); margin: 0 0 .25rem; }
+  .foot-grid { grid-template-columns: minmax(0, 1fr); }
+  .m3-btn { white-space: normal; max-width: 100%; }
+  .glass-hero .display, .display { font-size: clamp(1.5rem, 12vw, 2.6rem); overflow-wrap: anywhere; hyphens: auto; }
+  .hero-copy, .dl-check, .code-card, .landing .sec, .stats, .footer { min-width: 0; max-width: 100%; }
+  .dl-check pre, .code-card pre { max-width: 100%; }
+  .dl-area, .demo-grid, .demo .controls { grid-template-columns: minmax(0, 1fr); }
+  .open-all, .text-btn { white-space: normal; text-align: end; max-width: 100%; overflow-wrap: anywhere; }
+  kbd { white-space: normal; overflow-wrap: anywhere; }
+  .seg span, .seg span * { overflow-wrap: anywhere; min-width: 0; }
+  .demo-badge { max-width: 100%; }
+  .palette-btn kbd { white-space: normal; }
+}
+@media (max-width: 300px) {
+  .topbar-row .brand { flex: 1 1 100%; white-space: normal; min-width: 0; line-height: 1.15; }
+  .topbar-row { justify-content: flex-end; }
+}
