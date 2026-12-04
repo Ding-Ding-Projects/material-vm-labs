@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="../shared/polish.css">
 <link rel="stylesheet" href="../shared/glass.css">
 <link rel="stylesheet" href="../shared/glass-screens.css">
+<link rel="stylesheet" href="ops-media.css">
 <link rel="stylesheet" href="../shared/tour.css">
 <link rel="stylesheet" href="../shared/lifecycle.css">
 </head>
@@ -41,7 +42,7 @@
   </nav>
   <div class="stage">
     <section class="actpanel" id="actPanel" aria-labelledby="actTitle" hidden>
-      <div class="act-head"><h2 id="actTitle">Running operations</h2><span class="small" id="actCount"></span><span class="grow"></span><div class="seg sm" role="group" aria-label="Place the running operations panel"><button type="button" data-pn-dock="top" aria-pressed="true">Top</button><button type="button" data-pn-dock="bottom" aria-pressed="false">Bottom</button><button type="button" data-pn-dock="float" aria-pressed="false">Float</button></div><button type="button" class="btn sm" id="actReset" title="Put the panel back at the top at its default size">Reset</button></div>
+      <div class="act-head"><span class="act-icon" aria-hidden="true"><span class="ms fill" data-icon="progress_activity" aria-hidden="true"></span></span><h2 id="actTitle">Running operations</h2><span class="act-count" id="actCount"></span><span class="grow"></span><div class="seg sm act-dock" role="group" aria-label="Place the running operations panel"><button type="button" data-pn-dock="top" aria-pressed="true" title="Dock at the top"><span class="ms" data-icon="vertical_align_top" aria-hidden="true"></span>Top</button><button type="button" data-pn-dock="bottom" aria-pressed="false" title="Dock at the bottom"><span class="ms" data-icon="vertical_align_bottom" aria-hidden="true"></span>Bottom</button><button type="button" data-pn-dock="float" aria-pressed="false" title="Float over the content"><span class="ms" data-icon="picture_in_picture" aria-hidden="true"></span>Float</button></div><button type="button" class="iconbtn act-reset" id="actReset" aria-label="Reset the running operations panel" title="Put the panel back at the top at its default size"><span class="ms" data-icon="restart_alt" aria-hidden="true"></span></button><button type="button" class="iconbtn act-collapse" id="actCollapse" aria-controls="activity" aria-expanded="true" aria-label="Collapse the running operations panel" title="Collapse the running operations panel"><span class="ms" data-icon="expand_less" aria-hidden="true"></span></button></div>
       <div class="act-body" id="activity" aria-label="Running operations" aria-live="polite"></div>
     </section>
     <div id="panels"></div>
@@ -85,6 +86,8 @@
 <script src="runner.js"></script>
 <script src="dc-wizard.js"></script>
 <script src="domain-lab.js"></script>
+<script src="operations.js"></script>
+<script src="media-view.js"></script>
 <script src="app.js"></script>
 <script src="../shared/tour.js" data-app="manager"></script>
 </body>

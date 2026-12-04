@@ -487,6 +487,16 @@
    "title": "Command palette and right-click menu: quick buttons, toggles, icons",
    "page": "shell",
    "is_interactive": true
+  },
+  "OperationsMedia.dc.html": {
+   "x": 7840,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "Running operations panel and Media cards with icons, real steps and status chips",
+   "page": "work",
+   "is_interactive": true,
+   "expand": "fill"
   }
  },
  "order": [
@@ -504,6 +514,7 @@
   "ReceiptsGlass.dc.html",
   "MediaGlass.dc.html",
   "BuildPanel.dc.html",
+  "OperationsMedia.dc.html",
   "OnboardingGlass.dc.html",
   "TourGlass.dc.html",
   "SettingsGlass.dc.html",
@@ -1001,6 +1012,14 @@
    "page": "shell",
    "fill": "blue",
    "text": "Command palette and right-click menu (every app).\n\nShows: the palette gains a Quick actions row of icon chips (only actions the app really has), a Quick toggles grid of live switches (dark theme, motion, action sounds, English and Cantonese), and every result in its own tonal icon tile with its shortcut; each page is listed once. The right-click menu gains a row of icon quick buttons, the filter field, icon rows with shortcuts and switch rows for real toggles such as pin and lock.\n\nTry: flip the switches; Tweaks seed, dark, motion.\n\nStands for shared/palette.js and shared/contextmenu.js."
+  },
+  "s_OperationsMedia": {
+   "x": 9360,
+   "y": 0,
+   "w": 360,
+   "page": "work",
+   "fill": "teal",
+   "text": "Running operations and Media, less generic.\n\nShows: the panel header with an icon tile, a running count, a connected Top, Bottom and Float group and icon buttons for Reset and Collapse; each operation as a card with its own icon tile, a segmented job bar, step rows and the output tail; the Media page as rich cards with icon tiles, status chips, the verified file and its SHA-256, and actions.\n\nTry: Tweaks seed, dark, motion; the dock group is live.\n\nStands for: companion/renderer/manager/operations.js, media-view.js and ops-media.css. Built: steps and durations come only from real output lines, and an operation without steps says so. Numbers on this board are illustrative."
   }
  },
  "designSystems": []
