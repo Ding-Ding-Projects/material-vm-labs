@@ -87,7 +87,7 @@
     const notice = document.createElement('span'); notice.setAttribute('role', 'status');
     const refs = []; let invalidSaved = false;
     function button(label, action) {
-      const el = document.createElement('button'); el.type = 'button'; el.className = 'btn sm';
+      const el = document.createElement('button'); el.type = 'button'; el.className = 'btn sm'; el.dataset.i18nSkip = ''; // title() already translates; the page translator must not add a second copy
       el.textContent = title(label); el.onclick = action; refs.push([el, label]); bar.append(el); return el;
     }
     const key = 'mvl.workspace.known.v1.' + identity;

@@ -61,10 +61,17 @@ export function intersect(a, b) {
 // neither is nested inside the other (a button inside a clickable card is one target, not two).
 // A small control drawn wholly inside a larger one (a clear button inside a search field) is an
 // embedded control: it is listed apart and does not fail the tuple.
+// A control inside a floating bar (an element marked data-layout-floating that is position: fixed
+// at that size, such as the phone navigation bar) is drawn over the page on purpose. Its overlap
+// with an in-flow control is listed apart only when the browser run actually scrolled that control
+// clear of the bar and found it reachable (`scrollsClear`: [[barTargetIndex, contentTargetIndex]...]).
+// Two floating controls overlapping each other, or content that cannot be scrolled clear, still fail.
 // `targets` is [{ index, label, rect: {left, top, width, height}, ancestors: [index...] }].
-export function findOverlaps(targets, { minSide = 2 } = {}) {
+export function findOverlaps(targets, { minSide = 2, scrollsClear = [] } = {}) {
   const out = [];
   out.embedded = [];
+  out.underFloating = [];
+  const clear = new Set(scrollsClear.flatMap(([f, c]) => [`${f}:${c}`, `${c}:${f}`]));
   for (let i = 0; i < targets.length; i += 1) {
     for (let j = i + 1; j < targets.length; j += 1) {
       const a = targets[i], b = targets[j];
@@ -73,6 +80,7 @@ export function findOverlaps(targets, { minSide = 2 } = {}) {
       if (!box || box.width < minSide || box.height < minSide) continue;
       const smaller = Math.min(area(a.rect), area(b.rect)) || 1;
       if (area(box) >= smaller * 0.99) { out.embedded.push({ a: a.label, b: b.label }); continue; }
+      if (clear.has(`${a.index}:${b.index}`)) { out.underFloating.push({ a: a.label, b: b.label }); continue; }
       out.push({ a: a.label, b: b.label, overlap: { width: Math.round(box.width), height: Math.round(box.height) }, shareOfSmaller: Math.round((area(box) / smaller) * 100) / 100 });
     }
   }
@@ -94,7 +102,7 @@ export function classifyClips(items, { tolerance = 1 } = {}) {
 // Judges one tuple's raw page measurements. A tuple passes only when the page loaded and every
 // count that the matrix checks is zero.
 export function judge(raw) {
-  const overlaps = findOverlaps(raw.targets || []);
+  const overlaps = findOverlaps(raw.targets || [], { scrollsClear: raw.scrollsClear || [] });
   const clips = classifyClips(raw.textBoxes || []);
   const pageOverflowPx = Math.max(0, (raw.doc?.scrollWidth ?? 0) - (raw.doc?.clientWidth ?? 0));
   const counts = {
@@ -104,10 +112,11 @@ export function judge(raw) {
     ellipsisText: clips.ellipsis.length,
     overlappingTargets: overlaps.length,
     embeddedTargets: overlaps.embedded.length,
+    underFloatingTargets: overlaps.underFloating.length,
     runtimeErrors: (raw.errors || []).length
   };
   const pass = raw.loaded === true && counts.pageOverflowPx <= 1 && counts.offscreenElements === 0 && counts.clippedText === 0 && counts.overlappingTargets === 0;
-  return { pass, counts, findings: { offscreen: (raw.offscreen || []).slice(0, 20), clippedText: clips.silent.slice(0, 20), ellipsisText: clips.ellipsis.slice(0, 10), overlappingTargets: overlaps.slice(0, 20), embeddedTargets: overlaps.embedded.slice(0, 10), runtimeErrors: (raw.errors || []).slice(0, 10) } };
+  return { pass, counts, findings: { offscreen: (raw.offscreen || []).slice(0, 20), clippedText: clips.silent.slice(0, 20), ellipsisText: clips.ellipsis.slice(0, 10), overlappingTargets: overlaps.slice(0, 20), embeddedTargets: overlaps.embedded.slice(0, 10), underFloatingTargets: overlaps.underFloating.slice(0, 10), runtimeErrors: (raw.errors || []).slice(0, 10) } };
 }
 
 const HEX = /^[a-f0-9]{40}$|^[a-f0-9]{64}$/;
@@ -145,6 +154,19 @@ export function summarize(tuples) {
   return s;
 }
 
+// How overlaps are judged, written into the receipts so a reader can check each exception.
+export const RULES = [
+  '## How overlapping targets are judged',
+  '',
+  'Two hit targets overlap when their boxes share at least 2 px in both directions. These cases are listed in the JSON receipts but do not fail a tuple:',
+  '',
+  '- **Nested:** one target contains the other in the document (a button inside a clickable card is one target).',
+  '- **Embedded:** at least 99% of the smaller target lies inside the larger one, such as the clear button inside a search field. The search field is drawn at the full height of its pill so its clear button really is inside it. Listed as `embeddedTargets`.',
+  '- **Under a floating bar:** one target is inside an element marked `data-layout-floating` that is `position: fixed` at that window size (the phone navigation bar of each app), and the other is ordinary page content. The probe scrolls that content control\'s own scrolling containers, then the page, by exactly the distance needed, and excuses the pair only if the control is then clear of the bar and is the element actually hit at the middle of its visible part. Every scroll position is restored before the screenshot. Listed as `underFloatingTargets`. Two floating controls overlapping each other, and content that cannot be scrolled clear, still fail.',
+  '',
+  'A control that an ancestor with clipped overflow hides completely (for example a tab close button scrolled out of a sideways tab strip) is not visible or clickable, so it is not a target. For a partly hidden control the hit test uses the middle of the part that shows. Thresholds are the same for every surface.'
+];
+
 const cell = (v) => String(v).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 export function renderMarkdown(report) {
   const s = report.summary;
@@ -161,7 +183,7 @@ export function renderMarkdown(report) {
     '| --- | --- | --- | --- | --- | --- | --- | --- |'
   ];
   for (const [id, b] of Object.entries(s.bySurface)) lines.push(`| ${id} | ${b.tuples} | ${b.passed} | ${b.pageOverflow} | ${b.offscreen} | ${b.clippedText} | ${b.overlappingTargets} | ${b.runtimeErrors} |`);
-  lines.push('', 'Columns after "Passed" count tuples with at least one finding of that kind.', '', '## Failing tuples', '');
+  lines.push('', 'Columns after "Passed" count tuples with at least one finding of that kind.', '', ...RULES, '', '## Failing tuples', '');
   const failing = report.tuples.filter((t) => !t.pass);
   if (!failing.length) lines.push('None.');
   else {

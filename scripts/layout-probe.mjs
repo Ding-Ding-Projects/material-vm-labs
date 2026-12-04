@@ -99,9 +99,29 @@ function measure() {
     textBoxes.push({ label: label(el), text: el.textContent.trim().replace(/\s+/g, ' '), scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, scrollHeight: s.overflowY === 'visible' ? el.clientHeight : el.scrollHeight, clientHeight: el.clientHeight, overflow: s.overflowX === 'visible' ? s.overflowY : s.overflowX, textOverflow: s.textOverflow });
   }
   const sel = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[role=link],[role=menuitem],[role=checkbox],[role=switch],[role=radio],[tabindex]:not([tabindex="-1"])';
-  const hits = shown.filter((el) => el.matches(sel)).filter((el) => {
+  // The part of a control not cut off by an ancestor that clips its overflow (a chip in a sideways
+  // scrolling row can be mostly scrolled out of its row).
+  const shownRect = (el) => {
     const r = el.getBoundingClientRect();
-    const x = Math.min(Math.max(r.left + r.width / 2, 0), W - 1), y = Math.min(Math.max(r.top + r.height / 2, 0), innerHeight - 1);
+    let left = r.left, top = r.top, right = r.right, bottom = r.bottom;
+    // Ancestors outside a fixed-position box do not clip it, so the walk stops there.
+    for (let p = getComputedStyle(el).position === 'fixed' ? null : el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.position === 'fixed') { if (s.overflowX === 'visible' && s.overflowY === 'visible') break; }
+      else if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+      const q = p.getBoundingClientRect();
+      if (s.overflowX !== 'visible') { left = Math.max(left, q.left); right = Math.min(right, q.right); }
+      if (s.overflowY !== 'visible') { top = Math.max(top, q.top); bottom = Math.min(bottom, q.bottom); }
+      if (s.position === 'fixed') break;
+    }
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  };
+  // A control wholly cut off by such an ancestor cannot be seen or clicked, so it is not a target;
+  // for one partly cut off, the hit test uses the middle of the part that shows.
+  const hits = shown.filter((el) => el.matches(sel)).filter((el) => {
+    const v = shownRect(el);
+    if (v.width < 1 || v.height < 1) return false;
+    const x = Math.min(Math.max(v.left + v.width / 2, 0), W - 1), y = Math.min(Math.max(v.top + v.height / 2, 0), innerHeight - 1);
     const top = document.elementFromPoint(x, y);
     return top && (top === el || el.contains(top) || top.contains(el));
   }).slice(0, 400);
@@ -113,7 +133,53 @@ function measure() {
     for (const [other, j] of index) if (j !== i && el.contains(other)) ancestors.push(j);
     return { index: i, label: label(el), rect: { left: r.left, top: r.top, width: r.width, height: r.height }, ancestors };
   });
-  return { doc: { scrollWidth: document.documentElement.scrollWidth, clientWidth: W }, offscreen, textBoxes, targets, lang: document.documentElement.getAttribute('data-lang') || localStorage.getItem('mvl-lang'), theme: document.documentElement.dataset.theme || null };
+  // Floating bars: a control inside an element marked data-layout-floating that is position: fixed
+  // at this size is drawn over the page on purpose. For each in-flow control it overlaps, scroll
+  // that control's own scrolling ancestors (then the page) by exactly the distance needed and check
+  // the control is then clear of the bar and is the element actually hit at its centre. Every
+  // scroll position is restored. Only pairs that pass go to the judge as scrollsClear.
+  const floatOf = (el) => { const f = el.closest('[data-layout-floating]'); return f && getComputedStyle(f).position === 'fixed' ? f : null; };
+  const meets = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) >= 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) >= 2;
+  const scrollersOf = (el) => {
+    const list = [];
+    for (let p = el.parentElement; p; p = p.parentElement) if (/(auto|scroll)/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 1) list.push(p);
+    const d = document.scrollingElement;
+    if (d && d.scrollHeight > d.clientHeight + 1 && !list.includes(d)) list.push(d);
+    return list;
+  };
+  const reachable = (el, bar) => {
+    const r = el.getBoundingClientRect(), b = bar.getBoundingClientRect();
+    if (meets(r, b)) return false;
+    const v = shownRect(el);
+    if (v.width < 1 || v.height < 1) return false;
+    const x = v.left + v.width / 2, y = v.top + v.height / 2;
+    if (x < 0 || x >= W || y < 0 || y >= innerHeight) return false;
+    const top = document.elementFromPoint(x, y);
+    return !!top && (top === el || el.contains(top));
+  };
+  const scrollsClear = [];
+  for (const [i, el] of hits.entries()) {
+    const bar = floatOf(el);
+    if (!bar) continue;
+    for (const [j, other] of hits.entries()) {
+      if (floatOf(other) || !meets(el.getBoundingClientRect(), other.getBoundingClientRect())) continue;
+      const b = bar.getBoundingClientRect(), o = other.getBoundingClientRect();
+      // A bar in the lower half of the window is cleared by scrolling the content up past its top edge;
+      // a bar in the upper half by scrolling the content down past its bottom edge.
+      const delta = b.top + b.height / 2 > innerHeight / 2 ? Math.ceil(o.bottom - b.top) + 1 : -Math.ceil(b.bottom - o.top) - 1;
+      const chain = scrollersOf(other);
+      const saved = chain.map((s) => s.scrollTop);
+      let ok = false;
+      for (const s of chain) {
+        s.scrollTop += delta;
+        ok = reachable(other, bar);
+        chain.forEach((c, k) => { c.scrollTop = saved[k]; });
+        if (ok) break;
+      }
+      if (ok) scrollsClear.push([i, j]);
+    }
+  }
+  return { doc: { scrollWidth: document.documentElement.scrollWidth, clientWidth: W }, offscreen, textBoxes, targets, scrollsClear, lang: document.documentElement.getAttribute('data-lang') || localStorage.getItem('mvl-lang'), theme: document.documentElement.dataset.theme || null };
 }
 
 async function main() {

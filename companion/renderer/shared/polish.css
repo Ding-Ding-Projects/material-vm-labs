@@ -5,9 +5,10 @@
 /* ---------- Workspace bar: New tab, Arrange tabs, Active group ---------- */
 .workspace-tools { gap: 8px; padding: 8px 0; }
 .workspace-tools > .btn.sm {
-  height: 48px; padding: 0 20px; border: 0; border-radius: 24px;
+  /* At least 48 px tall, and taller when a bilingual label wraps in a narrow window. */
+  min-height: 48px; height: auto; padding: 12px 20px; border: 0; border-radius: 24px;
   background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
-  font: 650 15px/48px var(--body); box-shadow: none;
+  font: 650 15px/24px var(--body); box-shadow: none;
 }
 .workspace-tools > .btn.sm::before {
   content: ""; width: 18px; height: 18px; margin-right: 8px; flex: none; background: currentColor;
@@ -38,6 +39,8 @@ p.mvl-provenance[data-state="unavailable"], .mvl-provenance.mvl-provenance[data-
   background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
   font: 600 13px/20px var(--body);
 }
+/* As a block the chip loses the flex gap, so a label and its value need their own space ("Version 0.0.0"). */
+.mvl-provenance.mvl-provenance[data-state="unavailable"] .prov-w + .prov-v { margin-left: .35em; }
 .mvl-provenance.mvl-provenance[data-state="unavailable"]::before {
   content: ""; position: absolute; left: 11px; top: 8px; width: 16px; height: 16px; background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v5M12 16h.01'/%3E%3C/svg%3E") center / contain no-repeat;
@@ -98,7 +101,8 @@ p.mvl-provenance[data-state="unavailable"], .mvl-provenance.mvl-provenance[data-
 .gd-wrap > .gd-entry .gd-info svg { width: 18px; height: 18px; }
 /* Controls without a label row (switch rows, pickers): the button sits at the row's right edge. */
 .gd-wrap:not(:has(> .field)) > .gd-entry { top: 8px; right: -4px; }
-.gd-wrap:not(:has(> .field)) > .gd-host + *:not(.card) { margin-right: 44px; }
+/* The reserved 44 px must come out of the control's width, not push it past the wrapper. */
+.gd-wrap:not(:has(> .field)) > .gd-host + *:not(.card) { margin-right: 44px; max-width: calc(100% - 44px); }
 .gd-wrap:has(> .gd-host + .card) > .gd-entry { top: 14px; right: 14px; }
 
 /* ---------- Fields: rounded outlined boxes with a focus glow ---------- */
