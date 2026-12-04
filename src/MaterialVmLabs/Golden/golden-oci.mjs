@@ -8,6 +8,7 @@
 // registry to answer again, with no time limit, and resumes from the bytes already on disk. Only a real
 // answer (an unknown image, a refused request) stops it. Every part is checked against its registry
 // SHA-256 unless --skip-hashes is given; the decryptor still authenticates every part either way.
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, statSync, rmSync } from 'node:fs';
 import { Readable, Transform } from 'node:stream';
@@ -39,10 +40,53 @@ async function withNetwork(what, fn) {
   }
 }
 
-async function token(r) {
-  return withNetwork('signing in to the registry', async () => {
-    const res = await fetch(`https://${r.registry}/token?scope=repository:${r.name}:pull&service=${r.registry}`);
-    if (res.status >= 400 && res.status < 500) throw new Answer(`The registry refused anonymous access to ${r.name} (${res.status}). Is the package public?`);
+// Reads the GitHub CLI's own sign-in for github.com. The token travels only through this process's
+// memory: it is read from gh's standard output, never placed on a command line, in an environment
+// variable or in a log line. Returns null when gh is missing or signed out.
+export async function ghCredentials(run = runGh) {
+  const tokenOut = await run(['auth', 'token', '--hostname', 'github.com']);
+  const secret = tokenOut && tokenOut.trim();
+  if (!secret || /\s/.test(secret)) return null;
+  const loginOut = await run(['api', 'user', '--jq', '.login']);
+  const login = (loginOut && loginOut.trim()) || 'gh';
+  return { login, secret };
+}
+
+function runGh(args) {
+  return new Promise((resolve) => {
+    let child;
+    try { child = spawn('gh', args, { stdio: ['ignore', 'pipe', 'ignore'], shell: false, windowsHide: true }); }
+    catch { resolve(null); return; }
+    let out = '';
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (d) => { if (out.length < 8192) out += d; });
+    child.on('error', () => resolve(null));
+    child.on('close', (code) => resolve(code === 0 ? out : null));
+  });
+}
+
+const registryHosts = new Set(['ghcr.io']);
+
+async function token(r, { credentials = ghCredentials } = {}) {
+  const url = `https://${r.registry}/token?scope=repository:${r.name}:pull&service=${r.registry}`;
+  const anonymous = await withNetwork('signing in to the registry', async () => {
+    const res = await fetch(url);
+    if (res.status >= 400 && res.status < 500) return { refused: res.status };
+    if (!res.ok) throw new Error(`token ${res.status}`);
+    return { token: (await res.json()).token };
+  });
+  if (anonymous.token) return anonymous.token;
+  // Anonymous access was refused: the package is private, or the registry wants a sign-in. Use the
+  // GitHub CLI's sign-in for ghcr.io only, never for another registry.
+  if (!registryHosts.has(r.registry)) throw new Answer(`The registry refused anonymous access to ${r.name} (${anonymous.refused}).`);
+  log(`anonymous access refused (${anonymous.refused}); signing in with the GitHub CLI`);
+  const cred = await credentials();
+  if (!cred) throw new Answer(`The registry refused anonymous access to ${r.name} (${anonymous.refused}), and the GitHub CLI is not installed or not signed in. Sign in with "gh auth login", then try again.`);
+  return withNetwork('signing in to the registry with the GitHub CLI', async () => {
+    const basic = Buffer.from(`${cred.login}:${cred.secret}`).toString('base64');
+    const res = await fetch(url, { headers: { Authorization: `Basic ${basic}` } });
+    if (res.status === 401 || res.status === 403) throw new Answer(`The registry refused the GitHub CLI sign-in for ${r.name} (${res.status}). The sign-in needs the read:packages permission: run "gh auth refresh -h github.com -s read:packages", then try again. If it still fails, this GitHub account cannot read the package.`);
+    if (res.status >= 400 && res.status < 500) throw new Answer(`The registry answered ${res.status} for ${r.name}.`);
     if (!res.ok) throw new Error(`token ${res.status}`);
     return (await res.json()).token;
   });

@@ -58,6 +58,8 @@
 
 斷線或者卡住都會繼續，冇時限：佢會等 registry 再應，然後由已經落咗嘅位置繼續。兩分鐘冇資料先算卡住。淨係真正嘅回應，例如搵唔到映像或者請求被拒，先會停。
 
+如果 registry 唔畀匿名存取（私人 package），下載會用 GitHub CLI 本身嘅登入，只限 `ghcr.io`。登入資料喺程序入面由 `gh` 讀出，永遠唔會放喺指令列或者記錄入面。佢需要 `read:packages` 權限；冇嘅話，訊息會叫你執行 `gh auth refresh -h github.com -s read:packages`。
+
 ## 安全考慮
 
 - 公開 runner 永遠只拎到公鑰。workflow 記錄洩露、repository 俾人抄、或者有人下載咗某一份，都睇唔到映像內容。

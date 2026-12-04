@@ -100,3 +100,33 @@ test('an incomplete blob resumes and the finished bytes must match their SHA-256
   await assert.rejects(pull('example.invalid/owner/image:run-2', dir), /does not match its registry SHA-256/);
   assert.deepEqual(await readdir(dir), ['good.bin']);
 });
+
+test('the GitHub CLI sign-in is read from standard output and never logged', async () => {
+  const { ghCredentials } = await import('../src/MaterialVmLabs/Golden/golden-oci.mjs');
+  const calls = [];
+  const fake = async (args) => { calls.push(args); return args[0] === 'auth' ? 'gho_example123\n' : 'lab-owner\n'; };
+  assert.deepEqual(await ghCredentials(fake), { login: 'lab-owner', secret: 'gho_example123' });
+  assert.ok(calls.every((a) => !a.join(' ').includes('gho_example123')), 'the secret never appears in gh arguments');
+  assert.equal(await ghCredentials(async () => null), null, 'missing or signed-out gh gives null');
+  assert.equal(await ghCredentials(async (a) => (a[0] === 'auth' ? 'two words' : 'x')), null, 'odd output is rejected');
+});
+
+test('a refused anonymous pull signs in with the GitHub CLI for ghcr.io only', async (t) => {
+  const { pull } = await import('../src/MaterialVmLabs/Golden/golden-oci.mjs');
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async (url, opts = {}) => {
+    seen.push({ url: String(url), auth: opts.headers?.Authorization || '' });
+    if (String(url).includes('/token')) {
+      if (!opts.headers?.Authorization) return new Response('', { status: 403 });
+      return new Response('', { status: 403 });
+    }
+    return new Response('', { status: 404 });
+  });
+  const logs = [];
+  t.mock.method(console, 'log', (m) => logs.push(String(m)));
+  const dir = await mkdtemp(path.join(tmpdir(), 'oci-'));
+  try {
+    await assert.rejects(pull('example.org/team/golden:latest', dir), /refused anonymous access/);
+    assert.ok(seen.every((s) => !s.auth), 'no sign-in is sent to a registry other than ghcr.io');
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});

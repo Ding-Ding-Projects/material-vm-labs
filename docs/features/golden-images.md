@@ -19,6 +19,10 @@ Status: **In progress**. See [What has been proven](#what-has-been-proven).
   follows it step by step until it succeeds or fails, showing the real result either way.
 - **Download** (**Download and check the test image**, or `mvl golden download`). The app pulls the
   ciphertext from the GitHub Container Registry, decrypts it with this PC's key and checks it.
+  If the registry refuses anonymous access (a private package), the download signs in with the
+  GitHub CLI's own sign-in for `ghcr.io` only. The sign-in is read from `gh` inside the process and
+  is never put on a command line or in a log. It needs the `read:packages` permission; if it is
+  missing, the message says to run `gh auth refresh -h github.com -s read:packages`.
 
 The first image kind is a test image: 300 MiB of seeded, incompressible bytes in 128 MiB parts. It
 proves the whole path (repository, secret, runner, encryption, registry, download, decryption)
