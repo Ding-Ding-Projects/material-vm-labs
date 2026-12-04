@@ -157,6 +157,8 @@
   const minutes = (t) => { const m = TIME.exec(t); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
   const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
+  // A scheduled seed is a preset name, any colour written as #RRGGBB, or the animated rainbow.
+  const isSeedHex = (v) => typeof v === 'string' && (/^#[0-9a-f]{6}$/i.test(v) || v === RAINBOW);
   function validateRule(r, seeds) {
     const errs = [];
     if (!r || typeof r !== 'object') return ['The rule is not an object.'];
@@ -171,7 +173,7 @@
     const def = SETTINGS[r.setting];
     if (!def) errs.push('Pick a setting to schedule.');
     else if (def.values && !def.values.includes(r.value)) errs.push('That value is not allowed for ' + def.label + '.');
-    else if (r.setting === 'seed' && (typeof r.value !== 'string' || (seeds && !seeds.includes(r.value)))) errs.push('Pick one of the seed colours.');
+    else if (r.setting === 'seed' && (typeof r.value !== 'string' || (seeds && !seeds.includes(r.value) && !isSeedHex(r.value)))) errs.push('Pick one of the seed colours, the animated rainbow, or any colour as #RRGGBB.');
     else if (r.setting === 'displayName' && (typeof r.value !== 'string' || !r.value.trim() || r.value.length > 40)) errs.push('The display name must be 1 to 40 characters.');
     if (!['local', 'api', 'homeassistant'].includes(r.source || 'local')) errs.push('Unknown value source.');
     return errs;
@@ -359,7 +361,7 @@
   const api = {
     NAMED, parse, format, FORMATS, contrast, luminance, inGamut, clip, rgbToHsl, hslToRgb, rgbToHsv, hsvToRgb, rgbToOklab, oklabToRgb, rgbToLab, labToRgb, toPolar, fromPolar,
     RAINBOW, RAINBOW_LEVELS, RAINBOW_SETTLED_HUE, rainbowSeconds, isRainbow, addToPalette,
-    SCHEDULE_VERSION, MAX_RULES, SETTINGS, validateRule, migrateSchedule, occurrence, matches, resolve, ymd,
+    SCHEDULE_VERSION, MAX_RULES, SETTINGS, validateRule, isSeedHex, migrateSchedule, occurrence, matches, resolve, ymd,
     PBKDF2_ITERATIONS, checkSecret, hashSecret, verifySecret,
     LOGO_LIMITS, sniffImage, claimedType,
     esc, store, history, download, readTextFile, setLangQuiet, confirm

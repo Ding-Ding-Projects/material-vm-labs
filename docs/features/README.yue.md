@@ -248,7 +248,7 @@ Focus、Low stimulation、Time awareness、One thing at a time 同 Momentum 各�
 
 ### Material 3 設計
 
-所有 app 同網站都用 Material 3 嘅顏色 token、字體同形狀，有淺色、深色同跟系統三種主題，同七種種子顏色（預設係湖水青）。一份逐個畫面記錄每個控制項用咗邊個 Material 3 元件嘅紀錄，仲未做。
+所有 app 同網站都用 Material 3 嘅顏色 token、字體同形狀，有淺色、深色同跟系統三種主題，同任何主色：七隻預設色（預設係湖水青）、動態彩虹，或者喺共用選擇器揀嘅任何顏色，成套淺色同深色配色喺部機度整。一份逐個畫面記錄每個控制項用咗邊個 Material 3 元件嘅紀錄，仲未做。
 
 狀態：**進行中**。
 
@@ -272,7 +272,7 @@ Focus、Low stimulation、Time awareness、One thing at a time 同 Momentum 各�
 
 ### 完整顏色選擇器
 
-一個連續嘅顏色選擇器，有 HEX、RGB、HSL、OKLCH 同其他色彩空間、對比度檢查、儲起嘅顏色同會郁嘅彩虹選擇，仲會設定 app 嘅強調色。三個桌面 app 都有（Tools → Colour picker）。固定主色色板仲喺旁邊，文件網站冇選擇器。
+一個共用嘅連續顏色選擇器，所有揀顏色嘅地方都用佢：成個 app 嘅主色（任何顏色，成套 Material 3 淺色同深色配色喺部機度整，文字保持 4.5:1）、畫筆、排程主色規則、強調色、元素背景同標誌。有 HEX、RGB、HSL、OKLCH 同所有其他寫法、轉換器、對比度檢查、貼上、系統有嘅話仲有滴管、預設色、最近 8 隻色、有名嘅收藏、求其嚟一隻，同埋每個選擇器都有嘅動態彩虹（包括主色，成套配色會轉）。三個桌面 app 同文件網站都有。
 
 狀態：**進行中**。[完整文章](colour-picker.md)。
 

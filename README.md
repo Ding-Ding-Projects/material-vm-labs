@@ -41,7 +41,8 @@ manager (`dist\MaterialVmLabs-<version>.exe`, unsigned). The installer is built 
   logs, artifacts and every dependency the build had to download, all bound to that commit.
 - **Fast CLI for agents** (`mvl`, terse lines, `--json`) and a keyboard **TUI** for you.
 - **Material 3 apps**: the manager, a documentation reader and a build GUI, with light, dark and
-  system themes, six seed colours and reduced motion.
+  system themes, any seed colour (seven presets, the animated rainbow or any colour from the shared
+  picker) and reduced motion.
 - **Windows domain lab**: type a domain name and get a Windows Server 2025 domain controller, then
   add Windows 11 machines already joined to it, manage its users and passwords in the app, and add
   Exchange Server or Configuration Manager with one click ([details](docs/features/domain-lab.md)).

@@ -3,18 +3,55 @@
 (function () {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  // Theme: light, dark or system; seed: one of the preset schemes in schemes.js.
+  // Theme: light, dark or system; seed: a preset scheme in schemes.js or any '#RRGGBB' colour.
   const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage may be unavailable */ } } };
   const mql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function resolvedTheme(t) { return t === 'light' || t === 'dark' ? t : (mql && !mql.matches ? 'light' : 'dark'); }
+  // A seed is a preset name from schemes.js or any colour as '#RRGGBB'. Presets use their stored
+  // scheme; any other colour is turned into the full light and dark scheme on this device by
+  // seed-scheme.js (Google's Material colour engine). A hex equal to a preset seed is that preset.
+  const RAINBOW = 'mvl:rainbow';
+  const rainbowReady = () => !!(window.MVLSeedScheme && window.MVLSeedScheme.available() && window.MVLColourPicker);
+  function resolveSeed(v) {
+    const all = window.MVL_SCHEMES || {};
+    if (all[v]) return { id: v, scheme: all[v] };
+    // The animated rainbow seed: inline roles are the settled hue's scheme (what reduced motion
+    // shows); the stylesheet from rainbowCss() turns them while motion is on.
+    if (v === RAINBOW && rainbowReady()) {
+      try { return { id: RAINBOW, scheme: window.MVLSeedScheme.generate(window.MVLSeedScheme.rainbowSeed(window.MVLColourPicker.rainbow.settledHue())) }; } catch { /* falls back to Lagoon */ }
+    }
+    const S = window.MVLSeedScheme;
+    const hex = S ? S.normalize(v) : null;
+    if (hex) {
+      const preset = Object.keys(all).find((k) => String(all[k].seed).toUpperCase() === hex);
+      if (preset) return { id: preset, scheme: all[preset] };
+      if (S.available()) { try { return { id: hex, scheme: S.generate(hex) }; } catch { /* falls back to Lagoon */ } }
+    }
+    return { id: 'Lagoon', scheme: all.Lagoon };
+  }
+  // The picker value for a seed: '#RRGGBB', or the rainbow sentinel.
+  function seedHex(v) { const r = resolveSeed(v); if (r.id === RAINBOW) return RAINBOW; return r.scheme && r.scheme.seed ? String(r.scheme.seed).toUpperCase() : '#0B7DA3'; }
+  function seedLabel(v) { const r = resolveSeed(v); return r.id === RAINBOW ? 'Animated rainbow' : (window.MVL_SCHEMES || {})[r.id] ? r.id : 'Custom colour ' + r.id; }
+  function rainbowStyle(on) {
+    let el = document.getElementById('mvl-seed-rainbow');
+    if (!on) { if (el) el.remove(); return; }
+    if (el) return;
+    el = document.createElement('style'); el.id = 'mvl-seed-rainbow';
+    el.textContent = window.MVLSeedScheme.rainbowCss();
+    document.head.append(el);
+  }
   function applySeed(name) {
-    const all = window.MVL_SCHEMES || {}; const s = all[name] ? name : 'Lagoon';
-    const scheme = all[s] && all[s][document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
+    const r = resolveSeed(name);
+    const scheme = r.scheme && r.scheme[document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
     const root = document.documentElement.style;
     if (scheme) for (const k in scheme) root.setProperty('--md-sys-color-' + k, scheme[k]);
-    document.documentElement.dataset.seed = s;
-    return s;
+    document.documentElement.dataset.seed = r.id;
+    rainbowStyle(r.id === RAINBOW);
+    if (window.MVLColourPicker) window.MVLColourPicker.rainbow.sync();
+    return r.id;
   }
+  // Live preview without saving (the colour picker calls this while dragging; Cancel restores).
+  function previewSeed(v) { return applySeed(v); }
   function applyTheme(t, reduce) {
     document.documentElement.dataset.themePref = t || 'system';
     document.documentElement.dataset.theme = resolvedTheme(t);
@@ -41,26 +78,59 @@
   }
 
   // Appearance controls (theme, seed colour, motion) for any settings surface.
+  function seedPresets() { const all = window.MVL_SCHEMES || {}; return Object.keys(all).map((k) => ({ name: k, value: all[k].seed })); }
+  // Contrast wording for the picker: true, from the generated scheme.
+  function seedNote(hex) {
+    const S = window.MVLSeedScheme; if (!S || !S.available()) return '';
+    const r = resolveSeed(hex);
+    if (r.id === RAINBOW) return 'The whole scheme turns through the hue wheel with every other rainbow, at the one rainbow speed. Every step keeps text at 4.5:1 or more. With motion off or reduced it rests on one violet scheme.';
+    if ((window.MVL_SCHEMES || {})[r.id]) return 'A preset: its light and dark schemes keep text at 4.5:1 or more.';
+    const g = S.generate(r.id);
+    return g.adjusted.length ? `To keep text at 4.5:1 or more, the tone of ${g.adjusted.length} text colours was adjusted; the hue is unchanged.` : 'The full light and dark scheme is made from this colour on this device. Text keeps 4.5:1 or more.';
+  }
+  // Opens the shared picker for the seed: the whole app follows while dragging, Cancel restores.
+  async function pickSeed(anchor, onChange) {
+    const P = window.MVLColourPicker; if (!P) return null;
+    const before = document.documentElement.dataset.seed || store.get('mvl-seed') || 'Lagoon';
+    const v = await P.open({ title: 'Seed colour', value: seedHex(before), presets: seedPresets(), reset: { name: 'Lagoon', value: seedHex('Lagoon') }, anchor, note: seedNote,
+      onInput: (hex) => previewSeed(hex) });
+    if (v == null) { applySeed(before); return null; }
+    const chosen = setSeed(v);
+    if (onChange) onChange({ seed: chosen });
+    return chosen;
+  }
+
+  // Appearance controls (theme, seed colour, motion) for any settings surface.
   function appearanceControls(onChange) {
     const box = document.createElement('div');
     box.className = 'appearance';
     const seeds = Object.keys(window.MVL_SCHEMES || { Lagoon: 1 });
+    const custom = window.MVLColourPicker && window.MVLSeedScheme && window.MVLSeedScheme.available();
     box.innerHTML = `<div class="seg" role="group" aria-label="Theme">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button type="button" data-theme-pick="${v}">${l}</button>`).join('')}</div>
-<div class="swatches" role="group" aria-label="Seed colour">${seeds.map((s) => `<button type="button" class="swatch" data-seed-pick="${esc(s)}" aria-label="${esc(s)}" title="${esc(s)}"><i style="background:${esc((window.MVL_SCHEMES || {})[s] ? window.MVL_SCHEMES[s].seed : '#0B7DA3')}">${window.MVLIcon ? window.MVLIcon.html('check', { fill: true, cls: 'sw-check' }) : ''}</i></button>`).join('')}<span class="swatch-name" aria-hidden="true"></span></div>
+<div class="swatches" role="group" aria-label="Seed colour">${seeds.map((s) => `<button type="button" class="swatch" data-seed-pick="${esc(s)}" aria-label="${esc(s)}" title="${esc(s)}"><i style="background:${esc((window.MVL_SCHEMES || {})[s] ? window.MVL_SCHEMES[s].seed : '#0B7DA3')}">${window.MVLIcon ? window.MVLIcon.html('check', { fill: true, cls: 'sw-check' }) : ''}</i></button>`).join('')}${custom ? `<button type="button" class="swatch swatch-rainbow" data-seed-pick="${RAINBOW}" aria-label="Animated rainbow" title="Animated rainbow"><i>${window.MVLIcon ? window.MVLIcon.html('looks', { cls: 'sw-add' }) + window.MVLIcon.html('check', { fill: true, cls: 'sw-check' }) : ''}</i></button>` : ''}${custom ? `<button type="button" class="swatch swatch-custom" data-seed-custom aria-haspopup="dialog" aria-label="Custom colour" title="Any colour"><i>${window.MVLIcon ? window.MVLIcon.html('palette', { cls: 'sw-add' }) + window.MVLIcon.html('check', { fill: true, cls: 'sw-check' }) : ''}</i></button>` : ''}<span class="swatch-name" aria-hidden="true"></span></div>
 <label class="switch-row"><span>Reduce motion</span><input type="checkbox" role="switch" data-motion-pick></label>`;
     function sync() {
       const pref = document.documentElement.dataset.themePref || 'system';
       for (const b of box.querySelectorAll('[data-theme-pick]')) b.setAttribute('aria-pressed', String(b.dataset.themePick === pref));
       // The chosen colour is named beside the swatches (each swatch is also named by its label and tooltip).
       let picked = '';
-      const seedNow = document.documentElement.dataset.seed || store.get('mvl-seed') || 'Lagoon';
-      for (const b of box.querySelectorAll('[data-seed-pick]')) { const on = b.dataset.seedPick === seedNow; b.setAttribute('aria-pressed', String(on)); if (on) picked = b.dataset.seedPick; }
+      const seedNow = resolveSeed(document.documentElement.dataset.seed || store.get('mvl-seed') || 'Lagoon').id;
+      for (const b of box.querySelectorAll('[data-seed-pick]')) { const on = b.dataset.seedPick === seedNow; b.setAttribute('aria-pressed', String(on)); if (on) picked = b.getAttribute('aria-label'); }
+      const c = box.querySelector('[data-seed-custom]');
+      if (c) {
+        const on = !picked;
+        c.setAttribute('aria-pressed', String(on));
+        c.setAttribute('aria-label', on ? 'Custom colour ' + seedNow : 'Custom colour');
+        c.querySelector('i').style.background = on ? seedNow : '';
+        if (on) picked = 'Custom colour ' + seedNow;
+      }
       box.querySelector('.swatch-name').textContent = picked ? 'Chosen: ' + picked : '';
       box.querySelector('[data-motion-pick]').checked = document.documentElement.dataset.reduceMotion === 'true';
     }
     box.addEventListener('click', (e) => {
       const t = e.target.closest('[data-theme-pick]'); if (t) { setTheme(t.dataset.themePick); if (onChange) onChange({ theme: t.dataset.themePick }); }
       const s = e.target.closest('[data-seed-pick]'); if (s) { setSeed(s.dataset.seedPick); if (onChange) onChange({ seed: s.dataset.seedPick }); }
+      const c = e.target.closest('[data-seed-custom]'); if (c) pickSeed(c, onChange).then(sync);
       sync();
     });
     box.querySelector('[data-motion-pick]').addEventListener('change', (e) => { setReduceMotion(e.target.checked); if (onChange) onChange({ reduceMotion: e.target.checked }); });
@@ -305,7 +375,7 @@
     window.MVL = Object.assign(window.MVL || {}, { esc, makeSearch });
     return;
   }
-  window.MVL = { esc, initTheme, toggleTheme, applyTheme, setTheme, setSeed, setReduceMotion, appearanceControls, settingsDialog, getSettingsDialog, toast, ring, logo, makeSearch };
+  window.MVL = { esc, RAINBOW, initTheme, toggleTheme, applyTheme, setTheme, setSeed, previewSeed, pickSeed, seedHex, seedLabel, seedPresets, seedNote, setReduceMotion, appearanceControls, settingsDialog, getSettingsDialog, toast, ring, logo, makeSearch };
   const addBell = () => { const r = document.querySelector('.rail .rail-grow'); if (r && window.MVLNotify && !document.querySelector('.notify-bell')) r.after(window.MVLNotify.bell()); };
   if (document.readyState !== 'loading') setTimeout(addBell); else document.addEventListener('DOMContentLoaded', addBell);
   // A folder picker for any path field. It uses the app's own native dialog through the preload

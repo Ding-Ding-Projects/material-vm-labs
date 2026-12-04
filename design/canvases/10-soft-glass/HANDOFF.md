@@ -94,6 +94,16 @@ celebration headline reads "Personal wording".
   `dc-wizard.js`, `shared/panels.js`, `glass-screens.css`, `onboarding.css`, `mvl.css` and
   `tools/personal.css`; frames `frames/ugly-*.png` (before and after, light, dark, 390 px phone and
   Cantonese, stubbed data in headless Chrome).
+- 2026-12-04: ColorPicker built as the one shared picker in all three apps and on the site
+  (`shared/colour-picker.js`, `colour-picker.css`): saturation and brightness field, hue (and
+  opacity) rails with keyboard, HEX/RGB/HSL with any notation, translator, paste, eyedropper where
+  available, presets, last 8, named favourites, Surprise me, Reset, Cancel restores, and the animated
+  rainbow in every picker. Any seed colour gets its full light and dark scheme on the device
+  (`seed-scheme.js` with the vendored `@material/material-color-utilities` 0.3.0); the rainbow seed
+  turns the whole scheme with the one global rainbow hue. Appearance has Rainbow and Custom swatches;
+  the drawing pens' Any opens the picker. Frames `frames/colour-*.png` (light, dark, 390 px phone,
+  Cantonese, coral and lime seeds on Machines, the rainbow seed mid-cycle in light and dark, the
+  picker on the rainbow, and the pen picker; stubbed data in headless Chrome).
 
 ## Not yet done
 

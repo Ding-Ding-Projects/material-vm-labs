@@ -195,6 +195,8 @@
     const next = list.shift(); if (!next) return;
     if (next.only && (!APP || ![].concat(next.only).includes(APP[1]))) return loadFiles(list);
     if (next.css) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = next.css; document.head.append(l); return loadFiles(list); }
+    // A file the page already loads (personal-core.js, which the shared colour picker needs early) is not loaded twice.
+    if ([...document.scripts].some((x) => x.getAttribute('src') === next.js)) return loadFiles(list);
     const s = document.createElement('script'); s.src = next.js;
     s.onload = s.onerror = () => loadFiles(list);
     document.head.append(s);

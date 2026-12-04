@@ -98,6 +98,17 @@
       "license": "Apache-2.0",
       "provenance": "companion/renderer/shared/fonts/material-symbols-rounded.json",
       "rebuild": "python3 scripts/vendor-icon-font.py <the tarball above> --write"
+    },
+    {
+      "name": "@material/material-color-utilities",
+      "version": "0.3.0",
+      "purpose": "Google's Material 3 colour engine (HCT tonal palettes and schemes). The modules the scheme generator needs are bundled under companion/renderer/vendor/material-color-utilities/ so the apps build the full light and dark scheme from any seed colour on the device, with no network.",
+      "source": "https://registry.npmjs.org/@material/material-color-utilities/-/material-color-utilities-0.3.0.tgz",
+      "sha256": "438fc5b3ae9beef804bf7cee8ce2c235dcf596c98f45490b77d97a20e0276b14",
+      "integrity": "sha512-ztmtTd6xwnuh2/xu+Vb01btgV8SQWYCaK56CkRK8gEkWe5TuDyBcYJ0wgkMRn+2VcE9KUmhvkz+N9GHrqw/C0g==",
+      "license": "Apache-2.0",
+      "provenance": "companion/renderer/vendor/material-color-utilities/provenance.json",
+      "rebuild": "node scripts/vendor-color-utilities.mjs <the tarball above> --write"
     }
   ],
   "packages": [

@@ -1,0 +1,40 @@
+{
+  "package": "@material/material-color-utilities",
+  "version": "0.3.0",
+  "source": "https://registry.npmjs.org/@material/material-color-utilities/-/material-color-utilities-0.3.0.tgz",
+  "sha256": "438fc5b3ae9beef804bf7cee8ce2c235dcf596c98f45490b77d97a20e0276b14",
+  "integrity": "sha512-ztmtTd6xwnuh2/xu+Vb01btgV8SQWYCaK56CkRK8gEkWe5TuDyBcYJ0wgkMRn+2VcE9KUmhvkz+N9GHrqw/C0g==",
+  "license": "Apache-2.0",
+  "made": "node scripts/vendor-color-utilities.mjs <the tarball above> --write",
+  "modules": {
+    "utils/math_utils.js": "81ade2fa60e4ce9c64e8fe47d15115ebc9191dd2f8efb5226bcdb5ec966f251e",
+    "utils/color_utils.js": "969c964f64c0e7dc4a515238be1ca5dd4fa8c50cca9f481bbb0881c13bcae48b",
+    "hct/viewing_conditions.js": "82716556e424d0d22cdb7494db6a547cec806a88737303e9eb11f068e90afe9c",
+    "hct/cam16.js": "e6e87ec2c505f3283d37ac1e32ad69086f258d2ffe994fb6654f5efd35bef7f6",
+    "hct/hct_solver.js": "162aa706a44121049394de1eceff5b95792477e7d64dbc3e3bc780fe33bc58e5",
+    "hct/hct.js": "3028655e3522b5d953e74f2ccafbeae913a32685167c96884cad8c71c738e4ad",
+    "palettes/tonal_palette.js": "de6a5f58a3befb46a3d945f2a105a669b8bf3cc99cdfdcd350e6baa9dc8ef8a8",
+    "palettes/core_palette.js": "78d258409409f0bdab1b263545217152f6ce9b94dbe5f35de7d9135d8aa6261d",
+    "scheme/scheme.js": "82c0316b4f0de731efa9106359c3ab25f69cec4d43623a6f7b8160b985b73974",
+    "contrast/contrast.js": "0420e46808e0fa9f3f9f0e9bd3fbc9c9000c81e7a52a41c85dda6b5926b69a63",
+    "utils/string_utils.js": "4d45d3b14a0a7dc3ec6b5f480cf6a19b44f3f64c7655d16ac219b985c445f23f"
+  },
+  "exports": [
+    "Scheme",
+    "CorePalette",
+    "TonalPalette",
+    "Hct",
+    "Contrast",
+    "argbFromHex",
+    "hexFromArgb",
+    "argbFromRgb",
+    "lstarFromArgb",
+    "redFromArgb",
+    "greenFromArgb",
+    "blueFromArgb"
+  ],
+  "hashes": {
+    "material-color-utilities.js": "59e3c80f49fa2a5abf14e40b8cb6fe7b3744d8e654aedb4d4980d0d19c1941c8",
+    "LICENSE": "8ded460ad5bd3ab9082eaa2f7502cc9bb621eaff87cecc55d823f21758707cea"
+  }
+}

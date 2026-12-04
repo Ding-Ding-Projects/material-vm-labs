@@ -1,32 +1,22 @@
 'use strict';
-// Infinite colour picker and translator. A continuous saturation and brightness field, hue and opacity
-// sliders and free entry in any notation, with a translator across named colours, HEX, HEX8, RGB, HSL,
-// HSV, HWB, CIELAB, LCH, OKLab, OKLCH and CMYK. It names the active space and the display gamut, warns
-// before clipping (keeping your input), shows contrast, offers the EyeDropper where the platform has
-// one, and keeps saved colours that export and import as a file.
+// The Colour picker tool: the one shared infinite picker and translator (shared/colour-picker.js,
+// used by every colour choice in the apps and the site) with opacity, the app accent, and saved
+// colours that export and import as a file.
 // The animated rainbow is one of the choices: a sentinel value (never a colour string, never in the
 // saved palette) animated in the stylesheet around the hue wheel, with one global duration derived
 // from a speed level, settling on one hue when motion is reduced.
 (function () {
   const C = window.MVLPersonalCore;
   const { esc, store, history } = C;
-  const PALETTE_KEY = 'mvl-colour-palette', LEVEL_KEY = 'mvl-rainbow-level', ACCENT_KEY = 'mvl-accent';
-  const SPACES = ['hex', 'hex8', 'rgb', 'hsl', 'hsv', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'cmyk', 'named'];
+  const PALETTE_KEY = 'mvl-colour-palette', ACCENT_KEY = 'mvl-accent';
   const listeners = new Set();
 
-  // ---------- global rainbow speed ----------
-  const level = () => { const n = Number(store.get(LEVEL_KEY, 3)); return Number.isInteger(n) && n >= 1 && n <= 5 ? n : 3; };
-  function applyRainbow() {
-    document.documentElement.style.setProperty('--mvl-rainbow-duration', C.rainbowSeconds(level()) + 's');
-    document.documentElement.style.setProperty('--mvl-rainbow-settled', String(C.RAINBOW_SETTLED_HUE));
-  }
-  // The hue turns on the root element only while something on screen uses the rainbow.
-  function syncRainbow() {
-    const ap = window.MVLPersonal && window.MVLPersonal.appearance;
-    const used = C.isRainbow(store.get(ACCENT_KEY, '')) || !!document.querySelector('.mvl-rainbow-bg') || !!(ap && Object.values(ap.edits()).some((e) => e && C.isRainbow(e.bg)));
-    if (used) document.documentElement.dataset.mvlRainbow = 'on'; else delete document.documentElement.dataset.mvlRainbow;
-  }
-  function setLevel(n) { store.set(LEVEL_KEY, Math.min(5, Math.max(1, Math.round(n)))); applyRainbow(); for (const f of listeners) { try { f(); } catch { /* ignore */ } } }
+  // ---------- global rainbow speed: the shared engine in shared/colour-picker.js ----------
+  const RB = () => window.MVLColourPicker && window.MVLColourPicker.rainbow;
+  const level = () => (RB() ? RB().level() : 3);
+  function applyRainbow() { if (RB()) RB().apply(); }
+  function syncRainbow() { if (RB()) RB().sync(); }
+  function setLevel(n) { if (RB()) RB().setLevel(n); for (const f of listeners) { try { f(); } catch { /* ignore */ } } }
 
   // ---------- app accent (one consumer of the picker) ----------
   function applyAccent() {
@@ -41,103 +31,14 @@
     syncRainbow();
   }
 
-  // ---------- the picker component ----------
+  // ---------- the picker: the one shared component (shared/colour-picker.js) ----------
+  // Kept as MVLPersonal.color.picker for the appearance editor and the logo tool. Opacity and the
+  // animated rainbow are on; onChange gets '#RRGGBB', '#RRGGBBAA' or the rainbow sentinel.
   function picker(opts) {
     opts = opts || {};
-    const root = document.createElement('div');
-    root.className = 'cp';
-    const uid = 'cp' + Math.random().toString(36).slice(2, 7);
-    root.innerHTML = `<div class="cp-top">
-  <div class="cp-field" data-cp-field role="slider" tabindex="0" aria-label="Saturation and brightness" aria-valuemin="0" aria-valuemax="100" aria-describedby="${uid}-fh"><span class="cp-thumb" data-cp-thumb></span></div>
-  <div class="cp-side"><div class="cp-swatch" data-cp-swatch aria-hidden="true"><i></i></div>
-  <label class="switch-row cp-rainbow-row"><span>Animated rainbow</span><input type="checkbox" role="switch" data-cp-rainbow></label></div>
-</div>
-<p class="small" id="${uid}-fh">Arrow keys: left and right change saturation, up and down change brightness. Hold Shift for bigger steps.</p>
-<label class="field cp-range"><span>Hue</span><input type="range" min="0" max="360" step="1" data-cp-hue class="cp-hue"></label>
-<label class="field cp-range"><span>Opacity</span><input type="range" min="0" max="100" step="1" data-cp-alpha></label>
-<div class="row"><label class="field grow"><span>Colour in any notation</span><input type="text" spellcheck="false" autocomplete="off" data-cp-entry></label>
-<label class="field"><span>Show as</span><select data-cp-space>${SPACES.map((s) => `<option value="${s}">${esc(C.FORMATS[s].label)}</option>`).join('')}</select></label></div>
-<p class="small" data-cp-info role="status"></p>
-<div class="warn" data-cp-gamut hidden><p data-cp-gamut-text></p><button type="button" class="btn sm" data-cp-clip>Clip to sRGB and use it</button></div>
-<div class="cp-rainbow-speed" data-cp-speed hidden><label class="field cp-range"><span>Rainbow speed, level 1 slowest to 5 fastest (shared by every rainbow)</span><input type="range" min="1" max="5" step="1" data-cp-level></label><p class="small" data-cp-level-text></p></div>
-<p class="small" data-cp-contrast></p>
-<details class="cp-trans"><summary>Translator</summary><ul class="cp-list" data-cp-list></ul><p class="small">CMYK uses a simple device-independent formula, not a print profile.</p></details>
-<div class="row"><button type="button" class="btn" data-cp-eye>Pick from screen</button><span class="small" data-cp-eye-text></span></div>`;
-    const $ = (s) => root.querySelector(s);
-    const field = $('[data-cp-field]'), thumb = $('[data-cp-thumb]'), hue = $('[data-cp-hue]'), alpha = $('[data-cp-alpha]'), entry = $('[data-cp-entry]'), space = $('[data-cp-space]');
-    let hsv = { h: 285, s: 60, v: 70 }, a = 1, rainbow = false, pending = null, shownSpace = opts.space || 'hex';
-
-    const current = () => { const c = C.hsvToRgb(hsv.h, hsv.s, hsv.v, a); return C.clip(c); };
-    const value = () => (rainbow ? C.RAINBOW : C.format(current(), a < 1 ? 'hex8' : 'hex'));
-    function render(fromEntry) {
-      const c = current();
-      root.style.setProperty('--cp-hue', String(hsv.h));
-      thumb.style.left = hsv.s + '%'; thumb.style.top = (100 - hsv.v) + '%';
-      field.setAttribute('aria-valuenow', String(Math.round(hsv.s)));
-      field.setAttribute('aria-valuetext', `Saturation ${Math.round(hsv.s)} percent, brightness ${Math.round(hsv.v)} percent`);
-      hue.value = String(Math.round(hsv.h)); alpha.value = String(Math.round(a * 100));
-      hue.setAttribute('aria-valuetext', Math.round(hsv.h) + ' degrees'); alpha.setAttribute('aria-valuetext', Math.round(a * 100) + ' percent');
-      const sw = $('[data-cp-swatch]'); sw.classList.toggle('mvl-rainbow-bg', rainbow); sw.querySelector('i').style.background = rainbow ? '' : C.format(c, 'hex8');
-      if (!fromEntry) entry.value = rainbow ? 'Animated rainbow' : (C.format(c, shownSpace) || C.format(c, 'hex'));
-      entry.disabled = rainbow; field.setAttribute('aria-disabled', String(rainbow)); hue.disabled = rainbow; alpha.disabled = rainbow;
-      $('[data-cp-rainbow]').checked = rainbow;
-      syncRainbow();
-      $('[data-cp-speed]').hidden = !rainbow;
-      $('[data-cp-level]').value = String(level());
-      const reduced = document.documentElement.dataset.reduceMotion === 'true' || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-      $('[data-cp-level-text]').textContent = 'Level ' + level() + ': one full turn every ' + C.rainbowSeconds(level()) + ' seconds.' + (reduced ? ' Motion is reduced, so every rainbow rests on one violet hue.' : '');
-      $('[data-cp-info]').textContent = rainbow ? 'Animated rainbow. It is a special choice rather than a colour, so it is never saved into your colours list.'
-        : 'Active space: ' + C.FORMATS[shownSpace].label + '. Display gamut: sRGB.' + (shownSpace === 'named' && !C.format(c, 'named') ? ' This colour has no CSS name.' : '');
-      const W = { r: 1, g: 1, b: 1, a: 1 }, K = { r: 0, g: 0, b: 0, a: 1 };
-      const surf = C.parse(getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-surface').trim());
-      const grade = (x) => (x >= 7 ? 'AAA' : x >= 4.5 ? 'AA' : x >= 3 ? 'AA large text only' : 'fails');
-      const cw = C.contrast(c, W), ck = C.contrast(c, K), cs = surf ? C.contrast(c, surf.color) : null;
-      $('[data-cp-contrast]').textContent = rainbow ? 'Contrast changes as the hue turns; check text over it at every hue.' : `Contrast with white ${cw.toFixed(2)}:1 (${grade(cw)}), with black ${ck.toFixed(2)}:1 (${grade(ck)})` + (cs ? `, with this surface ${cs.toFixed(2)}:1 (${grade(cs)}).` : '.') + (a < 1 ? ' Contrast ignores opacity.' : '');
-      $('[data-cp-list]').innerHTML = rainbow ? '<li class="small">The rainbow has no single value to translate.</li>' : SPACES.map((s) => { const v = C.format(c, s); return `<li><span class="cp-lab">${esc(C.FORMATS[s].label)}</span><code>${esc(v || 'no name')}</code>${v ? `<button type="button" class="btn sm" data-copy="${esc(v)}" aria-label="Copy ${esc(C.FORMATS[s].label)} ${esc(v)}">Copy</button>` : ''}</li>`; }).join('');
-    }
-    function emit() { render(); if (opts.onChange) opts.onChange(value()); }
-    function setFromColor(c) { const k = C.clip(c), h = C.rgbToHsv(k); hsv = { h: h.s < 0.01 ? hsv.h : h.h, s: h.s, v: h.v }; a = k.a; }
-    function set(v) {
-      if (C.isRainbow(v)) { rainbow = true; render(); return; }
-      const p = C.parse(v); if (!p) return false;
-      rainbow = false; setFromColor(p.color); render(); return true;
-    }
-    function fieldAt(e) { const r = field.getBoundingClientRect(); hsv.s = Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100)); hsv.v = Math.min(100, Math.max(0, 100 - (e.clientY - r.top) / r.height * 100)); emit(); }
-    field.addEventListener('pointerdown', (e) => { if (rainbow) return; field.setPointerCapture(e.pointerId); fieldAt(e); const mv = (ev) => fieldAt(ev); const up = () => { field.removeEventListener('pointermove', mv); field.removeEventListener('pointerup', up); }; field.addEventListener('pointermove', mv); field.addEventListener('pointerup', up); });
-    field.addEventListener('keydown', (e) => {
-      if (rainbow) return;
-      const st = e.shiftKey ? 10 : 1, k = e.key;
-      if (k === 'ArrowLeft') hsv.s = Math.max(0, hsv.s - st); else if (k === 'ArrowRight') hsv.s = Math.min(100, hsv.s + st);
-      else if (k === 'ArrowUp') hsv.v = Math.min(100, hsv.v + st); else if (k === 'ArrowDown') hsv.v = Math.max(0, hsv.v - st);
-      else if (k === 'Home') hsv.s = 0; else if (k === 'End') hsv.s = 100; else return;
-      e.preventDefault(); emit();
-    });
-    hue.addEventListener('input', () => { hsv.h = Number(hue.value); emit(); });
-    alpha.addEventListener('input', () => { a = Number(alpha.value) / 100; emit(); });
-    space.value = shownSpace;
-    space.addEventListener('change', () => { shownSpace = space.value; render(); });
-    entry.addEventListener('change', () => {
-      const p = C.parse(entry.value); const g = $('[data-cp-gamut]');
-      if (!p) { $('[data-cp-info]').textContent = 'That is not a colour this picker can read. Your text is kept; nothing changed.'; return; }
-      if (!C.inGamut(p.color)) {
-        pending = p.color;
-        $('[data-cp-gamut-text]').textContent = 'This colour is outside the sRGB display gamut. Using it clips it to ' + C.format(C.clip(p.color), 'hex') + '. Your typed value stays in the box until you choose.';
-        g.hidden = false; return;
-      }
-      g.hidden = true; shownSpace = p.space === 'named' ? 'named' : (C.FORMATS[p.space] ? p.space : shownSpace); space.value = shownSpace;
-      rainbow = false; setFromColor(p.color); render(true); if (opts.onChange) opts.onChange(value());
-    });
-    $('[data-cp-clip]').addEventListener('click', () => { if (pending) { setFromColor(pending); pending = null; $('[data-cp-gamut]').hidden = true; emit(); } });
-    $('[data-cp-rainbow]').addEventListener('change', (e) => { rainbow = e.target.checked; emit(); });
-    $('[data-cp-level]').addEventListener('input', (e) => { setLevel(Number(e.target.value)); render(); });
-    root.addEventListener('click', async (e) => { const b = e.target.closest('[data-copy]'); if (b) { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1200); } catch { b.textContent = 'Copy failed'; } } });
-    const eye = $('[data-cp-eye]');
-    if ('EyeDropper' in window) {
-      eye.addEventListener('click', async () => { try { const r = await new window.EyeDropper().open(); rainbow = false; set(r.sRGBHex); emit(); } catch { $('[data-cp-eye-text]').textContent = 'Cancelled. Nothing changed.'; } });
-    } else { eye.disabled = true; $('[data-cp-eye-text]').textContent = 'Unavailable: this platform has no EyeDropper API.'; }
-    if (opts.value) set(opts.value); else render();
-    listeners.add(() => render());
-    return { el: root, get: value, set };
+    if (!window.MVLColourPicker) { const el = document.createElement('p'); el.className = 'small'; el.textContent = 'The colour picker is not loaded in this window.'; return { el, get: () => opts.value || '', set: () => false }; }
+    const p = window.MVLColourPicker.inline({ value: opts.value, title: opts.title || 'Colour', alpha: true, rainbow: true, presets: opts.presets, onInput: (v) => { if (opts.onChange) opts.onChange(v); } });
+    return { el: p.el, get: p.get, set: (v) => p.set(v) };
   }
 
   // ---------- saved colours (presets) ----------
@@ -197,6 +98,7 @@
   }
 
   function init() {
+    if (RB()) RB().use(() => { const ap = window.MVLPersonal && window.MVLPersonal.appearance; return C.isRainbow(store.get(ACCENT_KEY, '')) || !!(ap && Object.values(ap.edits()).some((e) => e && C.isRainbow(e.bg))); });
     applyRainbow(); applyAccent();
     setInterval(syncRainbow, 4000);
     if (window.MVLTools) window.MVLTools.register({ id: 'personal-color', title: 'Colour picker', group: 'Personal', summary: 'Infinite picker, translator, rainbow and saved colours.', mount(el) { const c = control(); c.classList.add('in-tool'); el.append(c); } });

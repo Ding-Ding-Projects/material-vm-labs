@@ -4,11 +4,11 @@
  "route": "headless-chromium-mocked-bridges",
  "note": "Renderer and site checks in Chromium with stand-in bridges; not a packaged Electron app receipt.",
  "source": {
-  "commit": "44da76e0e96962a2971d40aeb3dd005224621d0c",
+  "commit": "b381546d550116a306b9ca49f93ade270f3beedd",
   "dirty": true
  },
- "startedAt": "2026-12-04T05:26:45.619Z",
- "finishedAt": "2026-12-04T05:34:09.366Z",
+ "startedAt": "2026-12-04T06:14:05.963Z",
+ "finishedAt": "2026-12-04T06:20:06.597Z",
  "browser": {
   "name": "Chromium",
   "version": "158.0.8127.88",
@@ -59,7 +59,7 @@
       "b": "button.gd-clear \"Clear Search machines\""
      },
      {
-      "a": "input#gdqfgoi.mono",
+      "a": "input#gdqf07w.mono",
       "b": "button.gd-clear \"Clear Looking for machines in another fo\""
      }
     ],
@@ -111,7 +111,7 @@
       "b": "button.gd-clear \"Clear Search machines\""
      },
      {
-      "a": "input#gdqf2qg.mono",
+      "a": "input#gdqfsor.mono",
       "b": "button.gd-clear \"Clear Looking for machines in another fo\""
      }
     ],
@@ -163,7 +163,7 @@
       "b": "button.gd-clear \"Clear 搵機\""
      },
      {
-      "a": "input#gdqdp6v.mono",
+      "a": "input#gdqd4r5.mono",
       "b": "button.gd-clear \"Clear Looking for machines in another fo\""
      }
     ],
@@ -215,7 +215,7 @@
       "b": "button.gd-clear \"Clear 搵機\""
      },
      {
-      "a": "input#gdqdst7.mono",
+      "a": "input#gdqdczd.mono",
       "b": "button.gd-clear \"Clear Looking for machines in another fo\""
      }
     ],
@@ -267,7 +267,7 @@
       "b": "button.gd-clear \"Clear Search machines · 搵機\""
      },
      {
-      "a": "input#gdqdzh6.mono",
+      "a": "input#gdqdbzi.mono",
       "b": "button.gd-clear \"Clear Looking for machines in another fo\""
      }
     ],
@@ -292,7 +292,7 @@
     "deviceScaleFactor": 1
    },
    "loaded": true,
-   "screenshotSha256": "a2a8f0ab8b0d59d4b75a86829306c1d2cfb29e498f195269c6e071f560901901",
+   "screenshotSha256": "04ee1615201b9a4c956ff66c56853ce2e82a71acf9cf01fd8ed02989a01be746",
    "observed": {
     "lang": "bi",
     "theme": "dark"
@@ -319,7 +319,7 @@
       "b": "button.gd-clear \"Clear Search machines · 搵機\""
      },
      {
-      "a": "input#gdqdw97.mono",
+      "a": "input#gdqd9wp.mono",
       "b": "button.gd-clear \"Clear Looking for machines in another fo\""
      }
     ],
@@ -467,7 +467,7 @@
       "b": "button.gd-clear \"Clear 搵機\""
      },
      {
-      "a": "input#gdqddbz.mono",
+      "a": "input#gdqdl9m.mono",
       "b": "button.gd-clear \"Clear Looking for machines in another fo\""
      }
     ],
@@ -519,7 +519,7 @@
       "b": "button.gd-clear \"Clear 搵機\""
      },
      {
-      "a": "input#gdqdmk2.mono",
+      "a": "input#gdqdicw.mono",
       "b": "button.gd-clear \"Clear Looking for machines in another fo\""
      }
     ],
@@ -1252,7 +1252,7 @@
     "deviceScaleFactor": 2
    },
    "loaded": true,
-   "screenshotSha256": "9c998ed6ffa0bd096ec77e105af3817b008b5c266238269f8e00eb2a61df2e73",
+   "screenshotSha256": "7e8e28a86d4c70d9d2f7b1d2ce13b7a200a25bd3533424b66b0ea9e24da2fd2b",
    "observed": {
     "lang": "bi",
     "theme": "light"
@@ -7144,7 +7144,7 @@
     "deviceScaleFactor": 1
    },
    "loaded": true,
-   "screenshotSha256": "920b079d8a8cf44515e736f286aca272b808974ce3e9e946f8b0ee735ac1c8d9",
+   "screenshotSha256": "510cb357eeec22533c6b0f5ec376633e2a4fed8a1259d4a5c87f1da15b31cfdb",
    "observed": {
     "lang": "en",
     "theme": "light"
@@ -7196,7 +7196,7 @@
     "deviceScaleFactor": 1
    },
    "loaded": true,
-   "screenshotSha256": "27370bdaee49d9040d9e244fee35d9fc61b2a98ff2cfc35834d04a03e42f5bef",
+   "screenshotSha256": "8a05fa318bda8fe0649b956d35355c0d2137126cd538fda6b123a716018fdfb9",
    "observed": {
     "lang": "en",
     "theme": "dark"
@@ -7248,7 +7248,7 @@
     "deviceScaleFactor": 1
    },
    "loaded": true,
-   "screenshotSha256": "ebb7619608781ec754ebda7f012afa708adc801814bca470e7fa5001062f9cce",
+   "screenshotSha256": "047d2dd276cce2eb8efa4d76afa3e5eeba85ecb82a935f880a9fc72b68fbe09d",
    "observed": {
     "lang": "yue",
     "theme": "light"
@@ -7300,7 +7300,7 @@
     "deviceScaleFactor": 1
    },
    "loaded": true,
-   "screenshotSha256": "d0642bc938cc6c1eff771d07eabb5f6f5c1d801be2cce5fb08139a52d435b9ac",
+   "screenshotSha256": "eb18b7dcb9429b7eee7504bd03e427f02825ceeb5e1bc03dfb779d540838ad4b",
    "observed": {
     "lang": "yue",
     "theme": "dark"
@@ -7560,7 +7560,7 @@
     "deviceScaleFactor": 1.25
    },
    "loaded": true,
-   "screenshotSha256": "e39f19fbaf40dc6ef082c6ccdad7be0551a1dea4e93e262d905560d733bbe062",
+   "screenshotSha256": "9fd6688ddc208b06b6a9a374259a4343f12742081f6885e7850887d710ca679c",
    "observed": {
     "lang": "yue",
     "theme": "light"
@@ -7612,7 +7612,7 @@
     "deviceScaleFactor": 1.25
    },
    "loaded": true,
-   "screenshotSha256": "f5d7f4fc82fbe9e8fbc1d2ecec9e4be969f0930b380cfd0525c822d1a68d8142",
+   "screenshotSha256": "ecc8b5ac277d2404214ad102d416143ca9ea6bff587858c3a1a7f61ebf20a26c",
    "observed": {
     "lang": "yue",
     "theme": "dark"
@@ -8496,7 +8496,7 @@
     "deviceScaleFactor": 1
    },
    "loaded": true,
-   "screenshotSha256": "c32ce552b1097108a428ab437633259749f257376eb64c36df7f56fe679dcba9",
+   "screenshotSha256": "f8aeab550abc707e17436c0ee3a3630423abc81be03e7db007d8e57fddd40b61",
    "observed": {
     "lang": "yue",
     "theme": "light"
@@ -8548,7 +8548,7 @@
     "deviceScaleFactor": 1
    },
    "loaded": true,
-   "screenshotSha256": "5186175e8000a2232b41a6dad4b6b19b96d65f39085df220c94938b197a5f23e",
+   "screenshotSha256": "aee7a42c6000d2af4bb3693fec9a3eb877acc9df47dc8d718675f5c7b8e094c7",
    "observed": {
     "lang": "yue",
     "theme": "dark"
@@ -9380,7 +9380,7 @@
     "deviceScaleFactor": 2
    },
    "loaded": true,
-   "screenshotSha256": "fe27d155e6e1eb99bea5e378dec935680055e53b93f37194d718cb955b38e661",
+   "screenshotSha256": "6985b325aa9ea2215246729b249c78d0b1b3c8e842118d87344ee4ccb66baef1",
    "observed": {
     "lang": "en",
     "theme": "dark"
@@ -9536,7 +9536,7 @@
     "deviceScaleFactor": 2
    },
    "loaded": true,
-   "screenshotSha256": "8b7f17475822aacce28cb6834abcfb6cb84cbcf5926fa7ae754126e620bc5789",
+   "screenshotSha256": "67adcd24f9b0c69f8be5163fe0c3911b0606681d8bb42da917997d0fca4b6f55",
    "observed": {
     "lang": "bi",
     "theme": "light"
@@ -9588,7 +9588,7 @@
     "deviceScaleFactor": 2
    },
    "loaded": true,
-   "screenshotSha256": "271e445b677029e7bd95253c30b591c74879bb3a5d9b8cb360b190a9a189b8c1",
+   "screenshotSha256": "fc59453ab619abe342cac64862e02ab9a1b4f22469d829dd06441189f51606ab",
    "observed": {
     "lang": "bi",
     "theme": "dark"
@@ -11704,7 +11704,7 @@
     "deviceScaleFactor": 1
    },
    "loaded": true,
-   "screenshotSha256": "c27f29a67207e219c4b4bb384fc7fbf1e712e3e13ccd293e4e540354b5fe03c0",
+   "screenshotSha256": "e0d849d693f0ef4f3399032df95a20c19557bc889f021f3761b55e2bd602a5fc",
    "observed": {
     "lang": "en",
     "theme": "light"

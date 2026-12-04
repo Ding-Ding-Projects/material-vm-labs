@@ -109,11 +109,36 @@
   applyMotion();
 
   // ---------- seed preview on the Material 3 card ----------
+  // Presets, the animated rainbow (it turns with the one global rainbow hue) and Any colour, which
+  // opens the shared colour picker and previews live while dragging; Cancel restores the card.
   const demo = $('.seed-demo');
+  const RB = 'mvl:rainbow', CP = () => window.MVLColourPicker;
+  const showSeed = (v) => {
+    if (!demo) return;
+    demo.dataset.rainbow = v === RB ? 'on' : 'off';
+    demo.style.setProperty('--seed', v === RB ? 'hsl(var(--mvl-rainbow-hue, 285) 80% 45%)' : v);
+    if (CP()) CP().rainbow.sync();
+  };
+  if (CP() && demo) CP().rainbow.use(() => demo.dataset.rainbow === 'on');
+  const anyBtn = $('[data-seed-any]');
+  if (anyBtn && !CP()) anyBtn.hidden = true;
+  let seedNow = '#6750A4';
+  const press = (b) => { for (const o of $$('.swatch')) o.setAttribute('aria-pressed', String(o === b)); };
   for (const b of $$('.swatch')) {
-    b.addEventListener('click', () => {
-      for (const o of $$('.swatch')) o.setAttribute('aria-pressed', String(o === b));
-      if (demo) demo.style.setProperty('--seed', b.dataset.seed);
+    b.addEventListener('click', async () => {
+      if (b.hasAttribute('data-seed-any')) {
+        const before = seedNow;
+        const v = await CP().open({ title: 'Seed colour', value: before, anchor: b, reset: { name: 'Violet', value: '#6750A4' },
+          presets: $$('.swatch[data-seed]').filter((x) => x.dataset.seed !== RB).map((x) => ({ name: x.getAttribute('aria-label'), value: x.dataset.seed })), onInput: showSeed });
+        if (v == null) { showSeed(before); return; }
+        seedNow = v; showSeed(v);
+        const same = $$('.swatch[data-seed]').find((x) => x.dataset.seed.toUpperCase() === String(v).toUpperCase());
+        press(same || b);
+        if (!same) { b.style.setProperty('--sw', v === RB ? '' : v); b.setAttribute('aria-label', 'Custom colour ' + v); }
+        if (window.MVL && window.MVL.toast) window.MVL.toast('Seed preview: ' + (v === RB ? 'Animated rainbow' : 'Custom colour ' + v) + '. The apps use it for every colour role.');
+        return;
+      }
+      press(b); seedNow = b.dataset.seed; showSeed(seedNow);
       if (window.MVL && window.MVL.toast) window.MVL.toast('Seed preview: ' + b.getAttribute('aria-label') + '. The apps use it for every colour role.');
     });
   }

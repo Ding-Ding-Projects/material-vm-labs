@@ -72,15 +72,8 @@
 .cp-presets { display: flex; flex-direction: column; gap: 10px; }
 .cp-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* The animated rainbow: a registered angle-like number animated on the root, read everywhere through
-   var(--mvl-rainbow-hue). One global duration; it walks the hue circle so it never fades through grey. */
-@property --mvl-rainbow-hue { syntax: '<number>'; inherits: true; initial-value: 285; }
-@keyframes mvl-rainbow-turn { from { --mvl-rainbow-hue: 0; } to { --mvl-rainbow-hue: 360; } }
-:root[data-mvl-rainbow="on"] { animation: mvl-rainbow-turn var(--mvl-rainbow-duration, 10s) linear infinite; }
-:root[data-reduce-motion="true"][data-mvl-rainbow="on"] { animation: none; --mvl-rainbow-hue: var(--mvl-rainbow-settled, 285); }
-@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion="false"])[data-mvl-rainbow="on"] { animation: none; --mvl-rainbow-hue: var(--mvl-rainbow-settled, 285); } }
-:root[data-adhd-low-stimulation="on"][data-mvl-rainbow="on"] { animation: none; --mvl-rainbow-hue: var(--mvl-rainbow-settled, 285); }
-.mvl-rainbow-bg i, .mvl-rainbow-bg { background: hsl(var(--mvl-rainbow-hue) 80% 55%); }
+/* The animated rainbow (@property --mvl-rainbow-hue, the one global turn and its settled hue) lives in
+   shared/colour-picker.css, which every page loads. */
 
 /* ---------- appearance editor ---------- */
 .ae-pop { position: fixed; z-index: 2147483000; width: min(380px, calc(100vw - 16px)); max-height: min(82vh, 720px); overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px;

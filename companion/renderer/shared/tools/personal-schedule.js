@@ -61,7 +61,11 @@
   // ---------- UI ----------
   function valueOptions(setting, current) {
     const def = C.SETTINGS[setting];
-    if (setting === 'seed') return `<select data-f="value">${seeds().map((s) => `<option${s === current ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>`;
+    if (setting === 'seed') {
+      const custom = C.isSeedHex(current) && !C.isRainbow(current) && !seeds().includes(current) ? `<option value="${esc(current.toUpperCase())}" selected>Custom colour ${esc(current.toUpperCase())}</option>` : '';
+      return `<select data-f="value">${seeds().map((s) => `<option${s === current ? ' selected' : ''}>${esc(s)}</option>`).join('')}<option value="${C.RAINBOW}"${C.isRainbow(current) ? ' selected' : ''}>Animated rainbow</option>${custom}</select>`
+        + (window.MVLColourPicker ? `<button type="button" class="btn" data-psc-anycolour aria-haspopup="dialog">Pick any colour</button>` : '');
+    }
     if (setting === 'displayName') return `<input type="text" maxlength="40" data-f="value" value="${esc(current || '')}">`;
     const label = (v) => ({ system: 'System', light: 'Light', dark: 'Dark', en: 'English', yue: 'Cantonese', bi: 'Bilingual', true: 'On', false: 'Off' })[String(v)] || String(v);
     return `<select data-f="value">${def.values.map((v) => `<option value="${esc(String(v))}"${String(v) === String(current) ? ' selected' : ''}>${esc(label(v))}</option>`).join('')}</select>`;
@@ -139,6 +143,17 @@
       if (r.every) r.days = [];
       return r;
     }
+    form.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-psc-anycolour]'); if (!b) return;
+      e.preventDefault();
+      const sel = form.querySelector('[data-f="value"]'), all = window.MVL_SCHEMES || {};
+      const cur = all[sel.value] ? all[sel.value].seed : sel.value;  // a hex or the rainbow sentinel
+      const v = await window.MVLColourPicker.open({ title: 'Seed colour for this rule', value: cur, presets: seeds().map((k) => ({ name: k, value: all[k] ? all[k].seed : '#0B7DA3' })), anchor: b, note: window.MVL && window.MVL.seedNote });
+      if (!v) return;
+      const preset = seeds().find((k) => all[k] && String(all[k].seed).toUpperCase() === v);
+      $('[data-psc-value]').innerHTML = valueOptions('seed', preset || v);
+      status.textContent = 'Rule colour: ' + (preset || (C.isRainbow(v) ? 'Animated rainbow' : 'Custom colour ' + v)) + '. Save the rule to keep it.';
+    });
     form.addEventListener('change', (e) => { if (e.target.dataset.f === 'setting') $('[data-psc-value]').innerHTML = valueOptions(e.target.value, ''); syncForm(); });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
