@@ -1,0 +1,42 @@
+title: "Changelog: <release tag>"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One Announcement per build or release. Put the exact release tag in the title so
+        `node scripts/check-github-records.mjs` can match it. Later pushes, workflow results and
+        downloadable files for the same release go in comments on this Announcement, not new posts.
+        Releases are not code-signed; never say otherwise here.
+  - type: input
+    id: tag
+    attributes:
+      label: Release tag
+      description: Exactly as on the Releases page.
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: The full commit hash the release was built from.
+    validations:
+      required: true
+  - type: input
+    id: run
+    attributes:
+      label: Workflow run
+      description: Link to the release workflow run.
+    validations:
+      required: true
+  - type: textarea
+    id: changes
+    attributes:
+      label: What changed
+      description: Plain English, then a Hong Kong Cantonese version.
+    validations:
+      required: true
+  - type: textarea
+    id: unverified
+    attributes:
+      label: Not verified in this release
+      description: Anything built but not proven, with the reason.

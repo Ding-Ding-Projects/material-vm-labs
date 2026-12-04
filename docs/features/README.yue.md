@@ -32,7 +32,7 @@ Material VM Labs 已經有或者計劃做嘅每個功能，按範疇分好組，
 - **部分**：有部分喺程式碼入面，或者只係去到部分介面。
 - **未整**：仲未有程式碼。
 
-呢個項目適用 114 個功能：**16 個已整**、**92 個部分**、**6 個未整**。
+呢個項目適用 114 個功能：**16 個已整**、**98 個部分**、**0 個未整**。
 
 | 組別 | 適用 | 已整 | 部分 | 未整 |
 | --- | ---: | ---: | ---: | ---: |
@@ -41,18 +41,18 @@ Material VM Labs 已經有或者計劃做嘅每個功能，按範疇分好組，
 | 導覽、搜尋同指令 | 13 | 0 | 13 | 0 |
 | 安全、鎖同驗證 | 8 | 1 | 7 | 0 |
 | 紀錄、歷史同訊息 | 9 | 1 | 8 | 0 |
-| 內置工具同交接 | 12 | 1 | 10 | 1 |
-| 完整性同證據 | 8 | 2 | 4 | 2 |
+| 內置工具同交接 | 12 | 1 | 11 | 0 |
+| 完整性同證據 | 8 | 2 | 6 | 0 |
 | 文件網站同分享連結 | 9 | 2 | 7 | 0 |
 | 狀態報告 | 1 | 0 | 1 | 0 |
 | 建置同安裝 | 9 | 2 | 7 | 0 |
 | Release 流程 | 7 | 0 | 7 | 0 |
-| Repository 紀錄 | 14 | 6 | 5 | 3 |
-| **總數** | **114** | **16** | **92** | **6** |
+| Repository 紀錄 | 14 | 6 | 8 | 0 |
+| **總數** | **114** | **16** | **98** | **0** |
 
 **已整：** 語言模式；冇付費牆；dockview 工作區；畫圖同標註；第一個畫面嘅版本同更新時間；`design/` 入面嘅設計檔；repository 連去網站；手機大細嘅 PDF 版；`build.bat` 同 `build-installer.bat`；冇簽署嘅 Squirrel.Windows 安裝程式；`AGENTS.md` 入面經過清理嘅指示副本同用字紀律部分；roadmap 清單；記錄咗冇 HTTP API；`HANDOFF.md`；同 `CLOSEOUT_PROMPT.md`。
 
-**未整：** Minecraft 白名單自助申請頁、一段真實運行嘅螢幕錄影、每個已整介面嘅版面探測矩陣、討論紀錄、連結嘅項目看板，同 repository 操作技能。
+**12 月 3 日由未整變成部分：** 版面探測矩陣（喺無畫面 Chromium 度行，收據已 commit；未對住打包好嘅 Windows app 行）、repository 操作技能（寫好同檢查咗；未做評估，亦未放入私人技能目錄）、Minecraft 白名單自助批准流程（模組、頁面同測試；要有伺服器插件先可以將個碼俾訪客睇，所以 app 會顯示用唔到）、螢幕錄影（腳本寫好；未喺 Windows 桌面行過，未 commit 錄影），同埋討論紀錄同連結嘅項目看板（表格、做法同唯讀檢查；GitHub 嗰邊等緊擁有人）。
 
 **部分**包括其他所有適用嘅功能。好多部分功能喺三個桌面 app 都整好咗，但文件網站冇（例如玩味程度、學校模式、旁述、專注模式、點心驚喜、顏色選擇器、元件鎖同驗證器）。引導表格同資訊掣、擴充功能、外部編輯器同更新檢查而家去到三個桌面 app；即時圖表仲係只有 manager。下面每部分都有講功能去到邊啲 app，同埋有咩未做。
 
@@ -470,9 +470,9 @@ CLI 加 `--json` 會將每個清單印做 JSON，而收據本身就係 JSON 檔�
 
 ### Minecraft 伺服器管理同世界生成器
 
-喺本機、Docker 或者經 SSH 建立同管理 Java（Vanilla、Paper）同 Bedrock 伺服器，生成世界，同埋匯出或者託管一個可以開機嘅 appliance 映像（Tools → Minecraft servers，三個桌面 app 都有）。未喺每個目標同版本度驗證；Raspberry Pi 映像唔係已驗證、可以開機嘅發行版；俾玩家自己申請加入白名單嘅頁面未整。
+喺本機、Docker 或者經 SSH 建立同管理 Java（Vanilla、Paper）同 Bedrock 伺服器，生成世界，同埋匯出或者託管一個可以開機嘅 appliance 映像（Tools → Minecraft servers，三個桌面 app 都有）。未喺每個目標同版本度驗證；Raspberry Pi 映像唔係已驗證、可以開機嘅發行版；訪客白名單自助批准已經有流程、頁面同測試，但要有伺服器插件先可以將個碼俾訪客睇，所以玩家分頁標明咗用唔到。
 
-狀態：**進行中**。[Studio 文章](minecraft-server-studio.md) · [Appliance 文章](minecraft-appliance.md)。
+狀態：**進行中**。[Studio 文章](minecraft-server-studio.md) · [Appliance 文章](minecraft-appliance.md) · [白名單自助批准](minecraft-whitelist-approval.md)。
 
 ### 喺截圖上面畫嘢
 
@@ -586,9 +586,27 @@ Release notes 會記錄準確嘅開始、完成時間同用咗幾耐、個項目
 
 README 同網站會顯示由一個已知 commit 建置出嚟嘅 app 嘅每個畫面真實截圖，同一段真正由頭行到尾嘅短錄影。
 
-狀態：**進行中**。已經有三張截圖，用範例資料整出嚟。
+狀態：**進行中**。已經有三張截圖，用範例資料整出嚟。錄影腳本（`scripts/record-app.mjs`）寫好咗，但未喺 Windows 桌面行過，所以未 commit 任何錄影。[錄影文章](screen-recording.md)。
+
+### 版面探測矩陣
+
+每個 app 畫面同三頁網站，喺正常同最窄闊度、四個縮放、三種語言同兩個主題之下，量度頁面超出、跑出視窗嘅元素、被切走嘅文字同重疊嘅目標，收據放喺 `verification/layout/`。
+
+狀態：**進行中**。用替身橋接喺無畫面 Chromium 度行；仲有問題要修，亦未探測打包好嘅 Windows app。[完整文章](layout-probe.md)。
 
 ## Repository 紀錄
+
+### Repository 操作技能
+
+`.claude/skills/material-vm-labs-operations/SKILL.md` 記低真正嘅建置、測試、發佈、驗證同復原方法。
+
+狀態：**進行中**。[完整文章](operational-skill.md)。
+
+### 討論區同連結嘅項目板
+
+每個工作一個持續進度討論、每個發佈一個公告、最新嗰個置頂，同埋一個連結到 repository 嘅 GitHub Project，附表格同唯讀檢查腳本。
+
+狀態：**等緊擁有人**：GitHub 上面乜都未建立。[完整文章](github-records.md)。
 
 ### Roadmap 清單
 
