@@ -174,9 +174,13 @@ Status: **Shipped**. Setup’s automatic PATH registration has isolated registry
 
 Inside a Windows lab machine, the Setup app walks the owner through tools, sign-in, the shared
 folder and a final check in six steps, with Back, Skip and resume after a restart. Installs run in
-a scheduled task, never in the app, and no password or token is ever read.
+a scheduled task, never in the app, and no password or token is ever read. The installer waits for
+the network, falls back from Chocolatey to winget to the makers' signed installers, and records each
+tool's real reason; Setup shows it in full, marks dependent tools as blocked, retries only what did
+not install, uses the owner's applied personal wording from the seed, and has the soft glass look.
 
-Status: **Shipped**. [Full article](guest-setup-app.md).
+Status: **Shipped**. The soft glass restyle and the fallback installers are not yet checked on a real
+Windows guest. [Full article](guest-setup-app.md).
 
 ## Apps and windows
 
@@ -273,8 +277,11 @@ Status: **In progress**. [Full article](rename-the-app.md).
 
 Load or drop your own JSON wording file (`{"schemaVersion": 1, "entries": {...}}`) to rename words
 in the apps and on the site. It is validated in full, kept only on your device, never sent anywhere,
-and Clear restores the original wording. A successful drop shows a short celebration. Size and depth
-limits, duplicate-key checks, the Guest Setup app and the TUI are still to come.
+and Clear restores the original wording. A successful drop shows a short celebration. Duplicate
+phrases are refused. When the manager creates a Windows machine for you, the applied wording goes
+into that machine's seed and the Guest Setup app uses it too. A phrase written in several cases
+(for example "Refused" and "REFUSED") no longer turns a lowercase word into capitals. Size and depth
+limits in the apps and the TUI are still to come.
 
 Status: **In progress**.
 

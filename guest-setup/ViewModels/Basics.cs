@@ -47,7 +47,7 @@ public sealed class RelayCommand : ICommand
     public void Refresh() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 }
 
-// Material 3 baseline dark scheme (seed #6750A4); mirrors the brushes in App.xaml.
+// Soft glass, dark, Lagoon cyan seed #0B7DA3 (design/canvases/10-soft-glass); mirrors the brushes in App.xaml.
 public static class Palette
 {
     static SolidColorBrush B(string hex)
@@ -57,19 +57,42 @@ public static class Palette
         return b;
     }
 
-    public static readonly SolidColorBrush Primary = B("#CFBCFF");
-    public static readonly SolidColorBrush OnPrimary = B("#381E72");
-    public static readonly SolidColorBrush PrimaryContainer = B("#4F378A");
-    public static readonly SolidColorBrush OnPrimaryContainer = B("#E9DDFF");
-    public static readonly SolidColorBrush SecondaryContainer = B("#4A4458");
-    public static readonly SolidColorBrush Success = B("#96D68F");
+    public static readonly SolidColorBrush Primary = B("#7FD0F4");
+    public static readonly SolidColorBrush OnPrimary = B("#00344A");
+    public static readonly SolidColorBrush PrimaryContainer = B("#0B7DA3");
+    public static readonly SolidColorBrush OnPrimaryContainer = B("#FFFFFF");
+    public static readonly SolidColorBrush SecondaryContainer = B("#0E3C57");
+    public static readonly SolidColorBrush Success = B("#8FDCA9");
+    public static readonly SolidColorBrush Warning = B("#F5C26B");
     public static readonly SolidColorBrush Error = B("#FFB4AB");
-    public static readonly SolidColorBrush OnSurface = B("#E6E1E6");
-    public static readonly SolidColorBrush OnSurfaceVariant = B("#CAC4CF");
-    public static readonly SolidColorBrush Outline = B("#948F99");
-    public static readonly SolidColorBrush OutlineVariant = B("#49454E");
-    public static readonly SolidColorBrush SurfaceContainerHighest = B("#363438");
+    public static readonly SolidColorBrush OnSurface = B("#EAF1F8");
+    public static readonly SolidColorBrush OnSurfaceVariant = B("#B6C3D1");
+    public static readonly SolidColorBrush Outline = B("#8696A8");
+    public static readonly SolidColorBrush OutlineVariant = B("#2E3A4E");
+    public static readonly SolidColorBrush SurfaceContainerHighest = B("#2A3850");
     public static readonly SolidColorBrush Clear = B("#00000000");
+}
+
+// One small line icon per state (24 x 24 path data), drawn in the state's colour, so a state never
+// depends on colour alone.
+public static class Icons
+{
+    static Geometry G(string d) { var g = Geometry.Parse(d); g.Freeze(); return g; }
+    public static readonly Geometry Done = G("M5,12.5 L10,17.5 L19,7");
+    public static readonly Geometry Failed = G("M12,5.5 L12,13.5 M12,18 L12,18.01");
+    public static readonly Geometry Blocked = G("M6,12 L18,12");
+    public static readonly Geometry Running = G("M12,4.5 L12,15.5 M7,10.5 L12,15.5 L17,10.5 M6,19.5 L18,19.5");
+    public static readonly Geometry Network = G("M3.5,9.5 Q12,2 20.5,9.5 M7,13 Q12,8.5 17,13 M10.2,16.4 Q12,15 13.8,16.4 M12,19.5 L12,19.51");
+    public static readonly Geometry Waiting = G("M12,7 L12,12 L15.5,14");
+}
+
+// Visible when the bound value is false (the dot shown for rows without a state icon).
+public sealed class InverseBoolToVisibility : System.Windows.Data.IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        value is true ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
 }
 
 // Reduced motion follows Windows: when client-area animation is off, nothing moves.
@@ -100,7 +123,14 @@ public sealed class StepItem : ObservableBase
     public string AutomationName => Format("Step {0}, {1}, {2}", Index + 1, Title, Sub);
 }
 
-public sealed record RowItem(string Label, string Value, Brush Dot, Brush ValueBrush, bool Pulse = false);
+// One row of a step's list. Detail is the full reason (selectable, wrapped, never cut off).
+public sealed record RowItem(string Label, string Value, Brush Dot, Brush ValueBrush, bool Pulse = false)
+{
+    public string Detail { get; init; } = "";
+    public bool HasDetail => Detail.Length > 0;
+    public Geometry? Icon { get; init; }
+    public bool HasIcon => Icon != null;
+}
 
 public sealed class ActionItem
 {
@@ -110,7 +140,7 @@ public sealed class ActionItem
     public RelayCommand Command { get; }
 }
 
-// One tool in the side list: a small circular progress indicator that fills to the tool's state.
+// One tool in the side list: a small circular indicator with a state icon, and the state in words.
 public sealed class ToolCell : ObservableBase
 {
     public ToolCell(string key, string name) { Key = key; Name = name; }
@@ -120,37 +150,49 @@ public sealed class ToolCell : ObservableBase
     string _state = "waiting";
     double _fill;
     Brush _color = Palette.Outline, _stateBrush = Palette.OnSurfaceVariant, _rowBg = Palette.Clear;
+    Geometry _icon = Icons.Waiting;
     bool _pulse;
 
+    public string DisplayName => Words(Name);
     public string State { get => _state; private set { if (Set(ref _state, value)) Raise(nameof(AutomationName)); } }
     public double Fill { get => _fill; private set { if (Set(ref _fill, value)) Raise(nameof(Percent)); } }
     public double Percent => _fill * 100;
     public Brush Color { get => _color; private set => Set(ref _color, value); }
     public Brush StateBrush { get => _stateBrush; private set => Set(ref _stateBrush, value); }
     public Brush RowBg { get => _rowBg; private set => Set(ref _rowBg, value); }
+    public Geometry Icon { get => _icon; private set => Set(ref _icon, value); }
     public bool Pulse { get => _pulse; private set => Set(ref _pulse, value); }
-    public string AutomationName => $"{Name}, {State}";
+    public string AutomationName => $"{DisplayName}, {State}";
 
-    // status: waiting (no state file yet) | pending | running | done | failed
-    public void Apply(string status, string? version)
+    // status: waiting (no state file yet) | network (waiting for the network) | pending | running | done | failed | blocked
+    public void Apply(string status, string? version, string? blockedBy = null)
     {
+        Raise(nameof(DisplayName));
         switch (status)
         {
             case "done":
                 State = string.IsNullOrWhiteSpace(version) ? Text("installed") : version!;
-                Fill = 1; Color = Palette.Success; StateBrush = Palette.Success; RowBg = Palette.Clear; Pulse = false;
+                Fill = 1; Color = Palette.Success; StateBrush = Palette.Success; RowBg = Palette.Clear; Pulse = false; Icon = Icons.Done;
                 break;
             case "running":
                 State = Text("installing");
-                Fill = 0.5; Color = Palette.Primary; StateBrush = Palette.Primary; RowBg = Palette.SecondaryContainer; Pulse = Motion.On;
+                Fill = 0.5; Color = Palette.Primary; StateBrush = Palette.Primary; RowBg = Palette.SecondaryContainer; Pulse = Motion.On; Icon = Icons.Running;
                 break;
             case "failed":
                 State = Text("failed");
-                Fill = 0.4; Color = Palette.Error; StateBrush = Palette.Error; RowBg = Palette.Clear; Pulse = false;
+                Fill = 1; Color = Palette.Error; StateBrush = Palette.Error; RowBg = Palette.Clear; Pulse = false; Icon = Icons.Failed;
+                break;
+            case "blocked":
+                State = blockedBy == null ? Text("blocked") : Format("blocked: needs {0}", Words(blockedBy));
+                Fill = 1; Color = Palette.Warning; StateBrush = Palette.Warning; RowBg = Palette.Clear; Pulse = false; Icon = Icons.Blocked;
+                break;
+            case "network":
+                State = Text("waiting for the network");
+                Fill = 0; Color = Palette.Primary; StateBrush = Palette.OnSurfaceVariant; RowBg = Palette.Clear; Pulse = Motion.On; Icon = Icons.Network;
                 break;
             default:
                 State = Text("waiting");
-                Fill = 0; Color = Palette.Outline; StateBrush = Palette.OnSurfaceVariant; RowBg = Palette.Clear; Pulse = false;
+                Fill = 0; Color = Palette.Outline; StateBrush = Palette.OnSurfaceVariant; RowBg = Palette.Clear; Pulse = false; Icon = Icons.Waiting;
                 break;
         }
     }

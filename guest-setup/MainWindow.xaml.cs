@@ -2,7 +2,9 @@ using MaterialVmLabsSetup.Localization;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Runtime.InteropServices;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using MaterialVmLabsSetup.ViewModels;
@@ -43,13 +45,68 @@ public partial class MainWindow : Window
         Activated += (_, _) => _vm.OnActivated();
         Closing += (_, _) => _vm.OnClosing();
         PreviewKeyDown += OnPreviewKeyDown;
-        Loaded += (_, _) => ApplyLayout();
+        Loaded += (_, _) => { ApplyLayout(); StartFieldDrift(); };
+        SourceInitialized += (_, _) => TryApplyBackdrop();
+    }
+
+    // ---- soft glass: Windows 11 backdrop and the drifting colour field ----
+
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+    [DllImport("dwmapi.dll")]
+    static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
+    [StructLayout(LayoutKind.Sequential)]
+    struct Margins { public int Left, Right, Top, Bottom; }
+
+    const int DwmaUseImmersiveDarkMode = 20;
+    const int DwmaSystemBackdropType = 38;
+    const int BackdropTransientWindow = 3; // acrylic
+
+    // On Windows 11 22H2 and later the system draws an acrylic backdrop behind the window and the colour
+    // field becomes translucent over it. Anywhere else (older builds, high contrast, the call refused)
+    // the colour field stays opaque, so the window looks the same without the backdrop.
+    void TryApplyBackdrop()
+    {
+        try
+        {
+            if (SystemParameters.HighContrast || Environment.OSVersion.Version.Build < 22621) return;
+            var hwnd = new WindowInteropHelper(this).Handle;
+            int dark = 1;
+            DwmSetWindowAttribute(hwnd, DwmaUseImmersiveDarkMode, ref dark, sizeof(int));
+            int kind = BackdropTransientWindow;
+            if (DwmSetWindowAttribute(hwnd, DwmaSystemBackdropType, ref kind, sizeof(int)) != 0) return;
+            // WindowChrome re-extends the frame on every resize, so it is told too.
+            if (System.Windows.Shell.WindowChrome.GetWindowChrome(this) is { } chrome) chrome.GlassFrameThickness = new Thickness(-1);
+            var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+            if (DwmExtendFrameIntoClientArea(hwnd, ref margins) != 0) return;
+            if (HwndSource.FromHwnd(hwnd)?.CompositionTarget is { } target) target.BackgroundColor = Colors.Transparent;
+            Background = new SolidColorBrush(Color.FromArgb(0xB8, 0x06, 0x0B, 0x14));
+        }
+        catch { /* the opaque colour field stays */ }
+    }
+
+    // The colour shapes drift on 26 to 41 second cycles, only while Windows animations are on.
+    void StartFieldDrift()
+    {
+        if (!Motion.On) return;
+        void Drift(TranslateTransform t, double x, double y, double seconds)
+        {
+            var d = new Duration(TimeSpan.FromSeconds(seconds));
+            var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
+            t.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, x, d) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease });
+            t.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, y, d) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease });
+        }
+        Drift(DriftA, 120, 80, 26);
+        Drift(DriftB, -100, 120, 33);
+        Drift(DriftC, -140, -90, 41);
+        Drift(DriftD, 110, -70, 29);
     }
 
     void RefreshLanguage()
     {
         SetupLanguage.UpdateWindowResources(Resources);
         Language = System.Windows.Markup.XmlLanguage.GetLanguage(SetupLanguage.Mode == "yue" ? "zh-HK" : "en");
+        Title = SetupLanguage.Words("Material VM Labs Setup");
     }
 
     void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
@@ -90,7 +147,8 @@ public partial class MainWindow : Window
         SideCol.Width = new GridLength(compact ? 0 : 300);
         SidePanel.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         CompactBar.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-        ContentHost.Margin = compact ? new Thickness(22, 16, 22, 18) : new Thickness(44, 38, 44, 24);
+        ContentPanel.Margin = compact ? new Thickness(12, 12, 12, 12) : new Thickness(0, 12, 12, 12);
+        ContentHost.Margin = compact ? new Thickness(32, 28, 32, 28) : new Thickness(36, 44, 48, 32);
     }
 
     void OnPreviewKeyDown(object sender, KeyEventArgs e)
