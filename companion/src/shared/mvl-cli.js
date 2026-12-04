@@ -5,6 +5,7 @@
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const { normalizeGuestWording } = require('./guest-wording');
 
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;
 const REPO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\/[A-Za-z0-9._-]{1,100}$/;
@@ -127,6 +128,12 @@ function buildArgs(op, p) {
       if (p.requireTpm) a.push('--require-tpm');
       if (p.randomPassword) a.push('--random-password');
       else if (p.secret) a.push('--password-stdin');
+      // The owner's applied wording goes into the seed of a Windows machine made for them, on standard input only.
+      if (p.wording !== undefined && p.wording !== null && p.wording !== '') {
+        if (p.for !== 'you' || (p.os && p.os !== 'windows')) fail('personal wording is only carried into a Windows machine created for you');
+        normalizeGuestWording(p.wording);
+        a.push('--wording-stdin');
+      }
       return a;
     }
     case 'build': {
@@ -282,8 +289,10 @@ function createRunner({ getRepoDir, getStateRoot, getResolvedRoot }) {
       feed(child.stdout, 'out', lines); feed(child.stderr, 'err', errLines);
       // Secrets go on standard input only; the buffer is zeroed as soon as it has been written.
       const secret = typeof (params && params.secret) === 'string' && params.secret && (op === 'runner-add' || op === 'user-add' || op === 'user-reset' || ((op === 'new' || op === 'dc') && !params.randomPassword)) ? params.secret : '';
-      if (secret) {
-        const buf = Buffer.from(secret + '\n', 'utf8');
+      // mvl new reads the password line first (when --password-stdin), then one line of wording JSON.
+      const wording = op === 'new' && args.includes('--wording-stdin') ? normalizeGuestWording(params.wording) : '';
+      if (secret || wording) {
+        const buf = Buffer.from((secret ? secret + '\n' : '') + (wording ? wording + '\n' : ''), 'utf8');
         child.stdin.on('error', () => {});
         child.stdin.end(buf, () => buf.fill(0));
       } else { child.stdin.end(); }
