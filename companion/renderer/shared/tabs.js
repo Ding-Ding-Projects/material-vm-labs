@@ -49,7 +49,7 @@
     const prev = document.activeElement;
     const scrim = document.createElement('div');
     scrim.className = 'scrim';
-    scrim.innerHTML = `<div class="sheet tabcat" role="dialog" aria-modal="true" aria-labelledby="tabcatTitle"><div class="row"><h2 id="tabcatTitle" class="grow"></h2><button type="button" class="iconbtn" data-x aria-label="Close the catalog">&times;</button></div><div data-search></div><div class="row" data-allrow><span class="small grow" data-count></span><button type="button" class="btn sm" data-all>Open every tab</button></div><div class="tabcat-list" role="listbox" aria-labelledby="tabcatTitle" tabindex="-1"></div></div>`;
+    scrim.innerHTML = `<div class="sheet tabcat" role="dialog" aria-modal="true" aria-labelledby="tabcatTitle"><div class="row"><h2 id="tabcatTitle" class="grow"></h2><button type="button" class="iconbtn" data-x aria-label="Close the catalog">${window.MVLIcon.html('close')}</button></div><div data-search></div><div class="row" data-allrow><span class="small grow" data-count></span><button type="button" class="btn sm" data-all>Open every tab</button></div><div class="tabcat-list" role="listbox" aria-labelledby="tabcatTitle" tabindex="-1"></div></div>`;
     const el = scrim.firstElementChild;
     el.querySelector('h2').textContent = o.title || 'New tab';
     const list = el.querySelector('.tabcat-list');

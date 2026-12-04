@@ -40,6 +40,14 @@ export function verifyManifest(m) {
     if (!Array.isArray(d.provides) || !d.provides.length || d.provides.some((p) => !SAFE.test(p) || p.includes('..'))) errors.push(`${at}: provides must list the files the archive must contain`);
     if (d.source && d.version && !d.source.includes(d.version)) errors.push(`${at}: the source URL does not name version ${d.version}`);
   });
+  // Vendored entries are fetched once by a maintainer script; only its output is committed.
+  for (const v of (m && m.vendored) || []) {
+    const at = `vendored ${v && v.name}`;
+    if (!EXACT.test(String(v && v.version))) errors.push(`${at}: version must be exact (x.y.z)`);
+    if (typeof v.source !== 'string' || !v.source.startsWith('https://') || !v.source.includes(v.version)) errors.push(`${at}: source must be an https URL naming the version`);
+    if (!HEX64.test(String(v.sha256))) errors.push(`${at}: sha256 must be 64 lower-case hex characters`);
+    if (!v.provenance || !SAFE.test(v.provenance) || v.provenance.includes('..')) errors.push(`${at}: provenance must be a repository path`);
+  }
   for (const p of (m && m.packages) || []) {
     if (!p.lockfile || !SAFE.test(p.lockfile)) errors.push(`package ${p.name}: lockfile must be a repository path`);
   }

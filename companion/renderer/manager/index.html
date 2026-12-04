@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../vendor/dockview/dockview.css">
 <link rel="stylesheet" href="../shared/workspace.css">
 <link rel="stylesheet" href="../shared/m3-tokens.css">
+<link rel="stylesheet" href="../shared/icons.css">
 <link rel="stylesheet" href="../shared/mvl.css">
 <link rel="stylesheet" href="../shared/data-locations.css">
 <link rel="stylesheet" href="../shared/motion.css">
@@ -30,10 +31,10 @@
 <a class="skip" href="#panels">Skip to the content</a>
 <div class="shell">
   <nav class="rail" aria-label="Material VM Labs" data-layout-floating="phone">
-    <button type="button" class="mark" id="railCreate" aria-label="Create machine" title="Create machine"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    <button type="button" class="mark" id="railCreate" aria-label="Create machine" title="Create machine"><span class="ms lg" data-icon="add" aria-hidden="true"></span></button>
     <div class="gauge" id="gauge" role="img" aria-label="Machines: loading"></div>
     <div class="cells" role="tablist" aria-orientation="vertical" aria-label="Sections" id="tabs"></div>
-    <button type="button" class="tabnew" id="tabNew" aria-label="New tab" title="New tab: every page and machine (Ctrl+T)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    <button type="button" class="tabnew" id="tabNew" aria-label="New tab" title="New tab: every page and machine (Ctrl+T)"><span class="ms" data-icon="add" aria-hidden="true"></span></button>
     <span class="rail-grow"></span>
     <span class="hvchip" id="hvchip" role="status">Checking the hypervisor&hellip;</span>
   </nav>
@@ -46,6 +47,7 @@
   </div>
 </div>
 <script src="../shared/schemes.js"></script>
+<script src="../shared/icons.js"></script>
 <script src="../shared/data-locations.js"></script>
 <script src="../shared/common.js"></script>
 <script src="../shared/i18n-zh-hk.js"></script>

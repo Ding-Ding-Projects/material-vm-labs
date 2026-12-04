@@ -12,7 +12,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable: the state lasts for this session */ } }
   };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  const CHEVRON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>';
+  const CHEVRON = window.MVLIcon.html('expand_more', { size: 'md' });
 
   // ---------- collapsible areas ----------
   // o: { id, label, content: Element, startCollapsed, summary: () => string }
@@ -173,7 +173,7 @@
       moveBtn.type = 'button'; moveBtn.className = 'iconbtn pn-move';
       moveBtn.setAttribute('aria-label', `Move the ${label}. Use the arrow keys`);
       moveBtn.title = `Move the ${label}: drag the header, or use the arrow keys here`;
-      moveBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"></path></svg>';
+      moveBtn.innerHTML = window.MVLIcon.html('open_with', { size: 'md' });
       o.header.prepend(moveBtn);
       moveBtn.addEventListener('keydown', (e) => {
         const step = e.shiftKey ? 64 : 16;

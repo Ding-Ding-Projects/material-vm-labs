@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material Symbols icon set</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&amp;display=swap">
+<style>
+body{margin:0}
+.is *{box-sizing:border-box}
+.is .ms{font-family:'Material Symbols Rounded';font-weight:500;font-size:28px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;-webkit-font-smoothing:antialiased;display:inline-block;transition:font-variation-settings .3s}
+.is .cell{transition:transform .3s cubic-bezier(.34,1.4,.64,1)}
+.is .cell:hover{transform:translateY(-4px)}
+.is .cell:hover .ms{font-variation-settings:'FILL' 1,'opsz' 24!important}
+@keyframes isIn{from{opacity:0;transform:scale(.7)}}
+.is .in{animation:isIn .45s cubic-bezier(.34,1.56,.64,1) both}
+.is.still *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.is *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="is {{stillClass}}" style="width:1440px;height:760px;font-family:'Roboto Flex',system-ui,sans-serif;background:{{bg}};color:{{ink}};padding:36px 40px;display:flex;flex-direction:column;gap:18px">
+  <div style="display:flex;align-items:baseline;gap:16px"><h2 style="margin:0;font-size:30px;font-weight:760;letter-spacing:-.02em">Material Symbols Rounded, everywhere</h2><span style="font-size:14px;color:{{mute}}">Outlined at rest, filled when selected or hovered. Bundled with the apps; no network.</span></div>
+  <sc-for list="{{sections}}" as="sec" hint-placeholder-count="4">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <span style="font-size:12px;font-weight:700;letter-spacing:.12em;color:{{eyebrow}}">{{sec.title}}</span>
+      <div style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px">
+        <sc-for list="{{sec.items}}" as="it" hint-placeholder-count="10">
+          <div class="cell in" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:22px;background:{{cell}};animation-delay:{{it.delay}}">
+            <span style="width:52px;height:52px;display:grid;place-items:center;border-radius:{{it.r}};background:{{it.tile}};color:{{it.tileInk}}"><span class="ms" style="font-variation-settings:'FILL' {{it.fill}},'opsz' 24">{{it.icon}}</span></span>
+            <span style="font-size:12px;line-height:16px;text-align:center;color:{{mute}}">{{it.label}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true;
+    const mix = (a, pct, b) => 'color-mix(in srgb, ' + a + ' ' + pct + '%, ' + b + ')';
+    const bg = d ? '#0b1420' : '#eef4f7';
+    const defs = [
+      ['NAVIGATION', s, [['Machines', 'computer'], ['Runners', 'directions_run'], ['Receipts', 'receipt_long'], ['Media', 'album'], ['Build', 'construction'], ['Docs', 'menu_book'], ['Settings', 'settings'], ['Tools', 'handyman'], ['Notifications', 'notifications'], ['New tab', 'add']]],
+      ['MACHINE ACTIONS', '#0F7F5A', [['Start', 'play_arrow'], ['Stop', 'stop'], ['Reset', 'restart_alt'], ['Remote Desktop', 'desktop_windows'], ['SSH', 'terminal'], ['Screenshot', 'screenshot_monitor'], ['Fresh build', 'rocket_launch'], ['Snapshot', 'photo_camera'], ['Copy address', 'content_copy'], ['Delete', 'delete']]],
+      ['SYSTEMS AND STATES', '#B4570E', [['Windows 11', 'grid_view'], ['Domain controller', 'dns'], ['Ubuntu', 'terminal'], ['Ubuntu Desktop', 'desktop_mac'], ['Debian', 'deployed_code'], ['Runner on duty', 'bolt'], ['Running', 'radio_button_checked'], ['Creating', 'progress_activity'], ['Failed', 'error'], ['Done', 'check_circle']]],
+      ['EVERYDAY CONTROLS', '#C23A75', [['Search', 'search'], ['Regex', 'regular_expression'], ['Info', 'info'], ['Filter', 'filter_list'], ['Export', 'download'], ['Commands', 'keyboard_command_key'], ['Close', 'close'], ['More', 'more_vert'], ['Lock', 'lock'], ['Tour', 'tour']]]
+    ];
+    const shapes = ['16px', '50%', '16px 26px 16px 26px', '26px 16px 26px 16px', '20px'];
+    const sections = defs.map(([title, h, items], si) => ({ title, items: items.map(([label, icon], i) => ({ label, icon, fill: i === 0 ? 1 : 0, r: shapes[(i + si) % shapes.length],
+      tile: mix(h, d ? 42 : 18, d ? '#0b1420' : '#fff'), tileInk: d ? '#fff' : mix(h, 78, '#000'), delay: (0.02 * (si * 10 + i)).toFixed(2) + 's' })) }));
+    return { stillClass: m ? '' : 'still', bg, ink: d ? '#e3ecf2' : '#14202a', mute: d ? '#b4c2cd' : '#4b5a66', eyebrow: d ? mix(s, 45, '#fff') : s, cell: d ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.7)', sections };
+  }
+}
+</script>
+</body>
+</html>

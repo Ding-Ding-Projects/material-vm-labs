@@ -41,6 +41,41 @@ the Material 3 tokens in `m3-tokens.css`. The Lagoon light and dark schemes were
 seed with `@material/material-color-utilities`, the same way as the other presets in `schemes.js`.
 Everything is plain CSS: no images, no network and no change to how any control behaves.
 
+## Icons, the Tools window, the command palette and the menu
+
+- **Icons.** Every icon in the three apps and on the documentation site is a Material Symbols
+  Rounded symbol: outlined at rest, filled when its control is selected, current, pressed or
+  pointed at. Each system has a shape badge, never a vendor logo: Windows 11 a grid, a domain
+  controller a server rack, Ubuntu a terminal, Ubuntu Desktop a desktop, Debian a package and a
+  runner on duty a bolt. Icons are decoration only: screen readers hear the control's own name.
+- **Text-only buttons.** Buttons that were only words get the symbol their label names, in front
+  of the text: in connected groups such as the running operations panel's **Top**, **Bottom** and
+  **Float** every choice has an icon and the chosen one is filled, and buttons such as **Reset**,
+  **Export details** or **Cancel** carry theirs. A group whose choices have no fitting symbol (the
+  language picker) stays as words rather than getting guessed icons.
+- **Bundled, not fetched.** The apps and the site carry a 147-icon subset of the font (about
+  32 KB) in `companion/renderer/shared/fonts`, with its Apache 2.0 licence. It comes from the
+  `material-symbols` npm package version 0.49.0, pinned with its SHA-256 in `dependencies.json`;
+  `scripts/vendor-icon-font.py` rebuilds the same file and `tests/icons.test.mjs` checks that every
+  icon the source names is in it. Nothing is downloaded when an app or a page opens.
+- **Tools window.** A glass window over the colour field: an icon tile, the title, "Everything here
+  runs on this device", a search field with its regex builder and a Close button. A rail lists each
+  group with its icon and count; the main area is a grid of tool tiles, each a filled icon in a
+  coloured shape with its name and description. Groups and the search filter the grid, and a search
+  with no match says so. Choosing a tile opens the tool in the main area with a back button to the
+  grid. Escape closes the window, except inside a tool, where Escape belongs to the tool.
+- **Command palette.** With an empty search it shows **Quick actions** (only the ones the app
+  really has: Create machine, New tab, Take a tour, Export, Tools) and **Quick toggles**: Dark
+  theme, Motion, Action sounds and English and Cantonese, each a switch that applies at once. Every
+  result has its own icon in a tonal tile and its working keyboard shortcut. Each page is listed
+  once, even when both the rail and the workspace tab strip can open it.
+- **Right-click menu.** A row of icon quick buttons for the item's most common actions (full name
+  and shortcut in their tooltip and accessible name), the filter field with its regex builder,
+  icon rows with shortcuts, and switch rows for real on and off settings: on a workspace tab,
+  **Pin this tab** and **Lock this tab**. A workspace tab now opens this one menu, with the
+  workspace's own tab commands as rows. Arrow keys, Home, End, Escape and typing to filter work as
+  before; Space flips a switch row.
+
 ## Manager screens
 
 The manager's own pages follow the boards on the Machines, Runners, receipts, media and builds,
@@ -78,6 +113,8 @@ components) is built in the source, and so are the manager's screens. The build 
 documentation app screens are not rebuilt to their boards yet, and the runner assist keeps its
 step-by-step flow rather than the board's three columns side by side. Checks
 so far were made in headless Chrome with stubbed app data at 1440 × 1000 and 390 × 844, in light
-and dark; the look has not yet been checked in the packaged Windows apps.
+and dark; the look has not yet been checked in the packaged Windows apps. The icons, the Tools
+window, the palette's quick sections and the menu's quick buttons were checked the same way in all
+three apps at 1440 × 900 and 390 × 844, light and dark (`design/canvases/10-soft-glass/frames/icons-*.png`).
 
 Status: **In progress**.

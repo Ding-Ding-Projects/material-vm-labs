@@ -129,7 +129,7 @@ ${o.note ? `<p class="small">${esc(o.note)}</p>` : ''}
     const el = doc.createElement('section');
     el.className = 'p1-results'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', title + ' results');
     const pill = { ok: ['Done', 'lime'], failed: ['Failed', 'red'], skipped: ['Skipped', 'amber'], cancelled: ['Not started', 'amber'] };
-    el.innerHTML = `<div class="row"><strong class="grow">${esc(title)}</strong><button type="button" class="iconbtn" data-close aria-label="Close the results">&times;</button></div>
+    el.innerHTML = `<div class="row"><strong class="grow">${esc(title)}</strong><button type="button" class="iconbtn" data-close aria-label="Close the results">${window.MVLIcon.html('close')}</button></div>
 <p class="small" role="status">${esc(s.text)} of ${esc(plural(s.total, 'item'))}.${opts.undoNote ? ' ' + esc(opts.undoNote) : ''}</p>
 <ul class="p1-rlist">${results.map((r) => `<li><span class="pill ${pill[r.status][1]}">${pill[r.status][0]}</span><span class="grow"><strong>${esc(r.name || r.item)}</strong>${r.detail ? `<br><span class="small">${esc(r.detail)}</span>` : ''}</span></li>`).join('')}</ul>
 ${opts.undo ? `<div class="row"><button type="button" class="btn sm" data-undo>${esc(opts.undoLabel || 'Undo')}</button></div>` : ''}`;

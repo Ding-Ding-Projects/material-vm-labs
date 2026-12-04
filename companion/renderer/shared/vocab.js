@@ -102,7 +102,7 @@
 
   function skipped(node) {
     for (let el = node.parentElement; el; el = el.parentElement) {
-      if (SKIP.has(el.tagName) || el.hasAttribute('data-vocab-skip') || el.isContentEditable) return true;
+      if (SKIP.has(el.tagName) || el.hasAttribute('data-vocab-skip') || el.isContentEditable || el.classList.contains('ms')) return true;
     }
     return false;
   }

@@ -100,7 +100,7 @@
     pop.className = 'ae-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'false');
     const hid = 'ae-' + Math.random().toString(36).slice(2, 7);
     pop.setAttribute('aria-labelledby', hid);
-    pop.innerHTML = `<header class="ae-head"><h3 id="${hid}">Edit appearance</h3><button type="button" class="iconbtn" data-ae-close aria-label="Close the appearance editor">&times;</button></header>
+    pop.innerHTML = `<header class="ae-head"><h3 id="${hid}">Edit appearance</h3><button type="button" class="iconbtn" data-ae-close aria-label="Close the appearance editor">${window.MVLIcon.html('close')}</button></header>
 <p class="small">Editing: <strong>${esc(nameOf(el))}</strong></p>
 <div class="ae-body" data-ae-body></div>
 <div class="row"><button type="button" class="btn sm" data-ae-undo>Undo</button><button type="button" class="btn sm" data-ae-redo>Redo</button><button type="button" class="btn sm" data-ae-reset-el>Reset this element</button></div>

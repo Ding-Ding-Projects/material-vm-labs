@@ -360,7 +360,9 @@ Status: **In progress**.
 
 Glass panels over a drifting colour field in every app, with raised glass behind text, menus and
 fields, spring-shaped buttons and flowing progress. The shared layer and the manager's screens are
-built; the build and documentation app screens follow. See [The soft glass look](soft-glass-look.md).
+built; the build and documentation app screens follow. Icons everywhere are bundled Material Symbols
+Rounded, the Tools window is a grid of tool tiles, and the command palette and right-click menu have
+icon quick actions and live switches. See [The soft glass look](soft-glass-look.md).
 
 Status: **In progress**.
 

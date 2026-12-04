@@ -460,6 +460,33 @@
    "title": "Update coming soon: rich build detail, problem logs, live console",
    "page": "tools",
    "is_interactive": true
+  },
+  "ToolsWindow.dc.html": {
+   "x": 3920,
+   "y": 980,
+   "w": 1440,
+   "h": 900,
+   "title": "Tools window, redesigned: groups, search, coloured tool tiles",
+   "page": "tools",
+   "is_interactive": true
+  },
+  "IconSet.dc.html": {
+   "x": 3920,
+   "y": 0,
+   "w": 1440,
+   "h": 760,
+   "title": "Material 3 icons: Material Symbols Rounded everywhere",
+   "page": "foundations",
+   "is_interactive": true
+  },
+  "QuickActions.dc.html": {
+   "x": 5880,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Command palette and right-click menu: quick buttons, toggles, icons",
+   "page": "shell",
+   "is_interactive": true
   }
  },
  "order": [
@@ -505,7 +532,10 @@
   "PhoneTabs.dc.html",
   "BuildApp.dc.html",
   "DocsReader.dc.html",
-  "UpdateRunDetail.dc.html"
+  "UpdateRunDetail.dc.html",
+  "ToolsWindow.dc.html",
+  "IconSet.dc.html",
+  "QuickActions.dc.html"
  ],
  "notes": {
   "s_Main": {
@@ -947,6 +977,30 @@
    "page": "tools",
    "fill": "blue",
    "text": "Update coming soon with rich build detail (every app that updates itself).\n\nShows: a segmented whole-run bar, live counts, every job with an icon, state chip, runner, duration and its own progress bar (a wave where the record gives no real progress); problem logs linked to the exact GitHub log line; a live console streaming the running step with colours, timestamps, follow/pause, search, copy and jump to the first problem.\n\nTry: Tweaks stage (running, failed, delayed log), Following/Paused, seed, dark, motion (motion off stops the stream).\n\nStands for shared/tools/records-updates.js and companion/src/shared/updates-ipc.js. Log lines here are illustrative; the real console only shows what GitHub Actions publishes."
+  },
+  "s_ToolsWindow": {
+   "x": 5440,
+   "y": 980,
+   "w": 360,
+   "page": "tools",
+   "fill": "blue",
+   "text": "Tools window (every app).\n\nShows: the flat white list and empty 'Pick a tool' pane replaced by a glass window with a group rail, regex search, and a grid of coloured tool tiles, each with a Material 3 icon in its own shape; selecting a group or searching filters the grid; no match gets a real empty state.\n\nTry: click groups and tiles; Tweaks stage (home, group, search, empty), seed, dark, motion.\n\nStands for shared/tools-host.js."
+  },
+  "s_IconSet": {
+   "x": 5440,
+   "y": 0,
+   "w": 360,
+   "page": "foundations",
+   "fill": "blue",
+   "text": "Material 3 icons everywhere.\n\nShows: Material Symbols Rounded replacing the hand-drawn line icons: navigation, machine actions, systems and states, everyday controls. Outlined at rest, filled when selected or hovered; each in a tonal shape tile.\n\nTry: hover a cell (it fills); Tweaks seed, dark, motion.\n\nStands for a bundled Material Symbols font in all three apps and the docs site (no network). Vendor logos are never used."
+  },
+  "s_QuickActions": {
+   "x": 7400,
+   "y": 0,
+   "w": 360,
+   "page": "shell",
+   "fill": "blue",
+   "text": "Command palette and right-click menu (every app).\n\nShows: the palette gains a Quick actions row of icon chips (only actions the app really has), a Quick toggles grid of live switches (dark theme, motion, action sounds, English and Cantonese), and every result in its own tonal icon tile with its shortcut; each page is listed once. The right-click menu gains a row of icon quick buttons, the filter field, icon rows with shortcuts and switch rows for real toggles such as pin and lock.\n\nTry: flip the switches; Tweaks seed, dark, motion.\n\nStands for shared/palette.js and shared/contextmenu.js."
   }
  },
  "designSystems": []

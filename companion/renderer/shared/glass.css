@@ -106,13 +106,13 @@ body::after {
   box-shadow: 0 10px 26px var(--glass-glow);
 }
 a.mark:hover, button.mark:hover { border-radius: 28px; box-shadow: 0 14px 34px var(--glass-glow); }
-.rail .tab svg, .rail .tab b { width: 52px; height: 32px; padding: 5px 15px; border-radius: 16px; }
-.rail .tab[aria-selected="true"] svg, .rail .tab[aria-current="page"] b, .rail .tab[aria-current="page"] svg,
-.rail .tab[aria-pressed="true"] b, .rail .tab[aria-pressed="true"] svg, .rail .tab[aria-selected="true"] b,
+.rail .tab > :is(svg, .ms), .rail .tab b { width: 52px; height: 32px; padding: 5px 15px; border-radius: 16px; }
+.rail .tab[aria-selected="true"] > :is(svg, .ms), .rail .tab[aria-current="page"] b, .rail .tab[aria-current="page"] > :is(svg, .ms),
+.rail .tab[aria-pressed="true"] b, .rail .tab[aria-pressed="true"] > :is(svg, .ms), .rail .tab[aria-selected="true"] b,
 .rail-ind { background: var(--glass-tonal); color: var(--glass-on-tonal); }
 .rail .tab .x, .gauge, .rail .tabnew { background: var(--glass-off); }
 .rail .tabnew:hover { background: var(--glass-tonal); }
-.rail .tab:hover svg, .rail .tab:hover b { background: var(--glass-hover); }
+.rail .tab:hover > :is(svg, .ms), .rail .tab:hover b { background: var(--glass-hover); }
 
 /* Front-screen version chip and the workspace bar sit straight on the field. */
 .mvl-provenance.mvl-provenance[data-state] { background: var(--glass-raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--glass-edge-soft); }

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tools window</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@500&amp;family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&amp;display=swap">
+<style>
+body{margin:0}
+.tw{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px}
+.tw *{box-sizing:border-box}
+.tw button,.tw input{font:inherit;color:inherit;cursor:pointer}
+.tw .ms{font-family:'Material Symbols Rounded';font-weight:500;font-size:24px;line-height:1;font-variation-settings:'FILL' 0,'opsz' 24;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;-webkit-font-smoothing:antialiased;display:inline-block}
+.tw .ms.f{font-variation-settings:'FILL' 1,'opsz' 24}
+.tw .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(70px);opacity:var(--bo)}
+.tw .b1{width:50%;left:-12%;top:-20%;animation:twD1 26s ease-in-out infinite alternate}
+.tw .b2{width:42%;right:-10%;top:6%;animation:twD2 33s ease-in-out infinite alternate}
+.tw .b3{width:44%;left:30%;bottom:-30%;animation:twD1 39s ease-in-out infinite alternate-reverse}
+@keyframes twD1{to{transform:translate(14%,10%) scale(1.15)}}
+@keyframes twD2{to{transform:translate(-16%,8%) scale(.88)}}
+.tw .tile{transition:transform .3s cubic-bezier(.34,1.4,.64,1),box-shadow .25s,background .2s}
+.tw .tile:hover{transform:translateY(-4px)}
+.tw .tile:hover .shape{transform:rotate(-8deg) scale(1.08);border-radius:50%}
+.tw .shape{transition:transform .35s cubic-bezier(.34,1.4,.64,1),border-radius .35s}
+.tw .nav{transition:background .2s,border-radius .3s}
+.tw .nav:hover{background:var(--hov)}
+.tw .ib:hover{background:var(--hov)}
+.tw .ib:active,.tw .tile:active{border-radius:14px!important}
+@keyframes twIn{from{opacity:0;transform:translateY(22px) scale(.97)}}
+@keyframes twPop{from{opacity:0;transform:scale(.6) rotate(-12deg)}}
+.tw .in{animation:twIn .55s cubic-bezier(.2,0,0,1) both}
+.tw .pop{animation:twPop .5s cubic-bezier(.34,1.56,.64,1) both}
+.tw.still *,.tw.still *::before,.tw.still *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.tw *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="tw {{stillClass}}" style="width:1440px;height:900px;background:{{bg}};color:{{ink}};--bo:{{blobOp}};--hov:{{hover}}">
+  <div aria-hidden="true" style="position:absolute;inset:0;z-index:-1">
+    <span class="blob b1" style="background:{{seed}}"></span><span class="blob b2" style="background:#C23A75"></span><span class="blob b3" style="background:#E0A21B"></span>
+  </div>
+  <div class="in" role="dialog" aria-label="Tools" style="position:absolute;inset:36px 48px;display:flex;flex-direction:column;border-radius:36px;background:{{glass}};backdrop-filter:blur(30px) saturate(1.7);-webkit-backdrop-filter:blur(30px) saturate(1.7);box-shadow:inset 0 1px 0 {{edge}},inset 0 0 0 1px {{edge2}},0 24px 60px rgba(0,0,0,.18);overflow:hidden">
+    <header style="display:flex;align-items:center;gap:16px;padding:20px 20px 16px 24px">
+      <span class="pop" aria-hidden="true" style="width:52px;height:52px;border-radius:18px;display:grid;place-items:center;background:{{seed}};color:#fff"><span class="ms f" style="font-size:28px">handyman</span></span>
+      <div style="display:flex;flex-direction:column"><h2 style="margin:0;font-size:30px;line-height:36px;font-weight:760;letter-spacing:-.02em">Tools</h2><span style="font-size:13px;color:{{mute}}">Everything here runs on this device</span></div>
+      <label style="flex:1;max-width:560px;margin-left:24px;display:flex;align-items:center;gap:10px;height:52px;padding:0 8px 0 16px;border-radius:26px;background:{{raised}};box-shadow:inset 0 0 0 1px {{edge2}}">
+        <span class="ms" aria-hidden="true" style="color:{{mute}}">search</span>
+        <input value="{{query}}" placeholder="Search tools" aria-label="Search tools" style="flex:1;min-width:0;border:0;background:transparent;outline:0;font-size:16px">
+        <button type="button" class="ib" aria-pressed="false" title="Regular expression" style="height:36px;padding:0 12px;border:0;border-radius:18px;background:transparent;font-family:'Roboto Mono',monospace;font-size:13px;color:{{mute}}">.*</button>
+      </label>
+      <span style="flex:1"></span>
+      <button type="button" class="ib" aria-label="Close Tools" style="width:48px;height:48px;border:0;border-radius:24px;background:transparent;display:grid;place-items:center"><span class="ms">close</span></button>
+    </header>
+    <div style="flex:1;min-height:0;display:flex;gap:8px;padding:0 20px 20px">
+      <nav aria-label="Tool groups" style="width:248px;flex:none;display:flex;flex-direction:column;gap:2px;padding-top:4px">
+        <sc-for list="{{groups}}" as="g" hint-placeholder-count="7">
+          <button type="button" class="nav" aria-current="{{g.cur}}" onClick="{{g.pick}}" style="display:flex;align-items:center;gap:14px;height:52px;padding:0 16px;border:0;border-radius:{{g.r}};background:{{g.bg}};color:{{g.ink}};font-weight:{{g.w}};text-align:left">
+            <span class="ms {{g.fill}}" aria-hidden="true">{{g.icon}}</span><span style="flex:1">{{g.label}}</span><span style="font-size:12px;font-weight:600;color:{{g.countInk}}">{{g.n}}</span>
+          </button>
+        </sc-for>
+      </nav>
+      <section style="flex:1;min-width:0;display:flex;flex-direction:column;gap:16px;padding:8px 8px 0 16px;border-radius:28px">
+        <sc-if value="{{showHome}}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;font-weight:700;letter-spacing:.12em;color:{{eyebrow}}">{{eyebrow1}}</span><h3 style="margin:0;font-size:24px;line-height:30px;font-weight:720">{{heading}}</h3></div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+            <sc-for list="{{tools}}" as="t" hint-placeholder-count="9">
+              <button type="button" class="tile in" onClick="{{t.pick}}" style="display:flex;align-items:flex-start;gap:14px;min-height:112px;padding:18px;border:0;border-radius:26px;background:{{t.bg}};box-shadow:{{t.ring}};text-align:left;animation-delay:{{t.delay}}">
+                <span class="shape" aria-hidden="true" style="flex:none;width:52px;height:52px;display:grid;place-items:center;border-radius:{{t.shape}};background:{{t.tileBg}};color:{{t.tileInk}}"><span class="ms f" style="font-size:28px">{{t.icon}}</span></span>
+                <span style="display:flex;flex-direction:column;gap:4px;min-width:0"><b style="font-size:16px;line-height:22px">{{t.name}}</b><span style="font-size:13px;line-height:19px;color:{{mute}}">{{t.desc}}</span></span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{showEmpty}}" hint-placeholder-val="{{ false }}">
+          <div class="in" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center">
+            <span class="pop" aria-hidden="true" style="width:96px;height:96px;border-radius:32px 48px 32px 48px;display:grid;place-items:center;background:{{emptyBg}};color:{{emptyInk}}"><span class="ms" style="font-size:48px">search_off</span></span>
+            <h3 style="margin:0;font-size:24px;font-weight:720">No tool matches “{{query}}”</h3>
+            <p style="margin:0;color:{{mute}}">Try fewer words, or turn off regular expressions.</p>
+          </div>
+        </sc-if>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["home","group","search","empty"],"default":"home"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { group: null, picked: null }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, m = this.props.motion ?? true, stage = this.props.stage ?? 'home';
+    const mix = (a, pct, b) => 'color-mix(in srgb, ' + a + ' ' + pct + '%, ' + b + ')';
+    const bg = d ? '#0b1420' : '#eef4f7', ink = d ? '#e3ecf2' : '#14202a', mute = d ? '#b4c2cd' : '#4b5a66';
+    const hues = { app: s, create: '#C23A75', custom: '#5B4FD6', data: '#0F7F5A', dev: '#B4570E', safety: '#A3214B', system: '#7D5700' };
+    const shapes = ['18px', '50%', '18px 28px 18px 28px', '28px 18px 28px 18px', '22px'];
+    const all = [
+      ['app', 'Updates', 'Check, install a staged update, see what is coming', 'system_update'],
+      ['create', 'Drawing and annotation', 'Seven pens on a board or an image; SVG or PNG', 'draw'],
+      ['custom', 'Extensions', 'Add, allow, run and switch off extensions', 'extension'],
+      ['data', 'Base64 toolkit', 'Encode and decode text, files and data URLs', 'data_object'],
+      ['data', 'File converter', 'Images, text, data and archives on this device', 'swap_horiz'],
+      ['dev', 'JSON editor', 'Tree, text or table, with JSONPath and validation', 'account_tree'],
+      ['dev', 'Live activity', 'Running, idle and runner-duty machines over time', 'monitoring'],
+      ['dev', 'Regex workbench', 'Build, test and explain a pattern', 'regular_expression'],
+      ['safety', 'Authenticator', 'One-time codes, with QR pairing', 'shield_lock'],
+      ['safety', 'Locks', 'Lock any element; the unlock ladder gets you back', 'lock'],
+      ['system', 'Virtual disks', 'Create, attach and repair VHD and VHDX', 'hard_drive'],
+      ['system', 'Local models', 'Run and manage Ollama models', 'neurology']
+    ];
+    const gdefs = [[null, 'All tools', 'apps'], ['app', 'App', 'widgets'], ['create', 'Create', 'brush'], ['custom', 'Customise', 'tune'], ['data', 'Data tools', 'database'], ['dev', 'Developer tools', 'code'], ['safety', 'Safety', 'verified_user'], ['system', 'System', 'dns']];
+    let g = this.state.group; if (stage === 'group' && g === null) g = 'dev';
+    const q = stage === 'search' ? 'json' : stage === 'empty' ? 'printer' : '';
+    let list = all.filter((t) => (g === null || t[0] === g) && (!q || (t[1] + ' ' + t[2]).toLowerCase().includes(q)));
+    const groups = gdefs.map(([id, label, icon]) => { const cur = id === g; return { label, icon, cur: String(cur), fill: cur ? 'f' : '', n: all.filter((t) => id === null || t[0] === id).length,
+      bg: cur ? mix(s, d ? 34 : 18, 'transparent') : 'transparent', ink: cur ? (d ? '#fff' : mix(s, 70, '#000')) : ink, countInk: cur ? (d ? '#fff' : mix(s, 70, '#000')) : mute, w: cur ? 700 : 500, r: cur ? '26px' : '18px',
+      pick: () => this.setState({ group: id }) }; });
+    const tools = list.map((t, i) => { const h = hues[t[0]], sel = this.state.picked === t[1]; return { name: t[1], desc: t[2], icon: t[3], shape: shapes[i % shapes.length],
+      tileBg: mix(h, d ? 42 : 18, d ? '#0b1420' : '#ffffff'), tileInk: d ? '#fff' : mix(h, 78, '#000'),
+      bg: d ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.62)', ring: sel ? 'inset 0 0 0 2px ' + s : 'inset 0 0 0 1px ' + (d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.7)'),
+      delay: (0.04 * i).toFixed(2) + 's', pick: () => this.setState({ picked: t[1] }) }; });
+    const gl = gdefs.find((x) => x[0] === g);
+    return {
+      stillClass: m ? '' : 'still', bg, ink, mute, seed: s, blobOp: d ? 0.45 : 0.55,
+      glass: d ? 'rgba(18,30,42,.62)' : 'rgba(255,255,255,.55)', raised: d ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.78)',
+      edge: d ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.9)', edge2: d ? 'rgba(255,255,255,.08)' : 'rgba(20,32,42,.06)', hover: mix(s, 10, 'transparent'),
+      eyebrow: d ? mix(s, 45, '#fff') : s, eyebrow1: q ? 'SEARCH' : g === null ? 'ALL TOOLS' : 'GROUP', heading: q ? tools.length + ' tools match “' + q + '”' : (gl ? gl[1] : 'All tools'),
+      query: q, groups, tools, showHome: tools.length > 0, showEmpty: tools.length === 0,
+      emptyBg: mix('#B4570E', d ? 40 : 18, bg), emptyInk: d ? '#fff' : mix('#B4570E', 78, '#000')
+    };
+  }
+}
+</script>
+</body>
+</html>

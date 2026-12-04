@@ -248,24 +248,13 @@ function categoryCards(md, tokens) {
 }
 
 // ---------- page shell ----------
-// One icon family: 24 px grid, 2 px round strokes.
+// One icon family: Material Symbols Rounded, bundled in shared/fonts (shared/icons.css draws the
+// name from data-icon). Names are the ones in shared/fonts/material-symbols-rounded.json.
 const ICONS = {
-  menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
-  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
-  keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
-  theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="fill"/>',
-  download: '<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>',
-  docs: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
-  check: '<path d="M5 12l5 5 9-10"/>',
-  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-  chev: '<path d="M7 10l5 5 5-5"/>',
-  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
-  warn: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4M12 17h.01"/>',
-  github: '<path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.4a3 3 0 0 0-.8-2.3c2.7-.3 5.6-1.3 5.6-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.6 2.6 5.6 2.9 5.6 2.9a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4.2 9.3c0 4.6 2.8 5.7 5.5 6a3 3 0 0 0-.8 2.2V21"/>',
-  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  menu: 'menu', search: 'search', keyboard: 'keyboard_command_key', theme: 'contrast', download: 'download', docs: 'description',
+  check: 'check', arrow: 'arrow_forward', chev: 'expand_more', clock: 'schedule', info: 'info', warn: 'warning', github: 'code', close: 'close',
 };
-export const icon = (name, cls = '') => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+export const icon = (name, cls = '') => `<span class="ms ic${cls ? ' ' + cls : ''}" data-icon="${ICONS[name] || name}" aria-hidden="true"></span>`;
 
 function rail(docs, currentOut, root, links) {
   const cur = (o) => (o === currentOut ? ' aria-current="page"' : '');
@@ -323,6 +312,7 @@ function shell({ out, title, description, body, docs, tops, kind, version, links
 <link rel="icon" href="${root}assets/favicon.svg" type="image/svg+xml">
 <script>${PREPAINT}</script>
 <link rel="stylesheet" href="${root}shared/m3-tokens.css">
+<link rel="stylesheet" href="${root}shared/icons.css">
 <link rel="stylesheet" href="${root}assets/site.css">
 <link rel="stylesheet" href="${root}shared/tools/regex-workbench.css">
 ${out === 'status.html' ? `<link rel="stylesheet" href="${root}shared/public-status.css">` : ''}
@@ -418,6 +408,7 @@ ${tt.early}
 <script src="${root}shared/vocab.js"></script>
 <script src="${root}assets/search-index.js"></script>
 <script src="${root}assets/route-labels.js"></script>
+<script src="${root}shared/icons.js"></script>
 <script src="${root}shared/common.js" data-search-only></script>
 <script src="${root}shared/tools/regex-core.js"></script>
 <script src="${root}shared/tools/regex-workbench.js"></script>
@@ -651,14 +642,14 @@ function landingDocCards(docs) {
 // The home page's feature article list: eight articles in the order of the design board, each with
 // its short name, its own one-line summary and its Cantonese title where the article has one.
 const HOME_FEATURES = [
-  ['lab-machines', 'Lab machines', 'M4 6h16v10H4zM9 20h6M12 16v4'],
-  ['domain-lab', 'Windows domain lab', 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01M12 10v4'],
-  ['fresh-build-receipts', 'Fresh builds and receipts', 'M14 6l4 4-8 8H6v-4zM16 4l4 4'],
-  ['installer-tests', 'Installer tests', 'M12 4v12M7 11l5 5 5-5M5 20h14'],
-  ['self-hosted-runners', 'Self-hosted runners', 'M3 12h4l2-6 4 12 2-6h6'],
-  ['media-verification', 'Media verification', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
-  ['remote-access-and-networking', 'Remote access and networking', 'M3 5h18v11H3zM8 20h8M12 16v4'],
-  ['docked-workspaces', 'Docked workspaces', 'M3 4h18v16H3zM12 4v16'],
+  ['lab-machines', 'Lab machines', 'computer'],
+  ['domain-lab', 'Windows domain lab', 'dns'],
+  ['fresh-build-receipts', 'Fresh builds and receipts', 'receipt_long'],
+  ['installer-tests', 'Installer tests', 'install_desktop'],
+  ['self-hosted-runners', 'Self-hosted runners', 'directions_run'],
+  ['media-verification', 'Media verification', 'album'],
+  ['remote-access-and-networking', 'Remote access and networking', 'desktop_windows'],
+  ['docked-workspaces', 'Docked workspaces', 'dashboard'],
 ];
 function featureCards(docs) {
   const all = docs.filter((d) => d.category === 'features' && !d.isCategory);
@@ -668,7 +659,7 @@ function featureCards(docs) {
     const sum = (d.summary || '').split(/(?<=\.)\s/)[0];
     const yp = d.yueHtml && d.yueHtml.match(/<\/h1>\s*<p>([\s\S]*?)<\/p>/);
     const ysum = yp ? stripTags(yp[1]).split(/(?<=。)/)[0] : '';
-    return `<li class="feat-card glass-card arrive" style="--i:${i}"><a href="${d.out}"><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${ic}"/></svg></span><span class="feat-name">${routeLabel(short, d.yueTitle)}</span><span class="feat-sum">${routeLabel(sum, ysum)}</span></a></li>`;
+    return `<li class="feat-card glass-card arrive" style="--i:${i}"><a href="${d.out}"><span class="feat-ic" aria-hidden="true">${icon(ic)}</span><span class="feat-name">${routeLabel(short, d.yueTitle)}</span><span class="feat-sum">${routeLabel(sum, ysum)}</span></a></li>`;
   }).join('');
   return `<ul class="feat-cards">${cards}</ul><p class="feat-all"><a class="m3-btn text" href="features/index.html">${routeLabel(`All ${all.length} feature articles`, `全部 ${all.length} 篇功能文章`)}${icon('arrow')}</a></p>`;
 }
@@ -804,7 +795,7 @@ export function build() {
   // Assets: Material 3 tokens, bundled fonts and the vocabulary script come from the companion.
   fs.mkdirSync(path.join(DIST, 'shared'), { recursive: true });
   fs.copyFileSync(path.join(SHARED, 'm3-tokens.css'), path.join(DIST, 'shared', 'm3-tokens.css'));
-  for (const f of ['public-status.css','public-status-model.js','public-status-view.js','common.js', 'tabs.js', 'tabs.css', 'workspace-layout.js', 'workspace.js', 'workspace.css', 'vocab.js', 'i18n.js', 'i18n-zh-hk.js']) fs.copyFileSync(path.join(SHARED, f), path.join(DIST, 'shared', f));
+  for (const f of ['icons.css', 'icons.js', 'public-status.css','public-status-model.js','public-status-view.js','common.js', 'tabs.js', 'tabs.css', 'workspace-layout.js', 'workspace.js', 'workspace.css', 'vocab.js', 'i18n.js', 'i18n-zh-hk.js']) fs.copyFileSync(path.join(SHARED, f), path.join(DIST, 'shared', f));
   fs.mkdirSync(path.join(DIST, 'shared', 'tools'), { recursive: true });
   for (const file of ['regex-core.js', 'regex-worker.js', 'regex-pcre2-worker.js', 'regex-workbench.js', 'regex-workbench.css', 'regex-zh-hk.js']) {
     fs.copyFileSync(path.join(SHARED, 'tools', file), path.join(DIST, 'shared', 'tools', file));

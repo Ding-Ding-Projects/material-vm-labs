@@ -183,7 +183,7 @@
   const script = document.currentScript;
   const APP = (script && script.dataset.app) || 'manager';
   const prog = progress(window.localStorage, APP);
-  const X = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
+  const X = window.MVLIcon.html('close');
   const $ = (s, r) => (r || document).querySelector(s);
   const still = () => {
     const r = document.documentElement;

@@ -49,7 +49,7 @@
   function bell() {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'iconbtn notify-bell'; b.setAttribute('aria-haspopup', 'dialog');
-    const draw = () => { const n = unread(); b.setAttribute('aria-label', n ? `Notifications, ${n} unread` : 'Notifications'); b.title = b.getAttribute('aria-label'); b.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>' + (n ? `<span class="notify-badge" aria-hidden="true">${n > 99 ? '99+' : n}</span>` : ''); };
+    const draw = () => { const n = unread(); b.setAttribute('aria-label', n ? `Notifications, ${n} unread` : 'Notifications'); b.title = b.getAttribute('aria-label'); b.innerHTML = window.MVLIcon.html('notifications') + (n ? `<span class="notify-badge" aria-hidden="true">${n > 99 ? '99+' : n}</span>` : ''); };
     listeners.add(draw); draw();
     b.addEventListener('click', openCentre);
     return b;
@@ -70,7 +70,7 @@
       document.body.append(dlg);
     }
     function render() {
-      dlg.innerHTML = `<div class="row"><h2 id="notifyTitle" class="grow">Notifications</h2><button type="button" class="iconbtn" data-n-act="close" aria-label="Close notifications">&times;</button></div>
+      dlg.innerHTML = `<div class="row"><h2 id="notifyTitle" class="grow">Notifications</h2><button type="button" class="iconbtn" data-n-act="close" aria-label="Close notifications">${window.MVLIcon.html('close')}</button></div>
 <div class="row"><button type="button" class="btn sm" data-n-act="read" ${unread() ? '' : 'disabled'}>Mark all read</button><button type="button" class="btn sm danger" data-n-act="clear" ${items.length ? '' : 'disabled'}>Clear all</button></div>
 ${items.length ? `<ul class="notify-list">${items.map((i) => `<li class="notify-item ${i.read ? '' : 'unread'} k-${esc(i.kind)}"><span class="dot ${i.kind === 'success' ? 'lime' : i.kind === 'error' ? 'red' : 'cyan'}" aria-hidden="true"></span><div class="grow"><strong>${esc(i.title)}</strong>${i.body ? `<p>${esc(i.body)}</p>` : ''}${i.housekeeping ? '<div data-reminder-actions></div>' : ''}<time datetime="${esc(i.at)}">${esc(new Date(i.at).toLocaleString())}</time></div><button type="button" class="iconbtn" data-n-act="drop" data-id="${esc(i.id)}" aria-label="Remove ${esc(i.title)}">&times;</button></li>`).join('')}</ul>` : '<p class="empty-note">No notifications yet. Finished and failed operations show up here.</p>'}`;
       const slot = dlg.querySelector('[data-reminder-actions]');
@@ -102,7 +102,7 @@ ${items.length ? `<ul class="notify-list">${items.map((i) => `<li class="notify-
     const facts = [['What', d.what], ['Where', d.where], ['Command', d.command], ['Exit code', d.code != null ? String(d.code) : 'not recorded'], ['Time taken', fmtTime(d.ms)]].filter(([, v]) => v);
     el.innerHTML = `<div class="tk-backdrop" aria-hidden="true">${shapes}</div>
 <div class="tk-card">
-  <span class="tk-icon" aria-hidden="true">${kind === 'success' ? '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>' : '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>'}</span>
+  <span class="tk-icon" aria-hidden="true">${window.MVLIcon.html(kind === 'success' ? 'check_circle' : 'warning', { fill: true, cls: 'tk-ms' })}</span>
   <span class="tk-over">${kind === 'success' ? 'Install finished' : 'Install stopped'}</span>
   <h2 id="tk-title">${window.MVLFunny ? window.MVLFunny.emojiHTML('takeover-' + kind) + window.MVLFunny.html(kind === 'success' ? 'success' : 'error', d.title) : esc(d.title)}</h2>
   <dl class="kv tk-facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd${k === 'Command' ? ' class="mono"' : ''}>${esc(v)}</dd>`).join('')}</dl>
@@ -155,5 +155,11 @@ ${items.length ? `<ul class="notify-list">${items.map((i) => `<li class="notify-
     store.set(PREF,prefs);
     for (const input of document.querySelectorAll('.notify-control [data-p]')) input.checked = Boolean(prefs[input.dataset.p]);
   }
-  window.MVLNotify = { restorePreferences, preferences: () => ({sounds:!!prefs.sounds,takeovers:!!prefs.takeovers}), push, dismissHousekeeping() { items = items.filter(i => !i.housekeeping); emit(); }, success: (d) => takeover('success', d), failure: (d) => takeover('failure', d), bell, openCentre, control, tone, onChange: (f) => listeners.add(f), list: () => items.slice() };
+  // Sets one preference from elsewhere (the command palette's quick toggles) and keeps every open control in step.
+  function setPreference(key, value) {
+    if (!['sounds', 'takeovers'].includes(key)) return;
+    prefs[key] = !!value; store.set(PREF, prefs); window.MVLDataLocations?.remember({sounds:!!prefs.sounds,takeovers:!!prefs.takeovers});
+    for (const input of document.querySelectorAll('.notify-control [data-p]')) input.checked = Boolean(prefs[input.dataset.p]);
+  }
+  window.MVLNotify = { restorePreferences, setPreference, preferences: () => ({sounds:!!prefs.sounds,takeovers:!!prefs.takeovers}), push, dismissHousekeeping() { items = items.filter(i => !i.housekeeping); emit(); }, success: (d) => takeover('success', d), failure: (d) => takeover('failure', d), bell, openCentre, control, tone, onChange: (f) => listeners.add(f), list: () => items.slice() };
 })();

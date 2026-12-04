@@ -173,6 +173,27 @@
       }
     });
     const api = dock.api;
+    // Right-click a workspace tab: one menu, the shared context menu, with the docked workspace's own
+    // tab commands as icon rows and pinning and locking as real switch rows (menuitemcheckbox).
+    const TAB_ICON = { close: 'close', closeOthers: 'tab', moveToLeft: 'arrow_back', moveToRight: 'arrow_forward', moveToUp: 'arrow_upward', moveToDown: 'arrow_downward', splitRight: 'vertical_split', maximize: 'open_in_full' };
+    if (window.MVLContext) {
+      window.MVLContext.register('.dv-tab[data-tab-panel-id]', (tab) => {
+        if (!dockEl.contains(tab)) return [];
+        const p = api.getPanel(tab.dataset.tabPanelId); if (!p) return [];
+        const ctx = { api, panel: p, pins: dock.pins, locks: dock.locks };
+        return dock.commands.filter((c) => !c.keyboardOnly && (c.id === 'pin' || c.id === 'lock' || c.enabled(ctx))).map((c) => {
+          const shortcut = c.shortcut && c.shortcut.display ? c.shortcut.display : '';
+          if (c.id === 'pin') return { label: 'Pin this tab', shortcut, icon: 'push_pin', toggle: true, checked: () => dock.pins.isPinned(p.id), run: () => c.run(ctx) };
+          if (c.id === 'lock') return { label: 'Lock this tab', shortcut, icon: 'lock', toggle: true, checked: () => dock.locks.isLocked(p.id), run: () => c.run(ctx) };
+          return { label: typeof c.label === 'function' ? c.label(ctx) : String(c.label), shortcut, icon: TAB_ICON[c.id] || 'tab', quick: c.id === 'close', short: c.id === 'close' ? 'Close' : '', run: () => c.run(ctx) };
+        });
+      });
+      // The docked workspace would open its own tab menu as well; this one replaces it.
+      dockEl.addEventListener('contextmenu', (e) => {
+        const tab = e.target.closest('.dv-tab[data-tab-panel-id]'); if (!tab) return;
+        e.preventDefault(); e.stopPropagation(); window.MVLContext.open(e.target, e.clientX, e.clientY);
+      }, true);
+    }
     liveApi = api;
     compactBaseline = dock.compact?.wideLayout;
     new MutationObserver(() => api.updateOptions({ theme: materialTheme() }))

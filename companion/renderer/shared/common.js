@@ -102,7 +102,7 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
   }
 
-  const MARK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="2"></rect><rect x="3.5" y="13" width="17" height="7" rx="2"></rect><path d="M7.5 7.5h.01M7.5 16.5h.01"></path></svg>';
+  const MARK = (window.MVLIcon ? window.MVLIcon.html('dns', { fill: true }) : '');
   const logo = () => '<span class="logo">' + MARK + '</span>';
 
   // Progress ring: frac 0..1 filled, colour from the CSS token name.
@@ -133,7 +133,7 @@
     const wrap = document.createElement('div');
     wrap.className = 'rtop';
     wrap.style.display = 'flex'; wrap.style.flexDirection = 'column'; wrap.style.gap = '12px';
-    wrap.innerHTML = `<div class="search" role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:var(--mute);flex:none"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="${esc(opts.placeholder || 'Search')}" aria-label="${esc(opts.label || 'Search')}" autocomplete="off" spellcheck="false"><span class="kbd" aria-hidden="true">/</span><button type="button" class="rxbtn" aria-pressed="false" aria-expanded="false" aria-controls="${id}" title="Switch between plain text and regex search">.* regex</button></div>
+    wrap.innerHTML = `<div class="search" role="search">${window.MVLIcon ? window.MVLIcon.html('search', { cls: 'search-ms' }) : ''}<input type="search" placeholder="${esc(opts.placeholder || 'Search')}" aria-label="${esc(opts.label || 'Search')}" autocomplete="off" spellcheck="false"><span class="kbd" aria-hidden="true">/</span><button type="button" class="rxbtn" aria-pressed="false" aria-expanded="false" aria-controls="${id}" title="Switch between plain text and regex search">${window.MVLIcon ? window.MVLIcon.html('regular_expression', { size: 'md' }) : ''}<span class="rxlbl">regex</span></button></div>
 <section id="${id}" class="rxpanel" aria-label="Regex builder for ${esc(opts.label || 'this search')}" hidden><input class="pat" spellcheck="false" autocomplete="off" aria-label="Regex pattern" aria-describedby="${id}st"><span role="group" aria-label="Flags" class="row" style="gap:6px">${[['d', 'match indices'], ['g', 'global'], ['y', 'sticky'], ['i', 'ignore case'], ['m', 'multiline: ^ and $ match at line breaks'], ['s', 'dot matches line breaks'], ['u', 'Unicode code points and properties'], ['v', 'Unicode sets']].map(([f, t]) => `<button type="button" class="chipbtn" data-flag="${f}" aria-pressed="${f === 'i'}" title="${t}" aria-label="${f}: ${t}">${f}</button>`).join('')}</span><span class="rxstatus" id="${id}st" role="status"></span>
 <div class="rxb-more"><span class="rxb-lab">Insert a token</span><span role="group" aria-label="Insert a token" class="rxb-row">${RX_TOKENS.map(([l, t], k) => `<button type="button" class="chipbtn" data-tok="${k}" title="${esc(l)}" aria-label="${esc(l)}">${esc(t == null ? 'Escape selection' : Array.isArray(t) ? t[0] + ' ' + t[1] : t)}</button>`).join('')}</span>
 <p class="rxb-risk" data-risk hidden></p><div class="rxb-row" data-allow-row hidden><button type="button" class="btn sm" data-allow aria-pressed="false">Run this pattern anyway, limited to 2,000 characters per item</button></div>

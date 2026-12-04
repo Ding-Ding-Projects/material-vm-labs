@@ -88,6 +88,18 @@
       "detect": "dotnet.exe"
     }
   ],
+  "vendored": [
+    {
+      "name": "material-symbols",
+      "version": "0.49.0",
+      "purpose": "The Material Symbols Rounded icon font. A subset of it is committed under companion/renderer/shared/fonts/ (like the Roboto fonts) so the apps and the site draw icons with no network.",
+      "source": "https://registry.npmjs.org/material-symbols/-/material-symbols-0.49.0.tgz",
+      "sha256": "ca62c2e360fbee53341610eb1d97c783c96480cb03aa135ba2ab67c290a473e4",
+      "license": "Apache-2.0",
+      "provenance": "companion/renderer/shared/fonts/material-symbols-rounded.json",
+      "rebuild": "python3 scripts/vendor-icon-font.py <the tarball above> --write"
+    }
+  ],
   "packages": [
     { "name": "site and PDF tools", "dir": ".", "lockfile": "package-lock.json", "command": "npm ci --no-audit --no-fund", "verifiedBy": "the integrity hashes in the lock file" },
     { "name": "companion apps", "dir": "companion", "lockfile": "companion/package-lock.json", "platforms": ["win"], "command": "npm ci --no-audit --no-fund", "verifiedBy": "the integrity hashes in the lock file" }

@@ -79,7 +79,7 @@
 .mcard.is-duty .osb { background: var(--gs-warn-bg); color: var(--gs-warn); }
 .mcard.is-fail .osb { background: var(--gs-bad-bg); color: var(--gs-bad); }
 .mcard.is-off .osb { background: var(--glass-off); color: var(--ink2); }
-.mcard .osb svg { width: 22px; height: 22px; }
+.mcard .osb :is(svg, .ms) { width: 22px; height: 22px; --ms-size: 22px; }
 .mcard .osb .osb-dot { position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--ink) 40%, transparent); box-shadow: 0 0 0 3px var(--glass-raised); }
 .mcard .osb .osb-dot.on { background: var(--md-sys-color-primary); }
 .mcard.is-duty .osb .osb-dot.on { background: #e3a008; }
@@ -130,7 +130,7 @@
 .mc-busy .bar { flex: 1 0 100%; order: 3; height: 8px; border-radius: 4px; }
 .mc-busy .btn { min-height: 40px; }
 .mc-fail { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 16px; background: var(--gs-bad-bg); color: var(--gs-bad); font: 500 13px/18px var(--body); }
-.mc-fail svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.mc-fail :is(svg, .ms) { flex: none; width: 18px; height: 18px; --ms-size: 18px; margin-top: 1px; }
 .mc-facts { font: 500 12.5px/17px var(--body); color: var(--mute); gap: 2px 12px; }
 .mc-facts .mc-last.v-lime { color: var(--gs-ok); } .mc-facts .mc-last.v-red { color: var(--gs-bad); }
 .mcard .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -207,7 +207,7 @@
 .mcols > .card.hero-ip { grid-column: auto; }
 .mlive { grid-column: 1 / -1; }
 .mlive-off { display: flex; align-items: center; gap: 16px; min-height: 120px; padding: 16px 20px; border-radius: 20px; border: 2px dashed var(--glass-line-strong); color: var(--mute); }
-.mlive-off svg { flex: none; color: var(--md-sys-color-primary); opacity: .7; }
+.mlive-off :is(svg, .ms) { flex: none; color: var(--md-sys-color-primary); opacity: .7; }
 .mlive-off p { margin: 0; font: 500 14px/21px var(--body); max-width: 60ch; }
 .mlive-off strong { color: var(--ink); }
 .mcols .seg > button { min-height: 44px; }

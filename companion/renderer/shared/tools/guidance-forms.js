@@ -17,8 +17,8 @@
   const R = window.MVLGuidanceRegistry;
   if (!R) return;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const INFO_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6"></path><path d="M12 7.5v.01"></path></svg>';
-  const CLEAR_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
+  const INFO_SVG = window.MVLIcon.html('info', { size: 'md' });
+  const CLEAR_SVG = window.MVLIcon.html('close', { size: 'sm' });
   let seq = 0;
   const uid = (p) => p + (++seq).toString(36) + Math.random().toString(36).slice(2, 5);
   const toast = (m, k) => window.MVL && window.MVL.toast(m, k);
