@@ -2,7 +2,7 @@
 
 A local two-factor code generator (TOTP and HOTP) and a pairing tool that makes a secret and a scannable QR code.
 
-Status: **In progress**. Built in the three desktop apps; not on the documentation site.
+Status: **In progress**. Built in the three desktop apps and on the documentation site (Tools page).
 
 ## What it does
 
@@ -23,7 +23,7 @@ Status: **In progress**. Built in the three desktop apps; not on the documentati
 ## What is not done
 
 - Reading a QR image depends on the platform's barcode detector; without one, use the link or type the secret.
-- The documentation site has no authenticator.
+- On the documentation site the authenticator keeps its sealed entries in the browser's local storage, because there is no operating-system credential store to reach, and says so.
 - Not checked in a packaged build.
 
 ## How it was checked

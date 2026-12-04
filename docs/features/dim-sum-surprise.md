@@ -2,7 +2,7 @@
 
 Now and then at startup a desktop app shows one dim sum dish with its English and Cantonese names and a photo from the public dim sum catalogue.
 
-Status: **In progress**. Built in the three desktop apps; not on the documentation site.
+Status: **In progress**. Built in the three desktop apps and on the documentation site.
 
 ## What it does
 
@@ -21,7 +21,7 @@ feature while it is on.
 
 - The startup check looks for open dialogs and overlays only. It does not check for an error, an
   update in progress or a running task.
-- The documentation site has no dim sum surprise.
+- On the documentation site there is a 10% chance once per browser session, and the Tools page can show one at any time. A static site has no main process, so the browser reads the same public catalogue and release list from GitHub itself (cached for a day in local storage) and loads the photo from the published release file. The card says while the photo is loading, and says plainly when the catalogue or the photo cannot be reached. This is the only network use on the site.
 - Needs the network the first time; without it, and without a cached catalogue, no card appears.
 
 ## How it was checked

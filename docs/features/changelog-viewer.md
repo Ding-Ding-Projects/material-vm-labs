@@ -2,7 +2,7 @@
 
 Every version in the bundled `CHANGELOG.md`, with its date, code name, categories and changes, searchable by text and date.
 
-Status: **In progress**. Built in the three desktop apps; not on the documentation site as a viewer.
+Status: **In progress**. Built in the three desktop apps and on the documentation site (Tools page).
 
 ## What it does
 
@@ -20,7 +20,7 @@ Markdown, plain text or JSON. A version with no date, code name or commit says s
 
 - `CHANGELOG.md` currently has one section, **0.1.0 (unreleased)**, so the viewer shows one version
   with no date and no code name.
-- The documentation site shows `CHANGELOG.md` as an ordinary page, without search or date filters.
+- The documentation site has the same viewer on its Tools page, reading the `CHANGELOG.md` the site was built from, and the Changelog page links to it. Commit links open on GitHub.
 
 ## How it was checked
 

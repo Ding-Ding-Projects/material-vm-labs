@@ -45,3 +45,4 @@
 :root:has(#mvl-accent-style) { --g-seed: var(--md-sys-color-primary) !important; }
 /* Focus mode on the site: everything except the section in use dims; hover or focus brings it back. */
 :root[data-adhd-focus="on"] :is(main, .published-workspace) :is(section, article, .panel, .task-step, .before-card):not(:has(section, article, .panel, .task-step)):not(:hover):not(:focus-within) { opacity: .45; filter: saturate(.5); }
+.mvl-ui .row > .grow { min-width: min(10rem, 100%); }

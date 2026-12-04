@@ -2,7 +2,7 @@
 
 A continuous colour picker and translator that also sets the app accent colour.
 
-Status: **In progress**. Built in the three desktop apps; not on the documentation site.
+Status: **In progress**. Built in the three desktop apps and on the documentation site (Tools page).
 
 ## What it does
 
@@ -20,7 +20,7 @@ The chosen accent overrides the primary colour of the app.
 ## What is not done
 
 - The fixed seed-colour swatches of the appearance settings still exist beside it.
-- The documentation site has no colour picker.
+- On the documentation site the picker is on the Tools page; a chosen accent also becomes the site's glass accent on every page of that browser. The per-element Appearance editor is there too, from any element's context menu.
 - Not checked in a packaged build.
 
 ## How it was checked

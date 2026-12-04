@@ -2,7 +2,7 @@
 
 An optional narrator that reads app messages aloud, with a voice picker per language, rate and pitch.
 
-Status: **In progress**. Built in the three desktop apps; not on the documentation site.
+Status: **In progress**. Built in the three desktop apps and on the documentation site (Tools page).
 
 ## What it does
 
@@ -21,7 +21,7 @@ The **Read messages aloud** section of the manager's Settings, and of the settin
 
 - The narrator does not detect a running screen reader, so it does not go quiet on its own while one
   is in use. Turn it off in Settings when you use a screen reader.
-- The documentation site has no narrator.
+- On the documentation site the narrator uses the browser's Web Speech API, so its voice pickers list the voices that browser and system provide; a browser without speech synthesis gets a disabled control that says why.
 
 ## How it was checked
 

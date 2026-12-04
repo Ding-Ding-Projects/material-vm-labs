@@ -2,7 +2,7 @@
 
 Just-for-fun locks on any element with a PIN, password or authenticator code, a playful unlock ladder and a local support desk. Clearly not a security feature.
 
-Status: **In progress**. Built in the three desktop apps; not on the documentation site.
+Status: **In progress**. Built in the three desktop apps and on the documentation site (Tools page).
 
 ## What it does
 
@@ -20,7 +20,7 @@ Status: **In progress**. Built in the three desktop apps; not on the documentati
 
 ## What is not done
 
-- The documentation site has no element locks.
+- On the documentation site locks and their credentials are kept in the browser's local storage, and the unlock ladder is unavailable because the site has no main process to grade it; the waiting clock still works. The reset there is clearing the site's data in the browser, and every lock surface says so.
 - Not checked in a packaged build.
 
 ## How it was checked

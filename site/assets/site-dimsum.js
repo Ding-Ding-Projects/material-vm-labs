@@ -51,8 +51,8 @@
     try { cached = JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch { cached = null; }
     if (fresh(cached, Date.now())) return cached;
     try {
-      const [cat, rel] = await Promise.all([getJson(CATALOG_URL), getJson(RELEASES_URL)]);
-      const rec = { source: CATALOG_URL, fetchedAt: Date.now(), dishes: dishesFrom(cat, rel) };
+      const [catalog, rel] = await Promise.all([getJson(CATALOG_URL), getJson(RELEASES_URL)]);
+      const rec = { source: CATALOG_URL, fetchedAt: Date.now(), dishes: dishesFrom(catalog, rel) };
       if (!rec.dishes.length) throw new Error('the catalogue lists no dish with a published photo');
       try { localStorage.setItem(CACHE, JSON.stringify(rec)); } catch { /* the card still shows; it is fetched again next time */ }
       return rec;

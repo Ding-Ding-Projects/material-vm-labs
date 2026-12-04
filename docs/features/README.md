@@ -70,9 +70,11 @@ linked project board (templates, procedure and a read-only check; the GitHub sid
 owner).
 
 **Partial** covers everything else that applies. Many partial features are built in all three
-desktop apps but are missing from the documentation site (for example playfulness levels, School
-mode, narration, focus modes, dim sum surprise, the colour picker, element locks and the
-authenticator). Guided forms and info buttons, extensions, the external editor and update checks
+desktop apps but still missing from the documentation site (for example scheduled settings, settings
+history, guided forms and the external editor). Playfulness levels, School mode, narration, focus
+modes, dim sum surprise, the colour picker, context menus, the notification centre, element locks,
+the authenticator, the changelog viewer, a settings export and the Base64 and file converter tools
+reached the site's Tools page on December 3. Guided forms and info buttons, extensions, the external editor and update checks
 now reach all three desktop apps; live charts remain manager only. Each section below says which
 apps a feature reaches and what is not done.
 
@@ -285,8 +287,8 @@ Status: **Shipped**. [Full article](language-modes.md).
 ### Playfulness level and dialog emoji
 
 Two sliders, one per language, from 1 (fully serious) to 5 (most playful), changing tone but never
-facts, plus a switch that adds one decorative emoji to dialogs. Built in all three desktop apps; the
-documentation site has neither.
+facts, plus a switch that adds one decorative emoji to dialogs. Built in all three desktop apps and on
+the documentation site's Tools page.
 
 Status: **In progress**. [Full article](playfulness-and-emoji.md).
 
@@ -295,7 +297,8 @@ Status: **In progress**. [Full article](playfulness-and-emoji.md).
 One shared switch that keeps every desktop app in plain English and removes the playful extras until
 it is turned off again with a local PIN or password. It is a comfort setting, not a security boundary.
 Built in all three desktop apps. Passkey unlock is not available (the apps have no WebAuthn relying
-party), and the documentation site has no School mode.
+party). The documentation site has it on its Tools page for that browser only, because it cannot
+reach the record the apps share.
 
 Status: **In progress**. [Full article](school-mode.md).
 
@@ -303,7 +306,7 @@ Status: **In progress**. [Full article](school-mode.md).
 
 An optional narrator for app messages with a voice picker per language, rate and pitch. Built in all
 three desktop apps. It does not yet detect a running screen reader, so it does not go quiet on its
-own; the documentation site has no narrator.
+own. The documentation site has it on its Tools page, with the browser's own Web Speech voices.
 
 Status: **In progress**. [Full article](spoken-narration.md).
 
@@ -327,7 +330,7 @@ Status: **In progress**. [Full article](scheduled-settings.md).
 
 Separate switches for Focus, Low stimulation, Time awareness, One thing at a time and Momentum, each
 off by default and described in plain, non-medical words. Built in all three desktop apps (Tools →
-ADHD modes); the documentation site has none of them.
+ADHD modes) and on the documentation site's Tools page.
 
 Status: **In progress**. [Full article](focus-modes.md).
 
@@ -336,7 +339,8 @@ Status: **In progress**. [Full article](focus-modes.md).
 Now and then at startup a desktop app shows one dim sum dish with its English and Cantonese names
 and a photo from the public dim sum catalogue. It never takes focus and is not shown during first-run
 setup or while a dialog is open. Built in all three desktop apps. It does not check for an error, an
-update or a running task before showing, and the documentation site has no surprise.
+update or a running task before showing. The documentation site has it too: the browser reads the same
+public catalogue from GitHub, with loading and unavailable states for the photo.
 
 Status: **In progress**. [Full article](dim-sum-surprise.md).
 
@@ -377,8 +381,8 @@ Status: **In progress**.
 
 A continuous colour picker with HEX, RGB, HSL, OKLCH and other spaces, contrast checks, saved colours
 and an animated rainbow choice, which also sets the app accent. Built in all three desktop apps
-(Tools → Colour picker). The fixed seed swatches remain beside it, and the documentation site has no
-picker.
+(Tools → Colour picker) and on the documentation site's Tools page, where the accent also colours the
+site. The fixed seed swatches remain beside it.
 
 Status: **In progress**. [Full article](colour-picker.md).
 
@@ -456,7 +460,7 @@ Status: **In progress**.
 Right-click, the Menu key, Shift+F10 or a long press opens a menu for the element under it, and each
 item shows its keyboard shortcut. Built in all three desktop apps, with a filter field and the
 field-local regex builder at the top of every menu. Standalone shortcuts are not checked on every
-surface, and the documentation site has no custom menu.
+surface. The documentation site has the same menu on every page.
 
 Status: **In progress**. [Full article](context-menus.md).
 
@@ -511,7 +515,9 @@ Status: **In progress**.
 
 Just-for-fun locks on any element with a PIN, password or authenticator code, an unlock ladder graded
 in the main process, and a local Support Tickets desk that points at the data folder. Clearly not a
-security feature. Built in all three desktop apps; the documentation site has none of it.
+security feature. Built in all three desktop apps and on the documentation site's Tools page, where
+the locks live in browser storage, the reset is clearing the site's data and the unlock ladder is
+unavailable because there is no main process to grade it.
 
 Status: **In progress**. [Full article](element-locks.md).
 
@@ -519,8 +525,8 @@ Status: **In progress**. [Full article](element-locks.md).
 
 A local TOTP and HOTP authenticator sealed under your passphrase and kept in the operating-system
 credential store when it is usable, plus QR pairing with an in-app QR encoder. Built in all three
-desktop apps (Tools). QR image import needs the platform's barcode detector; the documentation site
-has no authenticator.
+desktop apps (Tools) and on the documentation site's Tools page, which keeps entries in browser
+storage and says so. QR image import needs the platform's barcode detector.
 
 Status: **In progress**. [Full article](authenticator.md).
 
@@ -535,7 +541,8 @@ Status: **Shipped**. [Full article](no-paywalls.md).
 ### Notifications and notification centre
 
 Messages appear as small toasts that do not block work. A notification centre that keeps dismissed
-messages searchable, with errors staying until dismissed, is built and being wired into the apps.
+messages searchable, with errors staying until dismissed, is built and being wired into the apps. The
+documentation site has the centre too, with a header bell and Ctrl+Shift+N.
 
 Status: **In progress**.
 
@@ -551,7 +558,9 @@ Status: **In progress**. [Full article](settings-history.md).
 ### Export everything
 
 The CLI prints every listing as JSON with `--json` and receipts are JSON files. In-app export of
-every list, log and record in every suitable format, plus ZIP and 7z archives, is planned.
+every list, log and record in every suitable format, plus ZIP and 7z archives, is planned. The
+documentation site exports all of its settings as JSON (Tools → Export site settings), leaving lock
+and authenticator secrets and the School mode unlock hash out.
 
 Status: **In progress**.
 
@@ -567,7 +576,7 @@ Status: **In progress**. [Full article](bulk-actions.md).
 
 Every version in the bundled `CHANGELOG.md` with its date, changes and commit, searchable by text
 and date, in all three desktop apps (Tools → Changelog). The changelog has one unreleased section so
-far, and the site shows it only as an ordinary page.
+far. The site has the same viewer on its Tools page, linked from the Changelog page.
 
 Status: **In progress**. [Full article](changelog-viewer.md).
 
@@ -591,7 +600,7 @@ Status: **In progress**. [Full article](external-editor.md).
 ## Built-in tools
 
 Each tool below opens from **Tools** (or the command palette) in all three desktop apps unless the
-paragraph says otherwise. None of them is on the documentation site.
+paragraph says otherwise. Only the file converter and Base64 tools are also on the documentation site.
 
 ### Virtual disk manager
 
@@ -616,14 +625,16 @@ a full pack on a real disk has not been run yet.
 
 A local converter with a searchable catalogue. Images (built-in decoders), text and structured data,
 Base64, hex and binary text, ZIP and gzip work. PDF, office documents, audio, video, HEIC, TIFF, RAR, 7z
-and the other listed formats show as unavailable with the missing bundled adapter.
+and the other listed formats show as unavailable with the missing bundled adapter. Also on the
+documentation site's Tools page, saving results as downloads.
 
 Status: **In progress**. [Full article](data-tools.md).
 
 ### Base64 tools
 
 Encode and decode text, files and `data:` URLs in standard, URL-safe and MIME forms, with a SHA-256
-round-trip check, same-folder saving and a local history with undo.
+round-trip check, same-folder saving and a local history with undo. Also on the documentation site's
+Tools page, where same-folder saving is unavailable because a web page cannot write into folders.
 
 Status: **In progress**. Not checked in a packaged build. [Full article](data-tools.md).
 
@@ -692,7 +703,7 @@ has the download area, eight feature articles and the version line; articles fra
 screenshots and suggest what to read next. The Design canvas page lists every canvas with its pages
 and boards, shows a board's picture only where the repository has a checked-in rendering of it,
 and links each board to its file on GitHub. All motion stops with the site's Motion setting or the
-system's reduced-motion setting. Each in-app feature still needs its site equivalent, and the soft
+system's reduced-motion setting. A Tools page brings the shared personal, safety and data tools to the site; the remaining in-app features still need their site equivalent, and the soft
 glass site has not yet been checked on real phones.
 
 Status: **In progress**.

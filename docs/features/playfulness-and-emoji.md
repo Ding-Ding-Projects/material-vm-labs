@@ -2,7 +2,7 @@
 
 Two sliders, one for English and one for Cantonese, from 1 (fully serious) to 5 (most playful), plus a switch that adds one decorative emoji to dialogs.
 
-Status: **In progress**. Built in the three desktop apps; not on the documentation site.
+Status: **In progress**. Built in the three desktop apps and on the documentation site (Tools page).
 
 ## What it does
 
@@ -18,7 +18,7 @@ The **Funny level** section of the manager's Settings, and of the settings dialo
 
 ## What is not done
 
-- The documentation site has no playfulness setting.
+- On the documentation site the sliders and the emoji switch are on the Tools page (Playfulness and emoji) and are kept in that browser. Site pages are mostly fixed documentation text, so the level shows in the site's messages, tool texts and dim sum card rather than in articles.
 - Only messages that go through the shared toast, empty-state and narrator helpers are styled.
 - School mode removes these controls while it is on.
 

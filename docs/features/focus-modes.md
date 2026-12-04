@@ -2,7 +2,7 @@
 
 Five separate switches: Focus, Low stimulation, Time awareness, One thing at a time and Momentum. Each is off by default and described by what it does, in plain, non-medical words.
 
-Status: **In progress**. Built in the three desktop apps; not on the documentation site.
+Status: **In progress**. Built in the three desktop apps and on the documentation site (Tools page).
 
 ## What it does
 
@@ -20,7 +20,7 @@ Status: **In progress**. Built in the three desktop apps; not on the documentati
 
 ## What is not done
 
-The documentation site has none of these modes. They have not been checked in a packaged build.
+On the documentation site the same switches are on the Tools page (ADHD modes) and are kept in that browser; Focus dims the sections of the page you are not using. They have not been checked in a packaged build.
 
 ## How it was checked
 
