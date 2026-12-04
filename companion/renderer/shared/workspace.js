@@ -11,12 +11,23 @@
     'Keep drafts and continue': '保留草稿並繼續', 'Unsaved edits': '未儲存嘅修改',
     'These drafts stay in this window when their tabs close.': '分頁關閉後，草稿仍然留喺呢個視窗。',
     'Widen group': '加闊群組', 'Narrow group': '收窄群組', 'Increase group height': '增加群組高度', 'Reduce group height': '減少群組高度',
-    'Name tab group': '為分頁群組命名', 'Group name': '群組名稱', 'Apply': '套用', 'Cancel': '取消', 'Active group': '目前群組', 'Group': '群組', 'Workspace': '工作區'
+    'Name tab group': '為分頁群組命名', 'Group name': '群組名稱', 'Apply': '套用', 'Cancel': '取消', 'Active group': '目前群組', 'Group': '群組', 'Workspace': '工作區',
+    'Go to group': '跳去群組'
   };
   function title(text) {
     const mode = window.MVLI18n?.mode() || 'en';
     const zh = labels[text] || window.MVLI18n?.translate(text) || text;
     return mode === 'yue' ? zh : mode === 'bi' && zh !== text ? text + ' · ' + zh : text;
+  }
+  // A tab shows one label: Cantonese in Cantonese mode, English otherwise. Bilingual mode keeps the
+  // English label on the tab and shows both languages in its tooltip, never side by side on the strip.
+  function tabLabel(text) {
+    const mode = window.MVLI18n?.mode() || 'en';
+    return mode === 'yue' ? labels[text] || window.MVLI18n?.translate(text) || text : text;
+  }
+  function tabTip(text) {
+    const mode = window.MVLI18n?.mode() || 'en', zh = labels[text] || window.MVLI18n?.translate(text) || text;
+    return mode === 'bi' && zh !== text ? text + ' · ' + zh : tabLabel(text);
   }
   // Existing tools keep their own controller and lifecycle when selected from the catalogue.
   function catalogExtras(settings, openSettings) {
@@ -36,7 +47,9 @@
     }
     return extras;
   }
-  function mount(host, { identity, destinations, initial, initialOpen, onActivate, onOpenChange, catalog, extraDestinations }) {
+  // newTabKey: 'own' registers Ctrl+T for New tab here; 'app' means the app already handles Ctrl+T;
+  // left out, no shortcut is offered (a browser keeps Ctrl+T for itself).
+  function mount(host, { identity, destinations, initial, initialOpen, onActivate, onOpenChange, catalog, extraDestinations, newTabKey }) {
     const models = new Map(destinations.map(d => [d.id, d]));
     if (!identity || !models.size || models.size !== destinations.length) throw new Error('A workspace needs a stable identity and unique destinations.');
     const nodes = new Map(), drafts = new Set();
@@ -81,15 +94,12 @@
     }
     const saveScroll = () => { try { localStorage.setItem(viewKey, JSON.stringify(scroll)); } catch { /* session only */ } };
     window.addEventListener('pagehide', saveScroll);
-    const bar = document.createElement('div'); bar.className = 'workspace-tools';
     const dockEl = document.createElement('div'); dockEl.className = 'workspace-dock';
-    host.classList.add('workspace-host'); host.append(bar, dockEl);
-    const notice = document.createElement('span'); notice.setAttribute('role', 'status');
-    const refs = []; let invalidSaved = false;
-    function button(label, action) {
-      const el = document.createElement('button'); el.type = 'button'; el.className = 'btn sm'; el.dataset.i18nSkip = ''; // title() already translates; the page translator must not add a second copy
-      el.textContent = title(label); el.onclick = action; refs.push([el, label]); bar.append(el); return el;
-    }
+    // Layout results are announced here, and shown as a toast where the app has one.
+    const notice = document.createElement('span'); notice.className = 'workspace-status'; notice.setAttribute('role', 'status');
+    host.classList.add('workspace-host'); host.append(dockEl, notice);
+    let invalidSaved = false;
+    const say = text => { if (window.MVL?.toast) window.MVL.toast(text); else notice.textContent = text; };
     const key = 'mvl.workspace.known.v1.' + identity;
     let known;
     try { known = JSON.parse(localStorage.getItem(key) || 'null'); } catch { /* first use */ }
@@ -100,7 +110,7 @@
       const existing = api.getPanel(id);
       if (existing) { if (!inactive) existing.api.setActive(); return existing; }
       const group = api.activeGroup || api.groups[0];
-      return api.addPanel({ id, component: 'destination', title: model.title, inactive,
+      return api.addPanel({ id, component: 'destination', title: tabLabel(model.title), inactive,
         position: group ? { referenceGroup: group, direction: 'within', index: group.panels.length } : undefined });
     }
     let resetIds, resetActive;
@@ -112,6 +122,91 @@
     let compactBaseline, liveApi;
     const logicalLayout = current => compactBaseline && liveApi ?
       window.MVLWorkspaceLayout.reconcileCompact(compactBaseline, current, liveApi.activePanel?.id) : current;
+    // ---------- The strip: one row, tabs that hug their label, New tab and Arrange at its end ----------
+    const iconOf = model => { const icon = typeof model?.icon === 'function' ? model.icon() : model?.icon; return /^[a-z0-9_]+$/.test(icon || '') ? icon : 'tab'; };
+    // Each tab gets its destination's icon in front of the label and a tooltip in the current language.
+    function decorate(tab) {
+      const inner = tab.querySelector('.dv-material-tab'), label = inner?.querySelector('.dv-material-tab-title');
+      if (!label) return;
+      const model = models.get(tab.dataset.tabPanelId);
+      let icon = inner.querySelector(':scope > .dv-material-tab-icon');
+      if (!icon) { icon = window.MVLIcon ? window.MVLIcon.el('tab') : document.createElement('span'); icon.classList.add('ms', 'dv-material-tab-icon'); icon.setAttribute('aria-hidden', 'true'); inner.insertBefore(icon, label); }
+      const name = iconOf(model);
+      if (icon.dataset.icon !== name) icon.dataset.icon = name;
+      const tip = model ? tabTip(model.title) : inner.title;
+      if (inner.title !== tip) inner.title = tip;
+    }
+    const decorateAll = () => { for (const tab of dockEl.querySelectorAll('.dv-tab[data-tab-panel-id]')) decorate(tab); };
+    new MutationObserver(records => {
+      for (const r of records) {
+        const tab = r.target.closest?.('.dv-tab[data-tab-panel-id]');
+        if (tab) decorate(tab);
+        for (const n of r.addedNodes) if (n.nodeType === 1) {
+          if (n.matches('.dv-tab[data-tab-panel-id]')) decorate(n);
+          else for (const t of n.querySelectorAll?.('.dv-tab[data-tab-panel-id]') || []) decorate(t);
+        }
+      }
+    }).observe(dockEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['title'] });
+    // A strip that overflows scrolls sideways and fades at the right edge until it is scrolled to the end.
+    function watchStrip(header) {
+      const strip = header.querySelector('.dv-tabs-container');
+      if (!strip) return () => {};
+      const update = () => {
+        const over = strip.scrollWidth > strip.clientWidth + 1;
+        header.classList.toggle('ws-overflow', over);
+        header.classList.toggle('ws-fade', over && strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1);
+      };
+      const ro = new ResizeObserver(update); ro.observe(strip);
+      const mo = new MutationObserver(update); mo.observe(strip, { childList: true, subtree: true, characterData: true });
+      strip.addEventListener('scroll', update, { passive: true });
+      update();
+      return () => { ro.disconnect(); mo.disconnect(); strip.removeEventListener('scroll', update); };
+    }
+    const actionSets = new Set();
+    function iconButton(cls, icon, fill) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ws-icon-btn ' + cls;
+      b.append(window.MVLIcon ? window.MVLIcon.el(icon, { fill }) : document.createElement('span'));
+      return b;
+    }
+    function labelActions(set) {
+      const name = title('New tab'), key = newTabKey ? ' (Ctrl+T)' : '';
+      set.add.setAttribute('aria-label', name); set.add.title = name + key;
+      if (newTabKey) set.add.setAttribute('aria-keyshortcuts', 'Control+T'); else set.add.removeAttribute('aria-keyshortcuts');
+      set.arrange.setAttribute('aria-label', title('Arrange tabs')); set.arrange.title = title('Arrange tabs');
+    }
+    // Dockview's right header actions: one set at the end of every group's strip.
+    function headerActions() {
+      const element = document.createElement('div'); element.className = 'ws-actions'; element.dataset.i18nSkip = '';
+      const divider = document.createElement('span'); divider.className = 'ws-divider'; divider.setAttribute('aria-hidden', 'true');
+      const set = { add: iconButton('ws-new', 'add', true), arrange: iconButton('ws-arrange', 'view_quilt') };
+      set.arrange.append(window.MVLIcon ? window.MVLIcon.el('more_vert', { cls: 'ws-phone-icon' }) : document.createElement('span'));
+      set.arrange.firstElementChild.classList.add('ws-wide-icon');
+      set.arrange.id = 'ws-arrange-' + Math.random().toString(36).slice(2, 8);
+      element.append(divider, set.add, set.arrange); labelActions(set); actionSets.add(set);
+      let stop = () => {}, group;
+      set.add.addEventListener('click', () => newTab());
+      if (window.MVLContext?.menuButton) {
+        window.MVLContext.menuButton(set.arrange, { translated: true, cls: 'ws-menu', items: () => {
+          // Arrange acts on the strip it belongs to.
+          if (group?.activePanel && api.activeGroup !== group) group.activePanel.api.setActive();
+          return arrangeItems();
+        } });
+      } else set.arrange.hidden = true;
+      return {
+        element,
+        init(params) {
+          group = params.group;
+          const header = group?.element?.querySelector('.dv-tabs-and-actions-container');
+          if (header) {
+            // Tab labels are already in the reader's language (tabLabel); the page translator must not add a second copy.
+            header.dataset.i18nSkip = '';
+            header.classList.add('ws-strip');
+            stop = watchStrip(header);
+          }
+        },
+        dispose() { stop(); actionSets.delete(set); }
+      };
+    }
     const dock = window.MaterialDockview.createMaterialDockview(dockEl, {
       personId: identity, storage: {
         getItem(key) {
@@ -136,7 +231,9 @@
           reviewDrafts(ids).then(keep => { if (keep && api.getPanel(ctx.panel.id)) command.run(ctx); });
         }
       }),
-      dockview: { theme: materialTheme(), createComponent() {
+      // The strip scrolls and fades instead of listing hidden tabs in a drop-down (design TabsRedo); every
+      // open tab stays reachable with the arrow keys, the wheel and the New tab catalog.
+      dockview: { theme: materialTheme(), disableTabsOverflowList: true, createRightHeaderActionComponent: headerActions, createComponent() {
         const element = document.createElement('div'); element.className = 'workspace-pane';
         return { element, init(p) {
           const model = models.get(p.api.id);
@@ -207,9 +304,17 @@
       const a = document.createElement('a'); a.href = url; a.download = 'workspace-layout.json'; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
-    const file = document.createElement('input'); file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true; bar.append(file);
+    const file = document.createElement('input'); file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true; host.append(file);
+    // Tab titles follow the reader's language; a restored or imported layout brings English titles back.
+    function relabel() {
+      for (const panel of api.panels) {
+        const model = models.get(panel.id), want = model && tabLabel(model.title);
+        if (want && panel.title !== want) panel.api.setTitle(want);
+      }
+      decorateAll();
+    }
     function applyLayout(value) {
-      api.fromJSON(value.layout); dock.pins.fromJSON(value.pinned); dock.locks.fromJSON(value.locked);
+      api.fromJSON(value.layout); dock.pins.fromJSON(value.pinned); dock.locks.fromJSON(value.locked); relabel();
     }
     file.onchange = async () => {
       const picked = file.files[0]; file.value = ''; if (!picked) return;
@@ -220,9 +325,9 @@
         const prior = portable(); rememberPositions();
         try { applyLayout(value); } catch (err) { applyLayout(prior); throw err; }
         finally { restorePositions(); }
-        dock.layouts?.save(); menu(); focusTab();
-        notice.textContent = title('Layout restored') + (value.missing.length ? '. ' + title('Unavailable destinations') + ': ' + value.missing.join(', ') : '');
-      } catch { notice.textContent = title('Layout file could not be applied'); }
+        dock.layouts?.save(); focusTab();
+        say(title('Layout restored') + (value.missing.length ? '. ' + title('Unavailable destinations') + ': ' + value.missing.join(', ') : ''));
+      } catch { say(title('Layout file could not be applied')); }
     };
     function nameGroup(panel) {
       const dlg = document.createElement('dialog'), input = document.createElement('input'), label = document.createElement('label');
@@ -251,11 +356,11 @@
     }
     const open = id => { const panel = add(api, id); if (panel) focusTab(); return panel; };
     const restore = () => { for (const id of models.keys()) if (!api.getPanel(id)) add(api, id, true); focusTab(); };
-    button('New tab', () => {
+    function newTab() {
       if (catalog) { catalog(); return; }
-      const extra = catalogExtras(window.MVL.getSettingsDialog?.(), () => {
+      const extra = catalogExtras(window.MVL?.getSettingsDialog?.(), () => {
         const trigger = document.querySelector('#settingsBtn');
-        if (trigger) trigger.click(); else window.MVL.settingsDialog?.();
+        if (trigger) trigger.click(); else window.MVL?.settingsDialog?.();
       });
       if (extraDestinations) extra.push(...extraDestinations());
       window.MVLTabs.catalog({
@@ -264,32 +369,12 @@
         })).concat(extra),
         onPick(id) { const route = extra.find(item => item.id === id); if (route) route.run(); else open(id); }, onOpenAll: restore
       });
+    }
+    if (newTabKey === 'own') document.addEventListener('keydown', e => {
+      if (e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && (e.key === 't' || e.key === 'T') && !document.querySelector('.scrim, .onb, dialog[open]')) { e.preventDefault(); newTab(); }
     });
-    const arrange = document.createElement('select'); arrange.setAttribute('aria-label', title('Arrange tabs')); bar.append(arrange);
-    const groupPicker = document.createElement('select'); groupPicker.setAttribute('aria-label', title('Active group')); bar.append(groupPicker);
-    function menu() {
-      const p = selected(); arrange.replaceChildren(new Option(title('Arrange tabs'), ''));
-      const custom = [
-        ['right', 'Split right', !!p && p.group.panels.length > 1],
-        ['below', 'Split below', !!p && p.group.panels.length > 1],
-        ['move', 'Move to next group', !!p && api.groups.length > 1],
-        ['widen', 'Widen group', api.groups.length > 1], ['narrow', 'Narrow group', api.groups.length > 1],
-        ['taller', 'Increase group height', api.groups.length > 1], ['shorter', 'Reduce group height', api.groups.length > 1],
-        ['name', 'Name tab group', !!p], ['export', 'Export layout', true], ['import', 'Import layout', true],
-        ['close-group', 'Close group', !!p], ['restore', 'Restore closed tabs', api.panels.length < models.size],
-        ['reset', 'Reset layout', true]
-      ];
-      for (const [id, text, enabled] of custom) { const option = new Option(title(text), id); option.disabled = !enabled; arrange.add(option); }
-      if (p) {
-        const ctx = { api, panel: p, pins: dock.pins, locks: dock.locks };
-        const labels = window.MaterialDockview.getMaterialLabels(materialLocale()).commands;
-        const localized = [...window.MaterialDockview.createMaterialTabCommands(labels), ...window.MaterialDockview.createMaterialNavigationCommands(labels)];
-        for (const command of localized) {
-          if (command.id === 'splitRight') continue;
-          const option = new Option(command.label(ctx), 'cmd:' + command.id); option.disabled = !command.enabled(ctx); arrange.add(option);
-        }
-      }
-      groupPicker.replaceChildren();
+    // The groups of the wide layout, also while a phone-width window shows them as one.
+    function groupList() {
       const wide = dock.compact?.isCompact && logicalLayout(api.toJSON());
       const groups = [];
       if (wide) {
@@ -299,18 +384,54 @@
         };
         visit(wide.grid.root);
       } else api.groups.forEach(g => groups.push(g.panels.map(panel => panel.id)));
-      groups.filter(group => group.length).forEach((ids, i) => {
-        const id = ids.includes(p?.id) ? p.id : ids[0];
-        groupPicker.add(new Option(title('Group') + ' ' + (i + 1) + ': ' + models.get(id)?.title, id, false, ids.includes(p?.id)));
-      });
-      groupPicker.hidden = groupPicker.options.length < 2;
+      return groups.filter(group => group.length);
     }
-    groupPicker.onchange = () => { api.getPanel(groupPicker.value)?.api.setActive(); focusTab(); };
-    arrange.onchange = async () => {
-      const id = arrange.value, p = selected();
-      const closing = id === 'reset' ? [...drafts] : id === 'close-group' ? (p?.group.panels || []).map(panel => panel.id) :
-        [];
-      if (closing.length && !(await reviewDrafts(closing))) { arrange.value = ''; return; }
+    // Arrange tabs: a Material 3 menu (shared/contextmenu.js) with every layout action, the docked
+    // workspace's own tab and navigation commands, and a Go to group section when there are groups.
+    const COMMAND_ICON = { close: 'close', closeOthers: 'cancel_presentation', pin: 'push_pin', lock: 'lock', moveToLeft: 'arrow_back', moveToRight: 'arrow_forward',
+      moveToUp: 'arrow_upward', moveToDown: 'arrow_downward', maximize: 'open_in_full', nextTab: 'keyboard_double_arrow_right', previousTab: 'keyboard_double_arrow_left',
+      nextGroup: 'skip_next', previousGroup: 'skip_previous' };
+    function arrangeItems() {
+      const p = selected(), several = api.groups.length > 1, items = [];
+      const item = (id, text, icon, enabled, more) => items.push({ label: title(text), icon, disabled: !enabled, run: () => arrange(id), ...more });
+      item('right', 'Split right', 'vertical_split', !!p && p.group.panels.length > 1);
+      item('below', 'Split below', 'horizontal_split', !!p && p.group.panels.length > 1);
+      item('move', 'Move to next group', 'move_group', !!p && several);
+      item('widen', 'Widen group', 'width_wide', several, { separatorBefore: true });
+      item('narrow', 'Narrow group', 'width_normal', several);
+      item('taller', 'Increase group height', 'expand', several);
+      item('shorter', 'Reduce group height', 'compress', several);
+      item('name', 'Name tab group', 'label', !!p);
+      if (p) {
+        const ctx = { api, panel: p, pins: dock.pins, locks: dock.locks };
+        const names = window.MaterialDockview.getMaterialLabels(materialLocale()).commands;
+        const localized = [...window.MaterialDockview.createMaterialTabCommands(names), ...window.MaterialDockview.createMaterialNavigationCommands(names)];
+        localized.filter(command => command.id !== 'splitRight').forEach((command, i) => {
+          const live = dock.commands.find(c => c.id === command.id) || command;
+          const row = { label: command.label(ctx), icon: COMMAND_ICON[command.id] || 'tab', shortcut: command.shortcut?.display || '',
+            separatorBefore: i === 0 || !!command.separatorBefore, disabled: !command.enabled(ctx), run: () => arrange('cmd:' + command.id) };
+          if (command.id === 'pin') Object.assign(row, { toggle: true, checked: () => dock.pins.isPinned(p.id), run: () => live.run(ctx) });
+          if (command.id === 'lock') Object.assign(row, { toggle: true, checked: () => dock.locks.isLocked(p.id), run: () => live.run(ctx) });
+          items.push(row);
+        });
+      }
+      item('close-group', 'Close group', 'tab_close', !!p, { separatorBefore: true });
+      item('restore', 'Restore closed tabs', 'reopen_window', api.panels.length < models.size);
+      item('export', 'Export layout', 'ios_share', true, { separatorBefore: true });
+      item('import', 'Import layout', 'upload', true);
+      item('reset', 'Reset layout', 'restart_alt', true);
+      const groups = groupList();
+      if (groups.length > 1) groups.forEach((ids, i) => {
+        const id = ids.includes(p?.id) ? p.id : ids[0];
+        items.push({ label: title('Go to group') + ' ' + (i + 1) + ': ' + tabLabel(models.get(id)?.title || id), icon: 'tab_group', radio: true,
+          checked: ids.includes(p?.id), separatorBefore: i === 0, run: () => { api.getPanel(id)?.api.setActive(); focusTab(); } });
+      });
+      return items;
+    }
+    async function arrange(id) {
+      const p = selected();
+      const closing = id === 'reset' ? [...drafts] : id === 'close-group' ? (p?.group.panels || []).map(panel => panel.id) : [];
+      if (closing.length && !(await reviewDrafts(closing))) return;
       rememberPositions();
       if (id === 'export') exportLayout();
       else if (id === 'import') file.click();
@@ -319,6 +440,7 @@
       else if (id === 'reset') {
         resetIds = api.panels.map(panel => panel.id); resetActive = p?.id;
         try { dock.resetLayout(); } finally { resetIds = undefined; resetActive = undefined; }
+        relabel();
       }
       else if (p) {
         const ctx = { api, panel: p, pins: dock.pins, locks: dock.locks };
@@ -329,11 +451,23 @@
         else if (id === 'close-group') for (const panel of p.group.panels.slice()) { if (!dock.locks.isLocked(panel.id)) panel.api.close(); }
         else { const cmd = dock.commands.find(c => 'cmd:' + c.id === id); if (cmd?.enabled(ctx)) cmd.run(ctx); }
       }
-      restorePositions(); menu(); focusTab();
-    };
-    bar.append(notice);
-    if (invalidSaved) notice.textContent = title('Saved layout could not be restored');
-    api.onDidActivePanelChange(({ panel }) => { menu(); if (onActivate) onActivate(panel?.id || ''); });
+      restorePositions(); focusTab();
+    }
+    // The active tab is always scrolled into view in its strip.
+    function reveal() {
+      requestAnimationFrame(() => {
+        for (const g of api.groups) {
+          const tab = g.element.querySelector('.dv-tab.dv-active-tab');
+          const strip = tab?.closest('.dv-tabs-container');
+          if (!strip) continue;
+          const t = tab.offsetLeft, w = tab.offsetWidth;
+          if (t < strip.scrollLeft) strip.scrollLeft = t;
+          else if (t + w > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = t + w - strip.clientWidth + 40;
+        }
+      });
+    }
+    if (invalidSaved) say(title('Saved layout could not be restored'));
+    api.onDidActivePanelChange(({ panel }) => { reveal(); if (onActivate) onActivate(panel?.id || ''); });
     let pending = false;
     const scheduleSync = () => {
       if (!onOpenChange || pending) return;
@@ -362,19 +496,18 @@
           } finally { restorePositions(); }
         }
       }
-      menu();
+      relabel(); reveal();
     });
-    api.onDidLayoutChange(menu);
     window.MVLI18n?.onChange(() => {
-      for (const [el, label] of refs) el.textContent = title(label);
-      arrange.setAttribute('aria-label', title('Arrange tabs')); groupPicker.setAttribute('aria-label', title('Active group')); menu();
+      for (const set of actionSets) labelActions(set);
+      relabel();
     });
     const fit = () => { if (dockEl.clientWidth && dockEl.clientHeight) api.layout(dockEl.clientWidth, dockEl.clientHeight); };
     new ResizeObserver(fit).observe(dockEl);
     window.addEventListener('pagehide', () => dock.layouts?.save());
-    fit(); menu();
+    fit(); relabel(); reveal();
     return {
-      open, api, dock, node: id => nodes.get(id),
+      open, api, dock, node: id => nodes.get(id), refreshIcons: decorateAll, newTab,
       register(model) { if (!models.has(model.id)) { models.set(model.id, model); record(); } },
       forget(id) { api.getPanel(id)?.api.close(); models.delete(id); nodes.delete(id); delete scroll[id]; record(); }
     };

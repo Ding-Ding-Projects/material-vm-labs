@@ -3,6 +3,8 @@
 // Used by the standalone Docs exe and by the Docs tab of the manager. Routing is internal state, never location.hash.
 (function () {
   const { esc, makeSearch } = window.MVL;
+  // One icon per documentation category, on the rail and on each article's workspace tab.
+  const CAT_ICON = { 'getting-started': 'rocket_launch', building: 'construction', runners: 'directions_run', reference: 'menu_book', features: 'widgets', extensions: 'extension', wiki: 'description' };
   const COLORS = ['var(--md-sys-color-primary)', 'var(--md-sys-color-secondary)', 'var(--md-sys-color-tertiary)', 'var(--md-sys-color-error)'];
 
   function mount(root, api, opts) {
@@ -44,7 +46,6 @@
     }
     function renderRail() {
       const cs = cats.filter((x) => x.key !== '_root');
-      const CAT_ICON = { 'getting-started': 'rocket_launch', building: 'construction', runners: 'directions_run', reference: 'menu_book', features: 'widgets', extensions: 'extension', wiki: 'description' };
       const catOf = route.kind === 'doc' && byId.get(route.id) ? byId.get(route.id).categoryKey : (route.kind === 'cat' ? route.key : null);
       markTopic(catOf);
       const lit = cs.filter((c) => seen.has(c.key)).length;
@@ -194,5 +195,5 @@
     };
   }
 
-  window.MvlDocsReader = { mount };
+  window.MvlDocsReader = { mount, categoryIcon: (key) => CAT_ICON[key] || 'article' };
 })();

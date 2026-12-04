@@ -417,7 +417,7 @@ ${tt.early}
 <script src="${root}assets/glass.js"></script>
 ${tt.late}
 ${out === 'status.html' ? `<script type="application/json" id="public-status-data">${JSON.stringify(links.status).replace(/</g,'\\u003c')}</script><script src="${root}shared/public-status-model.js"></script><script src="${root}shared/public-status-view.js"></script><script src="${root}assets/status.js"></script>` : ''}
-${kind !== 'page' ? `<script src="${root}shared/dockview/dockview.js"></script><script src="${root}shared/tabs.js"></script><script src="${root}shared/workspace-layout.js"></script><script src="${root}shared/workspace.js"></script><script src="${root}assets/workspace-articles.js"></script><script src="${root}assets/workspace.js"></script>` : ''}
+${kind !== 'page' ? `<script src="${root}shared/dockview/dockview.js"></script><script src="${root}shared/contextmenu.js" data-menu-only></script><script src="${root}shared/tabs.js"></script><script src="${root}shared/workspace-layout.js"></script><script src="${root}shared/workspace.js"></script><script src="${root}assets/workspace-articles.js"></script><script src="${root}assets/workspace.js"></script>` : ''}
 ${landing ? `<script src="${root}assets/${board ? 'boards' : 'landing'}.js"></script>\n` : ''}</body>
 </html>
 `;
@@ -795,7 +795,7 @@ export function build() {
   // Assets: Material 3 tokens, bundled fonts and the vocabulary script come from the companion.
   fs.mkdirSync(path.join(DIST, 'shared'), { recursive: true });
   fs.copyFileSync(path.join(SHARED, 'm3-tokens.css'), path.join(DIST, 'shared', 'm3-tokens.css'));
-  for (const f of ['icons.css', 'icons.js', 'public-status.css','public-status-model.js','public-status-view.js','common.js', 'tabs.js', 'tabs.css', 'workspace-layout.js', 'workspace.js', 'workspace.css', 'vocab.js', 'i18n.js', 'i18n-zh-hk.js']) fs.copyFileSync(path.join(SHARED, f), path.join(DIST, 'shared', f));
+  for (const f of ['icons.css', 'icons.js', 'public-status.css','public-status-model.js','public-status-view.js','common.js', 'contextmenu.js', 'tabs.js', 'tabs.css', 'workspace-layout.js', 'workspace.js', 'workspace.css', 'vocab.js', 'i18n.js', 'i18n-zh-hk.js']) fs.copyFileSync(path.join(SHARED, f), path.join(DIST, 'shared', f));
   fs.mkdirSync(path.join(DIST, 'shared', 'tools'), { recursive: true });
   for (const file of ['regex-core.js', 'regex-worker.js', 'regex-pcre2-worker.js', 'regex-workbench.js', 'regex-workbench.css', 'regex-zh-hk.js']) {
     fs.copyFileSync(path.join(SHARED, 'tools', file), path.join(DIST, 'shared', 'tools', file));

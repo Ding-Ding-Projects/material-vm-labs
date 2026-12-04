@@ -53,8 +53,8 @@ Everything is plain CSS: no images, no network and no change to how any control 
   **Float** every choice has an icon and the chosen one is filled, and buttons such as **Reset**,
   **Export details** or **Cancel** carry theirs. A group whose choices have no fitting symbol (the
   language picker) stays as words rather than getting guessed icons.
-- **Bundled, not fetched.** The apps and the site carry a 147-icon subset of the font (about
-  32 KB) in `companion/renderer/shared/fonts`, with its Apache 2.0 licence. It comes from the
+- **Bundled, not fetched.** The apps and the site carry a 173-icon subset of the font (about
+  35 KB) in `companion/renderer/shared/fonts`, with its Apache 2.0 licence. It comes from the
   `material-symbols` npm package version 0.49.0, pinned with its SHA-256 in `dependencies.json`;
   `scripts/vendor-icon-font.py` rebuilds the same file and `tests/icons.test.mjs` checks that every
   icon the source names is in it. Nothing is downloaded when an app or a page opens.

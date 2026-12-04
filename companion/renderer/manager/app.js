@@ -1279,7 +1279,7 @@ ${working}${failBox}
   }).observe(document.body, { childList: true });
 
   // ---------- loading ----------
-  function renderAll(soft) { renderMachines(); for (const n of state.machineTabs) updateMachine(n); if (gh) gh.update(); if (!soft) renderTabs(); }
+  function renderAll(soft) { renderMachines(); for (const n of state.machineTabs) updateMachine(n); if (gh) gh.update(); if (!soft) renderTabs(); if (workspace) workspace.refreshIcons(); }
   async function refreshMachines() {
     const r = await cli('ls', {});
     if (r.ok) {
@@ -1307,8 +1307,15 @@ ${working}${failBox}
   document.addEventListener('keydown', (e) => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && state.tab === 'machines') { e.preventDefault(); machineSearch.input.focus(); } });
   setInterval(() => { if (!document.hidden && state.jobs.size === 0 && (state.tab === 'machines' || state.tab === 'runner' || state.tab.startsWith('m:'))) refreshMachines(); if (!document.hidden && state.recovered.length) loadRecovered(false); }, 30000);
 
+  // A machine tab carries the machine's system badge icon, as its card does.
+  function machineIcon(name) {
+    const m = (state.machines || []).find((x) => key(x.Name) === key(name));
+    if (!m) return ICONS.machine;
+    const p = plan(m), os = p.duty ? 'duty' : isLinux(m) ? 'linux' : 'windows', osv = p.duty ? '' : osVariant(m);
+    return OS_ICON[osv] || OS_ICON[os] || ICONS.machine;
+  }
   function machineDestination(name) {
-    return { id: 'm:' + name, title: name, category: 'Machines', create() {
+    return { id: 'm:' + name, title: name, category: 'Machines', icon: () => machineIcon(name), create() {
       const panel = machinePanel(name); panel.hidden = false; return panel;
     } };
   }
@@ -1317,13 +1324,13 @@ ${working}${failBox}
     const identity = 'manager:' + (state.settings.repo || 'bundled').toLowerCase();
     tabStore = window.MVLTabs.store(identity, SECTIONS.map(([id]) => id), 'manager');
     state.machineTabs = tabStore.extra(); state.tab = tabStore.active() || tabStore.openPages()[0] || '';
-    const destinations = SECTIONS.map(([id, title]) => ({ id, title, category: 'Pages',
+    const destinations = SECTIONS.map(([id, title]) => ({ id, title, icon: ICONS[id], category: 'Pages',
       create() { P[id].hidden = false; return P[id]; } }));
     for (const name of state.machineTabs) destinations.push(machineDestination(name));
     const portable = await window.MVLDataLocations?.workspace('manager', identity, SECTIONS.map(([id]) => id));
     const host = document.createElement('div'); panels.before(host);
     workspace = window.MVLWorkspace.mount(host, {
-      identity, destinations, initial: portable?.initial?.active || state.tab, initialOpen: portable?.initial ? [...portable.initial.open, ...state.machineTabs.map(n => 'm:' + n)] : tabItems().map(t => t.id), catalog: openCatalog,
+      identity, destinations, initial: portable?.initial?.active || state.tab, initialOpen: portable?.initial ? [...portable.initial.open, ...state.machineTabs.map(n => 'm:' + n)] : tabItems().map(t => t.id), catalog: openCatalog, newTabKey: 'app',
       onActivate(id) { if (workspace) { state.tab = id; renderTabs(); } },
       onOpenChange(ids) {
         if (!workspace) return;

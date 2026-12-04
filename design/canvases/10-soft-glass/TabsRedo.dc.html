@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workspace tabs, redone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&amp;display=swap">
+<style>
+body{margin:0}
+.tr{position:relative;overflow:hidden;isolation:isolate;font-family:'Roboto Flex',system-ui,sans-serif;font-size:14px;line-height:20px}
+.tr *{box-sizing:border-box}
+.tr button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.tr .ms{font-family:'Material Symbols Rounded';font-weight:500;font-size:20px;line-height:1;font-variation-settings:'FILL' 0,'opsz' 20;letter-spacing:normal;text-transform:none;white-space:nowrap;-webkit-font-smoothing:antialiased;display:inline-block}
+.tr .ms.f{font-variation-settings:'FILL' 1,'opsz' 20}
+.tr .blob{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(80px);opacity:var(--bo)}
+.tr .strip{position:relative;display:flex;align-items:center;gap:4px;height:56px;padding:4px;border-radius:28px}
+.tr .list{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:2px;overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+.tr .tab{position:relative;flex:none;display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border-radius:24px;font-weight:600;transition:background-color .2s,color .2s}
+.tr .tab.noclose{padding-right:16px}
+.tr .tab .x{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;opacity:0;transition:opacity .15s,background-color .15s}
+.tr .tab.on .x,.tr .tab:hover .x{opacity:1}
+.tr .tab .x:hover{background:var(--hov)}
+.tr .tab.on{font-weight:720}
+.tr .ind{position:absolute;left:14px;right:14px;bottom:5px;height:3px;border-radius:2px;transform-origin:left;animation:trInd .45s cubic-bezier(.34,1.4,.64,1) both}
+@keyframes trInd{from{transform:scaleX(.2);opacity:0}to{transform:none;opacity:1}}
+.tr .tab.on{animation:trPop .35s cubic-bezier(.34,1.3,.64,1) both}
+@keyframes trPop{from{transform:scale(.94)}to{transform:none}}
+.tr .ib{width:48px;height:48px;border-radius:24px;display:grid;place-items:center;flex:none;position:relative}
+.tr .menu{position:absolute;right:4px;top:60px;width:280px;padding:8px;border-radius:24px;z-index:3;animation:trMenu .28s cubic-bezier(.2,0,0,1) both;transform-origin:top right}
+@keyframes trMenu{from{opacity:0;transform:scale(.9) translateY(-6px)}to{opacity:1;transform:none}}
+.tr .mi{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:14px;font-weight:560}
+.tr .mi.dis{opacity:.45}
+.tr .msep{height:1px;margin:6px 8px}
+.tr .kb{margin-left:auto;font-size:12px;opacity:.7}
+.tr.still *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.tr *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="tr {{stillClass}}" style="width:1440px;height:900px;background:{{bg}};color:{{ink}};padding:32px 36px;display:flex;flex-direction:column;gap:20px;--bo:{{blobOp}};--hov:{{hov}}">
+  <div aria-hidden="true" style="position:absolute;inset:0;z-index:-1"><span class="blob" style="width:44%;left:-10%;top:-20%;background:{{seed}}"></span><span class="blob" style="width:40%;right:-8%;bottom:-24%;background:#5B4FD6"></span></div>
+  <div style="display:flex;align-items:baseline;gap:16px"><h2 style="margin:0;font-size:28px;font-weight:760;letter-spacing:-.02em">Workspace tabs, redone</h2><span style="color:{{mute}}">One row. Tabs hug their label. Icons, not words, for close, new and arrange.</span></div>
+
+  <!-- before -->
+  <section aria-label="Before" style="display:flex;flex-direction:column;gap:8px">
+    <b style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:{{mute}}">Before: the current strip</b>
+    <div style="display:flex;gap:10px;opacity:.85"><span style="display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border-radius:24px;background:{{raised}};font-weight:600"><span class="ms">add</span>New tab</span><span style="display:inline-flex;align-items:center;gap:60px;height:48px;padding:0 18px 0 22px;border-radius:24px;background:{{raised}};font-weight:600">Arrange tabs<span class="ms">expand_more</span></span></div>
+    <div class="strip" style="background:{{glass}};box-shadow:inset 0 1px 0 {{edge}};opacity:.85">
+      <sc-for list="{{before}}" as="b" hint-placeholder-count="7"><span style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;border-radius:24px;font-weight:600;background:{{b.bg}};box-shadow:{{b.sh}}">{{b.t}}<span style="font-size:12px;display:{{b.xd}}"><span class="ms" style="font-size:14px">close</span> Close</span></span></sc-for>
+    </div>
+    <span style="font-size:13px;color:{{mute}}">Two rows of chrome; tabs stretched across the whole width so labels float in empty pills; the close button spells out “Close”; Arrange tabs is a native drop-down with a long empty gap.</span>
+  </section>
+
+  <!-- after desktop -->
+  <section aria-label="After, wide window" style="position:relative;display:flex;flex-direction:column;gap:8px">
+    <b style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:{{seedInk}}">After: wide window</b>
+    <div class="strip" role="tablist" style="background:{{glass}};backdrop-filter:blur(26px) saturate(1.6);-webkit-backdrop-filter:blur(26px) saturate(1.6);box-shadow:inset 0 1px 0 {{edge}},inset 0 0 0 1px {{edge2}},0 10px 30px -14px rgba(0,0,0,.35)">
+      <div class="list" key="{{k}}">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="7">
+          <button type="button" role="tab" aria-selected="{{t.sel}}" class="tab {{t.cls}}" onClick="{{t.pick}}" style="background:{{t.bg}};color:{{t.fg}};box-shadow:{{t.sh}}">
+            <span class="ms {{t.fill}}" aria-hidden="true" style="color:{{t.icol}}">{{t.icon}}</span>{{t.label}}
+            <span class="x" role="button" aria-label="Close {{t.label}}" style="display:{{t.xd}}"><span class="ms" style="font-size:18px">close</span></span>
+            <span class="ind" aria-hidden="true" style="display:{{t.indd}};background:{{seed}}"></span>
+          </button>
+        </sc-for>
+      </div>
+      <span style="width:1px;height:28px;background:{{edge2}};margin:0 2px"></span>
+      <button type="button" class="ib" aria-label="New tab (Ctrl+T)" title="New tab (Ctrl+T)" style="background:{{tonal}};color:{{seedInk}}"><span class="ms f">add</span></button>
+      <button type="button" class="ib" aria-label="Arrange tabs" aria-haspopup="menu" aria-expanded="{{menuOpen}}" onClick="{{toggleMenu}}" title="Arrange tabs" style="background:{{menuBg}}"><span class="ms">view_quilt</span></button>
+      <div class="menu" role="menu" aria-label="Arrange tabs" style="display:{{menuD}};background:{{solid}};box-shadow:inset 0 1px 0 {{edge}},0 24px 48px -16px rgba(0,0,0,.45)">
+        <sc-for list="{{menu}}" as="m" hint-placeholder-count="10"><div class="mi {{m.cls}}" role="menuitem" style="display:{{m.d}}"><span class="ms" style="color:{{seedInk}}">{{m.icon}}</span>{{m.t}}<span class="kb">{{m.k}}</span></div><div class="msep" style="display:{{m.sd}};background:{{edge2}}"></div></sc-for>
+      </div>
+    </div>
+    <span style="font-size:13px;color:{{mute}}">Click a tab to see the indicator spring over. Hover shows close on inactive tabs. Overflow fades at the right edge and scrolls with the wheel; the strip never wraps.</span>
+  </section>
+
+  <!-- after phone + specs -->
+  <div style="flex:1;display:grid;grid-template-columns:420px 1fr;gap:24px;min-height:0">
+    <section aria-label="After, phone" style="display:flex;flex-direction:column;gap:8px">
+      <b style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:{{seedInk}}">After: 390 px phone</b>
+      <div style="width:390px;padding:10px;border-radius:28px;background:{{stage}}">
+        <div class="strip" style="height:48px;padding:2px;background:{{glass}};box-shadow:inset 0 1px 0 {{edge}}">
+          <div class="list">
+            <sc-for list="{{phone}}" as="t" hint-placeholder-count="4"><span class="tab {{t.cls}}" style="height:44px;padding:0 12px;gap:6px;background:{{t.bg}};color:{{t.fg}};box-shadow:{{t.sh}}"><span class="ms {{t.fill}}" style="color:{{t.icol}}">{{t.icon}}</span>{{t.label}}<span class="ind" style="display:{{t.indd}};background:{{seed}};left:12px;right:12px;bottom:3px"></span></span></sc-for>
+          </div>
+          <span class="ib" style="width:44px;height:44px;background:{{tonal}};color:{{seedInk}}"><span class="ms f">add</span></span>
+          <span class="ib" style="width:44px;height:44px"><span class="ms">more_vert</span></span>
+        </div>
+      </div>
+      <span style="font-size:13px;color:{{mute}}">Close moves into the overflow menu and long-press; the active tab scrolls into view.</span>
+    </section>
+    <section aria-label="Rules" style="padding:18px 20px;border-radius:28px;background:{{glass}};box-shadow:inset 0 1px 0 {{edge}};display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;align-content:start">
+      <sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><div style="display:flex;gap:10px"><span class="ms f" style="color:{{seedInk}}">{{r.i}}</span><span><b>{{r.h}}</b><br><span style="color:{{mute}}">{{r.t}}</span></span></div></sc-for>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#0B7DA3","options":["#0B7DA3","#5B4FD6","#C23A75","#0F7F5A","#B4570E"]},"dark":{"editor":"boolean","default":false},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 0, menu: true, k: 0 }; }
+  renderVals() {
+    const s = this.props.seed ?? '#0B7DA3', d = this.props.dark ?? false, mo = this.props.motion ?? true;
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const ink = d ? '#e3ecf2' : '#14202a', mute = d ? '#b4c2cd' : '#4b5a66';
+    const seedInk = d ? mix(s, 55, '#fff') : mix(s, 82, '#000');
+    const glass = d ? 'rgba(20,34,48,.62)' : 'rgba(255,255,255,.58)', raised = d ? 'rgba(40,58,76,.8)' : 'rgba(255,255,255,.85)';
+    const edge = d ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.95)', edge2 = d ? 'rgba(255,255,255,.1)' : 'rgba(20,32,42,.1)';
+    const T = [['Machines', 'computer'], ['Runners', 'directions_run'], ['Receipts', 'receipt_long'], ['Media', 'album'], ['Build', 'construction'], ['Docs', 'menu_book'], ['Settings', 'settings'], ['win11-lab', 'grid_view']];
+    const mk = (i, [label, icon]) => { const on = i === this.state.sel; return { label, icon, sel: String(on), cls: on ? 'on' : '', fill: on ? 'f' : '',
+      bg: on ? (d ? mix(s, 30, '#16263a') : '#fff') : 'transparent', fg: on ? seedInk : ink, icol: on ? s : mute,
+      sh: on ? (d ? 'inset 0 1px 0 rgba(255,255,255,.18),0 4px 14px -6px rgba(0,0,0,.6)' : 'inset 0 1px 0 #fff,0 4px 14px -6px rgba(11,40,60,.35)') : 'none',
+      xd: 'grid', indd: on ? 'block' : 'none', pick: () => this.setState({ sel: i, k: this.state.k + 1 }) }; };
+    const tabs = T.map((t, i) => mk(i, t));
+    const phone = T.slice(0, 4).map((t, i) => mk(i, t));
+    const before = T.slice(0, 7).map((t, i) => ({ t: t[0], bg: i === 0 ? (d ? 'rgba(40,58,76,.9)' : 'rgba(210,228,238,.9)') : 'transparent', sh: i === 0 ? 'inset 0 0 0 2px ' + s : 'none', xd: i === 0 ? 'inline-flex' : 'none' }));
+    const M = [['vertical_split', 'Split right', ''], ['horizontal_split', 'Split below', ''], ['move_group', 'Move to next group', '', 1], ['sep'], ['push_pin', 'Pin this tab', ''], ['lock', 'Lock this tab', ''], ['label', 'Name tab group', ''], ['sep'], ['tab_close', 'Close other tabs', ''], ['reopen_window', 'Restore closed tabs', 'Ctrl+Shift+T'], ['ios_share', 'Export layout', ''], ['upload', 'Import layout', ''], ['restart_alt', 'Reset layout', '']];
+    const menu = []; M.forEach(m => { if (m[0] === 'sep') { if (menu.length) menu[menu.length - 1].sd = 'block'; return; } menu.push({ icon: m[0], t: m[1], k: m[2], cls: m[3] ? 'dis' : '', d: 'flex', sd: 'none' }); });
+    const rules = [
+      ['view_week', 'One row', 'New tab and Arrange live at the end of the tab strip; the separate tool row goes away.'],
+      ['width', 'Tabs hug their label', 'No equal-width stretching. Min 48 px tall, label never cut; overflow scrolls and fades.'],
+      ['ads_click', 'Icon close', 'A 32 px round close icon inside a 48 px target, on the active tab, hover and focus. Its name is still “Close Machines” for screen readers.'],
+      ['interests', 'Icon per tab', 'Each destination keeps its rail icon; machine tabs use the system badge icon. Active icon fills.'],
+      ['animation', 'Springy indicator', 'A 3 px seed bar under the active label springs in; motion off just swaps it.'],
+      ['menu', 'Real menu, not a drop-down', 'Arrange opens a Material 3 menu with icons, separators and shortcuts, keyboard arrows, Esc to close.'],
+      ['translate', 'Cantonese and bilingual', 'Bilingual shows one label per tab with the other on hover; never both side by side.'],
+      ['smartphone', 'Phone', 'Smaller 44 px tabs, close in overflow and long-press, add and more on the right.']
+    ].map(([i, h, t]) => ({ i, h, t }));
+    return { stillClass: mo ? '' : 'still', bg: d ? '#0b1420' : '#eef4f7', ink, mute, seed: s, seedInk, glass, raised, edge, edge2,
+      solid: d ? '#18283a' : '#fbfdfe', stage: d ? 'rgba(0,0,0,.25)' : 'rgba(20,32,42,.05)', hov: d ? 'rgba(255,255,255,.1)' : 'rgba(20,32,42,.08)',
+      tonal: mix(s, d ? 30 : 16, d ? '#0b1420' : '#fff'), blobOp: d ? .38 : .45, k: this.state.k,
+      tabs, phone, before, menu, rules, menuOpen: String(this.state.menu), menuD: this.state.menu ? 'block' : 'none', menuBg: this.state.menu ? (d ? 'rgba(255,255,255,.12)' : 'rgba(20,32,42,.08)') : 'transparent',
+      toggleMenu: () => this.setState({ menu: !this.state.menu }) };
+  }
+}
+</script>
+</body>
+</html>

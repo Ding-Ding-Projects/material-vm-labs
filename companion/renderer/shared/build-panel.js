@@ -138,14 +138,14 @@
       if (rail && window.MVLWorkspace) {
         const [{ parentElement: frame }] = sections;
         const destinations = ['Actions', 'Phases', 'Live output'].map((title, index) => ({
-          id: ['actions','phases','output'][index], title, create: () => sections[index]
+          id: ['actions','phases','output'][index], title, icon: ['construction', 'checklist', 'terminal'][index], create: () => sections[index]
         }));
         const identity = 'build:' + (i.repo || 'bundled');
         const portable = await window.MVLDataLocations?.workspace('build', identity, destinations.map(item => item.id));
         const previous = frame.parentElement;
         frame.remove();
         workspace = window.MVLWorkspace.mount(previous, {
-          identity, initial: portable?.initial?.active || 'actions', initialOpen: portable?.initial?.open, destinations
+          identity, initial: portable?.initial?.active || 'actions', initialOpen: portable?.initial?.open, destinations, newTabKey: 'own'
         });
         portable?.watch(workspace.api);
       }

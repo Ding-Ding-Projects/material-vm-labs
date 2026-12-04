@@ -10,6 +10,12 @@
 // shortcut in their accessible name and tooltip), every row has its own Material Symbol, and real
 // on/off settings of the item (such as pinning or locking a workspace tab) are switch rows
 // (menuitemcheckbox). Items: { label, shortcut, run, danger, icon, quick, short, toggle, checked }.
+// The same menu also opens from a button: MVLContext.menuButton(button, { label, items }) turns a button
+// into a menu button (aria-haspopup="menu", aria-expanded) whose menu drops below it, with icon rows,
+// separators (separatorBefore), shortcuts, disabled rows (disabled: aria-disabled, still focusable),
+// arrow keys, Home and End, type-ahead on the first letter, and Escape returning focus to the button.
+// A page that only needs menu buttons loads this file with data-menu-only: the right-click menu, its
+// long press and its global shortcuts are then left out.
 
 // Which items a filter keeps: all of them while the filter is empty or invalid, otherwise those whose
 // label or shortcut matches. test(text) is the field's own matcher. Pure, so Node tests can load it.
@@ -22,8 +28,9 @@ function filterMenuItems(items, filter) {
 if (typeof module === 'object' && module.exports) module.exports = { filterMenuItems };
 else (function () {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const menuOnly = !!(document.currentScript && document.currentScript.hasAttribute('data-menu-only'));
   const registry = []; // { selector, items: (el) => [{ label, shortcut, run, danger }] }
-  let menu = null, lastFocus = null;
+  let menu = null, lastFocus = null, owner = null;
 
   function nameOf(el) {
     if (!el) return '';
@@ -96,7 +103,94 @@ else (function () {
   }
   function fallbackCopy(text, done) { const t = document.createElement('textarea'); t.value = String(text); t.style.position = 'fixed'; t.style.opacity = '0'; document.body.append(t); t.select(); try { document.execCommand('copy'); done(); } catch { /* clipboard blocked */ } t.remove(); }
 
-  function close() { if (!menu) return; menu.remove(); menu = null; if (lastFocus && lastFocus.isConnected) lastFocus.focus(); }
+  function close(keepFocus) {
+    if (!menu) return; menu.remove(); menu = null;
+    if (owner) { owner.setAttribute('aria-expanded', 'false'); owner.removeAttribute('aria-controls'); owner = null; }
+    if (!keepFocus && lastFocus && lastFocus.isConnected) lastFocus.focus();
+  }
+
+  // ---------- Menu button: the same menu, opened from a button and dropped below it ----------
+  const disabledOf = (it) => !!(typeof it.disabled === 'function' ? it.disabled() : it.disabled);
+  function rowHtml(it, i) {
+    const dis = disabledOf(it) ? ' aria-disabled="true"' : '';
+    const key = it.shortcut ? `<kbd class="ctx-key">${esc(it.shortcut)}</kbd>` : '';
+    const ks = it.shortcut ? ` aria-keyshortcuts="${esc(it.shortcut.replace(/Ctrl/g, 'Control'))}"` : '';
+    const sep = it.separatorBefore && i > 0 ? '<div class="ctx-sep" role="separator"></div>' : '';
+    if (it.toggle || it.radio) {
+      const role = it.radio ? 'menuitemradio' : 'menuitemcheckbox';
+      return `${sep}<button type="button" role="${role}" aria-checked="${checkedOf(it)}" class="ctx-item ctx-tog${it.radio ? ' ctx-radio' : ''}" data-i="${i}" tabindex="-1"${dis}${ks}>${ic(it.icon || 'chevron_right', { size: 'md', fill: it.radio && checkedOf(it) })}<span class="ctx-label">${esc(it.label)}</span>${key}${it.radio ? '' : '<span class="ctx-sw" aria-hidden="true"><span></span></span>'}</button>`;
+    }
+    return `${sep}<button type="button" role="menuitem" class="ctx-item${it.danger ? ' danger' : ''}" data-i="${i}" tabindex="-1"${dis}${ks}>${ic(it.icon || 'chevron_right', { size: 'md' })}<span class="ctx-label">${esc(it.label)}</span>${key}</button>`;
+  }
+  function openFromButton(button, o, focusLast) {
+    close(true);
+    lastFocus = button; owner = button;
+    const items = (typeof o.items === 'function' ? o.items() : o.items) || [];
+    menu = document.createElement('div');
+    menu.className = 'ctx-menu ctx-dropdown' + (o.cls ? ' ' + o.cls : '');
+    menu.id = 'ctx-menu-' + Math.random().toString(36).slice(2, 8);
+    menu.setAttribute('role', 'menu');
+    if (button.id) menu.setAttribute('aria-labelledby', button.id); else menu.setAttribute('aria-label', o.label || button.getAttribute('aria-label') || 'Menu');
+    if (o.translated) menu.setAttribute('data-i18n-skip', '');
+    menu.innerHTML = items.map(rowHtml).join('');
+    document.body.append(menu);
+    button.setAttribute('aria-expanded', 'true'); button.setAttribute('aria-controls', menu.id);
+    const btns = [...menu.querySelectorAll('[data-i]')];
+    // Below the button, its right edge on the button's right edge; above it when there is more room
+    // there. A menu taller than the room scrolls, and never covers its own button.
+    const place = () => {
+      if (!menu || !menu.isConnected) return;
+      const b = button.getBoundingClientRect();
+      const roomBelow = innerHeight - b.bottom - 14, roomAbove = b.top - 14;
+      menu.style.maxHeight = '';
+      const h = menu.scrollHeight, down = h <= roomBelow || roomBelow >= roomAbove;
+      const room = down ? roomBelow : roomAbove;
+      if (h > room) menu.style.maxHeight = Math.max(120, room) + 'px';
+      const w = menu.offsetWidth, real = menu.offsetHeight;
+      menu.style.left = Math.max(8, Math.min(b.right - w, innerWidth - w - 8)) + 'px';
+      menu.style.top = (down ? b.bottom + 6 : b.top - 6 - real) + 'px';
+      menu.style.transformOrigin = (down ? 'top' : 'bottom') + ' right';
+    };
+    place();
+    const usable = btns.filter((b) => b.getAttribute('aria-disabled') !== 'true');
+    const first = focusLast ? usable[usable.length - 1] : usable[0];
+    (first || btns[0]) && (first || btns[0]).focus();
+    menu.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-i]'); if (!b) return; const it = items[+b.dataset.i];
+      if (b.getAttribute('aria-disabled') === 'true') return;
+      if (it.toggle) { try { it.run(); } finally { b.setAttribute('aria-checked', String(checkedOf(it))); } return; }
+      close(); it.run();
+    });
+    menu.addEventListener('keydown', (e) => {
+      const i = btns.indexOf(document.activeElement);
+      const go = (n) => { e.preventDefault(); if (btns.length) btns[(n + btns.length) % btns.length].focus(); };
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      else if (e.key === 'ArrowDown') go(i + 1);
+      else if (e.key === 'ArrowUp') go(i - 1);
+      else if (e.key === 'Home') go(0);
+      else if (e.key === 'End') go(btns.length - 1);
+      else if (e.key === 'Tab') { e.preventDefault(); close(); }
+      else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (document.activeElement && menu.contains(document.activeElement)) document.activeElement.click(); }
+      else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        // Type-ahead: the next row whose label starts with the typed letter.
+        const ch = e.key.toLowerCase();
+        for (let k = 1; k <= btns.length; k++) {
+          const b = btns[(i + k) % btns.length];
+          if (b.querySelector('.ctx-label').textContent.trim().toLowerCase().startsWith(ch)) { e.preventDefault(); b.focus(); break; }
+        }
+      }
+    });
+    menu.addEventListener('focusout', (e) => { if (menu && e.relatedTarget && !menu.contains(e.relatedTarget) && e.relatedTarget !== button) { const m = menu; setTimeout(() => { if (menu === m && !m.contains(document.activeElement)) close(true); }, 0); } });
+  }
+  function menuButton(button, o) {
+    button.setAttribute('aria-haspopup', 'menu'); button.setAttribute('aria-expanded', 'false');
+    const isOpen = () => !!menu && owner === button;
+    button.addEventListener('click', () => { if (isOpen()) close(); else openFromButton(button, o); });
+    button.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openFromButton(button, o, e.key === 'ArrowUp'); }
+    });
+    return { open: (last) => openFromButton(button, o, last), close: () => { if (isOpen()) close(); }, isOpen };
+  }
 
   function injectStyle() {
     if (document.getElementById('ctx-filter-style')) return;
@@ -182,6 +276,12 @@ else (function () {
     menu.addEventListener('focusout', (e) => { if (menu && e.relatedTarget && !menu.contains(e.relatedTarget)) { const m = menu; setTimeout(() => { if (menu === m && !m.contains(document.activeElement)) close(); }, 0); } });
   }
 
+  // Shared by both menus: a press outside closes the open menu (its own menu button toggles it instead).
+  document.addEventListener('pointerdown', (e) => { if (menu && !e.target.closest('.ctx-menu') && !(owner && owner.contains(e.target))) close(); }, true);
+  window.addEventListener('blur', () => close());
+  window.addEventListener('resize', () => { if (menu && !menu.contains(document.activeElement)) close(); });
+  if (menuOnly) { window.MVLContext = { register: () => () => {}, open: () => {}, close, filterMenuItems, menuButton }; return; }
+
   document.addEventListener('contextmenu', (e) => {
     if (e.target.closest('.ctx-menu')) return;
     e.preventDefault();
@@ -204,9 +304,6 @@ else (function () {
   let pressTimer = null;
   document.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; pressTimer = setTimeout(() => open(e.target, e.clientX, e.clientY), 550); });
   for (const ev of ['pointerup', 'pointermove', 'pointercancel']) document.addEventListener(ev, () => clearTimeout(pressTimer));
-  document.addEventListener('pointerdown', (e) => { if (menu && !e.target.closest('.ctx-menu')) close(); }, true);
-  window.addEventListener('blur', close);
-  window.addEventListener('resize', () => { if (menu && !menu.contains(document.activeElement)) close(); });
 
-  window.MVLContext = { register: (selector, items) => { const r = { selector, items }; registry.push(r); return () => registry.splice(registry.indexOf(r), 1); }, open, close, filterMenuItems };
+  window.MVLContext = { register: (selector, items) => { const r = { selector, items }; registry.push(r); return () => registry.splice(registry.indexOf(r), 1); }, open, close, filterMenuItems, menuButton };
 })();
