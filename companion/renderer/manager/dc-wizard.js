@@ -59,11 +59,14 @@
     let n = 1; while (taken().includes('dc-' + n)) n++;
     const w = { step: 0, domain: '', name: 'dc-' + n, computer: 'DC01', netbios: '', netbiosEdited: false, pwMode: 'own', pw: '', pw2: '', media: 'download', iso: null, index: 0, edition: 'desktop', plan: null, planError: '', planFor: '' };
 
-    openSheet(`<span class="eyebrow">New domain controller</span><h2 data-title>Make a domain controller</h2>
-<ol class="dcw-steps" aria-label="Steps">${STEPS.map(([id, label], i) => `<li data-stepdot="${i}"><span class="dcw-num" aria-hidden="true">${i + 1}</span><span class="dcw-lab">${esc(label)}</span></li>`).join('')}</ol>
+    // DomainWizard (design/canvases/10-soft-glass): the steps in a side column, the current step beside them.
+    openSheet(`<div class="dcw-side"><span class="eyebrow">New domain controller</span><h2 data-title>Make a domain controller</h2>
+<ol class="dcw-steps" aria-label="Steps">${STEPS.map(([id, label], i) => `<li data-stepdot="${i}"><span class="dcw-num" aria-hidden="true">${i + 1}</span><span class="dcw-lab">${esc(label)}<span class="dcw-when" data-when></span></span></li>`).join('')}</ol>
+<p class="small dcw-note">Windows Server 2025, promoted to a domain controller by the command line. The install runs unattended and can take about an hour.</p></div>
+<div class="dcw-main"><span class="eyebrow dcw-stepof" data-stepof></span>
 <div class="dcw-body" data-body tabindex="-1"></div>
 <div class="errbox" data-err role="alert" hidden></div>
-<div class="row dcw-nav"><button type="button" class="btn" data-cancel>Cancel</button><span class="grow"></span><button type="button" class="btn" data-back>Back</button><button type="button" class="btn primary" data-next>Next</button></div>`, (el, close) => {
+<div class="row dcw-nav"><button type="button" class="btn go" data-cancel>Cancel</button><span class="grow"></span><button type="button" class="btn light" data-back>Back</button><button type="button" class="btn primary" data-next>Next</button></div></div>`, (el, close) => {
       el.classList.add('create-sheet', 'dcw');
       const body = el.querySelector('[data-body]');
       const err = el.querySelector('[data-err]');
@@ -99,7 +102,9 @@
           const i = Number(li.dataset.stepdot);
           li.classList.toggle('done', i < w.step); li.classList.toggle('now', i === w.step);
           if (i === w.step) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+          li.querySelector('[data-when]').textContent = i < w.step ? 'Done' : i === w.step ? 'Now' : 'Later';
         }
+        el.querySelector('[data-stepof]').textContent = `Step ${w.step + 1} of ${STEPS.length}`;
         el.querySelector('[data-back]').hidden = w.step === 0;
         el.querySelector('[data-next]').textContent = id === 'review' ? 'Create domain controller' : 'Next';
         showErr('');

@@ -348,8 +348,8 @@ Status: **In progress**.
 ### Soft glass look
 
 Glass panels over a drifting colour field in every app, with raised glass behind text, menus and
-fields, spring-shaped buttons and flowing progress. The shared layer is built; individual screen
-layouts follow. See [The soft glass look](soft-glass-look.md).
+fields, spring-shaped buttons and flowing progress. The shared layer and the manager's screens are
+built; the build and documentation app screens follow. See [The soft glass look](soft-glass-look.md).
 
 Status: **In progress**.
 

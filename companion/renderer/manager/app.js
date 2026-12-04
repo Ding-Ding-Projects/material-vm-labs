@@ -174,7 +174,7 @@
     const log = $('.log', card), st = $('[data-st]', card), bar = $('.bar', card), tm = $('[data-tm]', card);
     const t0 = Date.now();
     const timer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); tm.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 500);
-    const activity = { log, card, count: 0, op, serverJob: null };
+    const activity = { log, card, count: 0, op, serverJob: null, hold: opts.hold || null };
     state.jobs.set(id, activity);
     $('[data-cancel]', card).addEventListener('click', () => { api.cancel(id); st.textContent = 'Cancelling'; st.className = 'chipst amber'; });
     $('[data-close]', card).addEventListener('click', () => card.remove());
@@ -191,6 +191,7 @@
       else if (r.cancelled) { st.textContent = 'Cancelled, incomplete'; st.className = 'chipst amber'; bar.className = 'bar fail'; note.className = 'err'; note.textContent = '[gui] ' + r.error; }
       else { st.textContent = 'Failed'; st.className = 'chipst red'; bar.className = 'bar fail'; note.className = 'err'; note.textContent = '[gui] ' + r.error; }
       log.append(note); log.scrollTop = log.scrollHeight;
+      card.classList.add(r.ok ? 'gl-ok' : 'gl-fail'); // a success burst or a failure shake; still with motion off
       if (r.ok && opts.autoDismiss) setTimeout(() => card.remove(), 6000);
       // Installs (create, reset+create, installer tests, hypervisor install) get the full-screen takeover;
       // everything else lands in the notification centre. Real values only.
@@ -507,12 +508,20 @@
       const treeActs = site ? `<button type="button" class="btn t" data-act="client" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>Install client</button>` : role === 'parent' ? `<button type="button" class="btn t" data-act="member" data-n="${nm}" ${!ready ? 'disabled' : ''}>Add sub machine</button><button type="button" class="btn t" data-act="users" data-n="${nm}" ${!ready ? 'disabled' : ''}>Users</button><button type="button" class="btn t" data-act="roles" data-n="${nm}" ${!ready ? 'disabled' : ''}>Roles</button>` : '';
       const roleChips = role === 'parent' ? (m.Roles || []).map((r) => `<span class="chip"><i class="on"></i>${r === 'configmgr' ? 'Configuration Manager' : r === 'exchange' ? 'Exchange Server' : esc(r)}</span>`).join('') : '';
       const kidChips = role === 'child' ? `<span class="chip"><i class="${m.Joined ? 'on' : ''}"></i>${m.Joined ? 'Joined ' + esc(m.Domain || '') : 'Not joined yet'}</span><span class="chip"><i class="${m.ConfigMgrClient ? 'on' : ''}"></i>${m.ConfigMgrClient ? 'Configuration Manager client' : 'No Configuration Manager client'}</span>` : '';
-      return `<article class="mcard${role ? ' mt-' + role : ''}" aria-label="${nm}"${seen.has(key(m.Name)) ? ' data-seen' : ''}><div class="mc-top">${p1 ? p1.cardCheck(m.Name) : ''}<span class="osb ${os} ${osv}" aria-hidden="true">${icon(OS_ICON[osv] || OS_ICON[os])}<i class="osb-dot${busy || m.Status === 'creating' ? ' busy' : on ? ' on' : ''}"></i></span><div class="mc-id"><button type="button" class="mname" data-act="open" data-n="${nm}" title="Open ${nm}">${nm}</button><span class="mc-sub"><span class="pill ${p.pill[1]}">${on || busy ? '<i class="dot" aria-hidden="true"></i>' : ''}${esc(p.pill[0])}</span><span class="small" title="${esc(m.Project || '')}">${esc(m.Project || '')}</span></span></div><button type="button" class="iconbtn" data-act="more" data-n="${nm}" aria-haspopup="menu" aria-label="More options for ${nm}" title="More options">${icon(MORE_ICON)}</button></div>
+      // Card states (design/canvases/10-soft-glass, MachineCards): the badge carries the system, the pill says the state in words.
+      const failed = /fail|error/i.test(m.Status || '');
+      const creating = !failed && !ready && !busy;
+      const kind = failed ? 'fail' : busy ? 'busy' : creating ? 'creating' : p.duty ? 'duty' : on ? 'run' : 'off';
+      const sub = [isLinux(m) ? (meta.osLabel || OS_LABEL[m.OS] || m.OS) : m.Role === 'domain-controller' ? 'Domain controller' : 'Windows 11', hvLabel(m.Hypervisor), m.Role === 'domain-controller' ? m.Domain : m.Project].filter(Boolean).join(' · ');
+      const job = busy ? [...state.jobs.entries()].find(([, j]) => j.hold === key(m.Name)) : null;
+      const working = busy ? `<div class="mc-busy" role="status"><span>Working on it. The running operations panel has the live output.</span><div class="bar run"><i></i></div>${job ? `<button type="button" class="btn light sm" data-act="cancel" data-job="${esc(job[0])}" data-n="${nm}">Cancel</button>` : ''}</div>` : creating ? `<div class="mc-busy" role="status"><span>Being created. Its live output is in the window that started it.</span><div class="bar run"><i></i></div></div>` : '';
+      const failBox = failed ? `<div class="mc-fail" role="status">${icon('M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z')}<span>This machine stopped before it was ready. Open it for its details; Scrap removes it.</span></div>` : '';
+      return `<article class="mcard is-${kind}${role ? ' mt-' + role : ''}" aria-label="${nm}"${seen.has(key(m.Name)) ? ' data-seen' : ''}><div class="mc-top">${p1 ? p1.cardCheck(m.Name) : ''}<span class="osb ${os} ${osv}" aria-hidden="true">${icon(OS_ICON[osv] || OS_ICON[os])}<i class="osb-dot${busy || creating ? ' busy' : failed ? ' bad' : on ? ' on' : ''}"></i></span><div class="mc-id"><button type="button" class="mname" data-act="open" data-n="${nm}" title="Open ${nm}">${nm}</button><span class="mc-sub"><span class="small" title="${esc(sub)}">${esc(sub)}</span></span></div><span class="pill ${p.pill[1]}">${on || busy ? '<i class="dot" aria-hidden="true"></i>' : ''}${esc(p.pill[0])}</span></div>
 <div class="ipbox">${ip}${net}</div>
-${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running operations panel has the live output.</span><div class="bar run"><i></i></div></div>' : ''}
-<div class="mc-facts"><span class="mc-last ${lc}">${esc(ll)}</span>${hv ? `<span>${esc(hv)}</span>` : ''}${spec ? `<span class="spec">${esc(spec)}</span>` : ''}</div>
+${working}${failBox}
+<div class="mc-facts"><span class="mc-last ${lc}">${esc(ll)}</span>${spec ? `<span class="spec">${esc(spec)}</span>` : ''}${hv && (meta.hypervisorVersion || meta.secureBoot) ? `<span class="mc-hv">${esc(hv)}</span>` : ''}</div>
 <div class="chips" aria-label="Owner and shared folder">${chipsFor(m)}${roleChips}${kidChips}</div>
-<div class="mc-acts"><button type="button" class="btn t" data-act="open" data-n="${nm}">Open</button>${on ? power : ''}<button type="button" class="btn t" data-act="reset" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>Reset</button>${shareOf(m) ? `<button type="button" class="btn t" data-act="share" data-n="${nm}">Shared folder</button>` : ''}${isLinux(m) ? '' : `<button type="button" class="btn t" data-act="fresh" data-n="${nm}">Fresh build</button>`}${treeActs}<span class="grow"></span>${on ? rdp : power}</div></article>`;
+<div class="mc-acts"><button type="button" class="btn t" data-act="open" data-n="${nm}">Open</button>${on ? power : ''}<button type="button" class="btn t" data-act="reset" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>Reset</button>${shareOf(m) ? `<button type="button" class="btn t" data-act="share" data-n="${nm}">Shared folder</button>` : ''}${isLinux(m) ? '' : `<button type="button" class="btn t" data-act="fresh" data-n="${nm}">Fresh build</button>`}${treeActs}<span class="grow"></span><span class="mc-end">${on ? rdp : power}<button type="button" class="iconbtn mc-more" data-act="more" data-n="${nm}" aria-haspopup="menu" aria-label="More options for ${nm}" title="More options">${icon(MORE_ICON)}</button></span></div></article>`;
     };
     const dcs = list.filter((m) => m.Role === 'domain-controller');
     const kidsOf = (dc) => (state.machines || []).filter((k) => k.Parent && key(k.Parent) === key(dc.Name) && list.includes(k));
@@ -537,6 +546,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     }
     if (b.dataset.act === 'more') { const card = b.closest('.mcard'); const r = b.getBoundingClientRect(); if (card && window.MVLContext) window.MVLContext.open(card, r.left, r.bottom + 4); return; }
     if (b.dataset.act === 'copy') { const m = (state.machines || []).find((x) => key(x.Name) === key(n)); if (m && m.IP) { api.copy(m.IP).then(() => toast('Copied ' + m.IP)); } return; }
+    if (b.dataset.act === 'cancel') { const j = state.jobs.get(b.dataset.job); const c = j && j.card.querySelector('[data-cancel]'); if (c) { c.click(); toast('Cancelling ' + n); } return; }
     if (b.dataset.act === 'member' || b.dataset.act === 'users' || b.dataset.act === 'roles') {
       if (!window.MVLDomainLab) { toast('The domain tools did not load.'); return; }
       const ctx = { api, openSheet, startJob, esc, toast, superConfirm, machines: () => state.machines };
@@ -592,10 +602,10 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     if (preset && preset.who === 'agent') { form.who = 'agent'; form.tools = false; form.share = false; }
     if (preset && preset.os === 'windows') form.os = 'windows';
     openSheet(`<span class="eyebrow">New lab machine</span><h2>Create a machine</h2>
-<div class="row"><label class="field grow">Name<input data-f="name" class="mono" value="proof-1" autocomplete="off" spellcheck="false"><span class="small" data-hint-name></span></label><label class="field grow">Project<input data-f="project" value="general" autocomplete="off"></label></div>
-<fieldset class="who"><legend>System</legend><div class="seg" role="group" aria-label="System"><button type="button" data-os="windows" aria-pressed="true">Windows 11</button><button type="button" data-os="ubuntu" aria-pressed="false">Ubuntu 24.04</button><button type="button" data-os="ubuntu-desktop" aria-pressed="false">Ubuntu Desktop 24.04</button><button type="button" data-os="debian" aria-pressed="false">Debian 13</button><button type="button" data-os="dc" aria-pressed="false">Domain controller</button></div><span class="small" data-osnote></span></fieldset>
+<div class="row cs-names"><label class="field grow">Name<input data-f="name" class="mono" value="proof-1" autocomplete="off" spellcheck="false"><span class="small" data-hint-name></span></label><label class="field grow">Project<input data-f="project" value="general" autocomplete="off"><span class="small">Shown on the machine's card and in its receipts.</span></label></div>
+<fieldset class="who"><legend>System</legend><div class="seg" role="group" aria-label="System"><button type="button" data-os="windows" aria-pressed="true">Windows 11</button><button type="button" data-os="ubuntu" aria-pressed="false">Ubuntu 24.04</button><button type="button" data-os="ubuntu-desktop" aria-pressed="false">Ubuntu Desktop 24.04</button><button type="button" data-os="debian" aria-pressed="false">Debian 13</button><button type="button" data-os="dc" aria-pressed="false">Domain controller</button></div><span class="small cs-info" data-osnote></span></fieldset>
 <fieldset class="who"><legend>Who uses it</legend><div class="seg" role="group" aria-label="Who uses it"><button type="button" data-who="you" aria-pressed="true">You</button><button type="button" data-who="agent" aria-pressed="false">Claude</button></div><span class="small" data-whonote></span></fieldset>
-<div class="chips" style="flex-direction:column;align-items:stretch"><button type="button" class="sw" role="switch" data-sw="tools" aria-checked="true" data-winonly><span class="trk"><span class="knob"></span></span><span>Preinstall tools and Codex (Git, Chocolatey, GitHub CLI, Codex desktop and CLI)</span></button><button type="button" class="sw" role="switch" data-sw="share" aria-checked="true"><span class="trk"><span class="knob"></span></span><span>Share a folder with this PC and open it here</span></button></div>
+<div class="chips cs-switches"><button type="button" class="sw" role="switch" data-sw="tools" aria-checked="true" data-winonly><span class="trk"><span class="knob"></span></span><span>Preinstall tools and Codex (Git, Chocolatey, GitHub CLI, Codex desktop and CLI)</span></button><button type="button" class="sw" role="switch" data-sw="share" aria-checked="true"><span class="trk"><span class="knob"></span></span><span>Share a folder with this PC and open it here</span></button></div>
 <div data-hv-picker><div class="eyebrow" style="margin-bottom:6px">Hypervisor</div><div class="seg" role="group" aria-label="Hypervisor"><button type="button" data-hv="auto" aria-pressed="true">Auto</button><button type="button" data-hv="vmware" aria-pressed="false">VMware</button><button type="button" data-hv="virtualbox" aria-pressed="false" ${vboxOk ? '' : 'disabled'} title="${esc(vboxOk ? '' : (state.vbox && state.vbox.error) || 'VirtualBox is not usable here')}">VirtualBox</button></div>${vboxOk ? '' : `<p class="small" style="margin:6px 0 0">VirtualBox is unavailable: ${esc((state.vbox && state.vbox.error) || 'not usable here')}</p>`}</div>
 <div><div class="eyebrow" style="margin-bottom:6px">Size</div><div class="seg" role="group" aria-label="Size">${SIZES.map((s) => `<button type="button" data-size="${s.id}" aria-pressed="${s.id === 'm'}">${s.label}</button>`).join('')}</div></div>
 <div><div class="eyebrow" style="margin-bottom:6px">Network</div><div class="seg" role="group" aria-label="Network">${NETS.map(([id, l]) => `<button type="button" data-net="${id}" aria-pressed="${id === form.net}">${l}</button>`).join('')}</div><p class="small" style="margin:6px 0 0" data-nethelp></p></div>
@@ -604,7 +614,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
 <label class="row" style="gap:8px"><input type="checkbox" data-f="rand"> Make a random password (saved encrypted for this PC)</label>
 <label class="row" style="gap:8px" data-winonly><input type="checkbox" data-f="tpm"> Require a TPM</label>
 <div class="errbox" data-err hidden></div>
-<div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-no>Cancel</button><button type="button" class="btn primary" data-go>Create</button></div>`, (el, close) => {
+<div class="row cs-foot"><button type="button" class="btn light" data-no>Cancel</button><button type="button" class="btn primary" data-go>Create</button></div><button type="button" class="iconbtn cs-x" data-x aria-label="Close" title="Close (Escape)">${icon('M6 6l12 12M18 6L6 18')}</button>`, (el, close) => {
       const f = (n) => $(`[data-f="${n}"]`, el);
       const sync = () => {
         for (const b of el.querySelectorAll('[data-hv]')) b.setAttribute('aria-pressed', String(b.dataset.hv === form.hv));
@@ -636,6 +646,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
       });
       el.addEventListener('input', sync);
       $('[data-no]', el).addEventListener('click', close);
+      $('[data-x]', el).addEventListener('click', close);
       $('[data-go]', el).addEventListener('click', () => {
         const name = f('name').value.trim(); const err = $('[data-err]', el);
         const bad = !NAME_RE.test(name) ? 'The name needs letters, digits, dash or underscore.' : (state.machines || []).some((x) => key(x.Name) === key(name)) ? 'A machine with this name already exists.' : '';
@@ -663,24 +674,35 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     return el;
   }
   function buildMachine(el, name) {
-    el.innerHTML = `<div class="mhead"><button type="button" class="iconbtn tonal" data-back aria-label="Back to Machines"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button><span class="osb" data-osb aria-hidden="true"></span><div class="mh-id"><h1 class="mname" data-mname></h1><span class="small" data-msub></span></div><div class="mh-state"><span class="pill" data-pill></span><span class="chips" data-chips></span></div>
+    // MachineDetail (design/canvases/10-soft-glass): a header with the state and the one filled action,
+    // a jump bar to each section, the address and facts side by side, then the work sections.
+    el.innerHTML = `<div class="mhead"><button type="button" class="iconbtn tonal" data-back aria-label="Back to Machines"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button><span class="osb" data-osb aria-hidden="true"></span><div class="mh-id"><span class="eyebrow">Lab machine</span><h1 class="mname" data-mname></h1><span class="small" data-msub></span></div><div class="mh-state"><span class="pill" data-pill></span><span class="chips" data-chips></span></div>
 <div class="mh-acts"><button type="button" class="btn primary" data-d="power">Start</button><button type="button" class="btn" data-d="share" hidden>Shared folder</button><button type="button" class="btn" data-d="reset">Reset to baseline</button><button type="button" class="btn" data-d="shot">Screenshot</button><button type="button" class="btn" data-d="export">Export details</button><button type="button" class="btn danger" data-d="scrap">Scrap</button></div></div>
+<nav class="mjump" aria-label="Sections of this machine">${[['connect', 'Connect'], ['details', 'Details'], ['live', 'Live'], ['network', 'Network'], ['builds', 'Fresh builds'], ['runners', 'Runners']].map(([id, l], i) => `<button type="button" data-jump="${id}"${i === 0 ? ' aria-current="true"' : ''}>${l}</button>`).join('')}</nav>
 <div class="cols mcols">
-<section class="card hero-ip" aria-label="Connect"><span class="eyebrow">Connect</span><div class="row" style="align-items:baseline;gap:12px"><span class="ipbig" data-ip>no address</span><button type="button" class="btn sm" data-d="copy" aria-label="Copy the IP address">Copy</button><button type="button" class="btn sm" data-d="ip">Refresh</button></div>
+<section class="card hero-ip" aria-label="Connect" data-sec="connect"><span class="eyebrow">Connect</span><div class="ipline"><span class="ipbig" data-ip>no address</span><button type="button" class="btn sm" data-d="copy" aria-label="Copy the IP address">Copy</button><button type="button" class="btn sm" data-d="ip">Refresh</button></div>
 <div class="row"><button type="button" class="btn big" data-d="rdp">Remote Desktop</button><span class="small" data-rdphint style="max-width:260px"></span></div>
 <div class="inset"><span class="small">Guest sign-in</span><div class="row"><span class="mono" data-user></span><span class="mono muted">&bull;&bull;&bull;&bull;</span><span class="pill amber" data-defpw hidden>default password</span></div><span class="small">The password is stored encrypted for this PC and is never shown here.</span><div class="row"><label class="field grow">New guest password<input data-f="newpw" type="password" autocomplete="new-password" placeholder="at least 4 characters"></label><button type="button" class="btn" data-d="passwd">Change password</button></div><div class="errbox" data-pwerr hidden></div><span class="small">Changing it resets to the clean baseline, sets the password and retakes the baseline with it.</span></div></section>
-<section class="card" aria-label="Network"><span class="eyebrow">Network</span><div class="seg" role="group" aria-label="Network mode">${NETS.map(([n, l]) => `<button type="button" data-net="${n}" aria-pressed="false">${l}</button>`).join('')}</div><p class="muted" style="margin:0;font-size:14px;line-height:21px" data-nethelp></p><div class="warn" data-lanwarn hidden>On your LAN with the default password: anyone on the LAN can sign in to this guest. Change the password, or stay on NAT.</div><div class="warn" data-fallback hidden></div><div class="note">Fallback: a bridged machine with no address after 3 minutes switches itself to NAT, and the machine list says so. The mode can only change while the machine is off.</div></section>
-<section class="card" aria-label="Fresh builds"><span class="eyebrow">Fresh builds</span>
+<section class="card mfacts" aria-label="Details" data-sec="details"><span class="eyebrow">Details</span><dl class="kv" data-kv></dl></section>
+<section class="card mlive" aria-label="Live" data-sec="live"><span class="eyebrow">Live</span><div class="mlive-off"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"></path></svg><p><strong>Live processor and memory use is not available.</strong> The command line does not report guest load yet, so no chart is drawn rather than an invented one.</p></div></section>
+<section class="card" aria-label="Network" data-sec="network"><span class="eyebrow">Network</span><div class="seg" role="group" aria-label="Network mode">${NETS.map(([n, l]) => `<button type="button" data-net="${n}" aria-pressed="false">${l}</button>`).join('')}</div><p class="muted" style="margin:0;font-size:14px;line-height:21px" data-nethelp></p><div class="warn" data-lanwarn hidden>On your LAN with the default password: anyone on the LAN can sign in to this guest. Change the password, or stay on NAT.</div><div class="warn" data-fallback hidden></div><div class="note">Fallback: a bridged machine with no address after 3 minutes switches itself to NAT, and the machine list says so. The mode can only change while the machine is off.</div></section>
+<section class="card" aria-label="Fresh builds" data-sec="builds"><span class="eyebrow">Fresh builds</span>
 <label class="field">repository<input data-f="repo" class="mono" placeholder="owner/name" autocomplete="off" spellcheck="false"></label>
 <div class="row"><label class="field grow">Ref (optional commit or branch)<input data-f="ref" class="mono" autocomplete="off" spellcheck="false"></label></div>
 <div class="row"><div class="seg sm" role="group" aria-label="Entrypoints">${[['build', 'build.bat /s'], ['build-installer', 'build-installer.bat /s'], ['build,build-installer', 'both']].map(([v, l], i) => `<button type="button" data-entry="${v}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div><label class="row" style="gap:6px;font-size:13px"><input type="checkbox" data-f="noreset"> keep current state (no reset)</label><button type="button" class="btn cyan" style="margin-left:auto" data-d="build">Run fresh build</button></div>
 <div class="errbox" data-builderr hidden></div><div class="runlist" data-runs></div></section>
-<section class="card" aria-label="self-hosted runners"><span class="eyebrow">self-hosted runners</span><p class="muted" style="margin:0;font-size:14px">Private repositories only. Paste the registration token; it goes to the CLI on standard input and never touches a file.</p>
+<section class="card" aria-label="self-hosted runners" data-sec="runners"><span class="eyebrow">self-hosted runners</span><p class="muted" style="margin:0;font-size:14px">Private repositories only. Paste the registration token; it goes to the CLI on standard input and never touches a file.</p>
 <label class="field">Private repository<input data-f="ghrepo" class="mono" placeholder="owner/name" autocomplete="off" spellcheck="false"></label><label class="field">Labels (optional, comma separated)<input data-f="ghlabels" class="mono" autocomplete="off"></label><label class="field">Registration token<input data-f="ghtoken" type="password" class="mono" placeholder="kept in memory only" autocomplete="off"></label>
 <div class="errbox" data-gherr hidden></div><div class="row"><button type="button" class="btn amber" data-d="hire">Host a self-hosted runner</button></div><div class="runlist" data-gh></div></section>
 <section class="card" aria-label="Screenshot" data-shotcard hidden><span class="eyebrow">Screenshot</span><p class="small" data-shotinfo></p><img class="shotimg" alt="Screenshot of the guest screen" data-shotimg></section>
-<section class="card" aria-label="Details"><span class="eyebrow">Details</span><dl class="kv" data-kv></dl></section>
 </div>`;
+    // The jump bar scrolls to a section and moves focus there; it never hides any section.
+    $('.mjump', el).addEventListener('click', (e) => {
+      const j = e.target.closest('[data-jump]'); if (!j) return;
+      const sec = $(`[data-sec="${j.dataset.jump}"]`, el); if (!sec) return;
+      for (const b of el.querySelectorAll('[data-jump]')) { if (b === j) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
+      sec.tabIndex = -1; sec.scrollIntoView({ block: 'start', behavior: document.documentElement.dataset.motion === 'off' ? 'auto' : 'smooth' }); sec.focus({ preventScroll: true });
+    });
     const ui = { el, repo: $('[data-f=repo]', el), net: null, entry: 'build' };
     machineUI[key(name)] = ui;
     $('[data-mname]', el).textContent = name;
@@ -759,6 +781,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     $('[data-msub]', el).textContent = [m.Project, isLinux(m) ? (meta.osLabel || OS_LABEL[m.OS] || m.OS) : 'Windows', [hvLabel(m.Hypervisor), meta.hypervisorVersion ? String(meta.hypervisorVersion).split(' ')[0] : ''].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     $('[data-d=share]', el).hidden = !shareOf(m);
     $('[data-ip]', el).textContent = on && m.IP ? m.IP : (on ? 'waiting for an address…' : 'off, no address');
+    el.classList.toggle('is-run', on && !!m.IP); el.classList.toggle('is-off', !on);
     const pw = $('[data-d=power]', el); pw.textContent = on ? 'Stop' : 'Start'; pw.disabled = !ready || busy;
     $('[data-d=reset]', el).disabled = !ready || busy; $('[data-d=shot]', el).disabled = !on; $('[data-d=scrap]', el).disabled = busy;
     $('[data-d=rdp]', el).disabled = !(on && m.IP); $('[data-d=copy]', el).disabled = !(on && m.IP); $('[data-d=ip]', el).disabled = !on;
@@ -786,7 +809,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
 
   // ---------- Receipts ----------
   const recSearch = makeSearch({ placeholder: 'Search receipts', label: 'Search receipts', onChange: () => renderReceipts() });
-  P.receipts.innerHTML = '<div class="row"><span class="small" id="rInfo"></span><span class="grow"></span><button type="button" class="btn sm" id="rFolder">Open runs folder</button><button type="button" class="btn sm" id="rRefresh">Refresh</button></div><div class="runlist" id="rList"></div>';
+  P.receipts.innerHTML = '<div class="row rbar"><span class="small" id="rInfo"></span><span class="grow"></span><button type="button" class="btn sm" id="rFolder">Open runs folder</button><button type="button" class="btn sm" id="rRefresh">Refresh</button></div><div class="runlist" id="rList"></div>';
   pageHead('receipts', 'Receipts', 'No receipts yet', collapsibleSearch('receipts-search', recSearch).el, () => p1 && p1.exportReceipts());
   const receiptText = (r) => [r.runId, r.repository, r.commit, r.verdict, r.machine && r.machine.name, r.machine && r.machine.project].join(' ');
   $('#rFolder', P.receipts).addEventListener('click', () => api.openFolder('runs'));
@@ -804,20 +827,21 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
     list.innerHTML = rs.map((r) => {
       const c = r.verdict === 'passed' ? 'lime' : 'red';
       const sf = r.dependencies ? `dependencies acquired: ${r.dependencies.folders || 0} new folders (${r.dependencies.megabytes || 0} MB), ${r.dependencies.tools} tools on PATH, ${r.dependencies.programs} programs, ${r.dependencies.choco} Chocolatey packages` : '';
-      return `<article class="card" style="padding:20px"><div class="row"><span class="dot ${c}" style="width:12px;height:12px;border-radius:6px"></span><strong class="mono" style="overflow-wrap:anywhere">${esc(r.repository || '')}@${esc(String(r.commit || '').slice(0, 10))}</strong><span class="pill ${c === 'lime' ? 'lime' : 'red'}">${esc(r.verdict || '')}</span><span class="grow"></span><span class="small">${esc(when(r.finishedUtc))}</span></div>
+      return `<article class="card rcard is-${c === 'lime' ? 'ok' : 'bad'}"><div class="rc-top"><span class="dot ${c}" aria-hidden="true"></span><strong class="mono">${esc(r.repository || '')}@${esc(String(r.commit || '').slice(0, 10))}</strong><span class="grow"></span><span class="small">${esc(when(r.finishedUtc))}</span><span class="pill ${c === 'lime' ? 'lime' : 'red'}">${esc(r.verdict || '')}</span></div>
 <dl class="kv"><dt>Machine</dt><dd>${r.machine ? `<span class="mname">${esc(r.machine.name)}</span> ${esc([r.machine.hypervisor, r.machine.memoryMB ? fmtGB(r.machine.memoryMB) : '', r.machine.cpus ? r.machine.cpus + ' vCPU' : '', r.machine.network].filter(Boolean).join(' · '))}` : 'unknown'}</dd><dt>Run time</dt><dd>${esc(r.hostMinutes != null ? r.hostMinutes + ' min' : 'unknown')}</dd><dt>Entrypoints</dt><dd>${r.entrypoints.map((e) => esc((e.name || 'entry') + ': ' + (e.result || '?'))).join(' · ') || 'none recorded'}</dd>${sf ? `<dt>Acquired</dt><dd>${esc(sf.replace('dependencies acquired: ', ''))}</dd>` : ''}<dt>Run id</dt><dd class="mono">${esc(r.runId)}</dd></dl></article>`;
     }).join('');
   }
   async function refreshReceipts() { const r = await api.receipts(); state.receipts = r.receipts || []; state.receiptsDir = r.dir; renderReceipts(); renderMachines(); for (const n of state.machineTabs) updateMachine(n); }
 
   // ---------- Media ----------
-  P.media.innerHTML = '<section class="card"><span class="eyebrow">Evaluation media</span><p class="muted" style="margin:0">Official Microsoft evaluation media used for unattended installs. Checking re-verifies the stored file; if it is missing, the CLI downloads it (several GB).</p><div id="mList" class="runlist"></div><div class="row"><button type="button" class="btn cyan" id="mCheck">Check media</button><button type="button" class="btn sm" id="mFolder">Open media folder</button></div></section>';
+  P.media.classList.add('media-grid');
+  P.media.innerHTML = '<section class="card media-main"><span class="eyebrow">Evaluation media</span><p class="muted" style="margin:0">Official Microsoft evaluation media used for unattended installs. Checking re-verifies the stored file; if it is missing, the CLI downloads it (several GB).</p><div id="mList" class="runlist"></div><div class="row"><button type="button" class="btn cyan" id="mCheck">Check media</button><button type="button" class="btn sm" id="mFolder">Open media folder</button></div></section>';
   pageHead('media', 'Media', 'Evaluation media', null, () => p1 && p1.exportMedia());
   function renderMedia() {
     const m = state.media, list = $('#mList', P.media);
     if (!m) { list.innerHTML = '<div class="small">Reading the media folder…</div>'; return; }
-    const rows = m.receipts.map((r) => `<div class="run"><span class="dot lime"></span><span class="what">${esc(r.file || r.name)}<br><span class="small">sha256 ${esc(r.sha256 || 'unknown')}${r.host ? ' · from ' + esc(r.host) : ''}</span></span></div>`);
-    for (const f of m.files) rows.push(`<div class="run"><span class="dot cyan"></span><span class="what">${esc(f.name)}</span><span class="verdict v-cyan">${esc(bytes(f.bytes))}</span></div>`);
+    const rows = m.receipts.map((r) => `<div class="run mfile"><span class="dot lime"></span><span class="what">${esc(r.file || r.name)}<br><span class="small">sha256 ${esc(r.sha256 || 'unknown')}${r.host ? ' · from ' + esc(r.host) : ''}</span></span></div>`);
+    for (const f of m.files) rows.push(`<div class="run mfile"><span class="dot cyan"></span><span class="what">${esc(f.name)}</span><span class="verdict v-cyan">${esc(bytes(f.bytes))}</span></div>`);
     list.innerHTML = rows.length ? rows.join('') : '<div class="small">No media downloaded yet in ' + esc(m.dir) + '.</div>';
   }
   async function refreshMedia() { state.media = await api.mediaInfo(); renderMedia(); }
@@ -827,7 +851,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   });
   $('#mFolder', P.media).addEventListener('click', () => api.openFolder('media'));
   const serverMedia = document.createElement('section');
-  serverMedia.className = 'card';
+  serverMedia.className = 'card media-server';
   serverMedia.innerHTML = `<span class="eyebrow">Server 2025 installation media</span>
     <div class="row"><button type="button" class="btn primary" id="serverMakeDc">Create a domain controller</button><button type="button" class="btn cyan" id="serverMediaChoose">Inspect Server ISO</button></div>
     <p class="small" role="status" id="serverMediaStatus"></p>
@@ -838,7 +862,7 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
   // Golden images: built on GitHub's free public runners, published only as ciphertext that this PC's
   // own key opens. Everything goes through the GitHub CLI; the private key never leaves this PC.
   const golden = document.createElement('section');
-  golden.className = 'card';
+  golden.className = 'card media-golden';
   golden.innerHTML = `<span class="eyebrow">Golden images</span>
     <h3 style="margin:0">Encrypted golden images</h3>
     <p class="small" style="margin:0">Built on GitHub's free public runners in a repository of your GitHub account. Each image is encrypted to a key that never leaves this PC, so only ciphertext is published and only this PC can open it.</p>
@@ -1028,6 +1052,26 @@ ${busy ? '<div class="mc-busy" role="status"><span>Working on it. The running op
 <section class="card"><span class="eyebrow">History and exports</span><p class="small">Every settings change is kept on this device with undo, redo and restore. Export your settings in JSON, YAML, TOML and more, and import them again.</p><div class="row"><button type="button" class="btn sm" id="sHistory">Settings history</button><button type="button" class="btn sm" id="sExport">Export settings</button></div></section>
 <section class="card"><span class="eyebrow">About</span><dl class="kv" id="sAbout"></dl><div class="row"><button type="button" class="btn sm" id="sChangelog">Changelog</button></div></section></div>`;
   pageHead('settings', 'Settings', 'Settings', null, () => window.MVLHistory && window.MVLHistory.exportSettings());
+  // SettingsGlass: a section index beside the cards. Each entry scrolls to its card and moves focus
+  // there; every card stays on the page, so search, the palette and guidance still find them.
+  const setCols = $('.cols', P.settings), setLayout = document.createElement('div'), setIndex = document.createElement('nav');
+  setLayout.className = 'set-layout'; setIndex.className = 'set-index'; setIndex.setAttribute('aria-label', 'Settings sections');
+  setCols.classList.add('set-cards'); setCols.before(setLayout); setLayout.append(setIndex, setCols);
+  let setIndexTimer = 0;
+  function renderSetIndex() {
+    const secs = [...setCols.querySelectorAll(':scope > section, :scope > .gd-wrap > section')].filter((x) => !x.hidden);
+    const items = secs.map((sec, i) => { const h = sec.querySelector('h2, h3, .eyebrow, legend'); const t = (h && h.textContent.trim()) || sec.getAttribute('aria-label'); if (!sec.dataset.setIdx) sec.dataset.setIdx = String(i); return t ? [sec.dataset.setIdx, t] : null; }).filter(Boolean);
+    const sig = JSON.stringify(items); if (setIndex.dataset.sig === sig) return; setIndex.dataset.sig = sig;
+    setIndex.innerHTML = items.map(([id, t]) => `<button type="button" data-set-jump="${esc(id)}">${esc(t)}</button>`).join('');
+  }
+  new MutationObserver(() => { clearTimeout(setIndexTimer); setIndexTimer = setTimeout(renderSetIndex, 120); }).observe(setCols, { childList: true, subtree: true });
+  setIndex.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-set-jump]'); if (!b) return;
+    const sec = setCols.querySelector(`[data-set-idx="${CSS.escape(b.dataset.setJump)}"]`); if (!sec) return;
+    for (const x of setIndex.querySelectorAll('[data-set-jump]')) { if (x === b) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); }
+    sec.tabIndex = -1; sec.scrollIntoView({ block: 'start', behavior: document.documentElement.dataset.motion === 'off' ? 'auto' : 'smooth' }); sec.focus({ preventScroll: true });
+  });
+  setTimeout(renderSetIndex, 0);
   function renderSettings() {
     const s = state.settings; if (!s) return;
     $('#sRoot', P.settings).value = s.stateRoot || '';

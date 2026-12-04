@@ -254,7 +254,7 @@ Focus、Low stimulation、Time awareness、One thing at a time 同 Momentum 各�
 
 ### 柔和玻璃外觀
 
-每個 app 都係玻璃面板浮喺飄動嘅色彩背景上面，文字、選單同輸入欄後面用加厚玻璃，按鈕有彈性形狀，進度條會流動。共用嗰層已經做好；逐個畫面嘅版面跟住做。詳情睇 [柔和玻璃外觀](soft-glass-look.yue.md)。
+每個 app 都係玻璃面板浮喺飄動嘅色彩背景上面，文字、選單同輸入欄後面用加厚玻璃，按鈕有彈性形狀，進度條會流動。共用嗰層同管理工具嘅畫面已經做好；建置 app 同說明 app 嘅畫面跟住做。詳情睇 [柔和玻璃外觀](soft-glass-look.yue.md)。
 
 狀態：**進行中**。
 

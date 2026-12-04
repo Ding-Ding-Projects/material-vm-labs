@@ -41,11 +41,42 @@ the Material 3 tokens in `m3-tokens.css`. The Lagoon light and dark schemes were
 seed with `@material/material-color-utilities`, the same way as the other presets in `schemes.js`.
 Everything is plain CSS: no images, no network and no change to how any control behaves.
 
+## Manager screens
+
+The manager's own pages follow the boards on the Machines, Runners, receipts, media and builds,
+Settings and Phone pages of the canvas. Their layout is in `companion/renderer/shared/glass-screens.css`.
+
+- **Machines.** Each card says its state in words (Running, Idle, Runner on duty, Creating, Failed)
+  and tints its badge to match. A running machine's badge breathes a ring and its address strip
+  carries a light sweep. A machine being created shows flowing three-colour progress; a failed one
+  shows what happened. A card's main action and its **More options** button stay together at the
+  end of the action bar. A domain controller sits beside its sub machines on connector lines.
+- **Machine page.** A header with the state and the actions, a jump bar (Connect, Details, Live,
+  Network, Fresh builds, Runners) that scrolls to each section, and the address beside the facts.
+  **Live** says plainly that processor and memory use is not available, because the command line
+  does not report guest load; no chart is drawn.
+- **Create a machine** rises over a blur with two-column choices, a highlighted note for the chosen
+  system, a close button and a footer that stays in view. The domain controller wizard shows its
+  steps in a side column (Done, Now, Later) beside the current step.
+- **Runners, Receipts and Media** sit in glass cards: the runner steps beside the runners on duty,
+  each receipt with its verdict on the right, and the files on this PC beside the server media.
+- **Settings** has a section index beside the cards; each entry scrolls to its card. Every card
+  stays on the page.
+- **Running operations.** A finished operation gives a short burst when it succeeds and a shake
+  when it fails.
+- **Phones.** At 390 px the cards drop their facts and owner chips, Create machine is a floating
+  button, the jump bar and the settings index scroll sideways, and sheets fill the screen.
+
+Motion off, Reduce motion and the system's reduced-motion setting stop the ring, the sweep, the
+burst, the shake and the rising sheets. Renders of each screen are in
+`design/canvases/10-soft-glass/frames/screen-*.png`.
+
 ## Status
 
 The shared layer (colour field, glass surfaces, shell, menus, palette, notifications and common
-components) is built in the source. The individual screen layouts on the boards (machine cards,
-detail views, runners, receipts, media, settings pages and the site) are not rebuilt yet. Checks
+components) is built in the source, and so are the manager's screens. The build app and the
+documentation app screens are not rebuilt to their boards yet, and the runner assist keeps its
+step-by-step flow rather than the board's three columns side by side. Checks
 so far were made in headless Chrome with stubbed app data at 1440 × 1000 and 390 × 844, in light
 and dark; the look has not yet been checked in the packaged Windows apps.
 
