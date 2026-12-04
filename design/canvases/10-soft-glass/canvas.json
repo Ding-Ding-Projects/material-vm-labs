@@ -451,6 +451,24 @@
    "page": "apps",
    "is_interactive": true,
    "expand": "fill"
+  },
+  "ToolsWindow.dc.html": {
+   "x": 3920,
+   "y": 980,
+   "w": 1440,
+   "h": 900,
+   "title": "Tools window, redesigned: groups, search, coloured tool tiles",
+   "page": "tools",
+   "is_interactive": true
+  },
+  "IconSet.dc.html": {
+   "x": 3920,
+   "y": 0,
+   "w": 1440,
+   "h": 760,
+   "title": "Material 3 icons: Material Symbols Rounded everywhere",
+   "page": "foundations",
+   "is_interactive": true
   }
  },
  "order": [
@@ -495,7 +513,9 @@
   "PhoneSettings.dc.html",
   "PhoneTabs.dc.html",
   "BuildApp.dc.html",
-  "DocsReader.dc.html"
+  "DocsReader.dc.html",
+  "ToolsWindow.dc.html",
+  "IconSet.dc.html"
  ],
  "notes": {
   "s_Main": {
@@ -929,6 +949,22 @@
    "kind": "title1",
    "maxW": 3840,
    "page": "apps"
+  },
+  "s_ToolsWindow": {
+   "x": 5440,
+   "y": 980,
+   "w": 360,
+   "page": "tools",
+   "fill": "blue",
+   "text": "Tools window (every app).\n\nShows: the flat white list and empty 'Pick a tool' pane replaced by a glass window with a group rail, regex search, and a grid of coloured tool tiles, each with a Material 3 icon in its own shape; selecting a group or searching filters the grid; no match gets a real empty state.\n\nTry: click groups and tiles; Tweaks stage (home, group, search, empty), seed, dark, motion.\n\nStands for shared/tools-host.js."
+  },
+  "s_IconSet": {
+   "x": 5440,
+   "y": 0,
+   "w": 360,
+   "page": "foundations",
+   "fill": "blue",
+   "text": "Material 3 icons everywhere.\n\nShows: Material Symbols Rounded replacing the hand-drawn line icons: navigation, machine actions, systems and states, everyday controls. Outlined at rest, filled when selected or hovered; each in a tonal shape tile.\n\nTry: hover a cell (it fills); Tweaks seed, dark, motion.\n\nStands for a bundled Material Symbols font in all three apps and the docs site (no network). Vendor logos are never used."
   }
  },
  "designSystems": []
