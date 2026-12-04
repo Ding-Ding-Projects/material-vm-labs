@@ -85,7 +85,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Full colour picker (planned)
 - [ ] Logo choice (planned)
 - [ ] Panels that fit, resize and move (in progress)
-- [ ] Soft glass redesign of every app screen and the site: design boards done (design/canvases/10-soft-glass, 42 boards, new default colour Lagoon cyan); apps and site not yet rebuilt to it
+- [ ] Soft glass redesign of every app screen and the site: design boards done (design/canvases/10-soft-glass, 42 boards); the shared layer (colour field, glass surfaces, shell, palette, menus, notifications, common components and the Lagoon cyan default colour) is built in the source in `companion/renderer/shared/glass.css`; individual screens and the site are not yet rebuilt to it
 - [x] Calm Machines page: compact top bar, always-visible filter chips, cards with one action row and one filled action (design/canvases/04-manager-calm)
 - [ ] Polish pass on generic-looking elements: workspace menu buttons, tab pill with quiet Close, one badge per system with a live power dot, filter chip check, segmented summary meter, version notice chip (design/canvases/09-polish; built in the source, not yet checked in a packaged Windows build)
 - [ ] Material 3 Expressive pass on every shared element: inline info buttons, outlined fields, connected button groups, wrapping pickers, switch checks, icon empty states, fitted first-run setup, colourful drifting heading shapes, sheet arrival, live address sweep (design/canvases/09-polish; built in the source, not yet checked in a packaged Windows build)

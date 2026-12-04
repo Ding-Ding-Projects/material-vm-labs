@@ -19,7 +19,7 @@
   const warned = new Set();
 
   const school = () => !!(window.MVLSchool && window.MVLSchool.active());
-  const seeds = () => Object.keys(window.MVL_SCHEMES || { Violet: 1 });
+  const seeds = () => Object.keys(window.MVL_SCHEMES || { Lagoon: 1 });
   const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'the system timezone'; } catch { return 'the system timezone'; } };
   const newId = () => 'r' + Math.random().toString(36).slice(2, 10);
   const saved = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } };
@@ -34,7 +34,7 @@
     },
     seed: {
       on: (v) => { document.documentElement.dataset.seed = v; if (window.MVL) window.MVL.applyTheme(document.documentElement.dataset.themePref || 'system'); },
-      off: () => { document.documentElement.dataset.seed = saved('mvl-seed', 'Violet'); if (window.MVL) window.MVL.applyTheme(document.documentElement.dataset.themePref || 'system'); }
+      off: () => { document.documentElement.dataset.seed = saved('mvl-seed', 'Lagoon'); if (window.MVL) window.MVL.applyTheme(document.documentElement.dataset.themePref || 'system'); }
     },
     reduceMotion: { on: (v) => { if (v) document.documentElement.dataset.reduceMotion = 'true'; else delete document.documentElement.dataset.reduceMotion; }, off: () => { if (saved('mvl-reduce-motion', 'false') === 'true') document.documentElement.dataset.reduceMotion = 'true'; else delete document.documentElement.dataset.reduceMotion; } },
     displayName: { on: (v) => window.MVLPersonal.displayName && window.MVLPersonal.displayName.setOverride(v), off: () => window.MVLPersonal.displayName && window.MVLPersonal.displayName.setOverride(null) }

@@ -501,6 +501,7 @@
     'Light': '淺色',
     'Dark': '深色',
     'Seed colour': '主色',
+    'Lagoon': '湖水青',
     'Reduce motion': '減少動畫',
     'State root (machines, runs, media)': '狀態根目錄（機器、runs、安裝媒體）',
     'Leave it empty to use MVL_HOME or %LOCALAPPDATA%\\MaterialVmLabs. Applying reloads the machine list.': '留空就用 MVL_HOME 或者 %LOCALAPPDATA%\\MaterialVmLabs。套用之後會重新載入機器清單。',
