@@ -198,7 +198,11 @@
         else if (installLike) window.MVLNotify.failure(Object.assign(facts, { onRetry: op === 'dc' ? undefined : () => startJob(title, op, params, opts), onOpenLog: () => { card.scrollIntoView({ block: 'center' }); log.focus(); } }));
         else window.MVLNotify.push({ kind: r.ok ? 'success' : 'error', title: title + (r.ok ? ' finished' : ' failed'), body: r.ok ? (r.command || '') : r.error });
       }
+      // Lifecycle moments play once, only after a real success (lifecycle.js); a failure keeps its shake.
+      const lifecycle = r.ok && window.MVLLifecycle ? window.MVLLifecycle : null;
+      if (lifecycle) await lifecycle.beforeRefresh(op, params);
       await refreshMachines();
+      if (lifecycle) lifecycle.afterRefresh(op, params);
       if (op === 'dc' && !r.ok && !r.cancelled) await addServerRecovery(activity, params.name);
       // Wait for the follow-up refresh, so whoever awaits the job redraws from fresh state.
       if (opts.after) { try { await opts.after(r); } catch { /* a failed refresh never changes the job's result */ } }
