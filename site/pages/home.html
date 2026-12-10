@@ -6,10 +6,10 @@
     <div class="dl-area arrive" style="--i:3" id="get" aria-labelledby="get-title">
       <h2 class="sr" id="get-title">Download</h2>
       <div class="hero-cta">
-        <a class="m3-btn filled xl glow" href="{{download}}"><span class="ms ic" data-icon="download" aria-hidden="true"></span>Download for Windows</a>
+        {{dlHero}}
         <a class="m3-btn outlined xl" href="overview.html">Read the docs</a>
       </div>
-      <p class="dl-facts">Setup.exe from the newest release on GitHub · runs on Windows only · not code-signed, so Windows asks before running it.</p>
+      {{dlFacts}}
       <details class="dl-check glass-raised">
         <summary>Check the download before you run it<span class="ms ic chev" data-icon="expand_more" aria-hidden="true"></span></summary>
         <p>The release page lists the SHA-256 of every file. In a console on your PC, compare it with:</p>
@@ -215,7 +215,7 @@
       <p>A Windows PC with VMware Workstation or VirtualBox. Not code-signed; the SHA-256 of every file is on the release page.</p>
     </div>
     <div class="band-cta">
-      <a class="m3-btn xl on-band filled" href="{{download}}"><span class="ms ic" data-icon="download" aria-hidden="true"></span>Download for Windows</a>
+      {{dlBand}}
       <a class="m3-btn xl on-band outlined" href="overview.html">Read the docs</a>
     </div>
   </div>

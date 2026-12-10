@@ -147,7 +147,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [x] Design canvas page listing every canvas, page and board from its canvas file, with checked-in renderings only and links to the board files
 - [x] Phone-size PDF edition of the documentation
 - [x] One article per feature (every shipped and in-progress feature has one, and every documentation article has a Cantonese `.yue.md` twin, enforced by `tests/docs-cantonese-twins.test.mjs`)
-- [ ] Installer download button once a release is verified (planned)
+- [ ] Installer download button once a release is verified (in progress: the button appears only from a verified release manifest with the exact asset URL and GitHub's digest, and is absent otherwise; no release has been verified and written yet)
 - [ ] Link previews (in progress: site tags and picture built; repository preview upload remains)
 - [ ] Bundled fonts with a checksum manifest (in progress)
 

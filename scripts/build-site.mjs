@@ -18,6 +18,7 @@ import { publicSnapshot } from './public-status.mjs';
 import { BOARD_PAGES, boardPage, boardCss } from './site-boards.mjs';
 import { canvasPage } from './site-canvases.mjs';
 import { copySharedFiles, toolTags, changelogData } from './site-tools.mjs';
+import { readVerifiedRelease } from './release-manifest.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -259,7 +260,7 @@ export const icon = (name, cls = '') => `<span class="ms ic${cls ? ' ' + cls : '
 function rail(docs, currentOut, root, links) {
   const cur = (o) => (o === currentOut ? ' aria-current="page"' : '');
   const a = (o, label, cls = '', doc) => `<a href="${root}${o}"${cur(o)}${cls ? ` class="${cls}"` : ''}>${doc ? routeLabel(label, doc.yueTitle) : esc(label)}</a>`;
-  let h = `<div class="rail-site"><p class="rail-label">Material VM Labs</p><ul class="rail-list"><li>${a('index.html', 'Home')}</li><li><a href="${root}index.html#features">Features</a></li><li><a href="${root}index.html#how">How it works</a></li><li>${a('changelog.html', 'Changelog')}</li><li><a href="${esc(links.repo)}">GitHub</a></li></ul><a class="m3-btn filled large rail-dl" href="${esc(links.download)}">${icon('download')}Download for Windows</a></div>`;
+  let h = `<div class="rail-site"><p class="rail-label">Material VM Labs</p><ul class="rail-list"><li>${a('index.html', 'Home')}</li><li><a href="${root}index.html#features">Features</a></li><li><a href="${root}index.html#how">How it works</a></li><li>${a('changelog.html', 'Changelog')}</li><li><a href="${esc(links.repo)}">GitHub</a></li></ul>${links.verified.ok ? `<a class="m3-btn filled large rail-dl" href="${esc(links.download)}" download>${icon('download')}Download ${esc(links.verified.version)} for Windows</a>` : `<a class="m3-btn outlined large rail-dl" href="${esc(links.download)}">${icon('download')}Releases</a>`}</div>`;
   h += `<p class="rail-label">Documentation</p><ul class="rail-list"><li>${a('guides.html', 'Guided tasks')}</li><li>${a('overview.html', 'All documentation')}</li>`;
   for (const cat of CATEGORY_ORDER) {
     const index = docs.find((d) => d.src === `${cat}/README.md`);
@@ -373,7 +374,7 @@ ${landing ? `<link rel="stylesheet" href="${root}assets/landing.css">\n<link rel
     <button type="button" class="palette-btn" aria-label="Commands and settings (Ctrl+Shift+F)" title="Commands and settings (Ctrl+Shift+F)">${icon('keyboard')}<span class="palette-label">Commands</span><kbd>Ctrl+Shift+F</kbd></button>
     <div class="lang-seg" role="group" aria-label="Language" data-i18n-attrs data-school-gated hidden><button type="button" data-lang-pick="en" lang="en" data-i18n-skip aria-pressed="true">EN</button><button type="button" data-lang-pick="yue" lang="zh-HK" data-i18n-skip aria-pressed="false" aria-label="廣東話">粵</button><button type="button" data-lang-pick="bi" lang="en" data-i18n-skip aria-pressed="false" aria-label="English and Cantonese">Both</button></div>
     <button type="button" class="icon-btn theme-btn" aria-label="Theme" title="Theme">${icon('theme')}</button>
-    <a class="m3-btn filled dl-btn" href="${esc(links.download)}">${icon('download')}Download</a>
+    ${links.verified.ok ? `<a class="m3-btn filled dl-btn" href="${esc(links.download)}" download aria-label="Download Material VM Labs ${esc(links.verified.version)} for Windows">${icon('download')}Download</a>` : `<a class="m3-btn outlined dl-btn" href="${esc(links.download)}">${icon('download')}Releases</a>`}
   </div>
   <nav class="tabstrip" aria-label="Open pages">
     <ul class="tabs">${tabs}</ul>
@@ -387,7 +388,7 @@ ${landing
   <div class="foot-grid">
     <div class="foot-brand"><span class="brand">${SITE_NAME}</span><p>Throwaway Windows and Linux lab machines for fresh-host build and installer tests.</p></div>
     <div><p class="foot-over">Docs</p>${foot('getting-started/index.html', 'Getting started')}${foot('building/index.html', 'Fresh builds')}${foot('runners/index.html', 'Runners')}${foot('reference/security.html', 'Security model')}${foot('guides.html', 'Guided tasks')}</div>
-    <div><p class="foot-over">Releases</p><a href="${esc(links.download)}">Latest release</a>${foot('changelog.html', 'Changelog')}<a href="${root}${PDF_FILE}">Phone-size PDF</a></div>
+    <div><p class="foot-over">Releases</p><a href="https://github.com/${esc(links.repoName)}/releases">Releases</a>${foot('changelog.html', 'Changelog')}<a href="${root}${PDF_FILE}">Phone-size PDF</a></div>
     <div><p class="foot-over">Source</p><a href="${esc(links.repo)}">GitHub repository</a><a href="${esc(links.repo)}/issues">Report an issue</a><a href="${esc(links.repo)}/blob/main/ROADMAP.md">Roadmap</a>${foot('tools.html', 'Site tools')}${foot('settings.html', 'Site settings')}</div>
   </div>
   <p class="foot-note">Documentation for version ${esc(version)}. Static site: nothing on it is fetched from the network except the dim sum surprise, which reads one dish and its photo from the public dim sum catalogue when it shows. Settings stay in this browser. Releases are not code-signed.</p>
@@ -665,6 +666,16 @@ function featureCards(docs) {
 }
 
 // The newest release in the public status records, stated with the time it was observed.
+function downloadButton(links, cls) {
+  const v = links.verified;
+  if (v.ok) return `<a class="m3-btn ${cls}" href="${esc(v.installer.url)}" download><span class="ms ic" data-icon="download" aria-hidden="true"></span>Download ${esc(v.version)} for Windows</a>`;
+  return `<a class="m3-btn ${cls.replace('filled', 'outlined')}" href="${esc(links.download)}"><span class="ms ic" data-icon="open_in_new" aria-hidden="true"></span>See the releases</a>`;
+}
+function downloadFacts(links) {
+  const v = links.verified;
+  if (!v.ok) return `<p class="dl-facts">No verified installer is published yet, so there is no direct download. The releases page lists every published build. Windows only; not code-signed.</p>`;
+  return `<p class="dl-facts">${esc(v.installer.name)} · version ${esc(v.version)} · Windows x64 · ${(v.installer.size / 1048576).toFixed(1)} MB · published ${esc(v.publishedAt.slice(0, 10))} · not code-signed, so Windows asks before running it.</p><p class="dl-facts">SHA-256 <code class="mono">${esc(v.installer.sha256)}</code>, the same digest GitHub publishes for this file, checked ${esc(v.verifiedAt.slice(0, 10))}.</p>`;
+}
 function releaseLine(status) {
   const r = (status && status.records || []).filter((x) => x.kind === 'release').sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
   if (!r) return `<p class="dl-release">${routeLabel('No published release is recorded yet. The download button opens the releases page on GitHub.', '仲未有已發佈嘅版本紀錄。下載掣會打開 GitHub 上面嘅發佈頁面。')}</p>`;
@@ -731,7 +742,11 @@ export function build() {
   let sourceRevision = null;
   try { sourceRevision = execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], {encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim(); } catch { /* no checkout */ }
   const status = publicSnapshot(sourceRevision);
-  const links = { status, repoName, repo: `https://github.com/${repoName}`, download: `https://github.com/${repoName}/releases/latest`, siteUrl, preview };
+  // A direct download only for a verified installer (scripts/release-manifest.mjs); otherwise the
+  // releases page, labelled as such.
+  const verified = readVerifiedRelease(ROOT, repoName);
+  const releasesPage = `https://github.com/${repoName}/releases`;
+  const links = { status, repoName, repo: `https://github.com/${repoName}`, download: verified.ok ? verified.installer.url : releasesPage, verified, siteUrl, preview };
   fs.rmSync(DIST, { recursive: true, force: true });
   fs.mkdirSync(DIST, { recursive: true });
 
@@ -757,6 +772,7 @@ export function build() {
   for (const p of HAND_PAGES) {
     const body = p.out === 'changelog.html' ? changelogBody() : p.canvas ? canvasPage(CANVASES, links, (from, to) => frames.push([from, to])) : p.boards ? boardPage(BOARDS, p.boards) : fs.readFileSync(path.join(SITE, 'pages', p.file), 'utf8')
       .replaceAll('{{pdf}}', PDF_FILE).replaceAll('{{version}}', esc(version))
+      .replaceAll('{{dlHero}}', downloadButton(links, 'filled xl glow')).replaceAll('{{dlBand}}', downloadButton(links, 'xl on-band filled')).replace('{{dlFacts}}', () => downloadFacts(links))
       .replaceAll('{{download}}', esc(links.download)).replaceAll('{{repo}}', esc(links.repo))
       .replace('{{doc-cards}}', () => landingDocCards(docs)).replace('{{provenance}}', () => provenance(version))
       .replace('{{feature-cards}}', () => featureCards(docs)).replace('{{release}}', () => releaseLine(links.status));

@@ -776,9 +776,12 @@ Status: **In progress**.
 
 ### Installer download button
 
-The Home page has a Download for Windows button that opens the latest release on GitHub, and says
-plainly that the files are not code-signed. A button that names the installer file and its version
-directly comes once a release has been verified on a real Windows host.
+The Home page has a direct **Download <version> for Windows** button only when
+`site/release-manifest.json` names a published release whose Windows installer was downloaded and
+matched GitHub's own SHA-256 digest (`node scripts/write-release-manifest.mjs <tag>` checks and
+writes it). The button uses that asset's own release URL, and the page shows the file name, size,
+version, date and SHA-256. Without a verified installer there is no download button: the page says
+so and links to the releases page. Not code-signed, and the page says so.
 
 Status: **In progress**.
 

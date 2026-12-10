@@ -525,7 +525,7 @@ OpenAPI、HAR、Insomnia 同 cURL import、十二種語言嘅 code snippet、app
 
 ### 安裝程式下載掣
 
-首頁有一個 Download for Windows（下載 Windows 版）掣，會打開 GitHub 上面最新嘅 release，仲會直講啲檔案冇 code signing。一個直接寫出安裝程式檔名同版本嘅掣，要等有個 release 喺真正嘅 Windows 主機上面驗證過先會有。
+淨係當 `site/release-manifest.json` 寫明一個已發佈嘅 release，而佢嘅 Windows 安裝程式下載咗之後同 GitHub 自己公佈嘅 SHA-256 摘要一樣（`node scripts/write-release-manifest.mjs <tag>` 會檢查同寫出嚟），首頁先會有一個直接嘅 **Download <版本> for Windows** 掣。個掣用嗰個檔案自己嘅 release 網址，頁面會顯示檔名、大小、版本、日期同 SHA-256。冇驗證過嘅安裝程式就冇下載掣：頁面會直講，並連去 releases 頁。冇 code signing，頁面亦會講。
 
 狀態：**進行中**。
 

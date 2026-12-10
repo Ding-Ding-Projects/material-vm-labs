@@ -35,6 +35,9 @@ First public release of Material VM Labs.
   an SSH host, built and disposed of on demand, with a timestamped log file for every step.
 - The app's own Postman collection (`collections/`) covers every HTTP API it serves or calls and ships as
   the read-only example collection of the API running machine, with Make a copy.
+- The site's Home page offers a direct installer download only for a release whose installer matched
+  GitHub's own SHA-256 digest; otherwise it says no verified installer is published and links to the
+  releases page.
 - The documentation site's Tools page has the API running machine: the same engine in the browser,
   scripts in a sandboxed frame without network access, and the browser's limits named where they apply.
 - The API running machine speaks HTTP/2 (per request or for all), gRPC from imported .proto files
