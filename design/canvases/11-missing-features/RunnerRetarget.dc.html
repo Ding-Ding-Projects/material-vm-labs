@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Retarget workflows to a lab machine runner</title>
+<title>Run your workflows on a lab machine runner</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&amp;display=swap">
 <style>
 body{margin:0}
 .g{position:relative;overflow:hidden;isolation:isolate;min-height:100vh;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;color:var(--ink);background:var(--bg)}
@@ -27,63 +27,153 @@ body{margin:0}
 .g .btn{min-height:48px;padding:0 24px;border-radius:999px;border:0;font-weight:650;display:inline-flex;align-items:center;gap:8px;transition:transform .2s,border-radius .25s}.g .btn:active{transform:scale(.96);border-radius:14px}
 .g .still *,.g .still{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){.g *{animation:none!important;transition:none!important}}
+.g .ms{font-family:'Material Symbols Rounded';font-weight:500;font-size:22px;line-height:1;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;user-select:none}
 .g .mono{font-family:'Roboto Mono',monospace;font-size:13px;line-height:20px}
 .g .eb{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.g .ib{width:44px;height:44px;border-radius:14px;border:0;display:grid;place-items:center;background:transparent;transition:background .2s,transform .2s}.g .ib:hover{background:var(--hov)}.g .ib:active{transform:scale(.92)}
+.g .tab{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:14px;border:0;background:transparent;white-space:nowrap;transition:background .2s}.g .tab:hover{background:var(--hov)}
+.g .chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:12px;font-size:13px;font-weight:600}
+.g .ring{animation:rg 1.8s ease-out infinite}@keyframes rg{0%{box-shadow:0 0 0 0 var(--glow)}100%{box-shadow:0 0 0 14px transparent}}
+.g .rise{animation:rs .45s cubic-bezier(.2,0,0,1) both}@keyframes rs{from{opacity:0;transform:translateY(24px) scale(.97)}}
+.g .spark path{stroke-dasharray:400;animation:dr 2.4s ease-out both}@keyframes dr{from{stroke-dashoffset:400}}
+
 </style>
 </helmet>
 <div class="g {{stillCls}}" style="{{vars}}">
 <div class="fld" aria-hidden="true"><div class="bl b1" style="background:{{seed}}"></div><div class="bl b2" style="background:#7c6cf2"></div><div class="bl b3" style="background:#f2a65a"></div></div>
-<div style="max-width:1320px;margin:0 auto;padding:48px 40px;display:flex;flex-direction:column;gap:28px">
-<header class="in" style="display:flex;flex-direction:column;gap:6px">
-<p class="eb">Runners · proposal</p>
-<h1 style="font-size:40px;line-height:46px;font-weight:760;letter-spacing:-.02em">Run your workflows on this runner</h1>
-<p style="color:var(--mute);max-width:720px">Adding a runner never changes your workflows. Convert makes a copy of each one with its Windows jobs moved here, setup steps added, and what the guest still needs listed.</p>
-</header>
-<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
-<section class="gl in" style="flex:999 1 620px;min-width:0;padding:28px;display:flex;flex-direction:column;gap:14px" aria-label="Jobs">
-<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
-<p style="font-size:20px;font-weight:720">owner/private-app · 3 workflows · 5 jobs</p>
-<span class="gl2" style="padding:6px 14px;font-weight:650">Runner proof-1 · online</span>
+<div class="gl in" style="margin:20px;border-radius:30px;display:flex;flex-direction:column;min-height:calc(100vh - 40px);overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:10px 12px 6px 18px;flex-wrap:wrap">
+<span aria-hidden="true" style="width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,{{seed}},#7c6cf2);display:grid;place-items:center;color:#fff"><span class="ms" style="font-size:18px">dns</span></span>
+<p style="font-weight:720">Material VM Labs</p>
+<span class="chip gl2" title="Version and last update" style="font-weight:500"><span class="ms" style="font-size:16px">verified</span>0.1.0 · updated 9 Dec 2026 23:41 EST</span>
+<span style="flex:1"></span>
+<button class="ib" aria-label="Minimise"><span class="ms">remove</span></button><button class="ib" aria-label="Maximise"><span class="ms">crop_square</span></button><button class="ib" aria-label="Close window"><span class="ms">close</span></button>
 </div>
-<sc-for list="{{jobs}}" as="j" hint-placeholder-count="5">
-<div class="gl2 in" style="padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-<label style="display:flex;gap:10px;align-items:center;flex:1 1 220px;min-width:0;font-weight:650"><input type="checkbox" checked="{{j.on}}" style="width:20px;height:20px;accent-color:{{seed}}">{{j.name}}</label>
-<span class="mono" style="color:var(--mute);text-decoration:{{j.strike}}">{{j.from}}</span>
-<span aria-hidden="true" style="color:var(--mute)">→</span>
-<span class="mono" style="font-weight:600;color:{{j.toColor}}">{{j.to}}</span>
+<div role="tablist" aria-label="Open tabs" style="display:flex;align-items:center;gap:4px;padding:0 12px 8px;overflow-x:auto">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="8">
+<button class="tab" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="background:{{t.bg}};color:{{t.fg}};font-weight:{{t.fw}}"><span class="ms" style="font-size:19px">{{t.icon}}</span>{{t.label}}<sc-if value="{{t.on}}" hint-placeholder-val="{{ false }}"><span class="ms" aria-label="Close tab" style="font-size:16px;opacity:.7">close</span></sc-if></button>
+</sc-for>
+<button class="ib" aria-label="New tab"><span class="ms">add</span></button><button class="ib" aria-label="Arrange tabs"><span class="ms">tab_group</span></button>
+</div>
+<div style="flex:1;display:flex;min-height:0">
+<nav aria-label="Destinations" style="flex:none;width:88px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:6px">
+<sc-for list="{{rail}}" as="r" hint-placeholder-count="6"><button onClick="{{r.pick}}" style="border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:{{r.fg}};min-height:56px"><span class="ms" style="width:56px;height:32px;border-radius:16px;display:grid;place-items:center;background:{{r.bg}};font-variation-settings:'FILL' {{r.fill}}">{{r.icon}}</span>{{r.label}}</button></sc-for>
+</nav>
+<main style="flex:1;min-width:0;display:flex;flex-direction:column;gap:20px;padding:8px 24px 24px 8px" onContextMenu="{{openMenu}}">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+<div style="display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0"><p class="eb">Runners · convert workflows</p><h1 style="font-size:30px;line-height:36px;font-weight:760;letter-spacing:-.015em">Run your workflows on proof-1</h1></div>
+<label class="gl2" style="flex:0 1 340px;min-width:200px;display:flex;align-items:center;gap:8px;padding:0 6px 0 14px;min-height:48px;border-radius:16px"><span class="ms" style="color:var(--mute)">search</span><input aria-label="Search this page" placeholder="Search this page" style="flex:1;min-width:0;border:0;background:transparent;outline:0"><button class="chip" aria-label="Regex builder" style="border:0;background:var(--tonal);color:var(--onTonal);font-family:'Roboto Mono',monospace">.*</button></label>
+<button class="chip gl2" onClick="{{openPalette}}" style="border:0;min-height:48px;border-radius:16px"><span class="ms" style="font-size:18px">keyboard_command_key</span>Ctrl+Shift+F</button>
+<div role="group" aria-label="Language" class="gl2" style="display:flex;padding:4px;border-radius:16px;gap:2px"><sc-for list="{{langs}}" as="l" hint-placeholder-count="3"><button onClick="{{l.pick}}" aria-pressed="{{l.on}}" style="border:0;min-height:40px;min-width:44px;padding:0 10px;border-radius:12px;font-weight:650;background:{{l.bg}};color:{{l.fg}}">{{l.label}}</button></sc-for></div>
+<button class="ib gl2" onClick="{{openNotes}}" aria-label="Notifications, 3 new" style="position:relative"><span class="ms">notifications</span><span style="position:absolute;top:6px;right:6px;min-width:18px;height:18px;border-radius:9px;background:#c2410c;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center">3</span></button>
+<button class="ib gl2" aria-label="Toy lock this page"><span class="ms">lock_open</span></button>
+<button class="ib gl2" aria-label="Dim sum surprise"><span class="ms">ramen_dining</span></button>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+<section class="gl rise" style="flex:2 1 600px;min-width:0;padding:22px;display:flex;flex-direction:column;gap:12px" aria-label="Workflows">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="ms" style="color:{{seed}};font-size:28px">account_tree</span><div style="flex:1;min-width:220px"><p style="font-size:19px;font-weight:740">owner/private-app → proof-1</p><p style="color:var(--mute)">3 workflows · 6 jobs · originals unchanged</p></div><button class="ib" aria-label="What is this?" style="width:36px;height:36px"><span class="ms" style="font-size:20px;color:var(--mute)">info</span></button><span class="chip" style="background:var(--okBg);color:var(--ok)"><span class="ring" style="width:8px;height:8px;border-radius:50%;background:var(--ok)"></span>Runner online</span></div>
+<div class="gl2" style="padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="ms" style="color:{{seed}}">done_all</span><span style="font-weight:650;flex:1">4 of 6 jobs selected</span><button class="chip" style="border:0;background:var(--tonal);color:var(--onTonal)">Select all Windows</button><button class="chip" style="border:0;background:var(--tonal);color:var(--onTonal)"><span class="ms" style="font-size:16px">ios_share</span>Export plan</button></div>
+<sc-for list="{{wfs}}" as="w" hint-placeholder-count="3">
+<div class="gl2 rise" style="padding:14px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="ms" style="color:var(--mute)">description</span><p class="mono" style="font-weight:600;flex:1">{{w.file}}</p><span class="ms" style="color:var(--mute)">arrow_forward</span><p class="mono" style="color:{{seed}};font-weight:600">{{w.copy}}</p><span class="chip" style="background:{{w.stBg}};color:{{w.stFg}}">{{w.state}}</span></div>
+<sc-for list="{{w.jobs}}" as="j" hint-placeholder-count="2"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--hov)"><span class="ms" style="color:{{j.c}};font-variation-settings:'FILL' 1">{{j.icon}}</span><span style="font-weight:650;min-width:120px">{{j.job}}</span><span class="mono" style="color:var(--mute);text-decoration:{{j.strike}}">{{j.from}}</span><span class="ms" style="color:var(--mute);font-size:18px">east</span><span class="mono" style="color:{{j.c}};font-weight:600;flex:1;min-width:200px">{{j.to}}</span><sc-for list="{{j.setup}}" as="s" hint-placeholder-count="1"><span class="chip" style="background:var(--tonal);color:var(--onTonal)"><span class="ms" style="font-size:16px">add_circle</span>{{s}}</span></sc-for></div></sc-for>
 </div>
 </sc-for>
 </section>
-<aside style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:20px">
-<section class="gl in" style="padding:24px;display:flex;flex-direction:column;gap:10px" aria-label="Guest dependencies">
-<p class="eb">Install in the guest first</p>
-<sc-for list="{{deps}}" as="d" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;gap:12px"><span>{{d.n}}</span><span style="font-weight:650;color:{{d.c}}">{{d.s}}</span></div></sc-for>
+<aside style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<section class="gl rise" style="padding:20px;display:flex;flex-direction:column;gap:10px" aria-label="Inside proof-1">
+<div style="display:flex;align-items:center;gap:8px"><p style="font-weight:720;font-size:17px;flex:1">Install inside proof-1</p><button class="ib" aria-label="What is this?" style="width:36px;height:36px"><span class="ms" style="font-size:20px;color:var(--mute)">info</span></button></div>
+<sc-for list="{{deps}}" as="d" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--hov)"><span class="ms {{d.cls}}" style="color:{{d.c}}">{{d.icon}}</span><div style="flex:1;min-width:0"><p style="font-weight:620">{{d.n}}</p><p style="font-size:12px;color:var(--mute)">{{d.s}}</p></div><div style="width:64px;height:6px;border-radius:3px;background:var(--track);overflow:hidden"><div class="{{d.bar}}" style="height:100%;width:{{d.p}};background:{{d.c}}"></div></div></div></sc-for>
 </section>
-<section class="gl in" style="padding:24px;display:flex;flex-direction:column;gap:12px" aria-label="Apply">
-<p style="color:var(--mute)">Your workflows stay as they are. A copy of each, build.lab-runner.yml, is pushed to the default branch and runs only when started by hand.</p>
-<sc-if value="{{review}}" hint-placeholder-val="{{ true }}"><button class="btn" style="background:{{seed}};color:#fff">Push 2 copies and run them</button></sc-if>
-<sc-if value="{{applied}}" hint-placeholder-val="{{ false }}"><p class="pop" style="font-weight:700;color:#0f7f5a">Pushed d35cc4a · 2 runs waiting for proof-1</p></sc-if>
+<section class="gl rise" style="padding:20px;display:flex;flex-direction:column;gap:12px" aria-label="Push and run">
+<div role="group" aria-label="Where the copies go" class="gl2" style="display:flex;padding:4px;border-radius:16px"><button style="flex:1;border:0;min-height:44px;border-radius:12px;font-weight:650;background:{{seed}};color:#fff">Default branch</button><button style="flex:1;border:0;min-height:44px;border-radius:12px;font-weight:650;background:transparent">Branch + PR</button></div>
+<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" checked="{{ true }}" style="width:20px;height:20px;accent-color:{{seed}}">Run by hand only (no double runs)</label>
+<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" checked="{{ true }}" style="width:20px;height:20px;accent-color:{{seed}}">Install guest tools first</label>
+<sc-if value="{{review}}" hint-placeholder-val="{{ true }}"><button class="btn" style="background:{{seed}};color:#fff;justify-content:center"><span class="ms">rocket_launch</span>Push 2 copies and run them</button></sc-if>
+<sc-if value="{{applied}}" hint-placeholder-val="{{ false }}"><div class="pop gl2" style="padding:14px;display:flex;gap:12px;align-items:center"><span class="ms" style="color:var(--ok);font-size:30px">task_alt</span><div><p style="font-weight:700">Pushed 5d47165 to main (read back)</p><p style="font-size:13px;color:var(--mute)">2 runs queued for proof-1 · Open in Actions</p></div></div></sc-if>
 </section>
 </aside>
 </div>
+</main>
 </div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--line)">
+<span class="chip" style="background:var(--okBg);color:var(--ok)"><span class="ring" style="width:8px;height:8px;border-radius:50%;background:var(--ok)"></span>Status Hub · all systems running</span>
+<span class="chip gl2"><span class="ms" style="font-size:16px">deployed_code_update</span>Update coming soon · 0.1.1 building<span style="width:80px;height:6px;border-radius:3px;background:var(--track);overflow:hidden;display:inline-block"><span class="flow" style="display:block;width:62%;height:100%"></span></span>62%</span>
+<svg class="spark" width="96" height="28" viewBox="0 0 96 28" role="img" aria-label="CPU over the last minute, 41 percent now"><path d="M0 20 L12 18 L24 22 L36 12 L48 15 L60 8 L72 13 L84 6 L96 10" fill="none" stroke="{{seed}}" stroke-width="2.5" stroke-linecap="round"></path></svg>
+<span style="flex:1"></span>
+<span class="chip gl2" title="Playfulness level">Playfulness 3 / 5</span>
+<button class="chip" onClick="{{openTour}}" style="border:0;background:{{seed}};color:#fff;min-height:40px;padding:0 16px"><span class="ms" style="font-size:18px">tour</span>Take a tour</button>
+</div>
+</div>
+<sc-if value="{{showPalette}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;background:var(--scrim);display:grid;place-items:start center;padding-top:120px;z-index:5" onClick="{{closeAll}}">
+<div class="gl rise" role="dialog" aria-label="Command palette" style="width:min(640px,92%);padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--gl2)">
+<div style="display:flex;align-items:center;gap:10px;padding:6px 10px"><span class="ms">search</span><p style="flex:1;font-size:18px">convert</p><span class="chip" style="background:var(--tonal);color:var(--onTonal);font-family:'Roboto Mono',monospace">.*</span></div>
+<sc-for list="{{palette}}" as="p" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:{{p.bg}}"><span class="ms" style="color:{{seed}}">{{p.icon}}</span><div style="flex:1;min-width:0"><p style="font-weight:650">{{p.t}}</p><p style="font-size:13px;color:var(--mute)">{{p.d}}</p></div><span class="chip gl2 mono">{{p.k}}</span></div></sc-for>
+</div></div>
+</sc-if>
+<sc-if value="{{showMenu}}" hint-placeholder-val="{{ false }}">
+<div class="gl rise" role="menu" aria-label="Context menu" style="position:absolute;left:46%;top:44%;width:300px;padding:8px;z-index:6;background:var(--gl2);border-radius:20px">
+<div style="display:flex;gap:6px;padding:4px 4px 8px;border-bottom:1px solid var(--line)"><span class="ms ib">content_copy</span><span class="ms ib">push_pin</span><span class="ms ib">lock</span><span class="ms ib">info</span></div>
+<sc-for list="{{menu}}" as="m" hint-placeholder-count="5"><div role="menuitem" style="display:flex;align-items:center;gap:12px;padding:10px 10px;border-radius:12px"><span class="ms" style="font-size:20px;color:{{m.c}}">{{m.icon}}</span><span style="flex:1;color:{{m.c}}">{{m.t}}</span><span class="mono" style="color:var(--mute)">{{m.k}}</span></div></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{showNotes}}" hint-placeholder-val="{{ false }}">
+<aside class="gl rise" aria-label="Notification centre" style="position:absolute;right:36px;top:120px;width:380px;padding:16px;z-index:6;display:flex;flex-direction:column;gap:10px;background:var(--gl2)">
+<div style="display:flex;align-items:center;justify-content:space-between"><p style="font-weight:720;font-size:18px">Notifications</p><button class="chip" onClick="{{closeAll}}" style="border:0;background:var(--tonal);color:var(--onTonal)">Mark all read</button></div>
+<sc-for list="{{notes}}" as="n" hint-placeholder-count="3"><div class="gl2" style="padding:12px 14px;display:flex;gap:12px"><span class="ms" style="color:{{n.c}}">{{n.icon}}</span><div><p style="font-weight:650">{{n.t}}</p><p style="font-size:13px;color:var(--mute)">{{n.d}}</p></div></div></sc-for>
+</aside>
+</sc-if>
+<sc-if value="{{showTour}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;background:var(--scrim);z-index:7" onClick="{{closeAll}}"></div>
+<div class="gl pop" role="dialog" aria-label="Take a tour" style="position:absolute;left:120px;top:180px;width:360px;padding:20px;z-index:8;display:flex;flex-direction:column;gap:10px;background:var(--gl2);box-shadow:0 0 0 4px {{seed}},0 30px 80px rgba(0,0,0,.3)">
+<p class="eb">Step 2 of 6</p><p style="font-weight:720;font-size:18px">Your workflows stay yours</p><p style="color:var(--mute)">Each workflow gets a copy beside it. Only Windows jobs move here, setup steps are added where a tool is missing, and nothing runs twice.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="background:var(--gl);min-height:44px">Back</button><button class="btn" style="background:transparent;min-height:44px">Skip this step</button><button class="btn" style="background:{{seed}};color:#fff;min-height:44px">Next</button></div>
+</div>
+</sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"seed": {"editor": "color", "default": "#0B7DA3", "options": ["#0B7DA3", "#5B4FD6", "#C23A75", "#0F7F5A"]}, "dark": {"editor": "boolean", "default": false}, "motion": {"editor": "boolean", "default": true}, "stage": {"editor": "enum", "options": ["review", "applied"], "default": "review"}, "$preview": {"width": 1440, "height": 980}}'>
+<script type="text/x-dc" data-dc-script data-props='{"seed": {"editor": "color", "default": "#0B7DA3", "options": ["#0B7DA3", "#5B4FD6", "#C23A75", "#0F7F5A"]}, "dark": {"editor": "boolean", "default": false}, "motion": {"editor": "boolean", "default": true}, "overlay": {"editor": "enum", "options": ["none", "palette", "menu", "notifications", "tour"], "default": "none"}, "stage": {"editor": "enum", "options": ["review", "applied"], "default": "review"}, "$preview": {"width": 1440, "height": 1040}}'>
 class Component extends DCLogic {
   renderVals() {
     const seed = this.props.seed ?? '#0B7DA3';
     const dark = this.props.dark ?? false;
     const motion = this.props.motion ?? true;
-    const vars = dark
-      ? `--seed:${seed};--ink:#e6f1f5;--mute:#9db3bd;--bg:#071019;--gl:rgba(18,32,44,.62);--gl2:rgba(30,48,62,.7);--edge:rgba(255,255,255,.08);--track:rgba(255,255,255,.12)`
-      : `--seed:${seed};--ink:#0d1f29;--mute:#4a5e68;--bg:#eef6f8;--gl:rgba(255,255,255,.64);--gl2:rgba(255,255,255,.82);--edge:rgba(255,255,255,.9);--track:rgba(13,31,41,.1)`;
-    const base = { seed, vars, stillCls: motion ? '' : 'still' };
+    const st = this.state || {};
+    const overlay = st.overlay ?? (this.props.overlay ?? 'none');
+    const lang = st.lang ?? 'en';
+    const activeTab = st.tab ?? 'runners';
+    const mix = (a, p, b) => 'color-mix(in srgb, ' + a + ' ' + p + '%, ' + b + ')';
+    const vars = (dark
+      ? `--ink:#e6f1f5;--mute:#a9bcc5;--bg:#071019;--gl:rgba(18,32,44,.66);--gl2:rgba(30,48,62,.86);--edge:rgba(255,255,255,.1);--track:rgba(255,255,255,.14);--hov:rgba(255,255,255,.08);--line:rgba(255,255,255,.1);--scrim:rgba(2,6,12,.55);--ok:#74e3a6;--okBg:rgba(47,213,154,.18);`
+      : `--ink:#0d1f29;--mute:#465a64;--bg:#eef6f8;--gl:rgba(255,255,255,.62);--gl2:rgba(255,255,255,.88);--edge:rgba(255,255,255,.9);--track:rgba(13,31,41,.1);--hov:rgba(13,31,41,.06);--line:rgba(13,31,41,.08);--scrim:rgba(20,30,40,.28);--ok:#0f6e3c;--okBg:rgba(15,110,60,.12);`)
+      + `--seed:${seed};--glow:${mix(seed, 50, 'transparent')};--tonal:${mix(seed, dark ? 36 : 16, dark ? '#0d1a24' : '#ffffff')};--onTonal:${dark ? '#ffffff' : mix(seed, 70, '#000')}`;
+    const L = { en: 0, yue: 1, both: 2 };
+    const word = (e, y) => [e, y, e + ' · ' + y][L[lang]];
+    const T = [['machines', 'computer', 'Machines', '機器'], ['runners', 'precision_manufacturing', 'Runners', '執行器'], ['receipts', 'receipt_long', 'Receipts', '收據'], ['media', 'album', 'Media', '媒體'], ['build', 'construction', 'Build', '建置'], ['tools', 'handyman', 'Tools', '工具'], ['docs', 'menu_book', 'Docs', '文件'], ['settings', 'settings', 'Settings', '設定']];
+    const pickTab = (id) => () => this.setState({ tab: id });
+    const tabs = T.map(([id, icon, e, y]) => { const on = id === activeTab; return { icon, label: word(e, y), on, pick: pickTab(id), bg: on ? 'var(--tonal)' : 'transparent', fg: on ? 'var(--onTonal)' : 'var(--ink)', fw: on ? 700 : 550 }; });
+    const rail = T.slice(0, 6).map(([id, icon, e, y]) => { const on = id === activeTab; return { icon, label: e, pick: pickTab(id), bg: on ? 'var(--tonal)' : 'transparent', fg: on ? 'var(--onTonal)' : 'var(--mute)', fill: on ? 1 : 0 }; });
+    const langs = [['en', 'EN'], ['yue', '粵'], ['both', 'EN+粵']].map(([id, label]) => ({ label, on: id === lang, pick: () => this.setState({ lang: id }), bg: id === lang ? seed : 'transparent', fg: id === lang ? '#fff' : 'var(--ink)' }));
+    const set = (o) => () => this.setState({ overlay: o });
+    const palette = [["account_tree", "Convert workflows for this runner", "mvl runner convert", "Ctrl+Shift+C"], ["play_circle", "Run the copies now", "Needs them on the default branch", "—"], ["install_desktop", "Install guest tools in proof-1", "winget, then Chocolatey", "—"], ["precision_manufacturing", "Add a runner", "Private repositories only", "Ctrl+R"], ["tour", "Take a tour of this page", "5 steps", "F1"]].map((p, i) => ({ icon: p[0], t: p[1], d: p[2], k: p[3], bg: i === 0 ? 'var(--tonal)' : 'transparent' }));
+    const menu = [["content_copy", "Copy name", "Ctrl+C", 0], ["open_in_new", "Open in new tab", "Ctrl+Enter", 0], ["edit_note", "Open in your editor", "Ctrl+E", 0], ["ios_share", "Export as JSON, CSV, Markdown", "Ctrl+Shift+E", 0], ["delete_forever", "Delete… (two keys)", "Del", 1]].map((m) => ({ icon: m[0], t: m[1], k: m[2], c: m[3] ? '#c2410c' : 'var(--ink)' }));
+    const notes = [['check_circle', 'proof-1 is ready', 'Created in 18 min · .NET SDK installed for you', 'var(--ok)'], ['deployed_code_update', 'Update coming soon', '0.1.1 is building: job 3 of 5, Package installer', seed], ['cleaning_services', 'Did you clean the mess yet?', '3 machines have been idle for 3 days', '#b4570e']].map(([icon, t, d, c]) => ({ icon, t, d, c }));
+    const base = { seed, vars, stillCls: motion ? '' : 'still', tabs, rail, langs, palette, menu, notes,
+      showPalette: overlay === 'palette', showMenu: overlay === 'menu', showNotes: overlay === 'notifications', showTour: overlay === 'tour',
+      openPalette: set('palette'), openNotes: set('notifications'), openTour: set('tour'), closeAll: set('none'),
+      openMenu: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ overlay: 'menu' }); } };
     const stage = this.props.stage ?? 'review';
-    const J = [['build / windows', 'windows-latest', true], ['build / installer', 'windows-2025', true], ['test / unit', 'windows-latest', true], ['pages / deploy', 'ubuntu-24.04', false], ['release / publish', 'windows-latest', true]];
-    const jobs = J.map(([name, from, on]) => ({ name, from, on, to: on ? '[self-hosted, windows, material-vm-labs]' : 'unchanged (Linux job)', strike: on ? 'line-through' : 'none', toColor: on ? seed : 'var(--mute)' }));
-    const deps = [['Node.js 22', 'setup step added'], ['.NET 8 SDK', 'setup step added'], ['Visual Studio Build Tools', 'install in guest'], ['PowerShell 7', 'install in guest']].map(([n, s]) => ({ n, s, c: s === 'setup step added' ? '#0f7f5a' : '#b4570e' }));
-    return { ...base, jobs, deps, review: stage === 'review', applied: stage === 'applied' };
+    const J = (job, from, to, setup, ok) => ({ job, from, to, setup, icon: ok ? 'check_circle' : 'remove_circle', c: ok ? seed : 'var(--mute)', strike: ok ? 'line-through' : 'none' });
+    const lab = '[self-hosted, windows, material-vm-labs, mvl-proof]';
+    const wfs = [
+      { file: 'build.yml', copy: 'build.lab-runner.yml', jobs: [J('windows', 'windows-latest', lab, ['setup-dotnet'], 1), J('matrix', 'matrix.os: windows-latest', lab + ' · Windows entry only', ['setup-python'], 1), J('docs', 'ubuntu-24.04', 'kept: Linux job', [], 0)] },
+      { file: 'installer.yml', copy: 'installer.lab-runner.yml', jobs: [J('installer', 'windows-2025', lab, ['setup-node'], 1), J('sign-check', 'windows-latest', lab, [], 1)] },
+      { file: 'shared.yml', copy: 'not copied', jobs: [J('x', 'workflow_call', 'kept: reusable workflow', [], 0)] }
+    ].map((w) => ({ ...w, state: w.copy === 'not copied' ? 'skipped' : stage === 'applied' ? 'pushed' : 'new copy', stBg: w.copy === 'not copied' ? 'var(--hov)' : 'var(--tonal)', stFg: w.copy === 'not copied' ? 'var(--mute)' : 'var(--onTonal)' }));
+    const D = [['Visual Studio Build Tools', 'winget · Microsoft.VisualStudio.2022.BuildTools', 'installed'], ['PowerShell 7', 'winget · Microsoft.PowerShell', 'installed'], ['WiX Toolset', 'winget, then Chocolatey', 'installing'], ['CMake', 'already present', 'present'], ['Docker', 'needs nested virtualization; use a hosted runner', 'not possible']];
+    const deps = D.map(([n, s, st]) => ({ n, s, icon: st === 'installing' ? 'progress_activity' : st === 'not possible' ? 'block' : 'check_circle', c: st === 'not possible' ? '#b4570e' : st === 'installing' ? seed : 'var(--ok)', p: st === 'installing' ? '55%' : '100%', bar: st === 'installing' ? 'flow' : '', cls: st === 'installing' ? 'pop' : '' }));
+    return { ...base, wfs, deps, review: stage === 'review', applied: stage === 'applied' };
   }
 }
 </script>

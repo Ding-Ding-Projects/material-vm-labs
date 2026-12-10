@@ -867,7 +867,7 @@
    "w": 360,
    "page": "uh-features",
    "fill": "yellow",
-   "text": "The repository-side required features in one place, so they are on the canvas.\n\nShows: a release with its files (Setup.exe, RELEASES, full and delta .nupkg), workflow start, finish and duration in UTC, line counts counted by the release workflow, a dim sum code name with its public photo reference; the tabbed README; one-command entry points (build.bat, build-installer.bat, download-dependencies.bat, mvl.bat with the setup TUI); the records files the repository carries; the layout workaround matrix (viewport, language, theme, scale) for built surfaces; and the pre-dewed screen recording slot.\n\nTry: switch README tabs. Tweaks seed, dark, motion, stage (loaded, empty: matrix not run).\n\nTimes and counts are illustrative, not real release data. File names are the real ones in the repository."
+   "text": "The repository-side required features in one place, so they are on the canvas.\n\nShows: a release with its files (Setup.exe, RELEASES, full and delta .nupkg), workflow start, finish and duration in UTC, line counts counted by the release workflow, a dim sum code name with its public photo reference; the tabbed README; one-command entry points (build.bat, build-installer.bat, download-dependencies.bat, mvl.bat with the setup TUI); the records files the repository carries; the layout workaround matrix (viewport, language, theme, scale) for built surfaces; and the committed screen recording slot.\n\nTry: switch README tabs. Tweaks seed, dark, motion, stage (loaded, empty: matrix not run).\n\nTimes and counts are illustrative, not real release data. File names are the real ones in the repository."
   },
   "t_uh-features": {
    "x": 0,

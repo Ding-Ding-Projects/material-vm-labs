@@ -2,12 +2,12 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-10T04:31:57Z"
+  "at": "2026-12-10T04:51:58Z"
  },
  "title": "Material VM Labs missing features",
  "launch": {
   "view": "canvas",
-  "page": "fixes"
+  "page": "uh"
  },
  "pages": [
   {
@@ -19,8 +19,8 @@
    "name": "Missing features to build"
   },
   {
-   "id": "inventory",
-   "name": "Completeness"
+   "id": "uh",
+   "name": "Required features"
   }
  ],
  "boards": {
@@ -28,7 +28,7 @@
    "x": 0,
    "y": 0,
    "w": 1440,
-   "h": 980,
+   "h": 1000,
    "title": "Lab machine creation: the .NET SDK installs itself",
    "page": "fixes",
    "is_interactive": true,
@@ -38,7 +38,7 @@
    "x": 1960,
    "y": 0,
    "w": 1440,
-   "h": 980,
+   "h": 1040,
    "title": "Runner for a private repository: retarget workflows",
    "page": "fixes",
    "is_interactive": true,
@@ -48,7 +48,7 @@
    "x": 0,
    "y": 0,
    "w": 1440,
-   "h": 980,
+   "h": 1000,
    "title": "Scheduled settings: HTTPS and Home Assistant sources",
    "page": "build",
    "is_interactive": true,
@@ -58,7 +58,7 @@
    "x": 1960,
    "y": 0,
    "w": 1440,
-   "h": 980,
+   "h": 1000,
    "title": "Ollama guided installer",
    "page": "build",
    "is_interactive": true,
@@ -66,9 +66,9 @@
   },
   "TypeInputs.dc.html": {
    "x": 0,
-   "y": 1100,
+   "y": 1400,
    "w": 1440,
-   "h": 980,
+   "h": 1000,
    "title": "Type generator: JSON Schema, TypeScript and GraphQL input",
    "page": "build",
    "is_interactive": true,
@@ -76,9 +76,9 @@
   },
   "SuperConfirmAll.dc.html": {
    "x": 1960,
-   "y": 1100,
+   "y": 1400,
    "w": 1440,
-   "h": 980,
+   "h": 1000,
    "title": "Two-key super confirmation on every destructive action",
    "page": "build",
    "is_interactive": true,
@@ -86,21 +86,31 @@
   },
   "CollapsibleSearch.dc.html": {
    "x": 0,
-   "y": 2200,
+   "y": 2800,
    "w": 1440,
-   "h": 980,
+   "h": 1000,
    "title": "Collapsible search rows on every page",
    "page": "build",
    "is_interactive": true,
    "expand": "fill"
   },
-  "Completeness.dc.html": {
+  "FeatureAtlas.dc.html": {
    "x": 0,
    "y": 0,
    "w": 1440,
-   "h": 1100,
+   "h": 7200,
+   "title": "Every required feature with its real status",
+   "page": "uh",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Completeness.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
    "title": "Completeness inventory: real finished, partial and unbuilt counts",
-   "page": "inventory",
+   "page": "uh",
    "is_interactive": true,
    "expand": "fill"
   }
@@ -113,6 +123,7 @@
   "TypeInputs.dc.html",
   "SuperConfirmAll.dc.html",
   "CollapsibleSearch.dc.html",
+  "FeatureAtlas.dc.html",
   "Completeness.dc.html"
  ],
  "notes": {
@@ -132,13 +143,13 @@
    "maxW": 3760,
    "page": "build"
   },
-  "t_inventory": {
+  "t_uh": {
    "x": 0,
    "y": -300,
-   "text": "Completeness",
+   "text": "Required features",
    "kind": "title1",
    "maxW": 3760,
-   "page": "inventory"
+   "page": "uh"
   },
   "s_Main": {
    "x": 1520,
@@ -146,7 +157,7 @@
    "w": 360,
    "page": "fixes",
    "fill": "teal",
-   "text": "Fix: Lab machine creation used to stop with 'needs the .NET SDK'.\n\nShows: the create flow now installing the .NET 8 SDK dependency for you: look, download Microsoft's dotnet-install.ps1, check its Microsoft signature, install per user, build guest Setup, continue.\n\nTry: Tweaks stage (installing, success, failed), seed, dark, motion (off stills the field, flowing bar, pops and the failure shake).\n\nStands for: Install-MvlDotnetSdk in src/MaterialVmLabs/Private/DotnetSdk.ps1, pushed at c8c9ed9; winget then Chocolatey are the fallback routes.\n\nUnbuilt/unverified: the manager does not yet show these steps as a card (it streams the same lines as text); not run on a real Windows host."
+   "text": "Fix: Lab machine creation used to stop with 'needs the .NET SDK'.\n\nShows: the create flow now installing the .NET 8 SDK dependency for you: look, download Microsoft's dotnet-install.ps1, check its Microsoft signature, install per user, build guest Setup, continue.\n\nTry: Tweaks stage (installing, success, failed), seed, dark, motion (off stills the field, flowing bar, pops and the failure shake).\n\nStands for: Install-MvlDotnetSdk in src/MaterialVmLabs/Private/DotnetSdk.ps1, pushed at c8c9ed9; winget then Chocolatey are the fallback routes.\n\nUnbuilt/unverified: the manager does not yet show these steps as a card (it streams the same lines as text); not run on a real Windows host.\n\nEvery board is the full app shell: title bar with version and update time, every tab open, nav rail, regex search, Ctrl+Shift+F palette with live toggles, language EN/Cantonese/both, notifications, toy lock, dim sum, Status Hub, Update coming soon, live chart, playfulness, Take a tour, and a context menu on right-click."
   },
   "s_RunnerRetarget": {
    "x": 3480,
@@ -154,7 +165,7 @@
    "w": 360,
    "page": "fixes",
    "fill": "teal",
-   "text": "Built for the owner's runner request: mvl runner convert makes a copy of each workflow.\n\nShows: each job, its current runs-on and the lab machine runner labels it moves to, the setup steps added and the tools the guest still needs.\n\nTry: Tweaks stage (review, applied), seed, dark, motion.\n\nStands for: src/workflow-convert and RunnerConvert.ps1. Copies (name.lab-runner.yml) are pushed to the default branch and run by hand; --run starts them. Unbuilt: installing guest tools, matrix jobs, this manager screen; not run on a real Windows host."
+   "text": "Built for the owner's runner request: mvl runner convert makes a copy of each workflow.\n\nShows: each job, its current runs-on and the lab machine runner labels it moves to, the setup steps added and the tools the guest still needs.\n\nTry: Tweaks stage (review, applied), seed, dark, motion.\n\nStands for: src/workflow-convert and RunnerConvert.ps1. Copies (name.lab-runner.yml) are pushed to the default branch and run by hand; --run starts them. Unbuilt: installing guest tools, matrix jobs, this manager screen; not run on a real Windows host.\n\nEvery board is the full app shell: title bar with version and update time, every tab open, nav rail, regex search, Ctrl+Shift+F palette with live toggles, language EN/Cantonese/both, notifications, toy lock, dim sum, Status Hub, Update coming soon, live chart, playfulness, Take a tour, and a context menu on right-click."
   },
   "s_ScheduledSources": {
    "x": 1520,
@@ -162,7 +173,7 @@
    "w": 360,
    "page": "build",
    "fill": "teal",
-   "text": "scheduled-settings gap: HTTPS and Home Assistant sources are unbuilt.\n\nShows: the Sources list with Local rules (built), HTTPS JSON source and Home Assistant entity source, each with test, last read and exact error.\n\nTry: Tweaks stage (loaded, testing, error), seed, dark, motion.\n\nUnbuilt: both remote sources; main-process fetch with validated IPC still to write."
+   "text": "scheduled-settings gap: HTTPS and Home Assistant sources are unbuilt.\n\nShows: the Sources list with Local rules (built), HTTPS JSON source and Home Assistant entity source, each with test, last read and exact error.\n\nTry: Tweaks stage (loaded, testing, error), seed, dark, motion.\n\nUnbuilt: both remote sources; main-process fetch with validated IPC still to write.\n\nEvery board is the full app shell: title bar with version and update time, every tab open, nav rail, regex search, Ctrl+Shift+F palette with live toggles, language EN/Cantonese/both, notifications, toy lock, dim sum, Status Hub, Update coming soon, live chart, playfulness, Take a tour, and a context menu on right-click."
   },
   "s_OllamaInstaller": {
    "x": 3480,
@@ -170,39 +181,47 @@
    "w": 360,
    "page": "build",
    "fill": "teal",
-   "text": "ollama-suite gap: the guided installer is unbuilt.\n\nShows: a four-step guided installer: detect, download official OllamaSetup.exe with SHA-256, install for you, start and check the API.\n\nTry: Tweaks stage (detect, installing, done, failed), seed, dark, motion.\n\nUnbuilt: the installer route in the Ollama tool."
+   "text": "ollama-suite gap: the guided installer is unbuilt.\n\nShows: a four-step guided installer: detect, download official OllamaSetup.exe with SHA-256, install for you, start and check the API.\n\nTry: Tweaks stage (detect, installing, done, failed), seed, dark, motion.\n\nUnbuilt: the installer route in the Ollama tool.\n\nEvery board is the full app shell: title bar with version and update time, every tab open, nav rail, regex search, Ctrl+Shift+F palette with live toggles, language EN/Cantonese/both, notifications, toy lock, dim sum, Status Hub, Update coming soon, live chart, playfulness, Take a tour, and a context menu on right-click."
   },
   "s_TypeInputs": {
    "x": 1520,
-   "y": 1100,
+   "y": 1400,
    "w": 360,
    "page": "build",
    "fill": "teal",
-   "text": "quicktype-studio gap: JSON Schema, TypeScript and GraphQL input are unbuilt.\n\nShows: input kind picker with four kinds, source pane, target picker and output.\n\nTry: Tweaks input (json, schema, typescript, graphql), seed, dark, motion.\n\nUnbuilt: the three new input parsers."
+   "text": "quicktype-studio gap: JSON Schema, TypeScript and GraphQL input are unbuilt.\n\nShows: input kind picker with four kinds, source pane, target picker and output.\n\nTry: Tweaks input (json, schema, typescript, graphql), seed, dark, motion.\n\nUnbuilt: the three new input parsers.\n\nEvery board is the full app shell: title bar with version and update time, every tab open, nav rail, regex search, Ctrl+Shift+F palette with live toggles, language EN/Cantonese/both, notifications, toy lock, dim sum, Status Hub, Update coming soon, live chart, playfulness, Take a tour, and a context menu on right-click."
   },
   "s_SuperConfirmAll": {
    "x": 3480,
-   "y": 1100,
+   "y": 1400,
    "w": 360,
    "page": "build",
    "fill": "teal",
-   "text": "super-confirmation gap: today only type-the-name.\n\nShows: the two-key super confirmation (type the name, then hold the second key) applied to delete machine, reset to baseline, delete media, remove runner, clear history.\n\nTry: Tweaks stage (idle, armed, done), seed, dark, motion.\n\nUnbuilt: the second key on every destructive action."
+   "text": "super-confirmation gap: today only type-the-name.\n\nShows: the two-key super confirmation (type the name, then hold the second key) applied to delete machine, reset to baseline, delete media, remove runner, clear history.\n\nTry: Tweaks stage (idle, armed, done), seed, dark, motion.\n\nUnbuilt: the second key on every destructive action.\n\nEvery board is the full app shell: title bar with version and update time, every tab open, nav rail, regex search, Ctrl+Shift+F palette with live toggles, language EN/Cantonese/both, notifications, toy lock, dim sum, Status Hub, Update coming soon, live chart, playfulness, Take a tour, and a context menu on right-click."
   },
   "s_CollapsibleSearch": {
    "x": 1520,
-   "y": 2200,
+   "y": 2800,
    "w": 360,
    "page": "build",
    "fill": "teal",
-   "text": "collapse-filters gap: collapsible search rows on the other pages are planned.\n\nShows: Receipts, Media and Runners pages with the search row folded into an icon button that expands with the regex builder.\n\nTry: Tweaks open, seed, dark, motion.\n\nUnbuilt: the fold on those three pages."
+   "text": "collapse-filters gap: collapsible search rows on the other pages are planned.\n\nShows: Receipts, Media and Runners pages with the search row folded into an icon button that expands with the regex builder.\n\nTry: Tweaks open, seed, dark, motion.\n\nUnbuilt: the fold on those three pages.\n\nEvery board is the full app shell: title bar with version and update time, every tab open, nav rail, regex search, Ctrl+Shift+F palette with live toggles, language EN/Cantonese/both, notifications, toy lock, dim sum, Status Hub, Update coming soon, live chart, playfulness, Take a tour, and a context menu on right-click."
   },
   "s_Completeness": {
+   "x": 3480,
+   "y": 0,
+   "w": 360,
+   "page": "uh",
+   "fill": "teal",
+   "text": "completeness-parity: the real roadmap counts on 2026-12-09, plus what was built and pushed today.\n\nShows: finished, partial and unbuilt per feature group, with the next batch named.\n\nTry: Tweaks filter (all, partial, unbuilt), seed, dark, motion.\n\nNever says complete; counts come from ROADMAP.md, not invented.\n\nEvery board is the full app shell: title bar with version and update time, every tab open, nav rail, regex search, Ctrl+Shift+F palette with live toggles, language EN/Cantonese/both, notifications, toy lock, dim sum, Status Hub, Update coming soon, live chart, playfulness, Take a tour, and a context menu on right-click."
+  },
+  "s_FeatureAtlas": {
    "x": 1520,
    "y": 0,
    "w": 360,
-   "page": "inventory",
+   "page": "uh",
    "fill": "teal",
-   "text": "completeness-parity: the real counts from ROADMAP.md on 2026-12-09.\n\nShows: finished, partial and unbuilt per feature group, with the next batch named.\n\nTry: Tweaks filter (all, partial, unbuilt), seed, dark, motion.\n\nNever says complete; counts come from ROADMAP.md, not invented."
+   "text": "Required features page: all 121 catalogue ids that apply to Material VM Labs.\n\nShows: a status ring and per-group bars, then one card per feature with id, applies-to, the roadmap gap and the covering board.\n\nTry: click a status in the legend or a group bar to filter; Clear filters; Tweaks status, seed, dark, motion, overlay (palette, context menu, notifications, tour).\n\nStatus comes from ROADMAP.md lines on 2026-12-09: 5 built, 84 partly built, 6 unbuilt, 26 not in the roadmap.\n\nEvery board is the full app shell: title bar with version and update time, every tab open, nav rail, regex search, Ctrl+Shift+F palette with live toggles, language EN/Cantonese/both, notifications, toy lock, dim sum, Status Hub, Update coming soon, live chart, playfulness, Take a tour, and a context menu on right-click."
   }
  },
  "designSystems": []
