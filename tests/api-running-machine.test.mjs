@@ -210,7 +210,7 @@ test('main-process handlers keep secrets sealed and gate scripts behind trust', 
   assert.deepEqual(st.environments[0].values[1], { key: 'pw', type: 'secret', enabled: true, value: '', set: true });
   assert.ok(!fs.readFileSync(path.join(dir, 'api-workspace.json'), 'utf8').includes('hunter2-secret'));
   assert.ok(!fs.readFileSync(path.join(dir, 'api-secrets.json'), 'utf8').includes('hunter2-secret'));
-  const c = st.collections[0];
+  const c = st.collections.find((x) => !x.readOnly);
   const first = await call('api:send', { collectionId: c.id, itemId: c.item[0].id });
   assert.equal(first.ok, true, first.error); assert.match(first.response.scriptsSkipped, /trust them first/);
   assert.equal(JSON.parse(first.response.body).body, 'user=kim');
@@ -230,6 +230,18 @@ test('main-process handlers keep secrets sealed and gate scripts behind trust', 
   assert.equal(JSON.parse(pm.text).info.schema, core.SCHEMA_V21);
   const st2 = await call('api:state');
   assert.equal(st2.history.length, 2);
+  // The app's own collection ships as the read-only example.
+  const ex = st2.collections[0];
+  assert.equal(ex.id, st2.meta.exampleId); assert.equal(ex.readOnly, true); assert.equal(ex.info.name, 'Material VM Labs');
+  assert.match((await call('api:save-collection', ex)).error, /read-only/);
+  assert.match((await call('api:delete-collection', ex.id)).error, /cannot be deleted/);
+  const copy = await call('api:copy-example');
+  const st3 = await call('api:state');
+  const mine = st3.collections.find((x) => x.id === copy.id);
+  assert.equal(mine.info.name, 'Material VM Labs (my copy)'); assert.ok(!mine.readOnly); assert.ok(st3.settings.trustedScripts.includes(copy.id));
+  const envr = await call('api:example-environment');
+  const st4 = await call('api:state');
+  assert.deepEqual(st4.environments.find((e) => e.id === envr.id).values.find((v) => v.key === 'githubToken'), { key: 'githubToken', type: 'secret', enabled: true, value: '', set: false });
   assert.equal((await call('api:delete-collection', c.id)).ok, true);
   reg.stop();
 });
@@ -321,4 +333,36 @@ test('mvl api run reads the environment from standard input with -e -', async ()
   const { spawn } = await import('node:child_process');
   const r = await new Promise((resolve) => { const ch = spawn(process.execPath, [path.join(root, 'src/api-cli/run.mjs'), 'run', path.join(dir, 'c.json'), '-e', '-']); let stdout = '', stderr = ''; ch.stdout.on('data', (c) => { stdout += c; }); ch.stderr.on('data', (c) => { stderr += c; }); ch.on('close', (status) => resolve({ status, stdout, stderr })); ch.stdin.end(JSON.stringify({ name: 'in', values: [{ key: 'k', value: 'v' }] })); });
   assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /✓ env/);
+});
+
+test('the example collection: every request builds, and the approval page requests pass against the real server', async () => {
+  const c = core.normalizeCollection(fs.readFileSync(path.join(root, 'collections/material-vm-labs.postman_collection.json'), 'utf8')).collection;
+  const env = core.normalizeEnvironment(fs.readFileSync(path.join(root, 'collections/material-vm-labs.postman_environment.json'), 'utf8'));
+  assert.deepEqual(env.values.filter((v) => v.type === 'secret').map((v) => [v.key, v.value]), [['githubToken', ''], ['haToken', '']]);
+  const all = [...core.walk(c.item, [c])];
+  assert.ok(all.length >= 15);
+  for (const { item, parents } of all) {
+    assert.ok((item.response || []).length >= 1, item.name + ' has an example');
+    assert.ok(engine.scriptOf(item.event, 'test'), item.name + ' has tests');
+    const b = core.buildRequest(item, parents, core.makeScope({ environment: env.values, collection: c.variable }));
+    assert.deepEqual(b.missing, [], item.name);
+  }
+  // The generated file is what the builder writes.
+  const before = fs.readFileSync(path.join(root, 'collections/material-vm-labs.postman_collection.json'), 'utf8');
+  const { execFileSync } = await import('node:child_process');
+  execFileSync(process.execPath, [path.join(root, 'scripts/build-postman-collection.mjs')]);
+  assert.equal(fs.readFileSync(path.join(root, 'collections/material-vm-labs.postman_collection.json'), 'utf8'), before, 'the committed collection is up to date');
+  // The whitelist approval page is the app's own HTTP API: run that folder's requests against it.
+  const approval = require(path.join(root, 'companion/src/shared/minecraft-whitelist-approval.js'));
+  const srv = await approval.createVisitorServer({ redeem: async () => ({ ok: false, message: 'no' }) });
+  try {
+    const values = env.values.map((v) => (v.key === 'approvalUrl' ? Object.assign({}, v, { value: 'http://127.0.0.1:' + srv.port }) : v));
+    const run = await engine.runCollection({ collection: c, environment: { name: 'local', values }, folder: 'Minecraft', sendOpts: { timeoutMs: 5000 } });
+    const mine = run.executions.filter((e) => /Whitelist approval/.test(e.name));
+    assert.equal(mine.length, 2);
+    for (const e of mine) assert.ok(e.tests.length && e.tests.every((t) => t.passed), e.name + ': ' + JSON.stringify(e.tests));
+  } finally { await srv.close(); }
+  // Its saved examples drive the mock server at once.
+  const m = await engine.startMock(c);
+  try { const r = await fetch(m.url + '/api/version'); assert.equal(r.status, 200); assert.deepEqual(await r.json(), { version: '0.12.0' }); } finally { await m.stop(); }
 });

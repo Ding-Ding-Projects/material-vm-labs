@@ -10,23 +10,7 @@
 <helmet>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&amp;display=swap">
 <style>
-body{margin:0}
-.g{position:relative;overflow:hidden;isolation:isolate;min-height:100vh;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;color:var(--ink);background:var(--bg)}
-.g *{box-sizing:border-box}.g button,.g input,.g select{font:inherit;color:inherit}.g button{cursor:pointer}
-.g h1,.g h2,.g h3,.g p,.g ol,.g ul{margin:0;padding:0}.g li{list-style:none}
-.g :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
-.g .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}.g .bl{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(70px);opacity:.55}
-.g .b1{width:50%;left:-12%;top:-20%;animation:d1 26s ease-in-out infinite alternate}.g .b2{width:42%;right:-10%;top:6%;animation:d2 32s ease-in-out infinite alternate}.g .b3{width:46%;left:30%;bottom:-30%;animation:d1 29s ease-in-out infinite alternate-reverse}
-@keyframes d1{to{transform:translate(14%,10%) scale(1.15)}}@keyframes d2{to{transform:translate(-16%,8%) scale(.88)}}
-.g .gl{background:var(--gl);backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),0 24px 60px -24px rgba(0,30,50,.35);border-radius:32px}
-.g .gl2{background:var(--gl2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px var(--edge);border-radius:24px}
-.g .in{animation:inn .6s cubic-bezier(.2,0,0,1) both}@keyframes inn{from{opacity:0;transform:translateY(18px) scale(.985)}}
-.g .flow{background:linear-gradient(90deg,var(--seed),#6ad1e3,var(--seed));background-size:200% 100%;animation:fl 1.6s linear infinite}@keyframes fl{to{background-position:-200% 0}}
-.g .pop{animation:pp .7s cubic-bezier(.3,1.6,.5,1) both}@keyframes pp{from{transform:scale(.4);opacity:0}}
-.g .shake{animation:sk .5s cubic-bezier(.36,.07,.19,.97) both}@keyframes sk{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-.g .btn{min-height:48px;padding:0 24px;border-radius:999px;border:0;font-weight:650;display:inline-flex;align-items:center;gap:8px;transition:transform .2s,border-radius .25s}.g .btn:active{transform:scale(.96);border-radius:14px}
-.g .still *,.g .still{animation:none!important;transition:none!important}
-@media (prefers-reduced-motion:reduce){.g *{animation:none!important;transition:none!important}}
+/*GLASS*/
 .g .ms{font-family:'Material Symbols Rounded';font-weight:500;font-size:22px;line-height:1;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;user-select:none}
 .g .mono{font-family:'Roboto Mono',monospace;font-size:13px;line-height:20px}
 .g .eb{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
@@ -121,6 +105,29 @@ pm.collectionVariables.set("machineIp", pm.response.json().ip);</pre>
 <sc-for list="{{formats}}" as="f" hint-placeholder-count="6"><span class="chip gl2">{{f}}</span></sc-for>
 </section>
 </sc-if>
+<sc-if value="{{showSnip}}" hint-placeholder-val="{{ false }}">
+<section class="gl pop" aria-label="Code snippet generator" style="padding:18px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="ms" style="color:{{seed}}">code</span><p style="font-weight:720;flex:1">Code snippet generator</p><span class="chip gl2">Scope: folder "Machines" · 4 requests</span></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{langs}}" as="l" hint-placeholder-count="12"><span class="chip" style="min-height:32px;background:{{l.bg}};color:{{l.fg}};font-weight:{{l.fw}}">{{l.t}}</span></sc-for></div>
+<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center"><sc-for list="{{snipOpts}}" as="o" hint-placeholder-count="3"><span style="display:flex;align-items:center;gap:8px;min-height:48px"><span style="width:40px;height:24px;border-radius:12px;background:{{o.tr}};display:flex;align-items:center;padding:2px;justify-content:{{o.j}}"><span style="width:20px;height:20px;border-radius:50%;background:#fff"></span></span>{{o.t}}</span></sc-for></div>
+<pre class="mono" style="margin:0;padding:14px;border-radius:16px;background:rgba(6,16,24,.9);color:#d4eef6;white-space:pre-wrap">{{snip}}</pre>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="background:{{seed}};color:#fff;min-height:44px"><span class="ms">content_copy</span>Copy</button><button class="btn gl2" style="min-height:44px"><span class="ms">save</span>Save as file</button><p style="font-size:13px;color:var(--mute);align-self:center">The token is a secret, so it stays {{tokVar}} in every language.</p></div>
+</section>
+</sc-if>
+<sc-if value="{{showRemote}}" hint-placeholder-val="{{ false }}">
+<section class="gl pop" aria-label="Run somewhere else" style="padding:18px;display:flex;flex-wrap:wrap;gap:16px">
+<div style="flex:1 1 300px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:8px"><span class="ms" style="color:{{seed}}">deployed_code</span><p style="font-weight:720;flex:1">Run somewhere else</p></div>
+<sc-for list="{{targets}}" as="t" hint-placeholder-count="3"><div class="gl2" style="padding:10px 12px;border-radius:14px;display:flex;align-items:center;gap:10px;outline:{{t.ring}}"><span class="ms" style="color:{{t.c}}">{{t.icon}}</span><div style="flex:1"><p style="font-weight:650">{{t.n}}</p><p style="font-size:12px;color:var(--mute)">{{t.d}}</p></div></div></sc-for>
+<div style="display:flex;flex-direction:column;gap:6px"><sc-for list="{{phases}}" as="p" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:8px"><span class="ms" style="font-size:18px;color:{{p.c}};font-variation-settings:'FILL' 1">{{p.icon}}</span><span style="flex:1;font-size:14px">{{p.n}}</span><span class="mono" style="font-size:12px;color:var(--mute)">{{p.t}}</span></div></sc-for></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="background:{{seed}};color:#fff;min-height:44px"><span class="ms">{{remIcon}}</span>{{remLabel}}</button><button class="btn gl2" style="min-height:44px"><span class="ms">build</span>Build image</button><button class="btn gl2" style="min-height:44px"><span class="ms">delete_sweep</span>Dispose of everything…</button></div>
+</div>
+<div style="flex:2 1 420px;min-width:0;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:8px"><p style="font-weight:720;flex:1">Log file · x3fa91c02be47.log</p><button class="ib gl2" aria-label="Show in folder"><span class="ms">folder_open</span></button><button class="ib gl2" aria-label="Save the log"><span class="ms">save</span></button></div>
+<pre class="mono" style="margin:0;padding:12px;border-radius:14px;background:rgba(6,16,24,.9);color:#d4eef6;white-space:pre-wrap;font-size:12px;max-height:300px;overflow:auto">{{log}}</pre>
+</div>
+</section>
+</sc-if>
 </main>
 </div>
 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--line)">
@@ -160,7 +167,7 @@ pm.collectionVariables.set("machineIp", pm.response.json().ip);</pre>
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"seed": {"editor": "color", "default": "#0B7DA3", "options": ["#0B7DA3", "#5B4FD6", "#C23A75", "#0F7F5A"]}, "dark": {"editor": "boolean", "default": false}, "motion": {"editor": "boolean", "default": true}, "overlay": {"editor": "enum", "options": ["none", "palette", "menu", "notifications", "tour"], "default": "none"}, "stage": {"editor": "enum", "options": ["response", "sending", "scripts", "runner", "import"], "default": "response"}, "$preview": {"width": 1440, "height": 1100}}'>
+<script type="text/x-dc" data-dc-script data-props='{"seed": {"editor": "color", "default": "#0B7DA3", "options": ["#0B7DA3", "#5B4FD6", "#C23A75", "#0F7F5A"]}, "dark": {"editor": "boolean", "default": false}, "motion": {"editor": "boolean", "default": true}, "overlay": {"editor": "enum", "options": ["none", "palette", "menu", "notifications", "tour"], "default": "none"}, "stage": {"editor": "enum", "options": ["response", "sending", "scripts", "runner", "import", "snippets", "remote", "disposed"], "default": "response"}, "$preview": {"width": 1440, "height": 1500}}'>
 class Component extends DCLogic {
   renderVals() {
     const seed = this.props.seed ?? '#0B7DA3';
@@ -183,7 +190,7 @@ class Component extends DCLogic {
     const rail = T.slice(0, 6).map(([id, icon, e, y]) => { const on = id === activeTab; return { icon, label: e, pick: pickTab(id), bg: on ? 'var(--tonal)' : 'transparent', fg: on ? 'var(--onTonal)' : 'var(--mute)', fill: on ? 1 : 0 }; });
     const langs = [['en', 'EN'], ['yue', '粵'], ['both', 'EN+粵']].map(([id, label]) => ({ label, on: id === lang, pick: () => this.setState({ lang: id }), bg: id === lang ? seed : 'transparent', fg: id === lang ? '#fff' : 'var(--ink)' }));
     const set = (o) => () => this.setState({ overlay: o });
-    const palette = [["send", "Send the request", "Current tab", "Ctrl+Enter"], ["play_circle", "Run this collection", "Collection runner", "Ctrl+R"], ["upload", "Import a Postman collection", "v2.0, v2.1, OpenAPI, cURL, HAR", "Ctrl+O"], ["code", "Copy as cURL", "Code snippet", "Ctrl+Shift+C"], ["dns", "Switch environment", "Lab (proof-1)", "Ctrl+E"]].map((p, i) => ({ icon: p[0], t: p[1], d: p[2], k: p[3], bg: i === 0 ? 'var(--tonal)' : 'transparent' }));
+    const palette = [["send", "Send the request", "Current tab", "Ctrl+Enter"], ["play_circle", "Run this collection", "Collection runner", "Ctrl+R"], ["upload", "Import a Postman collection", "v2.0, v2.1, OpenAPI, cURL, HAR", "Ctrl+O"], ["code", "Generate code", "Snippet generator, 12 languages", "Ctrl+Shift+C"], ["deployed_code", "Run in a disposable container", "Built on demand, disposed after", "Ctrl+Shift+R"], ["dns", "Switch environment", "Lab (proof-1)", "Ctrl+E"]].map((p, i) => ({ icon: p[0], t: p[1], d: p[2], k: p[3], bg: i === 0 ? 'var(--tonal)' : 'transparent' }));
     const menu = [["send", "Send", "Ctrl+Enter", 0], ["content_copy", "Duplicate request", "Ctrl+D", 0], ["code", "Copy as cURL", "Ctrl+Shift+C", 0], ["ios_share", "Export collection (Postman v2.1)", "Ctrl+Shift+E", 0], ["delete", "Delete request… (two keys)", "Del", 1]].map((m) => ({ icon: m[0], t: m[1], k: m[2], c: m[3] ? '#c2410c' : 'var(--ink)' }));
     const notes = [['check_circle', 'proof-1 is ready', 'Created in 18 min · .NET SDK installed for you', 'var(--ok)'], ['deployed_code_update', 'Update coming soon', '0.1.1 is building: job 3 of 5, Package installer', seed], ['cleaning_services', 'Did you clean the mess yet?', '3 machines have been idle for 3 days', '#b4570e']].map(([icon, t, d, c]) => ({ icon, t, d, c }));
     const base = { seed, vars, stillCls: motion ? '' : 'still', tabs, rail, langs, palette, menu, notes,
@@ -209,6 +216,14 @@ class Component extends DCLogic {
       tests: sending ? 'Tests waiting' : '3 of 3 tests passed', testsBg: sending ? 'var(--hov)' : 'var(--okBg)', testsFg: sending ? 'var(--mute)' : 'var(--ok)',
       body: sending ? 'Waiting for the first byte…' : '{\n  "name": "proof-1",\n  "status": "ready",\n  "hypervisor": "vmware",\n  "ip": "198.51.100.24",\n  "runners": ["owner/private-app"]\n}',
       runPct: runner ? '58%' : '100%', runCls: runner ? 'flow' : '', runBar: runner ? seed : '#c2410c', runLabel: runner ? 'Stop the run' : 'Run again',
+      showSnip: stage === 'snippets', showRemote: stage === 'remote' || stage === 'disposed', tokVar: '{' + '{token}' + '}',
+      langs: ['cURL', 'PowerShell', 'fetch', 'Node.js', 'Python', 'C#', 'Go', 'Java', 'Kotlin', 'Swift', 'PHP', 'Ruby'].map((t) => ({ t, bg: t === 'PowerShell' ? seed : 'var(--hov)', fg: t === 'PowerShell' ? '#fff' : 'inherit', fw: t === 'PowerShell' ? 700 : 550 })),
+      snipOpts: [['Keep variables', 1], ['Comments', 1], ['Whole folder as one script', 1]].map(([t, on]) => ({ t, tr: on ? seed : 'var(--track)', j: on ? 'flex-end' : 'flex-start' })),
+      snip: '# Machines / List machines\n$headers = @{\n    "Authorization" = "Bearer {' + '{token}' + '}"\n}\n$response = Invoke-RestMethod -Uri "{' + '{baseUrl}' + '}/api/machines" -Method GET -Headers $headers\n\n# Machines / Get a machine\n$response = Invoke-RestMethod -Uri "{' + '{baseUrl}' + '}/api/machines/proof-1" -Method GET -Headers $headers',
+      targets: [['computer', 'This app', 'Runs here, now', 0], ['deployed_code', 'Disposable container', 'Built on demand from node:22.23.5-alpine, removed after the run', 1], ['dns', 'SSH host · lab@build.example', 'Docker there, or Node.js 22 in a temporary folder', 0]].map(([icon, n, d, on]) => ({ icon, n, d, c: on ? seed : 'var(--mute)', ring: on ? '2px solid ' + seed : 'none' })),
+      phases: (stage === 'disposed' ? [['Check Docker', 'ok', '0.2 s'], ['Build image', 'ok', '41 s'], ['Run 3 iterations', 'ok', '22 s'], ['Read reports', 'ok', ''], ['Dispose: container, image, run folder', 'ok', '1.1 s']] : [['Check Docker', 'ok', '0.2 s'], ['Build image', 'ok', '41 s'], ['Run 3 iterations', 'run', '9 s'], ['Read reports', 'wait', ''], ['Dispose', 'wait', '']]).map(([n, st, t]) => ({ n, t, icon: { ok: 'check_circle', run: 'progress_activity', wait: 'radio_button_unchecked' }[st], c: { ok: 'var(--ok)', run: seed, wait: 'var(--mute)' }[st] })),
+      remIcon: stage === 'disposed' ? 'replay' : 'stop', remLabel: stage === 'disposed' ? 'Run again' : 'Cancel the run',
+      log: '2026-12-10T11:04:12.031Z [check] Started.\n2026-12-10T11:04:12.244Z [check] 29.0.1\n2026-12-10T11:04:12.251Z [build] Started.\n2026-12-10T11:04:53.118Z [build] Base image digest: ["node@sha256:…"] sha256:…\n2026-12-10T11:04:53.120Z [run] Started.\n2026-12-10T11:04:55.402Z [run] → Machines / List machines  200 84 ms\n2026-12-10T11:04:55.403Z [run] WARN pw = ••••' + (stage === 'disposed' ? '\n2026-12-10T11:05:15.870Z [run] Finished in 22.8 s.\n2026-12-10T11:05:16.990Z [dispose] Removed: container mvl-api-3fa91c02be; image mvl-api-runner:5b1d…; the local run folder.' : ''),
       formats: ['Postman v2.1', 'Postman v2.0', 'OpenAPI 3', 'Swagger 2', 'cURL', 'HAR', 'Insomnia'] };
   }
 }

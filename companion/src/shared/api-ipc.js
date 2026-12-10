@@ -38,7 +38,17 @@ function register(ipcMain, app, opts = {}) {
   // The page sees secret values only as { secret: true, set: bool }.
   const publicEnv = (e) => ({ id: e.id, name: e.name, values: e.values.map((v) => (v.type === 'secret' ? { key: v.key, type: 'secret', enabled: v.enabled !== false, value: '', set: !!sealedAll()[secretKey(e.id, v.key)] } : v)) });
   const fullEnv = (e) => (e ? { name: e.name, values: e.values.map((v) => (v.type === 'secret' ? Object.assign({}, v, { value: unseal(secretKey(e.id, v.key)) || '' }) : v)) } : { name: '', values: [] });
-  const findColl = (cid) => { const c = load().collections.find((x) => x.id === cid); if (!c) throw new Error('That collection no longer exists.'); return c; };
+  // The app's own master collection ships read-only as the example; it is read from the build each
+  // time, so an update refreshes it and never touches a copy the person made.
+  const EXAMPLE_ID = 'example-material-vm-labs';
+  const exampleDir = () => [opts.collectionsDir, path.join(__dirname, '..', '..', '..', 'collections'), path.join(process.resourcesPath || '', 'collections')].filter(Boolean).find((d) => { try { return fs.existsSync(path.join(d, 'material-vm-labs.postman_collection.json')); } catch { return false; } });
+  let exampleCache = null;
+  const example = () => {
+    if (exampleCache) return exampleCache;
+    const d = exampleDir(); if (!d) return null;
+    try { const c = core.normalizeCollection(fs.readFileSync(path.join(d, 'material-vm-labs.postman_collection.json'), 'utf8')).collection; c.id = EXAMPLE_ID; c.readOnly = true; c.example = true; exampleCache = c; return c; } catch { return null; }
+  };
+  const findColl = (cid) => { if (cid === EXAMPLE_ID && example()) return example(); const c = load().collections.find((x) => x.id === cid); if (!c) throw new Error('That collection no longer exists.'); return c; };
   const findEnv = (eid) => (eid ? load().environments.find((x) => x.id === eid) || null : null);
   const countItems = (items) => { let n = 0; for (const it of items || []) n += 1 + (it.item ? countItems(it.item) : 0); return n; };
   const sendOpts = () => ({ verifyTls: load().settings.verifyTls !== false, followRedirects: load().settings.followRedirects !== false, timeoutMs: Math.min(300000, Math.max(1000, Number(load().settings.timeoutMs) || 30000)) });
@@ -49,11 +59,12 @@ function register(ipcMain, app, opts = {}) {
 
   handle('api:state', () => {
     const w = load();
-    return { collections: w.collections, environments: w.environments.map(publicEnv), globals: w.globals, history: w.history, activeEnvironment: w.activeEnvironment, settings: w.settings, vault: vaultOk(), cookies: w.cookies.map((c) => ({ name: c.name, domain: c.domain, path: c.path, secure: c.secure, expires: c.expires })), meta: { methods: core.METHODS, authTypes: core.AUTH_TYPES, authUnbuilt: core.AUTH_UNBUILT, snippets: core.SNIPPET_LANGS, unavailable: engine.UNAVAILABLE_PROTOCOLS, baseImage: remote.BASE_IMAGE } };
+    return { collections: (example() ? [example()] : []).concat(w.collections), environments: w.environments.map(publicEnv), globals: w.globals, history: w.history, activeEnvironment: w.activeEnvironment, settings: w.settings, vault: vaultOk(), cookies: w.cookies.map((c) => ({ name: c.name, domain: c.domain, path: c.path, secure: c.secure, expires: c.expires })), meta: { methods: core.METHODS, authTypes: core.AUTH_TYPES, authUnbuilt: core.AUTH_UNBUILT, snippets: core.SNIPPET_LANGS, unavailable: engine.UNAVAILABLE_PROTOCOLS, baseImage: remote.BASE_IMAGE, exampleId: EXAMPLE_ID } };
   });
   handle('api:save-collection', (c) => {
     if (!c || typeof c !== 'object' || !c.info || !Array.isArray(c.item)) throw new Error('That is not a collection.');
     str(c.info.name);
+    if (c.id === EXAMPLE_ID || c.readOnly) throw new Error('The example collection is read-only. Make a copy to edit it.');
     if (countItems(c.item) > MAX.items) throw new Error(`A collection can hold at most ${MAX.items} requests and folders.`);
     if (JSON.stringify(c).length > MAX.text) throw new Error('The collection is larger than 20 MB.');
     const w = load(); c.id = c.id || id('c');
@@ -61,7 +72,20 @@ function register(ipcMain, app, opts = {}) {
     if (i >= 0) w.collections[i] = c; else { if (w.collections.length >= MAX.collections) throw new Error('There are too many collections.'); w.collections.push(c); }
     save(); return { id: c.id };
   });
-  handle('api:delete-collection', (cid) => { const w = load(); const n = w.collections.length; w.collections = w.collections.filter((x) => x.id !== cid); if (n === w.collections.length) throw new Error('That collection no longer exists.'); w.settings.trustedScripts = (w.settings.trustedScripts || []).filter((x) => x !== cid); save(); return {}; });
+  handle('api:copy-example', () => {
+    const e = example(); if (!e) throw new Error('The example collection is missing from this build.');
+    const c = JSON.parse(JSON.stringify(e)); delete c.readOnly; delete c.example; c.id = id('c'); c.info.name = e.info.name + ' (my copy)';
+    const w = load(); w.collections.push(c); w.settings.trustedScripts = [...new Set((w.settings.trustedScripts || []).concat(c.id))]; save();
+    return { id: c.id };
+  });
+  handle('api:example-environment', () => {
+    const d = exampleDir(); if (!d) throw new Error('The example environment is missing from this build.');
+    const e = core.normalizeEnvironment(fs.readFileSync(path.join(d, 'material-vm-labs.postman_environment.json'), 'utf8'));
+    const w = load(); const env = { id: id('e'), name: e.name, values: e.values.map((v) => (v.type === 'secret' ? { key: v.key, type: 'secret', enabled: true } : v)) };
+    w.environments.push(env); if (!w.activeEnvironment) w.activeEnvironment = env.id; save(); return { id: env.id };
+  });
+  handle('api:delete-collection', (cid) => {
+    if (cid === EXAMPLE_ID) throw new Error('The example collection ships with the app and cannot be deleted.'); const w = load(); const n = w.collections.length; w.collections = w.collections.filter((x) => x.id !== cid); if (n === w.collections.length) throw new Error('That collection no longer exists.'); w.settings.trustedScripts = (w.settings.trustedScripts || []).filter((x) => x !== cid); save(); return {}; });
   handle('api:save-environment', (e) => {
     if (!e || !Array.isArray(e.values)) throw new Error('That is not an environment.');
     const w = load(); const env = { id: e.id || id('e'), name: str(e.name), values: [] };
@@ -81,7 +105,7 @@ function register(ipcMain, app, opts = {}) {
   handle('api:set-active-environment', (eid) => { const w = load(); if (eid && !findEnv(eid)) throw new Error('That environment no longer exists.'); w.activeEnvironment = eid || null; save(); return {}; });
   handle('api:save-globals', (list) => { if (!Array.isArray(list)) throw new Error('Globals must be a list.'); load().globals = list.slice(0, 1000).filter((v) => v && typeof v.key === 'string' && v.key.trim()).map((v) => ({ key: v.key, value: String(v.value == null ? '' : v.value), enabled: v.enabled !== false })); save(); return {}; });
   handle('api:save-settings', (s) => { const w = load(); w.settings = Object.assign(w.settings, { verifyTls: s.verifyTls !== false, followRedirects: s.followRedirects !== false, timeoutMs: Math.min(300000, Math.max(1000, Number(s.timeoutMs) || 30000)), runScripts: s.runScripts !== false }); save(); return {}; });
-  handle('api:trust-scripts', (cid) => { findColl(cid); const w = load(); w.settings.trustedScripts = [...new Set((w.settings.trustedScripts || []).concat(cid))]; save(); return {}; });
+  handle('api:trust-scripts', (cid) => { if (cid === EXAMPLE_ID) return {}; findColl(cid); const w = load(); w.settings.trustedScripts = [...new Set((w.settings.trustedScripts || []).concat(cid))]; save(); return {}; });
   handle('api:clear-history', () => { load().history = []; save(); return {}; });
   handle('api:clear-cookies', (domain) => { const w = load(); w.cookies = domain ? w.cookies.filter((c) => c.domain !== domain) : []; save(); return {}; });
 
@@ -103,7 +127,7 @@ function register(ipcMain, app, opts = {}) {
     const w = load(); const envObj = findEnv(a.environmentId === undefined ? w.activeEnvironment : a.environmentId);
     const ac = new AbortController(); const key = String(a.requestKey || 'one'); sends.set(key, ac);
     const j = jar();
-    const scriptsOk = !!coll && w.settings.runScripts !== false && (w.settings.trustedScripts || []).includes(coll.id);
+    const scriptsOk = !!coll && w.settings.runScripts !== false && (coll.id === EXAMPLE_ID || (w.settings.trustedScripts || []).includes(coll.id));
     const hasScripts = !!(engine.scriptOf(item.event, 'prerequest') || engine.scriptOf(item.event, 'test') || parents.some((p) => engine.scriptOf(p.event, 'prerequest') || engine.scriptOf(p.event, 'test')));
     try {
       if (coll && hasScripts && scriptsOk) {
@@ -228,7 +252,7 @@ function register(ipcMain, app, opts = {}) {
     else if (kind === 'insomnia') c = core.normalizeCollection(core.fromInsomnia(a.text)).collection;
     else if (kind === 'curl') {
       const it = core.fromCurl(a.text);
-      if (a.intoCollectionId) { const t = findColl(a.intoCollectionId); it.id = id('i'); t.item.push(it); save(); return { kind, collectionId: t.id, itemId: it.id }; }
+      if (a.intoCollectionId) { const t = findColl(a.intoCollectionId); if (t.readOnly) throw new Error('The example collection is read-only. Make a copy to add requests.'); it.id = id('i'); t.item.push(it); save(); return { kind, collectionId: t.id, itemId: it.id }; }
       c = core.normalizeCollection({ info: { name: 'Imported cURL' }, item: [it] }).collection;
     } else throw new Error('This is not a Postman collection or environment, an OpenAPI or Swagger document, a HAR file, an Insomnia export or a cURL command.');
     c.id = id('c'); if (a.name) c.info.name = String(a.name).slice(0, MAX.name);
@@ -267,7 +291,7 @@ function register(ipcMain, app, opts = {}) {
   handle('api:run', async (a, e) => {
     const c = findColl(a && a.collectionId);
     const w = load();
-    const scriptsOk = w.settings.runScripts !== false && (w.settings.trustedScripts || []).includes(c.id);
+    const scriptsOk = w.settings.runScripts !== false && (c.id === EXAMPLE_ID || (w.settings.trustedScripts || []).includes(c.id));
     const coll = scriptsOk ? c : stripScripts(c);
     let data = [];
     if (a.dataText) data = core.parseDataFile(String(a.dataName || 'data.csv'), String(a.dataText));
@@ -323,7 +347,7 @@ function register(ipcMain, app, opts = {}) {
     a = a || {};
     const c = findColl(a.collectionId); const w = load();
     const target = remote.checkTarget(a.target);
-    const scriptsOk = w.settings.runScripts !== false && (w.settings.trustedScripts || []).includes(c.id);
+    const scriptsOk = w.settings.runScripts !== false && (c.id === EXAMPLE_ID || (w.settings.trustedScripts || []).includes(c.id));
     const coll = scriptsOk ? c : stripScripts(c);
     let sub = coll;
     if (a.folderId) { const f = [...core.walk(coll.item, [coll])].find((x) => x.parents.some((p) => p.id === a.folderId)); if (!f) throw new Error('That folder has no requests.'); }

@@ -189,7 +189,10 @@
     { js: '../shared/tools/dev-tools-typegen.js' },
     { js: '../shared/tools/dev-tools-chart.js' },
     { js: '../shared/tools/dev-tools-studio.js' },
-    { js: '../shared/tools/dev-tools-live.js', only: 'manager' }
+    { js: '../shared/tools/dev-tools-live.js', only: 'manager' },
+    { css: '../shared/tools/api-runner.css' },
+    { js: '../shared/tools/api-runner-zh-hk.js' },
+    { js: '../shared/tools/api-runner.js' }
   ];
   function loadFiles(list) {
     const next = list.shift(); if (!next) return;

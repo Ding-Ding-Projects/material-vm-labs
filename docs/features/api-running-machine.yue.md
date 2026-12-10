@@ -5,6 +5,21 @@ collection 同 environment 原封不動咁開得返。唔使帳戶、唔使裝 P
 
 狀態：**進行中**。做好咗乜、未做乜，列喺呢篇文最尾。
 
+## 示範 collection
+
+API 運行機一開就有 **Material VM Labs**，即係 app 自己嘅 collection：app 提供或者會用嘅所有 HTTP
+API（佢下載嘅 GitHub release、私人 repository 嘅 runner endpoint、呢部電腦上面嘅 Ollama、Home
+Assistant 設定來源、Minecraft 下載連結同白名單批核頁）。每個 request 都有測試同 example response，
+所以 runner、mock server 同 snippet 產生器即刻用得。
+
+佢跟 app 一齊出，app 更新嗰陣會一齊更新，所以係唯讀嘅。你可以改同 send 入面嘅 request 試吓；
+**整一個副本** 會俾你一個可以改、更新永遠唔會掂到嘅副本。**加入示範 environment** 會加佢嘅變數；send
+之前填好標咗秘密嘅值（GitHub token、Home Assistant token）。Example response 顯示每個回覆文件上嘅
+格式，唔係錄落嚟嘅真回覆。
+
+呢個 collection 喺 repository 嘅 `collections/material-vm-labs.postman_collection.json`，由
+`node scripts/build-postman-collection.mjs` 寫出嚟。
+
 ## Collection、folder 同變數
 
 Collection 用 Postman collection v2.1 格式儲存，所以喺 Postman export 出嚟嘅檔可以喺度開，喺度
@@ -102,7 +117,8 @@ WebSocket 同 server-sent events 嘅 session 會顯示一條收發訊息嘅時�
 
 ## 仲未做嘅
 
-- App 入面嘅畫面（engine、runner、命令同 main process 嗰邊做好咗，亦測試咗）。
+- 三個桌面 app 入面嘅畫面（工具 → 開發者工具）做好咗，亦喺瀏覽器配替身 bridge 檢查過；仲未喺 Windows
+  打包版本上檢查。
 - gRPC、MQTT 同 Socket.IO：顯示做未能用，講明原因。
 - HTTP/2、畫面入面嘅 client certificate、proxy 設定、capture proxy、排程運行同比較兩次運行。
 - Container 同 SSH 主機運行仲未喺真嘅 Docker engine 或 SSH 主機上試過；測試用替身檢查佢哋送出嘅

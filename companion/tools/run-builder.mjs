@@ -23,7 +23,7 @@ const common = {
 
 const reportResources = [{ from: '../src/MaterialVmLabs', to: 'report-wording', filter: [
   'Private/Common.ps1', 'Private/Golden.ps1', 'Private/GoldenReport.ps1', 'Golden/golden-local-words.mjs'
-] }, { from: '../src/api-cli', to: 'api-cli', filter: ['run.mjs'] }];
+] }, { from: '../src/api-cli', to: 'api-cli', filter: ['run.mjs'] }, { from: '../collections', to: 'collections', filter: ['*.json'] }];
 
 if (mode === 'manager' || mode === 'installer') {
   for (const resource of reportResources[0].filter) {

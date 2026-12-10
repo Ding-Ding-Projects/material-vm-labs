@@ -6,6 +6,23 @@ online service.
 
 Status: **In progress**. What is built and what is not is listed at the end of this article.
 
+## The example collection
+
+The API running machine opens with **Material VM Labs**, the app's own collection: every HTTP API the
+app serves or calls (the GitHub releases it downloads, the runner endpoints for private
+repositories, Ollama on this computer, Home Assistant settings sources, the Minecraft download links
+and the whitelist approval page). Each request has tests and an example response, so the runner, the
+mock server and the snippet generator work on it at once.
+
+It ships with the app and is refreshed when the app updates, so it is read-only. You can change and
+send its requests to try them; **Make a copy** gives you an editable copy that updates never touch.
+**Add the example environment** adds its variables; fill in the ones marked secret (a GitHub token,
+a Home Assistant token) before sending. The example responses show the documented shape of each
+answer; they are not recordings.
+
+The collection lives in the repository at `collections/material-vm-labs.postman_collection.json`
+and is written by `node scripts/build-postman-collection.mjs`.
+
 ## Collections, folders and variables
 
 Collections are kept in the Postman collection v2.1 format, so an export from Postman opens here and
@@ -115,8 +132,8 @@ WebSocket and server-sent events sessions show a timeline of sent and received m
 
 ## What is not built yet
 
-- The screen in the apps (the engine, the runner, the command and the main-process side are built
-  and tested).
+- The screen is built in all three desktop apps (Tools, Developer tools) and checked in a browser
+  with a stand-in bridge; it has not been checked in a packaged build on Windows.
 - gRPC, MQTT and Socket.IO: shown as unavailable with their reasons.
 - HTTP/2, client certificates in the screen, a proxy setting, a capture proxy, scheduled runs and
   comparing two runs.

@@ -30,6 +30,8 @@ First public release of Material VM Labs.
 - The API code snippet generator writes a request, folder or collection as one script with variables
   kept or resolved and secrets as variable names. Collections can run in a disposable container or on
   an SSH host, built and disposed of on demand, with a timestamped log file for every step.
+- The app's own Postman collection (`collections/`) covers every HTTP API it serves or calls and ships as
+  the read-only example collection of the API running machine, with Make a copy.
 - The Ollama tool installs Ollama on Windows in six checked steps: the official OllamaSetup.exe from
   Ollama's latest GitHub release runs only when its SHA-256 matches the published digest and its
   signature is Ollama's; it installs per user, starts Ollama and checks its API.
