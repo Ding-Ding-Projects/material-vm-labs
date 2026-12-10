@@ -123,6 +123,16 @@
    "page": "uh",
    "is_interactive": true,
    "expand": "fill"
+  },
+  "OllamaStore.dc.html": {
+   "x": 0,
+   "y": 4600,
+   "w": 1440,
+   "h": 1300,
+   "title": "Ollama Model Store, hardware fit and harness profiles",
+   "page": "build",
+   "is_interactive": true,
+   "expand": "fill"
   }
  },
  "order": [
@@ -134,6 +144,7 @@
   "SuperConfirmAll.dc.html",
   "CollapsibleSearch.dc.html",
   "ApiRunner.dc.html",
+  "OllamaStore.dc.html",
   "FeatureAtlas.dc.html",
   "Completeness.dc.html"
  ],
