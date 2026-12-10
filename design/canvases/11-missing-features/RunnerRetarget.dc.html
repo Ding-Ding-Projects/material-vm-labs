@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Retarget workflows to a lab machine runner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.g{position:relative;overflow:hidden;isolation:isolate;min-height:100vh;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;color:var(--ink);background:var(--bg)}
+.g *{box-sizing:border-box}.g button,.g input,.g select{font:inherit;color:inherit}.g button{cursor:pointer}
+.g h1,.g h2,.g h3,.g p,.g ol,.g ul{margin:0;padding:0}.g li{list-style:none}
+.g :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.g .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}.g .bl{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(70px);opacity:.55}
+.g .b1{width:50%;left:-12%;top:-20%;animation:d1 26s ease-in-out infinite alternate}.g .b2{width:42%;right:-10%;top:6%;animation:d2 32s ease-in-out infinite alternate}.g .b3{width:46%;left:30%;bottom:-30%;animation:d1 29s ease-in-out infinite alternate-reverse}
+@keyframes d1{to{transform:translate(14%,10%) scale(1.15)}}@keyframes d2{to{transform:translate(-16%,8%) scale(.88)}}
+.g .gl{background:var(--gl);backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),0 24px 60px -24px rgba(0,30,50,.35);border-radius:32px}
+.g .gl2{background:var(--gl2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px var(--edge);border-radius:24px}
+.g .in{animation:inn .6s cubic-bezier(.2,0,0,1) both}@keyframes inn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.g .flow{background:linear-gradient(90deg,var(--seed),#6ad1e3,var(--seed));background-size:200% 100%;animation:fl 1.6s linear infinite}@keyframes fl{to{background-position:-200% 0}}
+.g .pop{animation:pp .7s cubic-bezier(.3,1.6,.5,1) both}@keyframes pp{from{transform:scale(.4);opacity:0}}
+.g .shake{animation:sk .5s cubic-bezier(.36,.07,.19,.97) both}@keyframes sk{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.g .btn{min-height:48px;padding:0 24px;border-radius:999px;border:0;font-weight:650;display:inline-flex;align-items:center;gap:8px;transition:transform .2s,border-radius .25s}.g .btn:active{transform:scale(.96);border-radius:14px}
+.g .still *,.g .still{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.g *{animation:none!important;transition:none!important}}
+.g .mono{font-family:'Roboto Mono',monospace;font-size:13px;line-height:20px}
+.g .eb{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+</style>
+</helmet>
+<div class="g {{stillCls}}" style="{{vars}}">
+<div class="fld" aria-hidden="true"><div class="bl b1" style="background:{{seed}}"></div><div class="bl b2" style="background:#7c6cf2"></div><div class="bl b3" style="background:#f2a65a"></div></div>
+<div style="max-width:1320px;margin:0 auto;padding:48px 40px;display:flex;flex-direction:column;gap:28px">
+<header class="in" style="display:flex;flex-direction:column;gap:6px">
+<p class="eb">Runners · proposal</p>
+<h1 style="font-size:40px;line-height:46px;font-weight:760;letter-spacing:-.02em">Retarget workflows to this runner</h1>
+<p style="color:var(--mute);max-width:720px">Adding a runner never changes your workflows. This review shows each job, the labels it would move to and what the guest must have installed first.</p>
+</header>
+<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+<section class="gl in" style="flex:999 1 620px;min-width:0;padding:28px;display:flex;flex-direction:column;gap:14px" aria-label="Jobs">
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+<p style="font-size:20px;font-weight:720">owner/private-app · 3 workflows · 5 jobs</p>
+<span class="gl2" style="padding:6px 14px;font-weight:650">Runner proof-1 · online</span>
+</div>
+<sc-for list="{{jobs}}" as="j" hint-placeholder-count="5">
+<div class="gl2 in" style="padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+<label style="display:flex;gap:10px;align-items:center;flex:1 1 220px;min-width:0;font-weight:650"><input type="checkbox" checked="{{j.on}}" style="width:20px;height:20px;accent-color:{{seed}}">{{j.name}}</label>
+<span class="mono" style="color:var(--mute);text-decoration:{{j.strike}}">{{j.from}}</span>
+<span aria-hidden="true" style="color:var(--mute)">→</span>
+<span class="mono" style="font-weight:600;color:{{j.toColor}}">{{j.to}}</span>
+</div>
+</sc-for>
+</section>
+<aside style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:20px">
+<section class="gl in" style="padding:24px;display:flex;flex-direction:column;gap:10px" aria-label="Guest dependencies">
+<p class="eb">Install in the guest first</p>
+<sc-for list="{{deps}}" as="d" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;gap:12px"><span>{{d.n}}</span><span style="font-weight:650;color:{{d.c}}">{{d.s}}</span></div></sc-for>
+</section>
+<section class="gl in" style="padding:24px;display:flex;flex-direction:column;gap:12px" aria-label="Apply">
+<p style="color:var(--mute)">The change is committed to a new branch with a pull request. The default branch is never edited directly.</p>
+<sc-if value="{{review}}" hint-placeholder-val="{{ true }}"><button class="btn" style="background:{{seed}};color:#fff">Open pull request with 4 changes</button></sc-if>
+<sc-if value="{{applied}}" hint-placeholder-val="{{ false }}"><p class="pop" style="font-weight:700;color:#0f7f5a">Pull request #42 opened · mvl/retarget-runner</p></sc-if>
+</section>
+</aside>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed": {"editor": "color", "default": "#0B7DA3", "options": ["#0B7DA3", "#5B4FD6", "#C23A75", "#0F7F5A"]}, "dark": {"editor": "boolean", "default": false}, "motion": {"editor": "boolean", "default": true}, "stage": {"editor": "enum", "options": ["review", "applied"], "default": "review"}, "$preview": {"width": 1440, "height": 980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const seed = this.props.seed ?? '#0B7DA3';
+    const dark = this.props.dark ?? false;
+    const motion = this.props.motion ?? true;
+    const vars = dark
+      ? `--seed:${seed};--ink:#e6f1f5;--mute:#9db3bd;--bg:#071019;--gl:rgba(18,32,44,.62);--gl2:rgba(30,48,62,.7);--edge:rgba(255,255,255,.08);--track:rgba(255,255,255,.12)`
+      : `--seed:${seed};--ink:#0d1f29;--mute:#4a5e68;--bg:#eef6f8;--gl:rgba(255,255,255,.64);--gl2:rgba(255,255,255,.82);--edge:rgba(255,255,255,.9);--track:rgba(13,31,41,.1)`;
+    const base = { seed, vars, stillCls: motion ? '' : 'still' };
+    const stage = this.props.stage ?? 'review';
+    const J = [['build / windows', 'windows-latest', true], ['build / installer', 'windows-2025', true], ['test / unit', 'windows-latest', true], ['pages / deploy', 'ubuntu-24.04', false], ['release / publish', 'windows-latest', true]];
+    const jobs = J.map(([name, from, on]) => ({ name, from, on, to: on ? '[self-hosted, windows, material-vm-labs]' : 'unchanged (Linux job)', strike: on ? 'line-through' : 'none', toColor: on ? seed : 'var(--mute)' }));
+    const deps = [['Git', 'present'], ['Node.js 22', 'will install'], ['.NET 8 SDK', 'will install'], ['Visual Studio Build Tools', 'will install']].map(([n, s]) => ({ n, s, c: s === 'present' ? '#0f7f5a' : seed }));
+    return { ...base, jobs, deps, review: stage === 'review', applied: stage === 'applied' };
+  }
+}
+</script>
+</body>
+</html>

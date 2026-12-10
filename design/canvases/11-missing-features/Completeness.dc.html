@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Completeness inventory</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.g{position:relative;overflow:hidden;isolation:isolate;min-height:100vh;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;color:var(--ink);background:var(--bg)}
+.g *{box-sizing:border-box}.g button,.g input,.g select{font:inherit;color:inherit}.g button{cursor:pointer}
+.g h1,.g h2,.g h3,.g p,.g ol,.g ul{margin:0;padding:0}.g li{list-style:none}
+.g :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.g .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}.g .bl{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(70px);opacity:.55}
+.g .b1{width:50%;left:-12%;top:-20%;animation:d1 26s ease-in-out infinite alternate}.g .b2{width:42%;right:-10%;top:6%;animation:d2 32s ease-in-out infinite alternate}.g .b3{width:46%;left:30%;bottom:-30%;animation:d1 29s ease-in-out infinite alternate-reverse}
+@keyframes d1{to{transform:translate(14%,10%) scale(1.15)}}@keyframes d2{to{transform:translate(-16%,8%) scale(.88)}}
+.g .gl{background:var(--gl);backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),0 24px 60px -24px rgba(0,30,50,.35);border-radius:32px}
+.g .gl2{background:var(--gl2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px var(--edge);border-radius:24px}
+.g .in{animation:inn .6s cubic-bezier(.2,0,0,1) both}@keyframes inn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.g .flow{background:linear-gradient(90deg,var(--seed),#6ad1e3,var(--seed));background-size:200% 100%;animation:fl 1.6s linear infinite}@keyframes fl{to{background-position:-200% 0}}
+.g .pop{animation:pp .7s cubic-bezier(.3,1.6,.5,1) both}@keyframes pp{from{transform:scale(.4);opacity:0}}
+.g .shake{animation:sk .5s cubic-bezier(.36,.07,.19,.97) both}@keyframes sk{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.g .btn{min-height:48px;padding:0 24px;border-radius:999px;border:0;font-weight:650;display:inline-flex;align-items:center;gap:8px;transition:transform .2s,border-radius .25s}.g .btn:active{transform:scale(.96);border-radius:14px}
+.g .still *,.g .still{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.g *{animation:none!important;transition:none!important}}
+.g .mono{font-family:'Roboto Mono',monospace;font-size:13px;line-height:20px}
+.g .eb{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+</style>
+</helmet>
+<div class="g {{stillCls}}" style="{{vars}}">
+<div class="fld" aria-hidden="true"><div class="bl b1" style="background:{{seed}}"></div><div class="bl b2" style="background:#7c6cf2"></div><div class="bl b3" style="background:#f2a65a"></div></div>
+<div style="max-width:1320px;margin:0 auto;padding:48px 40px;display:flex;flex-direction:column;gap:28px">
+<header class="in" style="display:flex;flex-direction:column;gap:6px">
+<p class="eb">Completeness</p>
+<h1 style="font-size:40px;line-height:46px;font-weight:760;letter-spacing:-.02em">Where Material VM Labs really stands</h1>
+<p style="color:var(--mute);max-width:720px">Real counts from the roadmap, never rounded up. Each gap above has its own board on this canvas.</p>
+</header>
+<div style="display:flex;flex-wrap:wrap;gap:20px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+<section class="gl in" style="flex:1 1 240px;min-width:0;padding:24px;display:flex;flex-direction:column;gap:6px" aria-label="{{t.l}}">
+<p class="eb">{{t.l}}</p><p class="pop" style="font-size:56px;line-height:60px;font-weight:780;color:{{t.c}}">{{t.n}}</p><p style="color:var(--mute)">{{t.d}}</p>
+</section>
+</sc-for>
+</div>
+<section class="gl in" style="padding:24px;display:flex;flex-direction:column;gap:10px" aria-label="Share of roadmap items">
+<p class="eb">Roadmap 0.1.0 · 116 items · read from ROADMAP.md on 9 December 2026</p>
+<div style="display:flex;height:20px;border-radius:999px;overflow:hidden;background:var(--track)"><div style="width:22.4%;background:#0f7f5a"></div><div style="width:55.2%;background:{{seed}}"></div><div style="width:19%;background:#8aa0aa"></div><div style="width:3.4%;background:#c2410c"></div></div>
+<p style="color:var(--mute)">Not complete. Nothing on this canvas is claimed as built except the .NET SDK installer.</p>
+</section>
+<section class="gl in" style="padding:24px;display:flex;flex-direction:column;gap:10px" aria-label="Next batch">
+<p class="eb">Next batch, from this canvas</p>
+<sc-for list="{{next}}" as="n" hint-placeholder-count="6"><div class="gl2" style="padding:12px 16px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px"><span style="font-weight:650">{{n.t}}</span><span class="mono" style="color:var(--mute)">{{n.id}} · {{n.s}}</span></div></sc-for>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed": {"editor": "color", "default": "#0B7DA3", "options": ["#0B7DA3", "#5B4FD6", "#C23A75", "#0F7F5A"]}, "dark": {"editor": "boolean", "default": false}, "motion": {"editor": "boolean", "default": true}, "filter": {"editor": "enum", "options": ["all", "partial", "unbuilt"], "default": "all"}, "$preview": {"width": 1440, "height": 1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const seed = this.props.seed ?? '#0B7DA3';
+    const dark = this.props.dark ?? false;
+    const motion = this.props.motion ?? true;
+    const vars = dark
+      ? `--seed:${seed};--ink:#e6f1f5;--mute:#9db3bd;--bg:#071019;--gl:rgba(18,32,44,.62);--gl2:rgba(30,48,62,.7);--edge:rgba(255,255,255,.08);--track:rgba(255,255,255,.12)`
+      : `--seed:${seed};--ink:#0d1f29;--mute:#4a5e68;--bg:#eef6f8;--gl:rgba(255,255,255,.64);--gl2:rgba(255,255,255,.82);--edge:rgba(255,255,255,.9);--track:rgba(13,31,41,.1)`;
+    const base = { seed, vars, stillCls: motion ? '' : 'still' };
+    const filter = this.props.filter ?? 'all';
+    const T = [['Finished', 26, 'checked off in the roadmap', '#0f7f5a', 'all'], ['In progress', 64, 'partly built, gaps named', seed, 'partial'], ['Open checks', 22, 'built but not verified on a packaged build', '#4a5e68', 'partial'], ['Planned or waiting', 4, 'unbuilt or waiting on the owner', '#c2410c', 'unbuilt']];
+    const tiles = T.filter(t => filter === 'all' || t[4] === filter || t[4] === 'all').map(([l, n, d, c]) => ({ l, n: String(n), d, c }));
+    const next = [['.NET SDK installs itself', 'dependency-fetcher', 'built, pushed'], ['Retarget workflows to a runner', 'proposal', 'waiting on yes'], ['HTTPS and Home Assistant sources', 'scheduled-settings', 'unbuilt'], ['Ollama guided installer', 'ollama-suite', 'unbuilt'], ['Schema, TypeScript, GraphQL input', 'quicktype-studio', 'unbuilt'], ['Second key everywhere', 'super-confirmation', 'unbuilt'], ['Fold search rows', 'collapse-filters', 'unbuilt']].map(([t, id, s]) => ({ t, id, s }));
+    return { ...base, tiles, next };
+  }
+}
+</script>
+</body>
+</html>

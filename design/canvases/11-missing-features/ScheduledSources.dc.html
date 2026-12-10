@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scheduled settings sources</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.g{position:relative;overflow:hidden;isolation:isolate;min-height:100vh;font-family:'Roboto Flex',system-ui,sans-serif;font-size:15px;line-height:22px;color:var(--ink);background:var(--bg)}
+.g *{box-sizing:border-box}.g button,.g input,.g select{font:inherit;color:inherit}.g button{cursor:pointer}
+.g h1,.g h2,.g h3,.g p,.g ol,.g ul{margin:0;padding:0}.g li{list-style:none}
+.g :focus-visible{outline:3px solid var(--seed);outline-offset:2px}
+.g .fld{position:absolute;inset:0;z-index:-1;overflow:hidden}.g .bl{position:absolute;border-radius:50%;aspect-ratio:1;filter:blur(70px);opacity:.55}
+.g .b1{width:50%;left:-12%;top:-20%;animation:d1 26s ease-in-out infinite alternate}.g .b2{width:42%;right:-10%;top:6%;animation:d2 32s ease-in-out infinite alternate}.g .b3{width:46%;left:30%;bottom:-30%;animation:d1 29s ease-in-out infinite alternate-reverse}
+@keyframes d1{to{transform:translate(14%,10%) scale(1.15)}}@keyframes d2{to{transform:translate(-16%,8%) scale(.88)}}
+.g .gl{background:var(--gl);backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),0 24px 60px -24px rgba(0,30,50,.35);border-radius:32px}
+.g .gl2{background:var(--gl2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px var(--edge);border-radius:24px}
+.g .in{animation:inn .6s cubic-bezier(.2,0,0,1) both}@keyframes inn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.g .flow{background:linear-gradient(90deg,var(--seed),#6ad1e3,var(--seed));background-size:200% 100%;animation:fl 1.6s linear infinite}@keyframes fl{to{background-position:-200% 0}}
+.g .pop{animation:pp .7s cubic-bezier(.3,1.6,.5,1) both}@keyframes pp{from{transform:scale(.4);opacity:0}}
+.g .shake{animation:sk .5s cubic-bezier(.36,.07,.19,.97) both}@keyframes sk{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.g .btn{min-height:48px;padding:0 24px;border-radius:999px;border:0;font-weight:650;display:inline-flex;align-items:center;gap:8px;transition:transform .2s,border-radius .25s}.g .btn:active{transform:scale(.96);border-radius:14px}
+.g .still *,.g .still{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.g *{animation:none!important;transition:none!important}}
+.g .mono{font-family:'Roboto Mono',monospace;font-size:13px;line-height:20px}
+.g .eb{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+</style>
+</helmet>
+<div class="g {{stillCls}}" style="{{vars}}">
+<div class="fld" aria-hidden="true"><div class="bl b1" style="background:{{seed}}"></div><div class="bl b2" style="background:#7c6cf2"></div><div class="bl b3" style="background:#f2a65a"></div></div>
+<div style="max-width:1320px;margin:0 auto;padding:48px 40px;display:flex;flex-direction:column;gap:28px">
+<header class="in" style="display:flex;flex-direction:column;gap:6px">
+<p class="eb">Settings · scheduled</p>
+<h1 style="font-size:40px;line-height:46px;font-weight:760;letter-spacing:-.02em">Settings that follow a schedule or a source</h1>
+<p style="color:var(--mute);max-width:720px">Local rules work today. These two sources let a web address or a Home Assistant entity change settings too.</p>
+</header>
+<section class="gl in" style="padding:28px;display:flex;flex-direction:column;gap:14px" aria-label="Sources">
+<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center"><p style="font-size:20px;font-weight:720">Settings sources</p><button class="btn" style="background:{{seed}};color:#fff">Add a source</button></div>
+<sc-for list="{{srcs}}" as="s" hint-placeholder-count="3">
+<div class="gl2 in {{s.cls}}" style="padding:18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+<span style="flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:{{s.bg}};color:#fff;font-weight:800">{{s.k}}</span>
+<div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:2px"><p style="font-weight:700">{{s.name}}</p><p class="mono" style="color:var(--mute);overflow-wrap:anywhere">{{s.where}}</p><p style="color:{{s.stc}};font-weight:600">{{s.status}}</p></div>
+<button class="btn" style="background:var(--gl2);box-shadow:inset 0 0 0 1px var(--edge)">Test now</button>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked="{{s.on}}" style="width:20px;height:20px;accent-color:{{seed}}">On</label>
+</div>
+</sc-for>
+<p style="color:var(--mute)">Each source is read in the main process over HTTPS only, at most 64 KB, and only known setting names are applied. Tokens are stored with Windows data protection and never shown again.</p>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed": {"editor": "color", "default": "#0B7DA3", "options": ["#0B7DA3", "#5B4FD6", "#C23A75", "#0F7F5A"]}, "dark": {"editor": "boolean", "default": false}, "motion": {"editor": "boolean", "default": true}, "stage": {"editor": "enum", "options": ["loaded", "testing", "error"], "default": "loaded"}, "$preview": {"width": 1440, "height": 980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const seed = this.props.seed ?? '#0B7DA3';
+    const dark = this.props.dark ?? false;
+    const motion = this.props.motion ?? true;
+    const vars = dark
+      ? `--seed:${seed};--ink:#e6f1f5;--mute:#9db3bd;--bg:#071019;--gl:rgba(18,32,44,.62);--gl2:rgba(30,48,62,.7);--edge:rgba(255,255,255,.08);--track:rgba(255,255,255,.12)`
+      : `--seed:${seed};--ink:#0d1f29;--mute:#4a5e68;--bg:#eef6f8;--gl:rgba(255,255,255,.64);--gl2:rgba(255,255,255,.82);--edge:rgba(255,255,255,.9);--track:rgba(13,31,41,.1)`;
+    const base = { seed, vars, stillCls: motion ? '' : 'still' };
+    const stage = this.props.stage ?? 'loaded';
+    const srcs = [
+      { k: 'L', name: 'Local rules', where: 'Weekdays 22:00–07:00: Motion off, Dark on', status: 'Applied 21:58', stc: '#0f7f5a', bg: '#0f7f5a', on: true, cls: '' },
+      { k: 'H', name: 'HTTPS JSON', where: 'https://config.example.lan/mvl/settings.json · every 15 min', status: stage === 'testing' ? 'Testing…' : stage === 'error' ? 'HTTP 404 at 23:20; last good copy kept' : 'Read 23:15 · 3 settings', stc: stage === 'error' ? '#c2410c' : seed, bg: seed, on: true, cls: stage === 'error' ? 'shake' : '' },
+      { k: 'A', name: 'Home Assistant', where: 'http://homeassistant.local:8123 · input_select.office_mode', status: stage === 'testing' ? 'Testing…' : 'State "focus" → Focus mode on', stc: seed, bg: '#5b4fd6', on: true, cls: '' }
+    ];
+    return { ...base, srcs };
+  }
+}
+</script>
+</body>
+</html>

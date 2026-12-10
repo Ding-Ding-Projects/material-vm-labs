@@ -1,0 +1,209 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-10T04:21:24Z"
+ },
+ "title": "Material VM Labs missing features",
+ "launch": {
+  "view": "canvas",
+  "page": "fixes"
+ },
+ "pages": [
+  {
+   "id": "fixes",
+   "name": "Fixes"
+  },
+  {
+   "id": "build",
+   "name": "Missing features to build"
+  },
+  {
+   "id": "inventory",
+   "name": "Completeness"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 980,
+   "title": "Lab machine creation: the .NET SDK installs itself",
+   "page": "fixes",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "RunnerRetarget.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1440,
+   "h": 980,
+   "title": "Runner for a private repository: retarget workflows",
+   "page": "fixes",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ScheduledSources.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 980,
+   "title": "Scheduled settings: HTTPS and Home Assistant sources",
+   "page": "build",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "OllamaInstaller.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1440,
+   "h": 980,
+   "title": "Ollama guided installer",
+   "page": "build",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "TypeInputs.dc.html": {
+   "x": 0,
+   "y": 1100,
+   "w": 1440,
+   "h": 980,
+   "title": "Type generator: JSON Schema, TypeScript and GraphQL input",
+   "page": "build",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "SuperConfirmAll.dc.html": {
+   "x": 1960,
+   "y": 1100,
+   "w": 1440,
+   "h": 980,
+   "title": "Two-key super confirmation on every destructive action",
+   "page": "build",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "CollapsibleSearch.dc.html": {
+   "x": 0,
+   "y": 2200,
+   "w": 1440,
+   "h": 980,
+   "title": "Collapsible search rows on every page",
+   "page": "build",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Completeness.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "Completeness inventory: real finished, partial and unbuilt counts",
+   "page": "inventory",
+   "is_interactive": true,
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "RunnerRetarget.dc.html",
+  "ScheduledSources.dc.html",
+  "OllamaInstaller.dc.html",
+  "TypeInputs.dc.html",
+  "SuperConfirmAll.dc.html",
+  "CollapsibleSearch.dc.html",
+  "Completeness.dc.html"
+ ],
+ "notes": {
+  "t_fixes": {
+   "x": 0,
+   "y": -300,
+   "text": "Fixes",
+   "kind": "title1",
+   "maxW": 3760,
+   "page": "fixes"
+  },
+  "t_build": {
+   "x": 0,
+   "y": -300,
+   "text": "Missing features to build",
+   "kind": "title1",
+   "maxW": 3760,
+   "page": "build"
+  },
+  "t_inventory": {
+   "x": 0,
+   "y": -300,
+   "text": "Completeness",
+   "kind": "title1",
+   "maxW": 3760,
+   "page": "inventory"
+  },
+  "s_Main": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "fixes",
+   "fill": "teal",
+   "text": "Fix: Lab machine creation used to stop with 'needs the .NET SDK'.\n\nShows: the create flow now installing the .NET 8 SDK dependency for you: look, download Microsoft's dotnet-install.ps1, check its Microsoft signature, install per user, build guest Setup, continue.\n\nTry: Tweaks stage (installing, success, failed), seed, dark, motion (off stills the field, flowing bar, pops and the failure shake).\n\nStands for: Install-MvlDotnetSdk in src/MaterialVmLabs/Private/DotnetSdk.ps1, pushed at c8c9ed9; winget then Chocolatey are the fallback routes.\n\nUnbuilt/unverified: the manager does not yet show these steps as a card (it streams the same lines as text); not run on a real Windows host."
+  },
+  "s_RunnerRetarget": {
+   "x": 3480,
+   "y": 0,
+   "w": 360,
+   "page": "fixes",
+   "fill": "teal",
+   "text": "Proposal from the owner's runner question: mvl runner add never converts workflows.\n\nShows: a retarget review listing each GitHub Actions job, its current runs-on, the proposed self-hosted labels, and dependencies the guest must preinstall.\n\nTry: Tweaks stage (review, applied), seed, dark, motion.\n\nStands for: nothing built yet; waiting on the owner's approval. Would write a commit to a branch, never to main directly."
+  },
+  "s_ScheduledSources": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "build",
+   "fill": "teal",
+   "text": "scheduled-settings gap: HTTPS and Home Assistant sources are unbuilt.\n\nShows: the Sources list with Local rules (built), HTTPS JSON source and Home Assistant entity source, each with test, last read and exact error.\n\nTry: Tweaks stage (loaded, testing, error), seed, dark, motion.\n\nUnbuilt: both remote sources; main-process fetch with validated IPC still to write."
+  },
+  "s_OllamaInstaller": {
+   "x": 3480,
+   "y": 0,
+   "w": 360,
+   "page": "build",
+   "fill": "teal",
+   "text": "ollama-suite gap: the guided installer is unbuilt.\n\nShows: a four-step guided installer: detect, download official OllamaSetup.exe with SHA-256, install for you, start and check the API.\n\nTry: Tweaks stage (detect, installing, done, failed), seed, dark, motion.\n\nUnbuilt: the installer route in the Ollama tool."
+  },
+  "s_TypeInputs": {
+   "x": 1520,
+   "y": 1100,
+   "w": 360,
+   "page": "build",
+   "fill": "teal",
+   "text": "quicktype-studio gap: JSON Schema, TypeScript and GraphQL input are unbuilt.\n\nShows: input kind picker with four kinds, source pane, target picker and output.\n\nTry: Tweaks input (json, schema, typescript, graphql), seed, dark, motion.\n\nUnbuilt: the three new input parsers."
+  },
+  "s_SuperConfirmAll": {
+   "x": 3480,
+   "y": 1100,
+   "w": 360,
+   "page": "build",
+   "fill": "teal",
+   "text": "super-confirmation gap: today only type-the-name.\n\nShows: the two-key super confirmation (type the name, then hold the second key) applied to delete machine, reset to baseline, delete media, remove runner, clear history.\n\nTry: Tweaks stage (idle, armed, done), seed, dark, motion.\n\nUnbuilt: the second key on every destructive action."
+  },
+  "s_CollapsibleSearch": {
+   "x": 1520,
+   "y": 2200,
+   "w": 360,
+   "page": "build",
+   "fill": "teal",
+   "text": "collapse-filters gap: collapsible search rows on the other pages are planned.\n\nShows: Receipts, Media and Runners pages with the search row folded into an icon button that expands with the regex builder.\n\nTry: Tweaks open, seed, dark, motion.\n\nUnbuilt: the fold on those three pages."
+  },
+  "s_Completeness": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "page": "inventory",
+   "fill": "teal",
+   "text": "completeness-parity: the real counts from ROADMAP.md on 2026-12-09.\n\nShows: finished, partial and unbuilt per feature group, with the next batch named.\n\nTry: Tweaks filter (all, partial, unbuilt), seed, dark, motion.\n\nNever says complete; counts come from ROADMAP.md, not invented."
+  }
+ },
+ "designSystems": []
+}
