@@ -149,6 +149,16 @@
    "page": "build",
    "is_interactive": true,
    "expand": "fill"
+  },
+  "ActionSounds.dc.html": {
+   "x": 1960,
+   "y": 7700,
+   "w": 1440,
+   "h": 900,
+   "title": "Action sounds with a Settings switch",
+   "page": "build",
+   "is_interactive": true,
+   "expand": "fill"
   }
  },
  "order": [
@@ -164,7 +174,8 @@
   "InstallerStudio.dc.html",
   "WebAppBuilder.dc.html",
   "PathDrop.dc.html",
-  "RemoteQuickPack.dc.html"
+  "RemoteQuickPack.dc.html",
+  "ActionSounds.dc.html"
  ],
  "notes": {
   "t_fixes": {
@@ -278,6 +289,14 @@
    "page": "build",
    "fill": "teal",
    "text": "Built: Quick pack on a GitHub-hosted runner, reusing Material File Encryptor's engine at a pinned commit, in the Quick pack panel of all three desktop apps.\n\nTry: Tweaks stage (plan, signin, over, running, failed, done).\n\nUnverified: no real round trip through a public runner yet."
+  },
+  "s_ActionSounds": {
+   "x": 3480,
+   "y": 7700,
+   "w": 360,
+   "page": "build",
+   "fill": "teal",
+   "text": "Built: one shared cue path with eight synthesized cues, the switch, a volume slider and Try the sounds in Settings of all three desktop apps.\n\nTry: Tweaks stage (on, off, muted, quiet).\n\nUnverified: not heard in a packaged build on Windows."
   }
  },
  "designSystems": []

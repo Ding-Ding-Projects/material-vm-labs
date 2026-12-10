@@ -78,7 +78,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Playfulness level and dialog emoji (in progress: built in the three desktop apps and on the site's Tools page; not checked in a packaged build)
 - [ ] School mode (in progress: PIN or password unlock in the three desktop apps, and on the site for this browser only; passkey unlock unavailable)
 - [ ] Spoken narration (in progress: built in the three desktop apps and on the site with Web Speech voices; no screen-reader detection)
-- [ ] Action sounds with a Settings switch (in progress)
+- [ ] Action sounds with a Settings switch (in progress: one shared cue path with eight synthesized cues, the switch, a volume slider and Try the sounds in all three desktop apps; confirm, copy, refused drops, save, undo and deploy results wired; not heard in a packaged build)
 - [x] Scheduled settings (local rules, HTTPS API and Home Assistant sources in the three desktop apps; local rules on the site, where the HTTPS and Home Assistant sources say they need the desktop app)
 - [ ] Focus and low-stimulation modes (in progress: all five switches built in the three desktop apps and on the site; not checked in a packaged build)
 - [ ] Dim sum surprise (in progress: built in the three desktop apps and on the site from the public catalogue; stays away during problems, tasks and updates; not checked in a packaged build)

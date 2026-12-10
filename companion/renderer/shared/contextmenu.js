@@ -97,7 +97,7 @@ else (function () {
     if (tab) tab.click(); else if (window.MVL && window.MVL.settingsDialog) window.MVL.settingsDialog();
   }
   function copy(text) {
-    const done = () => window.MVL && window.MVL.toast && window.MVL.toast('Copied');
+    const done = () => { if (window.MVLNotify && window.MVLNotify.cue) window.MVLNotify.cue('copy'); if (window.MVL && window.MVL.toast) window.MVL.toast('Copied'); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(String(text)).then(done, () => fallbackCopy(text, done));
     else fallbackCopy(text, done);
   }

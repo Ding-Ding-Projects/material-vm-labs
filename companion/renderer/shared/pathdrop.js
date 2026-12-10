@@ -79,6 +79,7 @@
       for (const f of files.slice(0, 2)) { const p = api().pathFor(f); let st = { exists: false, isDir: false }; if (p) { try { st = await api().stat(p); } catch { /* treated as missing */ } } items.push({ path: p, exists: !!st.exists, isDir: !!st.isDir }); }
       const r = decide(kind, files.length > 2 ? new Array(files.length).fill({}) : items, { ext: exts(input), current: input.value, defaultName: input.dataset.pathDefaultName });
       clearTimeout(timer);
+      if (window.MVLNotify && window.MVLNotify.cue) window.MVLNotify.cue(r.ok ? 'confirm' : 'refused');
       if (!r.ok) { show('bad', 'Refused', 'Refused: ' + r.reason + ' The box was not changed.'); zone.title = T(r.reason); }
       else { input.value = r.value; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); show('ok', 'Set', 'Path set to ' + r.value); zone.title = r.value; }
       timer = setTimeout(() => show('idle', idle), 4000);

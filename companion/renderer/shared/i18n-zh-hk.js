@@ -648,6 +648,7 @@
     'Local storage is unavailable, so the wording could not be kept.': '本機儲存用唔到，所以保存唔到啲字眼。',
     'Vocabulary file refused': '詞彙檔被拒',
     'Refused, nothing changed': '拒絕咗，乜都冇改',
+    'Sound volume': '音量', 'Try the sounds': '試吓啲聲', 'Short sounds when something finishes, fails, is confirmed, copied, saved or undone. Everything is also shown and announced.': '完成、失敗、確認咗、複製咗、儲存咗或者復原咗嘅時候會有短短嘅聲。所有嘢都會顯示同讀出嚟。',
     'Drop a folder': '拖一個資料夾落嚟', 'Drop a file': '拖一個檔案落嚟', 'Let go to use this folder': '放手就用呢個資料夾', 'Let go to use this file': '放手就用呢個檔案', 'Refused': '拒絕咗',
     'Drop one folder here to fill the box. Browse and typing still work.': '拖一個資料夾落呢度填格仔。瀏覽同打字照樣用得。', 'Drop one file here to fill the box. Browse and typing still work.': '拖一個檔案落呢度填格仔。瀏覽同打字照樣用得。',
 

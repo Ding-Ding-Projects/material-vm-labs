@@ -33,6 +33,7 @@
       function finish(ok) {
         if (done) return; done = true;
         box.classList.add(ok ? 'confirmed' : 'leaving');
+        if (ok && window.MVLNotify && window.MVLNotify.cue) window.MVLNotify.cue('confirm');
         setTimeout(() => { box.remove(); if (anchor && anchor.isConnected) anchor.focus(); resolve(ok); }, ok ? (window.MVLMotion && window.MVLMotion.reduced() ? 0 : 700) : 0);
       }
       function sync() {

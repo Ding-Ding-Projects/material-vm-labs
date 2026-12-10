@@ -5,7 +5,8 @@
 //  - MVLNotify.success({...}) / MVLNotify.failure({...}) show the full-screen install takeovers:
 //    success celebrates and leaves on a click, Escape or after a few seconds; a failure stays until
 //    it is dismissed. Both carry real values only. Settings can swap takeovers for notifications.
-//  - Action sounds are short synthesized tones that obey the sound switch.
+//  - Action sounds: MVLNotify.cue(name) plays one short synthesized cue (success, error, info, confirm,
+//    refused, copy, save, undo) through one path that obeys the sound switch, the volume and focus mode.
 (function () {
   const KEY = 'mvl-notify';
   const PREF = 'mvl-notify-prefs';
@@ -17,20 +18,42 @@
   const emit = () => { store.set(KEY, items.slice(0, 200)); for (const f of listeners) { try { f(); } catch { /* ignore */ } } };
 
   // ---------- sounds ----------
-  let ctx = null;
-  function tone(kind) {
-    if (!prefs.sounds) return;
+  // One shared, non-blocking playback path for every action cue. Each cue is a short synthesized
+  // phrase (no audio files). It obeys the Action sounds switch, the Sound volume slider and the
+  // low-stimulation focus mode, never overlaps itself, and fails silently when audio is unavailable:
+  // the visible result and the screen-reader message never depend on it.
+  // name: [waveform, [[frequency Hz, start s, length s], ...]]
+  const CUES = {
+    success: ['sine', [[523, 0, 0.18], [659, 0.11, 0.18], [784, 0.22, 0.24]]],
+    error: ['triangle', [[392, 0, 0.2], [311, 0.11, 0.26]]],
+    info: ['sine', [[660, 0, 0.2]]],
+    confirm: ['sine', [[440, 0, 0.12], [880, 0.09, 0.2]]],
+    refused: ['triangle', [[330, 0, 0.16]]],
+    copy: ['sine', [[1046, 0, 0.08]]],
+    save: ['sine', [[587, 0, 0.12], [784, 0.08, 0.16]]],
+    undo: ['sine', [[784, 0, 0.1], [587, 0.07, 0.14]]],
+  };
+  let ctx = null; const last = {};
+  function cue(name) {
+    const c = CUES[name] || CUES.info;
+    if (!prefs.sounds) return 'off';
+    if (document.documentElement.dataset.adhdLowStimulation === 'on') return 'quiet';
+    const vol = Math.max(0, Math.min(100, Number(prefs.volume == null ? 60 : prefs.volume)));
+    if (!vol) return 'muted';
+    const now = Date.now(); if (last[name] && now - last[name] < 120) return 'skipped'; last[name] = now;
     try {
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-      const notes = kind === 'success' ? [523, 659, 784] : kind === 'error' ? [392, 311] : [660];
-      notes.forEach((f, i) => {
-        const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * 0.11;
-        o.type = kind === 'error' ? 'triangle' : 'sine'; o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-        o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.25);
-      });
-    } catch { /* audio unavailable: stay silent */ }
+      const peak = 0.2 * (vol / 100);
+      for (const [f, at, len] of c[1]) {
+        const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+        o.type = c[0]; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len + 0.03);
+      }
+      return 'played';
+    } catch { return 'unavailable'; }
   }
+  const tone = (kind) => cue(kind === 'success' ? 'success' : kind === 'error' ? 'error' : 'info');
 
   // ---------- centre ----------
   function push(n) {
@@ -135,11 +158,14 @@ ${items.length ? `<ul class="notify-list">${items.map((i) => `<li class="notify-
     const box = document.createElement('div');
     box.className = 'notify-control';
     box.innerHTML = `<label class="switch-row"><span>Full-screen install celebrations and alarms<br><span class="small">Off shows a notification instead.</span></span><input type="checkbox" role="switch" data-p="takeovers"></label>
-<label class="switch-row"><span>Action sounds</span><input type="checkbox" role="switch" data-p="sounds"></label>
+<label class="switch-row"><span>Action sounds<br><span class="small">Short sounds when something finishes, fails, is confirmed, copied, saved or undone. Everything is also shown and announced.</span></span><input type="checkbox" role="switch" data-p="sounds"></label>
+<label class="field">Sound volume <input type="range" min="0" max="100" step="5" data-v="volume" aria-label="Sound volume"></label><div class="row"><button type="button" class="btn sm" data-try="success">Try the sounds</button></div>
 <div class="row"><button type="button" class="btn sm" data-demo="success">Preview the celebration</button><button type="button" class="btn sm" data-demo="failure">Preview the alarm</button></div>`;
-    const sync = () => { for (const i of box.querySelectorAll('[data-p]')) i.checked = !!prefs[i.dataset.p]; };
+    const sync = () => { for (const i of box.querySelectorAll('[data-p]')) i.checked = !!prefs[i.dataset.p]; const v = box.querySelector('[data-v]'); if (v) v.value = String(prefs.volume == null ? 60 : prefs.volume); };
+    box.addEventListener('input', (e) => { if (e.target.dataset.v !== 'volume') return; prefs.volume = Number(e.target.value); store.set(PREF, prefs); });
     box.addEventListener('change', (e) => { const p = e.target.dataset.p; if (!p) return; prefs[p] = e.target.checked; store.set(PREF, prefs); window.MVLDataLocations?.remember({sounds:!!prefs.sounds,takeovers:!!prefs.takeovers}); });
     box.addEventListener('click', (e) => {
+      const tr = e.target.closest('[data-try]'); if (tr) { let i = 0; for (const n of ['success', 'error', 'confirm', 'copy', 'save', 'undo']) setTimeout(() => cue(n), 450 * i++); return; }
       const b = e.target.closest('[data-demo]'); if (!b) return;
       const sample = { title: 'Preview: nothing was installed', what: 'Example only', where: 'Example only', command: 'mvl install example --file Setup.exe', code: b.dataset.demo === 'success' ? 0 : 1603, ms: 42000, lines: ['Example output line 1', 'Example output line 2'] };
       takeover(b.dataset.demo, sample);
@@ -152,6 +178,7 @@ ${items.length ? `<ul class="notify-list">${items.map((i) => `<li class="notify-
 
   function restorePreferences(value) {
     for (const key of ['sounds','takeovers']) if (typeof value[key] === 'boolean') prefs[key] = value[key];
+    if (Number.isFinite(value.volume)) prefs.volume = Math.max(0, Math.min(100, value.volume));
     store.set(PREF,prefs);
     for (const input of document.querySelectorAll('.notify-control [data-p]')) input.checked = Boolean(prefs[input.dataset.p]);
   }
@@ -161,5 +188,5 @@ ${items.length ? `<ul class="notify-list">${items.map((i) => `<li class="notify-
     prefs[key] = !!value; store.set(PREF, prefs); window.MVLDataLocations?.remember({sounds:!!prefs.sounds,takeovers:!!prefs.takeovers});
     for (const input of document.querySelectorAll('.notify-control [data-p]')) input.checked = Boolean(prefs[input.dataset.p]);
   }
-  window.MVLNotify = { restorePreferences, setPreference, preferences: () => ({sounds:!!prefs.sounds,takeovers:!!prefs.takeovers}), push, dismissHousekeeping() { items = items.filter(i => !i.housekeeping); emit(); }, success: (d) => takeover('success', d), failure: (d) => takeover('failure', d), bell, openCentre, control, tone, onChange: (f) => listeners.add(f), list: () => items.slice() };
+  window.MVLNotify = { restorePreferences, setPreference, preferences: () => ({sounds:!!prefs.sounds,takeovers:!!prefs.takeovers,volume:prefs.volume == null ? 60 : prefs.volume}), cue, cues: () => Object.keys(CUES), push, dismissHousekeeping() { items = items.filter(i => !i.housekeeping); emit(); }, success: (d) => takeover('success', d), failure: (d) => takeover('failure', d), bell, openCentre, control, tone, onChange: (f) => listeners.add(f), list: () => items.slice() };
 })();

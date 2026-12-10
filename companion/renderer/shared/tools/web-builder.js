@@ -8,6 +8,8 @@
   const C = window.MVLWebBuilderCore;
   const esc = C.esc;
   const toast = (t, kind) => { if (window.MVL && window.MVL.toast) window.MVL.toast(t, kind); };
+  const sfx = (n) => { if (window.MVLNotify && window.MVLNotify.cue) window.MVLNotify.cue(n); };
+
   const INDEX = 'mvl.webBuilder.index.v1';
   const KEY = (id) => 'mvl.webBuilder.project.v1.' + id;
   const VKEY = (id) => 'mvl.webBuilder.versions.v1.' + id;
@@ -86,7 +88,7 @@
       try { const r = fn(); if (JSON.stringify(S.project) === before) { drawAll(); return r; } S.history.past.push({ what, snap: before }); S.history.future = []; if (S.history.past.length > 200) S.history.past.shift(); save(); drawAll(); return r; }
       catch (e) { S.project = JSON.parse(before); toast(e.message, 'error'); return null; }
     }
-    function undo() { const r = S.history.undo(S.project); if (!r) return toast('Nothing to undo.'); S.project = r.project; save(); drawAll(); say('Undid: ' + r.what); }
+    function undo() { const r = S.history.undo(S.project); if (!r) return toast('Nothing to undo.'); S.project = r.project; save(); drawAll(); sfx('undo'); say('Undid: ' + r.what); }
     function redo() { const r = S.history.redo(S.project); if (!r) return toast('Nothing to redo.'); S.project = r.project; save(); drawAll(); say('Redid: ' + r.what); }
     const say = (t) => { $('status').textContent = t; };
 
@@ -348,6 +350,7 @@ ${field('page.name', 'Page name', pg.name)}${field('page.route', 'Route', pg.rou
       if (window.mvlWebApp && window.mvlWebApp.gitSave) { const r = await window.mvlWebApp.gitSave({ project: S.project, message: v.message, tag: tag || undefined }); if (r.ok) v.commit = r.commit; else if (!quiet) toast('Kept in this window, but the Git commit failed: ' + r.error, 'error'); }
       list.unshift(v); while (list.length > 100) list.pop();
       if (!store.set(VKEY(S.id), list)) { toast('Could not keep the version: this window\'s storage is full. Save the project file instead.', 'error'); return null; }
+      if (!quiet) sfx('save');
       if (!quiet) toast(`Version ${n} saved${v.commit ? ' as Git commit ' + v.commit : ''}.`);
       return v;
     }
@@ -468,6 +471,7 @@ ${api ? `<p class="small" data-x="dck">Checking Docker…</p><div class="wbs-act
       go.disabled = false;
       const times = (r.stages || []).map(([n, ms]) => `${n} ${(ms / 1000).toFixed(1)} s`).join(' · ');
       pre.textContent += r.ok ? `\nVersion ${r.version} is live at ${r.url} (${times})\n` : `\nNot deployed: ${r.error}${r.rolledBackTo ? `. Version ${r.rolledBackTo} is running again.` : ''}\n`;
+      sfx(r.ok ? 'success' : 'error');
       toast(r.ok ? `Version ${r.version} is live at ${r.url}` : 'Not deployed: ' + r.error, r.ok ? undefined : 'error');
       drawVersions();
     }

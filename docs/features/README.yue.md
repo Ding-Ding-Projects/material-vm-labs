@@ -473,6 +473,13 @@ OpenAPI、HAR、Insomnia 同 cURL import、十二種語言嘅 code snippet、app
 
 狀態：**進行中**。[全文](api-running-machine.yue.md)。
 
+### 動作聲效
+
+八個短短嘅合成聲，用喺完成、失敗、確認、拒絕、複製、儲存同復原嘅動作，經一條遵守動作聲效開關、音量滑桿
+同專注模式嘅路徑，三個桌面 app 都有。未喺打包版本親耳聽過。
+
+狀態：**進行中**。[全文](action-sounds.yue.md)。
+
 ### 喺 GitHub 嘅雲端執行器做 Quick pack
 
 唔喺呢部電腦，改喺公開嘅 Windows 雲端執行器做 Quick pack：兩邊都加密、每段 1.5 GiB、用完即刪嘅臨時

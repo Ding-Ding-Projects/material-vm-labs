@@ -695,6 +695,14 @@ events. It is in Tools in all three desktop apps and on the documentation site (
 
 Status: **In progress**. [Full article](api-running-machine.md).
 
+### Action sounds
+
+Eight short synthesized cues for finished, failed, confirmed, refused, copied, saved and undone
+actions, through one path that obeys the Action sounds switch, a volume slider and focus mode, in
+all three desktop apps. Not yet heard in a packaged build.
+
+Status: **In progress**. [Full article](action-sounds.md).
+
 ### Quick pack on a GitHub-hosted runner
 
 Quick pack on a public hosted Windows runner instead of this PC: encrypted both ways, 1.5 GiB parts,
