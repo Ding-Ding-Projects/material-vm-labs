@@ -85,6 +85,10 @@ foreach ($item in @('src', 'mvl.bat', 'VERSION', 'README.md', 'docs')) {
     $p = Join-Path $root $item
     if (Test-Path -LiteralPath $p) { Copy-Item -LiteralPath $p -Destination $stage -Recurse }
 }
+# The API runner (mvl api run) shares the companion's engine; it rides along under src\api-cli\lib.
+$apiLib = Join-Path $stage 'src\api-cli\lib'
+New-Item -ItemType Directory -Path $apiLib -Force | Out-Null
+foreach ($f in @('api-core.js', 'api-engine.js', 'api-sandbox-child.js')) { Copy-Item -LiteralPath (Join-Path $root "companion\src\shared\$f") -Destination $apiLib }
 # The guest Setup source and its built exe ride along so a dist zip sets up owner machines without the .NET SDK.
 if (Test-Path -LiteralPath $guestProj) {
     Copy-Item -LiteralPath (Join-Path $root 'guest-setup') -Destination $stage -Recurse

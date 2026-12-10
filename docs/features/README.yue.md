@@ -464,6 +464,15 @@ CLI 加 `--json` 會將每個清單印做 JSON，而收據本身就係 JSON 檔�
 
 狀態：**已推出**。[完整文章](type-generator.md)。
 
+### API 運行機
+
+同 Postman 相容嘅 collection、environment、常用嘅所有認證類型、喺受權限限制嘅 process 入面行嘅
+`pm` script、配 data file 嘅 collection runner、用 Newman 選項同報告嘅 `mvl api run`、由 Postman、
+OpenAPI、HAR、Insomnia 同 cURL import、十二種語言嘅 code snippet、本機 mock server、WebSocket 同
+server-sent events。App 入面嘅畫面、gRPC、MQTT 同 container 或 SSH 主機運行仲未做。
+
+狀態：**進行中**。[全文](api-running-machine.yue.md)。
+
 ### Ollama 管理
 
 一個經 Ollama 本機 API 運作嘅本機模型管理工具：安裝狀態、有進度嘅下載、對話、卸載同刪除，經一個固定嘅本機迴環端點，仲有喺 Windows 一步步安裝嘅程式：Ollama 官方安裝程式要 SHA-256 同 GitHub 公佈嘅摘要一樣、而且簽署係 Ollama 嘅先會行。Model Store、harness 設定檔同 GPU 偵測未整。

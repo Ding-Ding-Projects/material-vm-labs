@@ -683,6 +683,16 @@ repository, not the quicktype library), plus a JSON editor with tree, code, spli
 
 Status: **Shipped**. [Full article](type-generator.md).
 
+### API running machine
+
+Postman-compatible collections, environments, every common authorization type, `pm` scripts in a
+permission-limited process, a collection runner with data files, `mvl api run` with Newman's options
+and reports, imports from Postman, OpenAPI, HAR, Insomnia and cURL, twelve code snippet languages,
+a local mock server, WebSocket and server-sent events. The screen in the apps, gRPC, MQTT and
+container or SSH host runs are not built yet.
+
+Status: **In progress**. [Full article](api-running-machine.md).
+
 ### Ollama manager
 
 A local model manager over Ollama's local API: install state, pull with progress, chat, unload and

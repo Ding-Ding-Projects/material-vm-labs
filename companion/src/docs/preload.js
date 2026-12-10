@@ -93,3 +93,15 @@ contextBridge.exposeInMainWorld('mvlLocations', {
 
 // Scheduled settings: external sources are read in the main process; a token is sealed there and never comes back.
 contextBridge.exposeInMainWorld('mvlSources', { check: (a) => ipcRenderer.invoke('sources:check', a), setToken: (a) => ipcRenderer.invoke('sources:set-token', a), forgetToken: (id) => ipcRenderer.invoke('sources:forget-token', id), hasToken: (id) => ipcRenderer.invoke('sources:has-token', id) });
+contextBridge.exposeInMainWorld('mvlApi', {
+  state: () => ipcRenderer.invoke('api:state'), saveCollection: (c) => ipcRenderer.invoke('api:save-collection', c), deleteCollection: (id) => ipcRenderer.invoke('api:delete-collection', id),
+  saveEnvironment: (e) => ipcRenderer.invoke('api:save-environment', e), deleteEnvironment: (id) => ipcRenderer.invoke('api:delete-environment', id), setActiveEnvironment: (id) => ipcRenderer.invoke('api:set-active-environment', id),
+  saveGlobals: (g) => ipcRenderer.invoke('api:save-globals', g), saveSettings: (s) => ipcRenderer.invoke('api:save-settings', s), trustScripts: (id) => ipcRenderer.invoke('api:trust-scripts', id),
+  clearHistory: () => ipcRenderer.invoke('api:clear-history'), clearCookies: (d) => ipcRenderer.invoke('api:clear-cookies', d),
+  send: (a) => ipcRenderer.invoke('api:send', a), cancel: (k) => ipcRenderer.invoke('api:cancel', k), oauth2Token: (a) => ipcRenderer.invoke('api:oauth2-token', a), oauth2Forget: (a) => ipcRenderer.invoke('api:oauth2-forget', a),
+  snippet: (a) => ipcRenderer.invoke('api:snippet', a), import: (a) => ipcRenderer.invoke('api:import', a), export: (a) => ipcRenderer.invoke('api:export', a), exportEnvironment: (id) => ipcRenderer.invoke('api:export-environment', id),
+  openFile: (a) => ipcRenderer.invoke('api:open-file', a), saveFile: (a) => ipcRenderer.invoke('api:save-file', a),
+  run: (a) => ipcRenderer.invoke('api:run', a), runCancel: () => ipcRenderer.invoke('api:run-cancel'), onRunEvent: (fn) => { const h = (_e, v) => fn(v); ipcRenderer.on('api:run-event', h); return () => ipcRenderer.removeListener('api:run-event', h); },
+  mockStart: (a) => ipcRenderer.invoke('api:mock-start', a), mockStop: (id) => ipcRenderer.invoke('api:mock-stop', id), mocks: () => ipcRenderer.invoke('api:mocks'), onMockHit: (fn) => { const h = (_e, v) => fn(v); ipcRenderer.on('api:mock-hit', h); return () => ipcRenderer.removeListener('api:mock-hit', h); },
+  socketOpen: (a) => ipcRenderer.invoke('api:socket-open', a), socketSend: (a) => ipcRenderer.invoke('api:socket-send', a), socketClose: (id) => ipcRenderer.invoke('api:socket-close', id), onSocketEvent: (fn) => { const h = (_e, v) => fn(v); ipcRenderer.on('api:socket-event', h); return () => ipcRenderer.removeListener('api:socket-event', h); }
+});

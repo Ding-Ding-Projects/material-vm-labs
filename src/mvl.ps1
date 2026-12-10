@@ -56,6 +56,8 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
   mvl runner add <name> --repo owner/name [--labels a,b]   token on standard input; private repositories only
   mvl runner rm <name> --repo owner/name
   mvl runner convert <name> --repo owner/name [--checkout dir] [--triggers manual|keep] [--push main|branch|none] [--install-deps] [--run]
+  mvl api run <collection.json> [-e env.json] [-d data.csv] [-n N] [-r cli,json,junit,html]
+                                  run a Postman collection with Newman's options (see docs/api-running-machine.md)
                                   copy each workflow with Windows jobs to name.lab-runner.yml for this runner; originals unchanged
   mvl shot <name> [file.png]      screenshot of the guest screen
   mvl tui                         interactive manager
@@ -310,6 +312,14 @@ try {
             $r = Invoke-MvlBuild -Name $name -Repo $repo -Ref (Get-Opt 'ref') -Entrypoints (Get-Opt 'entry' 'build') -EvidenceDir (Get-Opt 'evidence') -NoReset:(Has-Flag 'no-reset')
             Out-Result ([pscustomobject]@{ verdict = $r.verdict; commit = $r.commit; runId = $r.runId; minutes = $r.hostMinutes })
             if ($r.verdict -ne 'passed') { exit 1 }
+        }
+        'api' {
+            if ($name -ne 'run') { throw 'usage: mvl api run <collection.json> [-e env.json] [-d data.csv] [-n N] [-r cli,json,junit,html]' }
+            $node = & (Get-Module MaterialVmLabs) { Get-MvlNodeExe }
+            $cli = Join-Path $PSScriptRoot 'api-cli\run.mjs'
+            $apiArgs = @($Argv | Select-Object -Skip 1 | Where-Object { $_ -ne '--json' })
+            & $node $cli @apiArgs
+            exit $LASTEXITCODE
         }
         'runner' {
             $sub = $name

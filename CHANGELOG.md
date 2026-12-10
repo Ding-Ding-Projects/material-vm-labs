@@ -21,6 +21,12 @@ First public release of Material VM Labs.
 - Scheduled settings rules can follow an HTTPS JSON document or a Home Assistant entity. The app's
   main process reads it every minute while the rule's window is open, and a token is sealed with the
   operating system's credential store and never shown again.
+- The API running machine engine: Postman v2.0 and v2.1 collections and environments, variables with
+  Postman's precedence, API key, Bearer, Basic, Digest, OAuth 1.0, OAuth 2.0, Hawk, AWS Signature v4,
+  EdgeGrid and JWT, `pm` scripts in a separate permission-limited process, a collection runner with
+  CSV and JSON data, JSON, JUnit and HTML reports, `mvl api run` with Newman's options, imports from
+  OpenAPI, Swagger, HAR, Insomnia and cURL, twelve code snippet languages, a mock server on 127.0.0.1,
+  and WebSocket and server-sent events sessions. Secret values are sealed by the operating system.
 - The Ollama tool installs Ollama on Windows in six checked steps: the official OllamaSetup.exe from
   Ollama's latest GitHub release runs only when its SHA-256 matches the published digest and its
   signature is Ollama's; it installs per user, starts Ollama and checks its API.

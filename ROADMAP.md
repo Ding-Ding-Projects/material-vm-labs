@@ -131,6 +131,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] File converter (in progress: images, text, data, Base64, ZIP and gzip work; PDF, office, audio, video and other formats need adapters that are not bundled)
 - [ ] Base64 tools (in progress: built in the three desktop apps; not checked in a packaged build)
 - [x] Type generator and JSON editor (JSON samples, JSON Schema, TypeScript and GraphQL to nine targets)
+- [ ] API running machine (in progress: engine, runner, `mvl api run`, imports, snippets, mock server and main-process side built and tested; the screen, gRPC, MQTT, HTTP/2 and container or SSH host runs with a log file remain)
 - [ ] Ollama manager (in progress: status, pull, chat, unload, delete and the guided Windows installer; the Model Store, harness profiles and GPU detection are unbuilt)
 - [ ] Minecraft server manager and world generator (in progress: see the Minecraft studio items above)
 - [ ] Whitelist self-approval for visitors (in progress: approval module, loopback page and tests built; showing the code in the disconnect message needs a server plugin that is not built, so the apps mark it unavailable; operator controls, log wiring and a real server, reconnect and restart check remain)
