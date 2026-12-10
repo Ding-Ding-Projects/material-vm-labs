@@ -675,11 +675,11 @@ Status: **In progress**. Not checked in a packaged build. [Full article](data-to
 
 ### quicktype studio
 
-A type generator that turns JSON samples into TypeScript, C#, Python, Go, Rust, Java, Kotlin, Swift
-or JSON Schema (written in this repository, not the quicktype library), plus a JSON editor with tree,
-code, split and table views. JSON Schema, TypeScript and GraphQL as input are not built.
+A type generator that turns JSON samples, a JSON Schema, TypeScript declarations or a GraphQL schema
+into TypeScript, C#, Python, Go, Rust, Java, Kotlin, Swift or JSON Schema (written in this
+repository, not the quicktype library), plus a JSON editor with tree, code, split and table views.
 
-Status: **In progress**. [Full article](type-generator.md).
+Status: **Shipped**. [Full article](type-generator.md).
 
 ### Ollama manager
 

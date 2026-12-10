@@ -130,7 +130,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Virtual disk manager (in progress: create, attach, resize, compact, convert and quick pack built; a real quick pack run, merge, checkpoints, metadata, mirror, Dev Drive, native boot and reparent remain)
 - [ ] File converter (in progress: images, text, data, Base64, ZIP and gzip work; PDF, office, audio, video and other formats need adapters that are not bundled)
 - [ ] Base64 tools (in progress: built in the three desktop apps; not checked in a packaged build)
-- [ ] Type generator and JSON editor (in progress: JSON samples to nine targets; JSON Schema, TypeScript and GraphQL input unbuilt)
+- [x] Type generator and JSON editor (JSON samples, JSON Schema, TypeScript and GraphQL to nine targets)
 - [ ] Ollama manager (in progress: status, pull, chat, unload and delete; the guided installer is unbuilt)
 - [ ] Minecraft server manager and world generator (in progress: see the Minecraft studio items above)
 - [ ] Whitelist self-approval for visitors (in progress: approval module, loopback page and tests built; showing the code in the disconnect message needs a server plugin that is not built, so the apps mark it unavailable; operator controls, log wiring and a real server, reconnect and restart check remain)

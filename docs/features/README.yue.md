@@ -460,9 +460,9 @@ CLI 加 `--json` 會將每個清單印做 JSON，而收據本身就係 JSON 檔�
 
 ### quicktype studio
 
-一個型別產生器，將 JSON 範例變成 TypeScript、C#、Python、Go、Rust、Java、Kotlin、Swift 或 JSON Schema（喺呢個 repository 寫，唔係 quicktype 函式庫），加一個有樹狀、程式碼、分割同表格檢視嘅 JSON 編輯器。用 JSON Schema、TypeScript 同 GraphQL 做輸入未整。
+一個型別產生器，將 JSON 範例、JSON Schema、TypeScript 宣告或者 GraphQL schema 變成 TypeScript、C#、Python、Go、Rust、Java、Kotlin、Swift 或 JSON Schema（喺呢個 repository 寫，唔係 quicktype 函式庫），加一個有樹狀、程式碼、分割同表格檢視嘅 JSON 編輯器。
 
-狀態：**進行中**。[完整文章](type-generator.md)。
+狀態：**已推出**。[完整文章](type-generator.md)。
 
 ### Ollama 管理
 

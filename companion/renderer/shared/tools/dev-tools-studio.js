@@ -104,26 +104,43 @@
     { id: 'allOptional', label: 'Make every property optional', kind: 'switch', def: false, help: 'Treat every property as possibly missing. Default: off.' }
   ];
 
+  // Source kinds: JSON samples are inferred; the typed sources are read as they are declared.
+  const SRC_KINDS = [
+    { id: 'json', label: 'JSON samples', help: 'One merged shape is inferred from every sample.' },
+    { id: 'schema', label: 'JSON Schema', help: 'Reads type, properties, required, items, additionalProperties, enum, anyOf, oneOf, allOf, format and local $ref to $defs or definitions.' },
+    { id: 'typescript', label: 'TypeScript', help: 'Reads interface, type and enum declarations: optional members, unions, string literal unions, arrays, Array<T>, Record<K, V> and extends.' },
+    { id: 'graphql', label: 'GraphQL', help: 'Reads type, input, interface, enum, union and scalar definitions with list and non-null markers. Query, Mutation and Subscription are skipped.' }
+  ];
+  const SOURCE_STARTERS = {
+    schema: '{\n  "title": "Machine",\n  "type": "object",\n  "required": ["name", "hypervisor", "memoryGb"],\n  "properties": {\n    "name": { "type": "string" },\n    "hypervisor": { "enum": ["vmware", "virtualbox"] },\n    "memoryGb": { "type": "integer" },\n    "created": { "type": "string", "format": "date-time" },\n    "tags": { "type": "array", "items": { "type": "string" } }\n  }\n}\n',
+    typescript: 'export interface Machine {\n  name: string;\n  hypervisor: "vmware" | "virtualbox";\n  memoryGb: number;\n  tags?: string[];\n  owner: Person | null;\n}\n\nexport interface Person {\n  login: string;\n}\n',
+    graphql: 'type Machine {\n  name: String!\n  hypervisor: Hypervisor!\n  memoryGb: Int!\n  tags: [String!]\n  owner: Person\n}\n\ntype Person {\n  login: ID!\n}\n\nenum Hypervisor {\n  VMWARE\n  VIRTUALBOX\n}\n'
+  };
   function mountGenerator(el, ctx) {
     const saved = (() => { try { return JSON.parse(store.get('typegen') || 'null'); } catch { return null; } })() || {};
     const st = {
       samples: handoff ? handoff.samples.slice() : (Array.isArray(saved.samples) && saved.samples.length ? saved.samples : [SAMPLE]),
       lang: saved.lang || 'typescript', topName: handoff ? handoff.name : (saved.topName || 'Root'), lenient: !!saved.lenient,
       opts: Object.assign(Object.fromEntries(OPTIONS.map((o) => [o.id, o.def])), saved.opts || {}),
-      code: '', result: null
+      code: '', result: null,
+      kind: handoff ? 'json' : (SRC_KINDS.some((k) => k.id === saved.kind) ? saved.kind : 'json'),
+      sources: Object.assign({}, SOURCE_STARTERS, saved.sources || {})
     };
     handoff = null;
     const runner = makeRunner();
     el.innerHTML = `<div class="dts">
-<p class="small">Paste or drop JSON samples. One merged shape is inferred from all of them, then written as types. Everything runs on this device. <span data-dt-mode></span></p>
+<p class="small">Paste or drop JSON samples, a JSON Schema, TypeScript declarations or a GraphQL schema, then pick a language. Everything runs on this device. <span data-dt-mode></span></p>
 <p class="dts-say small" data-dt-say role="status" aria-live="polite"></p>
 <div class="dts-grid">
   <section class="card dts-src" aria-label="Samples">
     <div class="row dts-bar"><h3>Samples</h3><span class="grow"></span><button type="button" class="btn sm" data-dt-add>Add sample</button><label class="btn sm light dts-file">Open files<input type="file" accept=".json,application/json,.txt" multiple data-dt-open></label></div>
-    <div class="field"><label for="dtsKind">Source kind</label><select id="dtsKind" data-dt-kind><option value="json">JSON samples</option><option value="schema" disabled>JSON Schema (not built yet)</option><option value="ts" disabled>TypeScript (not built yet)</option><option value="graphql" disabled>GraphQL (not built yet)</option></select><span class="small">This version reads JSON samples only. JSON Schema, TypeScript and GraphQL input are not built yet.</span></div>
+    <div class="field"><label for="dtsKind">Source kind</label><select id="dtsKind" data-dt-kind>${SRC_KINDS.map((k) => `<option value="${k.id}">${esc(k.label)}</option>`).join('')}</select><span class="small" data-dt-kind-help></span></div>
+    <div class="dts-typed" data-dt-typed hidden><label for="dtsSrc"><strong data-dt-src-label>Source</strong></label><textarea id="dtsSrc" class="dts-ta" spellcheck="false" data-dt-src aria-describedby="dtsSrcE"></textarea><p class="small" id="dtsSrcE" data-dt-src-err></p><button type="button" class="btn sm light" data-dt-starter>Use the example</button></div>
+    <div data-dt-json-only>
     <label class="switch-row"><span>Lenient import (comments and trailing commas)</span><input type="checkbox" role="switch" data-dt-lenient></label>
     <div class="dts-samples" data-dt-samples></div>
     <p class="small dts-drop">You can also drop .json files anywhere on this panel. Each file becomes a sample.</p>
+    </div>
   </section>
   <section class="card dts-opts" aria-label="Options">
     <h3>Options</h3>
@@ -152,18 +169,29 @@
       box.innerHTML = st.samples.map((s, i) => `<div class="dts-sample" data-dt-i="${i}"><div class="row"><label for="dtsS${i}"><strong>Sample ${i + 1}</strong></label><span class="grow"></span>${st.samples.length > 1 ? `<button type="button" class="btn sm go" data-dt-del="${i}" aria-label="Remove sample ${i + 1}">Remove</button>` : ''}</div><textarea id="dtsS${i}" class="dts-ta" spellcheck="false" data-dt-s="${i}" aria-describedby="dtsSE${i}">${esc(s)}</textarea><p class="small" id="dtsSE${i}" data-dt-serr="${i}"></p></div>`).join('');
     }
     let timer = 0, ticket = 0;
-    function persist() { store.set('typegen', JSON.stringify({ samples: st.samples.slice(0, 20).map((s) => s.slice(0, 200000)), lang: st.lang, topName: st.topName, lenient: st.lenient, opts: st.opts })); }
+    function persist() { store.set('typegen', JSON.stringify({ samples: st.samples.slice(0, 20).map((s) => s.slice(0, 200000)), lang: st.lang, topName: st.topName, lenient: st.lenient, opts: st.opts, kind: st.kind, sources: Object.fromEntries(Object.entries(st.sources).map(([k, v]) => [k, String(v).slice(0, 200000)])) })); }
+    function applyKind() {
+      const k = SRC_KINDS.find((x) => x.id === st.kind) || SRC_KINDS[0];
+      $('[data-dt-kind]').value = k.id;
+      $('[data-dt-kind-help]').textContent = k.help;
+      const typed = k.id !== 'json';
+      $('[data-dt-typed]').hidden = !typed; $('[data-dt-json-only]').hidden = typed;
+      $('[data-dt-add]').hidden = typed; $('.dts-file').hidden = typed;
+      if (typed) { $('[data-dt-src-label]').textContent = k.label + ' source'; $('[data-dt-src]').value = st.sources[k.id] || ''; }
+    }
     function schedule() { clearTimeout(timer); timer = setTimeout(regenerate, 200); persist(); }
     async function regenerate() {
       const my = ++ticket;
       let res;
       try {
-        res = await runner.run({ samples: st.samples, lenient: st.lenient, lang: st.lang, infer: { topName: st.topName || 'Root', enums: st.opts.enums, formats: st.opts.formats, maps: st.opts.maps, allOptional: st.opts.allOptional }, gen: { naming: st.opts.naming, optionalAs: st.opts.optionalAs, readonly: st.opts.readonly, typedHints: st.opts.typedHints } });
+        res = await runner.run({ kind: st.kind, samples: st.kind === 'json' ? st.samples : [st.sources[st.kind] || ''], lenient: st.lenient, lang: st.lang, infer: { topName: st.topName || 'Root', enums: st.opts.enums, formats: st.opts.formats, maps: st.opts.maps, allOptional: st.opts.allOptional }, gen: { naming: st.opts.naming, optionalAs: st.opts.optionalAs, readonly: st.opts.readonly, typedHints: st.opts.typedHints } });
       } catch (e) { res = { ok: false, errors: [], fatal: String(e && e.message || e) }; }
       if (my !== ticket || !el.isConnected) return;
       st.result = res;
       for (const p of el.querySelectorAll('[data-dt-serr]')) { p.textContent = ''; p.className = 'small'; }
-      for (const er of res.errors || []) {
+      const srcErr = $('[data-dt-src-err]'); srcErr.textContent = ''; srcErr.className = 'small';
+      if (st.kind !== 'json') for (const er of res.errors || []) { srcErr.className = 'small dts-bad'; srcErr.textContent = `Line ${er.line}, column ${er.col}: ${er.message}`; }
+      else for (const er of res.errors || []) {
         const p = el.querySelector(`[data-dt-serr="${er.sample}"]`);
         if (p) { p.className = 'small dts-bad'; p.innerHTML = `${esc(er.message)} <button type="button" class="btn sm go" data-dt-goto="${er.sample}" data-dt-off="${er.offset}">Go to error</button>`; }
       }
@@ -173,14 +201,14 @@
       if (!res.ok) {
         st.code = '';
         $('[data-dt-code]').innerHTML = '';
-        errBox.innerHTML = `<p class="${res.empty ? 'empty-note' : 'errbox'}">${res.fatal ? 'The generator stopped: ' + esc(res.fatal) : res.empty ? 'Paste a JSON sample to generate types.' : 'No sample is valid JSON yet. Fix the errors shown under each sample.'}</p>`;
+        errBox.innerHTML = `<p class="${res.empty ? 'empty-note' : 'errbox'}">${res.fatal ? 'The generator stopped: ' + esc(res.fatal) : res.empty ? (st.kind === 'json' ? 'Paste a JSON sample to generate types.' : 'Paste a ' + esc((SRC_KINDS.find((k) => k.id === st.kind) || SRC_KINDS[0]).label) + ' source to generate types.') : st.kind !== 'json' ? 'The source could not be read. The error is shown under it.' : 'No sample is valid JSON yet. Fix the errors shown under each sample.'}</p>`;
         $('[data-dt-insp]').innerHTML = '';
         return;
       }
       errBox.innerHTML = res.errors.length ? `<p class="warn">${res.errors.length} sample${res.errors.length === 1 ? ' was' : 's were'} skipped because ${res.errors.length === 1 ? 'it is' : 'they are'} not valid JSON. The types come from the other ${res.sampleCount}.</p>` : '';
       st.code = res.code;
       $('[data-dt-code]').innerHTML = highlight(res.code, st.lang);
-      $('[data-dt-insp]').innerHTML = `<p class="small">Top level: ${esc(res.top)}. From ${res.sampleCount} sample${res.sampleCount === 1 ? '' : 's'}.</p>` +
+      $('[data-dt-insp]').innerHTML = `<p class="small">Top level: ${esc(res.top)}. ${st.kind === 'json' ? `From ${res.sampleCount} sample${res.sampleCount === 1 ? '' : 's'}.` : 'Read from the ' + esc((SRC_KINDS.find((k) => k.id === st.kind) || SRC_KINDS[0]).label) + ' source.'}</p>` +
         res.inspector.map((c) => `<div class="dts-type"><strong class="mono">${esc(c.name)}</strong><dl class="kv">${c.props.map((p) => `<dt class="mono">${esc(p.key)}</dt><dd>${esc(p.type)}${p.optional ? ' <span class="pill">optional</span>' : ''}</dd>`).join('') || '<dt>no properties</dt><dd></dd>'}</dl></div>`).join('') +
         (res.enums.length ? `<div class="dts-type"><strong>Enums</strong><dl class="kv">${res.enums.map((e) => `<dt class="mono">${esc(e.name)}</dt><dd class="mono">${e.values.map(esc).join(', ')}</dd>`).join('')}</dl></div>` : '');
     }
@@ -188,11 +216,13 @@
     el.addEventListener('input', (e) => {
       const s = e.target.closest('[data-dt-s]');
       if (s) { st.samples[Number(s.dataset.dtS)] = s.value; schedule(); return; }
+      if (e.target.matches('[data-dt-src]')) { st.sources[st.kind] = e.target.value; schedule(); return; }
       if (e.target.matches('[data-dt-top]')) { st.topName = e.target.value.trim(); schedule(); }
     });
     el.addEventListener('change', (e) => {
       const t = e.target;
       if (t.matches('[data-dt-lang]')) { st.lang = t.value; schedule(); }
+      else if (t.matches('[data-dt-kind]')) { st.kind = t.value; applyKind(); schedule(); say('Source kind: ' + (SRC_KINDS.find((k) => k.id === st.kind) || SRC_KINDS[0]).label + '.'); }
       else if (t.matches('[data-dt-lenient]')) { st.lenient = t.checked; schedule(); }
       else if (t.matches('[data-dt-opt]')) { st.opts[t.dataset.dtOpt] = t.type === 'checkbox' ? t.checked : t.value; schedule(); }
       else if (t.matches('[data-dt-open]')) { addFiles(t.files); t.value = ''; }
@@ -204,6 +234,7 @@
       else if (b.dataset.dtGoto != null) { const ta = el.querySelector(`[data-dt-s="${b.dataset.dtGoto}"]`); const off = Number(b.dataset.dtOff); ta.focus(); ta.setSelectionRange(off, Math.min(ta.value.length, off + 1)); }
       else if (b.matches('[data-dt-copy]')) { if (!st.code) { say('Nothing to copy yet.'); return; } try { await copyText(st.code); say('Copied the generated code.', 'success'); } catch (err) { say('Copy failed: ' + err.message, 'error'); } }
       else if (b.matches('[data-dt-save]')) { if (!st.code) { say('Nothing to download yet.'); return; } const l = T.LANGUAGES.find((x) => x.id === st.lang); const base = st.lang === 'jsonschema' ? (st.topName || 'Root') : (T.naming.pascal(st.topName) || 'Root'); download(base + '.' + l.ext, st.code); say(`Saved ${base}.${l.ext} to your downloads.`, 'success'); }
+      else if (b.matches('[data-dt-starter]')) { st.sources[st.kind] = SOURCE_STARTERS[st.kind] || ''; $('[data-dt-src]').value = st.sources[st.kind]; schedule(); say('The example source is in place.'); }
       else if (b.matches('[data-dt-reset]')) { for (const o of OPTIONS) { st.opts[o.id] = o.def; const c = el.querySelector(`[data-dt-opt="${o.id}"]`); if (o.kind === 'select') c.value = o.def; else c.checked = o.def; } schedule(); say('Options reset to their defaults.'); }
     });
     async function addFiles(files) {
@@ -219,7 +250,7 @@
     src.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); src.classList.add('drop'); } });
     src.addEventListener('dragleave', () => src.classList.remove('drop'));
     src.addEventListener('drop', (e) => { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation(); src.classList.remove('drop'); addFiles(e.dataTransfer.files); });
-    renderSamples(); regenerate();
+    renderSamples(); applyKind(); regenerate();
     return () => { clearTimeout(timer); runner.stop(); };
   }
 
@@ -685,6 +716,6 @@ ${st.sel.length ? `<button type="button" class="btn sm" data-dt-addsib>Add sibli
       unmount() { if (teardowns[id]) { teardowns[id](); teardowns[id] = null; } }
     });
   }
-  reg('type-generator', 'Type generator', 'Turn JSON samples into TypeScript, C#, Python, Go, Rust, Java, Kotlin, Swift or JSON Schema', mountGenerator);
+  reg('type-generator', 'Type generator', 'Turn JSON samples, a JSON Schema, TypeScript or GraphQL into TypeScript, C#, Python, Go, Rust, Java, Kotlin, Swift or JSON Schema', mountGenerator);
   reg('json-editor', 'JSON editor', 'Edit JSON as a tree, text or table with undo, find, JSONPath and validation', mountEditor);
 })();
