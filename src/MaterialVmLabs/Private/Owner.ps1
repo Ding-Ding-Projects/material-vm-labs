@@ -13,10 +13,10 @@ function Get-MvlGuestSetupExe {
     if (Test-Path -LiteralPath $exe) { return $exe }
     $proj = Join-Path $repo 'guest-setup\MaterialVmLabsSetup.csproj'
     if (-not (Test-Path -LiteralPath $proj)) { throw "The guest Setup project is missing: $proj" }
-    $dotnet = Get-Command dotnet.exe -ErrorAction SilentlyContinue
-    if (-not $dotnet) { throw 'Building the guest Setup app needs the .NET SDK (dependency): choco install dotnet-sdk, or run build.bat.' }
+    # Installs the .NET SDK dependency automatically (per user, no administrator) when it is missing.
+    $dotnet = Install-MvlDotnetSdk
     Write-MvlPhase 'Building the guest Setup app (dotnet publish).'
-    Invoke-MvlNative -FilePath $dotnet.Source -ArgumentList @('publish', $proj, '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
+    Invoke-MvlNative -FilePath $dotnet -ArgumentList @('publish', $proj, '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
         '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', '-o', (Join-Path $repo 'guest-setup\out')) -Display 'dotnet publish' | Out-Null
     if (-not (Test-Path -LiteralPath $exe)) { throw "dotnet publish finished but $exe is missing." }
     return $exe

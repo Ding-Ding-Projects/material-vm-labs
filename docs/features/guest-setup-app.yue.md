@@ -19,7 +19,7 @@
 
 ## 點樣用
 
-個 app 隨便攜版 zip 一齊附上（`guest-setup\out\MaterialVmLabsSetup.exe`），所以唔使 .NET SDK 都可以設定一部擁有者用嘅機。
+個 app 隨便攜版 zip 一齊附上（`guest-setup\out\MaterialVmLabsSetup.exe`），所以唔使 .NET SDK 都可以設定一部擁有者用嘅機。如果未建置好個 app，幫你建立機嗰陣會自動建置；冇 .NET 8 SDK 嘅話，會用 Microsoft 嘅 `dotnet-install.ps1` 自動裝去 `%LOCALAPPDATA%\MaterialVmLabs\deps\dotnet`（唔使管理員權限），行之前會先檢查佢嘅 Microsoft 簽署；唔得就試 winget，再唔得就試 Chocolatey，全部都失敗就講清楚原因。
 
 ## 點樣檢查過
 

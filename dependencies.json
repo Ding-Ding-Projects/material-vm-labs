@@ -83,7 +83,7 @@
       "platform": "win-x64",
       "purpose": "Builds the guest Setup app (guest-setup/).",
       "status": "unpinned",
-      "reason": "No digest for the .NET 8 SDK archive has been recorded yet, so the fetcher only detects dotnet.exe. When it is missing, scripts/build.ps1 installs it with Chocolatey as before.",
+      "reason": "No digest for the .NET 8 SDK archive has been recorded yet, so the fetcher only detects dotnet.exe. When it is missing, creating an owner lab machine and scripts/build.ps1 install it automatically per user with Microsoft's signed dotnet-install.ps1 (signature checked before it runs), then winget, then Chocolatey.",
       "canonicalSource": "https://dotnet.microsoft.com/download/dotnet/8.0",
       "detect": "dotnet.exe"
     }

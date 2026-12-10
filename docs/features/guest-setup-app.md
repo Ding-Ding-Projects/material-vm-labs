@@ -29,7 +29,7 @@ the app itself, and no password or token is ever read by it.
 
 ## How to use it
 
-The app ships in the portable zip (`guest-setup\out\MaterialVmLabsSetup.exe`) so an owner machine can be set up without the .NET SDK.
+The app ships in the portable zip (`guest-setup\out\MaterialVmLabsSetup.exe`) so an owner machine can be set up without the .NET SDK. When the built app is missing, creating a machine for you builds it, and if the .NET 8 SDK is not installed it is installed automatically into `%LOCALAPPDATA%\MaterialVmLabs\deps\dotnet` with Microsoft's `dotnet-install.ps1`, whose Microsoft signature is checked before it runs; winget and then Chocolatey are tried if that fails, and the exact reason is shown if every route fails.
 
 ## How it was checked
 

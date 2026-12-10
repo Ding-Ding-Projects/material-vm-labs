@@ -63,17 +63,12 @@ if ($env:MVL_RELEASE_BUILD -eq '1') {
 $guestProj = Join-Path $root 'guest-setup\MaterialVmLabsSetup.csproj'
 if (Test-Path -LiteralPath $guestProj) {
     Phase 'Building the guest Setup app (C#, one self-contained exe).'
-    if (-not (Get-Command dotnet.exe -ErrorAction SilentlyContinue)) {
-        $choco = Get-Command choco.exe -ErrorAction SilentlyContinue
-        if (-not $choco) { throw 'The .NET SDK (dependency) is missing and Chocolatey is not available to install it.' }
-        Phase 'Installing the .NET 8 SDK dependency through Chocolatey.'
-        & $choco.Source install dotnet-8.0-sdk -y --no-progress | Out-Null
-        $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
-        if (-not (Get-Command dotnet.exe -ErrorAction SilentlyContinue)) { throw 'The .NET SDK install did not put dotnet on PATH.' }
-    }
+    # The .NET SDK dependency installs itself per user when missing (official signed installer, then winget, then Chocolatey).
+    . (Join-Path $root 'src\MaterialVmLabs\Private\DotnetSdk.ps1')
+    $dotnetExe = Install-MvlDotnetSdk
     Push-Location (Join-Path $root 'guest-setup')
     try {
-        & dotnet publish MaterialVmLabsSetup.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true `
+        & $dotnetExe publish MaterialVmLabsSetup.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true `
             -p:IncludeNativeLibrariesForSelfExtract=true -o out --nologo -v q
         if ($LASTEXITCODE -ne 0) { throw "Guest Setup build failed (exit $LASTEXITCODE)." }
     } finally { Pop-Location }

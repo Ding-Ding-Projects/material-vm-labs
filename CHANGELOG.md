@@ -18,6 +18,9 @@ First public release of Material VM Labs.
 - Golden images: an Exchange image, a public download page, normal releases of the encrypted parts, and a full
   encrypted build report for every build that the app hosts in a container or opens as a desktop app.
 - Setup puts the `mvl` command on the user PATH; uninstalling removes it.
+- Creating a lab machine for you no longer stops with "needs the .NET SDK": the .NET 8 SDK installs
+  itself per user, without administrator rights, from Microsoft's signed installer (winget and
+  Chocolatey are fallbacks), and the guest Setup app is then built.
 - Unattended installs from official Microsoft evaluation media with hash verification, guest tools and
   a clean baseline snapshot.
 - Fresh-host build receipts (`mvl build`), installer tests (`mvl install`), screenshots, Remote Desktop,
