@@ -24,6 +24,8 @@ First public release of Material VM Labs.
 - The manager's Runners page converts a private repository's workflows for a lab machine runner:
   preview the copies in a private checkout, then push them or open a pull request after the two-key
   confirmation, with the output streamed and the commit read back.
+- Accessibility tools on every screen, in dialogs and on the site: text size, contrast, motion, focus,
+  larger targets, read-aloud, keyboard help and reset.
 - Action sounds: eight short cues through one path with a switch, a volume slider and Try the sounds.
 - The dim sum surprise stays away while a problem is showing, a task is running or an update is
   under way.

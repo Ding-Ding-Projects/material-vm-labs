@@ -13,7 +13,7 @@ import path from 'node:path';
 // before i18n.js starts, the safety files load core, kit, then the tools that use them.
 export const EARLY_SCRIPTS = ['funny.js', 'narrator.js'];
 export const GLOBAL_SCRIPTS = [
-  'notify.js', 'contextmenu.js', 'superconfirm.js',
+  'notify.js', 'contextmenu.js', 'superconfirm.js', 'a11ytools.js',
   'tools/personal-core.js', 'colour-picker.js', 'tools/personal-zh-hk.js', 'tools/personal-school.js', 'tools/personal-adhd.js',
   'tools/personal-color.js', 'tools/personal-appearance.js',
   'tools/safety-tools-zh-hk.js', 'tools/safety-tools-core.js', 'tools/safety-tools-kit.js', 'tools/safety-tools-auth.js', 'tools/safety-tools-locks.js',

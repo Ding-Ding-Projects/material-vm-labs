@@ -321,6 +321,15 @@ own. The documentation site has it on its Tools page, with the browser's own Web
 
 Status: **In progress**. [Full article](spoken-narration.md).
 
+### Accessibility tools
+
+A ♿ button on every screen, inside dialogs and on every site page: text size, contrast, reduced
+motion, a stronger focus ring, larger targets, read-aloud that never reads secrets, keyboard help
+and reset; hiding it needs a confirmation and Settings brings it back. Not yet checked in a packaged
+build.
+
+Status: **In progress**. [Full article](accessibility-tools.md).
+
 ### Action sounds
 
 Short sounds for meaningful actions and outcomes, with a Settings switch that turns them off and

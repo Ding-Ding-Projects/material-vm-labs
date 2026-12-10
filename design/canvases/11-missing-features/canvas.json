@@ -159,6 +159,16 @@
    "page": "build",
    "is_interactive": true,
    "expand": "fill"
+  },
+  "AccessibilityTools.dc.html": {
+   "x": 0,
+   "y": 9000,
+   "w": 1440,
+   "h": 900,
+   "title": "Accessibility tools on every screen",
+   "page": "build",
+   "is_interactive": true,
+   "expand": "fill"
   }
  },
  "order": [
@@ -175,7 +185,8 @@
   "WebAppBuilder.dc.html",
   "PathDrop.dc.html",
   "RemoteQuickPack.dc.html",
-  "ActionSounds.dc.html"
+  "ActionSounds.dc.html",
+  "AccessibilityTools.dc.html"
  ],
  "notes": {
   "t_fixes": {
@@ -297,6 +308,14 @@
    "page": "build",
    "fill": "teal",
    "text": "Built: one shared cue path with eight synthesized cues, the switch, a volume slider and Try the sounds in Settings of all three desktop apps.\n\nTry: Tweaks stage (on, off, muted, quiet).\n\nUnverified: not heard in a packaged build on Windows."
+  },
+  "s_AccessibilityTools": {
+   "x": 1520,
+   "y": 9000,
+   "w": 360,
+   "page": "build",
+   "fill": "teal",
+   "text": "Built: the accessibility entry on every screen, in dialogs and on every site page, with every tool, a confirmed hide and the Settings restore.\n\nTry: Tweaks stage (open, high, hide).\n\nUnverified: not in a packaged build or with a real screen reader."
   }
  },
  "designSystems": []

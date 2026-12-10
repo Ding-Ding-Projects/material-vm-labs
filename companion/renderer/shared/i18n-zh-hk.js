@@ -648,6 +648,7 @@
     'Local storage is unavailable, so the wording could not be kept.': '本機儲存用唔到，所以保存唔到啲字眼。',
     'Vocabulary file refused': '詞彙檔被拒',
     'Refused, nothing changed': '拒絕咗，乜都冇改',
+    'Accessibility tools': '無障礙工具', 'Show accessibility button': '顯示無障礙按鈕', 'Open accessibility tools': '打開無障礙工具', 'Reset accessibility settings': '重設無障礙設定', 'Hide accessibility button…': '收埋無障礙按鈕…', 'Read this screen': '讀出呢個畫面', 'Pause or resume': '暫停或者繼續', 'Larger targets': '大啲嘅按鈕', 'Stronger focus ring': '粗啲嘅焦點框', 'Reset all': '全部重設', 'Hide it': '收埋佢', 'Contrast': '對比度', 'High': '高', 'As the system': '跟系統', 'Reduced': '減少', 'Read aloud': '讀出嚟', 'Keyboard': '鍵盤',
     'Sound volume': '音量', 'Try the sounds': '試吓啲聲', 'Short sounds when something finishes, fails, is confirmed, copied, saved or undone. Everything is also shown and announced.': '完成、失敗、確認咗、複製咗、儲存咗或者復原咗嘅時候會有短短嘅聲。所有嘢都會顯示同讀出嚟。',
     'Drop a folder': '拖一個資料夾落嚟', 'Drop a file': '拖一個檔案落嚟', 'Let go to use this folder': '放手就用呢個資料夾', 'Let go to use this file': '放手就用呢個檔案', 'Refused': '拒絕咗',
     'Drop one folder here to fill the box. Browse and typing still work.': '拖一個資料夾落呢度填格仔。瀏覽同打字照樣用得。', 'Drop one file here to fill the box. Browse and typing still work.': '拖一個檔案落呢度填格仔。瀏覽同打字照樣用得。',

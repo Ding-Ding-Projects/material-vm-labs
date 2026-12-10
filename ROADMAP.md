@@ -97,7 +97,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Polish pass on generic-looking elements: workspace menu buttons, tab pill with quiet Close, one badge per system with a live power dot, filter chip check, segmented summary meter, version notice chip (design/canvases/09-polish; built in the source, not yet checked in a packaged Windows build)
 - [ ] Material 3 Expressive pass on every shared element: inline info buttons, outlined fields, connected button groups, wrapping pickers, switch checks, icon empty states, fitted first-run setup, colourful drifting heading shapes, sheet arrival, live address sweep (design/canvases/09-polish; built in the source, not yet checked in a packaged Windows build)
 - [x] Collapsible search rows on the other pages (Receipts, Runners, the documentation reader, the changelog and the settings history; the Machines filter chips stay visible by design)
-- [ ] Accessibility tools menu (in progress: site text size and motion)
+- [ ] Accessibility tools menu (in progress: the ♿ entry on every screen, inside dialogs and on every site page with text size, contrast, motion, stronger focus, larger targets, read-aloud that skips secrets, keyboard help, reset, a confirmed hide and the Settings restore; not checked in a packaged build, at every display scale or with a real screen reader)
 - [ ] Phone and tablet layout for the site, checked on real devices (in progress)
 - [ ] Live charts (in progress: shared chart built; one Live activity tool in the manager only)
 
