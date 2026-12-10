@@ -54,6 +54,8 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
                                   fresh clone, run entrypoints with /s inside, receipt bound to the commit
   mvl runner add <name> --repo owner/name [--labels a,b]   token on standard input; private repositories only
   mvl runner rm <name> --repo owner/name
+  mvl runner convert <name> --repo owner/name [--checkout dir] [--triggers manual|keep] [--push main|branch|none] [--run]
+                                  copy each workflow with Windows jobs to name.lab-runner.yml for this runner; originals unchanged
   mvl shot <name> [file.png]      screenshot of the guest screen
   mvl tui                         interactive manager
   mvl install-cli                 put a mvl shim on PATH (per-user WindowsApps; no PATH edit)
@@ -309,16 +311,19 @@ try {
             $sub = $name
             $vm = if ($Argv.Count -gt 2) { $Argv[2] } else { $null }
             $repo = Get-Opt 'repo'
-            if (-not $vm -or -not $repo) { throw 'usage: mvl runner add|rm <name> --repo owner/name' }
+            if (-not $vm -or -not $repo) { throw 'usage: mvl runner add|rm|convert <name> --repo owner/name' }
             if ($sub -eq 'add') {
                 $token = [Console]::In.ReadLine()
                 if (-not $token) { throw 'Pipe the registration token on standard input.' }
                 $labels = @((Get-Opt 'labels' '') -split ',' | Where-Object { $_ })
                 Register-MvlRunner -Name $vm -Repo $repo -Labels $labels -Token $token.Trim()
                 $token = $null
-            } elseif ($sub -eq 'rm') { Unregister-MvlRunner -Name $vm -Repo $repo }
-            else { throw 'usage: mvl runner add|rm <name> --repo owner/name' }
-            Out-Result (Get-MvlMachine -Name $vm)
+                Out-Result (Get-MvlMachine -Name $vm)
+            } elseif ($sub -eq 'rm') { Unregister-MvlRunner -Name $vm -Repo $repo; Out-Result (Get-MvlMachine -Name $vm) }
+            elseif ($sub -eq 'convert') {
+                Out-Result (Convert-MvlRunnerWorkflows -Name $vm -Repo $repo -Checkout (Get-Opt 'checkout') -Triggers (Get-Opt 'triggers' 'manual') -Push (Get-Opt 'push' 'main') -Run:(Has-Flag 'run'))
+            }
+            else { throw 'usage: mvl runner add|rm|convert <name> --repo owner/name' }
         }
         'shot' {
             $s = Get-MvlState $name

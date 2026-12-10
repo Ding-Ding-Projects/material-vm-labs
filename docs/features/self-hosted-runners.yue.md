@@ -17,6 +17,25 @@ mvl runner rm proof-1 --repo owner/name
 
 喺 workflow 用 `runs-on: [self-hosted, windows, material-vm-labs]`。
 
+## 將你嘅 workflow 轉去喺佢上面行
+
+加一個 runner 唔會改任何 workflow。`mvl runner convert` 幫你做，而且唔會掂原本嘅檔案：每個有 Windows job 嘅 workflow 旁邊，會寫一個叫 `<name>.lab-runner.yml` 嘅副本。
+
+```bat
+mvl runner convert proof-1 --repo owner/name            :: copy, commit and push the copies to the default branch
+mvl runner convert proof-1 --repo owner/name --run      :: ...and start each copy on the lab machine runner
+mvl runner convert proof-1 --repo owner/name --push branch   :: commit on mvl/lab-runner-workflows and open a pull request
+```
+
+每個副本入面：
+
+- Windows job 會轉去 `[self-hosted, windows, material-vm-labs, ...]`，加埋部機自己嘅標籤。Linux 同 macOS job、用表達式（例如 matrix）揀 runner 嘅 job、runner group，同埋本身已經喺自架 runner 嘅 job，會保留原本嘅 runner，輸出會講原因。
+- GitHub 託管嘅 Windows 映像本身有 Node.js、Python、.NET 同 Java，新嘅實驗機冇，所以一個轉咗嘅 job 如果用到佢哋但冇設定，就會喺第一步加官方嘅 setup action（`actions/setup-node`、`setup-python`、`setup-dotnet`、`setup-java`、`setup-go`）。
+- 冇 setup action 嘅工具，例如 Visual Studio Build Tools、CMake、PowerShell 7 或者 Git Bash，會列喺「先喺實驗機裝好」；暫時未會幫你裝。
+- 副本淨係手動開始先會行（`workflow_dispatch`，保留原本有嘅 inputs），所以永遠唔會同原本嗰個一齊行兩次。`--triggers keep` 就會保留原本嘅觸發條件。
+
+再行一次指令就會更新副本；冇變嘅副本唔會再 commit。push 永遠唔會強制：俾人拒絕就會停低講原因，push 咗嘅 commit 會由 GitHub 讀返出嚟核對。`--run` 要副本喺預設分支，因為 GitHub 淨係由嗰度開始手動 workflow。轉換用 Node.js 行；冇嘅話會先下載鎖定咗、驗證過嘅版本。同 `mvl runner add` 一樣，淨係接受私人 repository。
+
 ## 安全
 
 淨係接受私人 repository：`mvl` 會用 `gh` 讀 repository 嘅可見度，其他一律拒絕，包括讀唔到可見度嘅 repository。登記 token 由標準輸入傳入，淨係經 hypervisor 嘅記憶體內客機變數去到客機，用完就清除，永遠唔會寫入檔案或者 log。

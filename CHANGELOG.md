@@ -25,6 +25,8 @@ First public release of Material VM Labs.
   a clean baseline snapshot.
 - Fresh-host build receipts (`mvl build`), installer tests (`mvl install`), screenshots, Remote Desktop,
   SSH, shared folders and network modes with an automatic NAT fallback.
-- Self-hosted GitHub Actions runner hosting for private repositories.
+- Self-hosted GitHub Actions runner hosting for private repositories. `mvl runner convert` writes a
+  `.lab-runner.yml` copy of each workflow with Windows jobs moved to the lab machine runner and missing
+  setup actions added, pushes it and can start it; the original workflows are never changed.
 - Material 3 companions: the manager, the documentation reader and the build GUI.
 - Optional personal-vocabulary JSON: load your own wording file to rename terms in the apps and site.

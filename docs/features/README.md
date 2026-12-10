@@ -151,7 +151,9 @@ version-pinned GitHub-hosted route.
 
 A lab machine can host a self-hosted GitHub Actions runner for a private repository. The
 registration token is passed on standard input and never stored, and a runner is refused when the
-repository's visibility cannot be read.
+repository's visibility cannot be read. `mvl runner convert` writes a `.lab-runner.yml` copy of each
+workflow with its Windows jobs moved to that runner and missing setup actions added, then pushes it
+and can start it; the original workflows are never changed.
 
 Status: **Shipped**. [Full article](self-hosted-runners.md).
 

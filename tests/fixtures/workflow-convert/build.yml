@@ -1,0 +1,45 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Release channel
+        default: beta
+defaults:
+  run:
+    shell: pwsh
+jobs:
+  windows:
+    runs-on: windows-latest   # hosted image
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Build guest app
+        run: |
+          dotnet publish guest-setup -c Release
+          msbuild app.sln
+  matrix:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: python -m pytest
+  docs:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo docs
+  installer:
+    needs: windows
+    runs-on:
+      - windows-2025
+    steps:
+      - run: py -3 make.py
+  reuse:
+    uses: ./.github/workflows/shared.yml

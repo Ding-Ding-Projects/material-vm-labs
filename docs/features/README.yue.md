@@ -106,6 +106,8 @@ Material VM Labs 已經有或者計劃做嘅每個功能，按範疇分好組，
 
 一部實驗機可以幫一個私人 repository 養一個自架 GitHub Actions runner。登記 token 經標準輸入傳入，永遠唔會儲存；如果讀唔到 repository 嘅可見度，就會拒絕開 runner。
 
+`mvl runner convert` 會幫每個 workflow 寫一個 `.lab-runner.yml` 副本，將佢嘅 Windows job 轉去嗰個 runner，補上欠缺嘅 setup action，然後 push，仲可以即刻開始行；原本嘅 workflow 永遠唔會改。
+
 狀態：**已推出**。[完整文章](self-hosted-runners.md)。
 
 ### Remote Desktop、SSH、共用資料夾同網絡模式

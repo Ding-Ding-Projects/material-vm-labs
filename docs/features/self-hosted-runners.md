@@ -20,6 +20,39 @@ mvl runner rm proof-1 --repo owner/name
 
 Use it with `runs-on: [self-hosted, windows, material-vm-labs]`.
 
+## Convert your workflows to run on it
+
+Adding a runner does not change any workflow. `mvl runner convert` does that for you without
+touching the originals: beside each workflow that has a Windows job it writes a copy named
+`<name>.lab-runner.yml`.
+
+```bat
+mvl runner convert proof-1 --repo owner/name            :: copy, commit and push the copies to the default branch
+mvl runner convert proof-1 --repo owner/name --run      :: ...and start each copy on the lab machine runner
+mvl runner convert proof-1 --repo owner/name --push branch   :: commit on mvl/lab-runner-workflows and open a pull request
+```
+
+In each copy:
+
+- Windows jobs move to `[self-hosted, windows, material-vm-labs, ...]` with the machine's own labels.
+  Linux and macOS jobs, jobs that pick their runner from an expression such as a matrix, runner
+  groups and jobs already on a self-hosted runner keep their runner, and the output says why.
+- GitHub's hosted Windows images come with Node.js, Python, .NET and Java and a fresh lab machine
+  does not, so a converted job that calls one of them without setting it up gets the official setup
+  action (`actions/setup-node`, `setup-python`, `setup-dotnet`, `setup-java`, `setup-go`) as its
+  first step.
+- Tools that have no setup action, such as Visual Studio Build Tools, CMake, PowerShell 7 or Git
+  Bash, are listed as "Install in the lab machine first"; they are not installed for you yet.
+- The copy runs only when started by hand (`workflow_dispatch`, keeping any inputs the original
+  declares), so it never runs twice beside the original. `--triggers keep` keeps the original
+  triggers instead.
+
+A copy is refreshed by running the command again; an unchanged copy is not committed again. Pushes
+are never forced: a rejected push stops with its reason, and the pushed commit is read back from
+GitHub. `--run` needs the copies on the default branch, because GitHub starts a hand-run workflow
+only from there. Node.js runs the conversion; when it is missing, the pinned, verified copy is
+fetched first. Only private repositories are accepted, the same as `mvl runner add`.
+
 ## Security
 
 Only private repositories are accepted: `mvl` reads the visibility with `gh` and refuses anything
