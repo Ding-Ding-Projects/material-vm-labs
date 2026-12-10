@@ -569,7 +569,7 @@ ${working}${failBox}
   async function machineAction(act, name) {
     const m = (state.machines || []).find((x) => key(x.Name) === key(name)); if (!m) return;
     if (act === 'power') {
-      if (m.Power === 'running') { if (!(await confirmSheet({ title: `Stop ${name}?`, body: 'The guest is asked to shut down; after 5 minutes it is powered off. Anything not saved inside it is lost.', label: 'Stop' }))) return; return startJob(`Stop ${name}`, 'stop', { name }, { hold: key(name) }); }
+      if (m.Power === 'running') { if (!(await superConfirm({ action: `Stop ${name}`, affected: `${name} is asked to shut down; after 5 minutes it is powered off. Anything not saved inside it is lost.` }))) return; return startJob(`Stop ${name}`, 'stop', { name }, { hold: key(name) }); }
       return startJob(`Start ${name}`, 'start', { name }, { hold: key(name) });
     }
     if (act === 'reset') {
@@ -748,7 +748,9 @@ ${working}${failBox}
         const repo = ui.repo.value.trim(), err = $('[data-builderr]', el);
         if (!REPO_RE.test(repo)) { err.hidden = false; err.textContent = 'Enter the repository as owner/name.'; return; }
         err.hidden = true;
-        if (m.Power !== 'running') { /* the CLI starts the machine as part of a build */ }
+        const noReset = $('[data-f=noreset]', el).checked;
+        // A fresh build resets the machine to its clean baseline first, unless that is turned off.
+        if (!noReset && !(await superConfirm({ action: `Reset ${name} and build ${repo}`, affected: `A fresh build first resets ${name} to its clean baseline: files, installed programs and settings in the guest since then are discarded. This cannot be undone.` }))) return;
         return startJob(`Fresh build ${repo} on ${name}`, 'build', { name, repo, ref: $('[data-f=ref]', el).value.trim(), entry: ui.entry, noReset: $('[data-f=noreset]', el).checked }, { hold: key(name), okText: 'The fresh build passed; the receipt is in Receipts.', after: refreshReceipts });
       }
       if (act === 'passwd') {
@@ -756,6 +758,8 @@ ${working}${failBox}
         if (!pwEl.value || pwEl.value.length < 4) { err.hidden = false; err.textContent = 'Use at least 4 characters.'; return; }
         if ((m.Runners || 0) > 0) { err.hidden = false; err.textContent = 'Remove the self-hosted runner first: changing the password retakes the baseline.'; return; }
         err.hidden = true;
+        // Changing the password retakes the clean baseline, which replaces the old one for good.
+        if (!(await superConfirm({ action: `Change the guest password on ${name}`, affected: `The clean baseline of ${name} is retaken with the new password; the old baseline is replaced and cannot be restored.` }))) return;
         const params = { name, secret: pwEl.value };
         pwEl.value = '';
         const p = startJob(`Change the guest password on ${name}`, 'passwd', params, { hold: key(name), okText: 'Guest password changed; the baseline was retaken with it.' });

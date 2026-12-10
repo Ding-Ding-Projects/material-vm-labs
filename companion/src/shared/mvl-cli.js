@@ -106,7 +106,9 @@ function buildArgs(op, p) {
     case 'ls': return ['ls'];
     case 'share': return ['share', need(NAME, p.name, 'name'), '--no-open'];
     case 'ip': return ['ip', need(NAME, p.name, 'name')];
-    case 'start': case 'reset': return [op, need(NAME, p.name, 'name')];
+    case 'start': return ['start', need(NAME, p.name, 'name')];
+    // The renderer asks both keys of the super confirmation before it sends reset.
+    case 'reset': return ['reset', need(NAME, p.name, 'name'), '--yes'];
     case 'stop': return p.hard ? ['stop', need(NAME, p.name, 'name'), '--hard'] : ['stop', need(NAME, p.name, 'name')];
     case 'rm': return ['rm', need(NAME, p.name, 'name'), '--yes'];
     case 'ssh': return ['ssh', need(NAME, p.name, 'name')];

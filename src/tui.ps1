@@ -23,6 +23,16 @@ function Draw($rows) {
     Write-Host " $script:msg"
 }
 
+# Two keys before anything is lost: key 1 is the machine's exact name, key 2 is the action's word.
+# A wrong or empty answer to either cancels and nothing is touched.
+function Confirm-Destructive([string]$name, [string]$word, [string]$what) {
+    Write-Host " $what" -ForegroundColor Yellow
+    $k1 = Read-Host " Key 1 of 2: type the machine name '$name'"
+    if ($k1 -cne $name) { return $false }
+    $k2 = Read-Host " Key 2 of 2: type '$word' to confirm"
+    return ($k2 -ceq $word)
+}
+
 function Ask([string]$prompt, [string]$default = '') {
     $v = Read-Host " $prompt$(if ($default) { " [$default]" })"
     if (-not $v) { return $default } else { return $v }
@@ -49,16 +59,34 @@ while ($true) {
                 New-MvlMachine -Name $n -Project $p -Hypervisor $h -For you | Out-Null
                 $msg = "Created '$n'."
             }
-            'U' { if ($cur) { Reset-MvlMachine $cur; Start-MvlMachine $cur; $msg = "'$cur' reset and running." } }
+            'U' {
+                if ($cur) {
+                    if (Confirm-Destructive $cur 'reset' "Reset '$cur' to its clean baseline and start it: everything done inside it since then is discarded.") { Reset-MvlMachine $cur; Start-MvlMachine $cur; $msg = "'$cur' reset and running." }
+                    else { $msg = 'Reset cancelled; nothing was changed.' }
+                }
+            }
             'S' { if ($cur) { Start-MvlMachine $cur; $msg = "'$cur' running." } }
-            'T' { if ($cur) { Stop-MvlMachine $cur; $msg = "'$cur' stopped." } }
-            'R' { if ($cur) { Reset-MvlMachine $cur; $msg = "'$cur' back at its clean baseline." } }
+            'T' {
+                if ($cur) {
+                    if (Confirm-Destructive $cur 'stop' "Stop '$cur': the guest is asked to shut down and anything not saved inside it is lost.") { Stop-MvlMachine $cur; $msg = "'$cur' stopped." }
+                    else { $msg = 'Stop cancelled; nothing was changed.' }
+                }
+            }
+            'R' {
+                if ($cur) {
+                    if (Confirm-Destructive $cur 'reset' "Reset '$cur' to its clean baseline: everything done inside it since then is discarded.") { Reset-MvlMachine $cur; $msg = "'$cur' back at its clean baseline." }
+                    else { $msg = 'Reset cancelled; nothing was changed.' }
+                }
+            }
             'B' {
                 if ($cur) {
                     $repo = Ask 'repository (owner/name)'
                     $entry = Ask 'Entrypoints' 'build'
-                    $r = Invoke-MvlBuild -Name $cur -Repo $repo -Entrypoints $entry
-                    $msg = "Build $($r.verdict) for $repo@$($r.commit.Substring(0,8)) in $($r.hostMinutes) min; receipt in runs\$($r.runId)."
+                    if (-not (Confirm-Destructive $cur 'build' "A fresh build first resets '$cur' to its clean baseline: everything done inside it since then is discarded.")) { $msg = 'Fresh build cancelled; nothing was changed.' }
+                    else {
+                        $r = Invoke-MvlBuild -Name $cur -Repo $repo -Entrypoints $entry
+                        $msg = "Build $($r.verdict) for $repo@$($r.commit.Substring(0,8)) in $($r.hostMinutes) min; receipt in runs\$($r.runId)."
+                    }
                 }
             }
             'G' {
@@ -88,8 +116,8 @@ while ($true) {
             }
             'X' {
                 if ($cur) {
-                    $c = Ask "Type the name '$cur' to scrap it"
-                    if ($c -eq $cur) { Remove-MvlMachine $cur; $msg = "'$cur' destroyed." } else { $msg = 'Destroy cancelled.' }
+                    if (Confirm-Destructive $cur 'destroy' "Destroy '$cur' for good: its virtual machine, disk, snapshots, saved guest credential and self-hosted runner registrations.") { Remove-MvlMachine $cur; $msg = "'$cur' destroyed." }
+                    else { $msg = 'Destroy cancelled; nothing was changed.' }
                 }
             }
         }

@@ -526,10 +526,14 @@ Status: **In progress**.
 
 ### Safe confirmation for destructive actions
 
-Removing a machine asks you to type its name today. A two-key confirmation with a slider, an
-Emergency exit and full keyboard support is planned for every destructive action.
+Every action that loses work asks for two keys. In the apps, destroy, reset, stop, a fresh build
+that resets first, changing the guest password (it replaces the baseline) and every delete or clear
+in the tools open the two-key confirmation: turn both keys, then slide to the end; Emergency exit,
+Escape or a click outside cancels, and it works fully from the keyboard. In the keyboard TUI, reset,
+up, stop, fresh build and destroy ask for the machine's exact name, then the action's word. On the
+command line, `mvl rm` and `mvl reset` need `--yes`.
 
-Status: **In progress**.
+Status: **Shipped**.
 
 ### Long operations with real progress
 

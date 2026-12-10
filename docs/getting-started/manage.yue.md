@@ -6,7 +6,7 @@
 | `mvl up <name>` | 最快嘅方法：未有就建立，有就還原返基線再開機 |
 | `mvl start <name>` | 開機，等埋客機工具 |
 | `mvl stop <name> [--hard]` | 正常關機（五分鐘後強制斷電），或者直接拔插頭 |
-| `mvl reset <name>` | 返去 `mvl-baseline`；登記咗自架 runner 嗰陣 `build` 會拒絕 |
+| `mvl reset <name> --yes` | 返去 `mvl-baseline`，之後喺入面做過嘅嘢全部唔要；要加 `--yes` |
 | `mvl rm <name> --yes` | 移除自架 runner 登記、部機、磁碟、快照、憑證同資料夾 |
 | `mvl shot <name> [file]` | 客機畫面截圖 |
 | `mvl ip <name>` | 佢嘅 IP 地址（`mvl ls` 都有顯示） |

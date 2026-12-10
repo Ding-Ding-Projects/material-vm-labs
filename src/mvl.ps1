@@ -48,7 +48,8 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
   mvl rdp <name> [--no-launch]    Remote Desktop with the guest credential saved for that address
   mvl net <name> nat|bridged|hostonly   change network mode (while off); bridged falls back to NAT if no address
   mvl ls                          list every lab machine
-  mvl start|stop|reset <name>     power and baseline control (stop --hard to pull the plug)
+  mvl start|stop <name>           power control (stop --hard to pull the plug)
+  mvl reset <name> --yes          back to the clean baseline: discards everything done inside since
   mvl rm <name> --yes             destroy: VM files, snapshots, credential, self-hosted runner registrations
   mvl build <name> --repo owner/name [--ref sha] [--entry build,build-installer] [--evidence dir] [--no-reset]
                                   fresh clone, run entrypoints with /s inside, receipt bound to the commit
@@ -294,7 +295,10 @@ try {
         }
         'start' { Start-MvlMachine $name; Out-Result (Get-MvlMachine -Name $name) }
         'stop' { Stop-MvlMachine $name -Hard:(Has-Flag 'hard'); Out-Result (Get-MvlMachine -Name $name) }
-        'reset' { Reset-MvlMachine $name; Out-Result (Get-MvlMachine -Name $name) }
+        'reset' {
+            if (-not (Has-Flag 'yes')) { throw "Resetting '$name' discards everything done inside it since the clean baseline and needs --yes." }
+            Reset-MvlMachine $name; Out-Result (Get-MvlMachine -Name $name)
+        }
         'rm' {
             if (-not (Has-Flag 'yes')) { throw "Destroying '$name' needs --yes." }
             Remove-MvlMachine $name

@@ -6,7 +6,7 @@
 | `mvl up <name>` | Fastest route: creates it if missing, otherwise resets to baseline and starts |
 | `mvl start <name>` | Powers on and waits for guest tools |
 | `mvl stop <name> [--hard]` | Clean shutdown (power-off after five minutes), or pull the plug |
-| `mvl reset <name>` | Back to `mvl-baseline`; refused by `build` when a self-hosted runner is registered |
+| `mvl reset <name> --yes` | Back to `mvl-baseline`, discarding everything done inside since; needs `--yes` |
 | `mvl rm <name> --yes` | Removes self-hosted runner registrations, the machine, disk, snapshots, credential and folder |
 | `mvl shot <name> [file]` | Screenshot of the guest screen |
 | `mvl ip <name>` | Its IP address (also shown in `mvl ls`) |
