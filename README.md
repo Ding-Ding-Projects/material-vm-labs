@@ -7,7 +7,7 @@ self-hosted GitHub Actions runner for a **private** repository.
 
 **Documentation site: https://ding-ding-projects.github.io/material-vm-labs/**
 
-[Screenshot gallery](https://ding-ding-projects.github.io/material-vm-labs-gallery/) shows the November 25 Manager machine list at desktop and phone widths and the command palette. Each image identifies its source revision.
+[Screenshot gallery](https://ding-ding-projects.github.io/material-vm-labs-gallery/) shows the November 25 Manager machine list at desktop and phone widths and the command palette, and renderer captures of the web app builder from December 10 (not the packaged app). Each image identifies its source revision.
 
 **Install:** download `MaterialVmLabsSetup.exe` from the
 [latest release](https://github.com/Ding-Ding-Projects/material-vm-labs/releases/latest). It is not
