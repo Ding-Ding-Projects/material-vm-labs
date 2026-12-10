@@ -46,3 +46,4 @@
 .ar-field > span { color: var(--mute, inherit); font-weight: 650; }
 .ar-root .btn, .ar-root .iconbtn, .ar-root .chipbtn { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .ar-bar > span { transition: none; } }
+.ar-root .chipbtn[aria-checked="true"], .ar-root .chipbtn[aria-pressed="true"] { background: var(--seed, #3b6fd8); color: #fff; font-weight: 700; }
