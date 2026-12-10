@@ -37,6 +37,13 @@ mvl runner convert proof-1 --repo owner/name --install-deps --run   :: also inst
 
 再行一次指令就會更新副本；冇變嘅副本唔會再 commit。push 永遠唔會強制：俾人拒絕就會停低講原因，push 咗嘅 commit 會由 GitHub 讀返出嚟核對。`--run` 要副本喺預設分支，因為 GitHub 淨係由嗰度開始手動 workflow。轉換用 Node.js 行；冇嘅話會先下載鎖定咗、驗證過嘅版本。同 `mvl runner add` 一樣，淨係接受私人 repository。
 
+
+喺 manager，**Runners → Run a repository's workflows on a lab machine** 用選擇器做同一樣嘢：repository、
+Windows 實驗機、副本嘅觸發條件，同埋點樣處理副本。**Preview the copies** 淨係喺一個私人 checkout
+入面寫副本，逐個 workflow 列出轉咗嘅 job 同保留原本 runner 嘅 job，同埋實驗機需要嘅工具；乜都唔會
+離開呢部電腦。**Convert and push** 同 **Convert and open a pull request** 會先要兩條鎖匙確認，即時顯示
+指令嘅輸出，同埋顯示由 GitHub 讀返嘅 commit。
+
 ## 安全
 
 淨係接受私人 repository：`mvl` 會用 `gh` 讀 repository 嘅可見度，其他一律拒絕，包括讀唔到可見度嘅 repository。登記 token 由標準輸入傳入，淨係經 hypervisor 嘅記憶體內客機變數去到客機，用完就清除，永遠唔會寫入檔案或者 log。

@@ -60,6 +60,14 @@ GitHub. `--run` needs the copies on the default branch, because GitHub starts a 
 only from there. Node.js runs the conversion; when it is missing, the pinned, verified copy is
 fetched first. Only private repositories are accepted, the same as `mvl runner add`.
 
+
+In the manager, **Runners → Run a repository's workflows on a lab machine** does the same with
+pickers: the repository, the Windows lab machine, the triggers of the copies, and what to do with
+them. **Preview the copies** writes them only in a private checkout and lists, per workflow, every
+job that moved and every job that kept its runner, with the tools the lab machine needs; nothing
+leaves this computer. **Convert and push** and **Convert and open a pull request** ask for the
+two-key confirmation first, stream the command's output, and show the commit read back from GitHub.
+
 ## Security
 
 Only private repositories are accepted: `mvl` reads the visibility with `gh` and refuses anything

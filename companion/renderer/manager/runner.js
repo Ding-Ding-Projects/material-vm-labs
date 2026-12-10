@@ -32,6 +32,7 @@
 
     panel.innerHTML = `<div class="gh-top"><span class="chip st-chip" id="ghChip" role="status"></span><button type="button" class="btn sm tonal" id="ghRecheck">${window.MVLIcon.html('sync')}Check GitHub sign-in</button><p class="small gh-why" id="ghWhy" hidden></p></div>
 <section class="card gh-card" id="ghAssist" aria-label="Host a self-hosted runner"></section>
+<section class="card gh-card" id="ghConvert" aria-labelledby="ghConvH"></section>
 <section class="gh-duty" aria-labelledby="ghDutyH"><div class="row" style="align-items:baseline"><h2 id="ghDutyH" style="margin:0;font-size:22px">self-hosted runners on duty</h2><span class="small" id="ghDutyN"></span><span class="grow"></span><button type="button" class="btn sm" id="ghLive">Check live state</button></div><div class="small" id="ghLiveMsg" role="status"></div><div class="gh-dutylist" id="ghDuty"></div></section>`;
     const assist = $('#ghAssist', panel);
 
@@ -221,6 +222,53 @@
       renderAfter();
     }
 
+    // ---------- workflow conversion ----------
+    // Copies of a private repository's Windows workflows that run on a lab machine's runner. The
+    // originals are never edited. Preview writes the copies only in a private checkout; pushing
+    // never forces and is read back; Run starts each copy by hand on GitHub.
+    const C = { repo: '', machine: '', triggers: 'manual', push: 'none', installDeps: false, run: false, busy: false, lines: [], result: null, error: '', jobId: '' };
+    const convEl = $('#ghConvert', panel);
+    const winMachines = () => machines().filter((m) => !isLinux(m));
+    function renderConvert() {
+      const ms = winMachines(); const repos = (W.repos || []).map((r) => r.nameWithOwner || r.name || r).filter((x) => typeof x === 'string');
+      if (!C.machine && ms[0]) C.machine = ms[0].Name;
+      const seg = (k, opts) => `<div class="fchips" role="radiogroup" aria-label="${esc(k)}">${opts.map(([v, t]) => `<button type="button" class="fchip" role="radio" data-cv="${k}" data-v="${v}" aria-checked="${C[k] === v}">${esc(t)}</button>`).join('')}</div>`;
+      const r = C.result;
+      convEl.innerHTML = `<h2 id="ghConvH" style="margin:0;font-size:22px">Run a repository's workflows on a lab machine</h2>
+<p class="small">Writes a copy of each workflow beside the original (name.lab-runner.yml) with its Windows jobs, and the Windows entries of its matrix, moved to the lab machine's runner and the setup steps they need added. The originals are never edited. Copies run only when started by hand unless you keep the original triggers, so they never double the original runs.</p>
+<div class="row"><label class="field grow">Private repository<input class="mono" id="cvRepo" list="cvRepos" value="${esc(C.repo || W.repo)}" placeholder="owner/name" autocomplete="off" spellcheck="false"><datalist id="cvRepos">${repos.map((x) => `<option value="${esc(x)}">`).join('')}</datalist></label>
+<label class="field grow">Lab machine with the runner<select id="cvMachine">${ms.length ? ms.map((m) => `<option${m.Name === C.machine ? ' selected' : ''}>${esc(m.Name)}</option>`).join('') : '<option value="">No Windows lab machine yet</option>'}</select></label></div>
+<p class="small"><strong>Triggers of the copies</strong></p>${seg('triggers', [['manual', 'Only when started by hand'], ['keep', 'Keep the original triggers']])}
+<p class="small"><strong>What to do with the copies</strong></p>${seg('push', [['none', 'Preview only (nothing leaves this computer)'], ['main', 'Push to the default branch'], ['branch', 'Push a branch and open a pull request']])}
+<label class="switch-row"><span>Install the tools the jobs need inside the lab machine (winget, then Chocolatey)</span><input type="checkbox" role="switch" id="cvDeps" ${C.installDeps ? 'checked' : ''}></label>
+<label class="switch-row"><span>Start each copy on GitHub afterwards</span><input type="checkbox" role="switch" id="cvRun" ${C.run ? 'checked' : ''} ${C.push === 'none' ? 'disabled aria-describedby="cvRunWhy"' : ''}></label>${C.push === 'none' ? '<span class="small" id="cvRunWhy">Push the copies first to start them.</span>' : ''}
+<div class="row"><button type="button" class="btn ${C.push === 'none' ? 'tonal' : 'primary'}" id="cvGo" ${C.busy || !ms.length ? 'disabled' : ''}>${C.busy ? 'Working…' : C.push === 'none' ? 'Preview the copies' : C.push === 'main' ? 'Convert and push' : 'Convert and open a pull request'}</button></div>
+${C.error ? `<p class="small" role="alert" style="color:var(--red)">${esc(C.error)}</p>` : ''}
+${C.lines.length ? `<pre class="mono small" id="cvLog" style="max-height:260px;overflow:auto;white-space:pre-wrap" aria-label="Conversion output">${esc(C.lines.slice(-400).join('\n'))}</pre>` : ''}
+${r ? `<div class="gh-test"><h3 style="margin:0">${r.copies && r.copies.length ? `${r.copies.length} cop${r.copies.length === 1 ? 'y' : 'ies'}${r.pushed ? ' pushed to ' + esc(r.pushed.ref) + ' at ' + esc(String(r.pushed.commit).slice(0, 7)) + ' (read back)' : ' written in the private checkout only'}` : 'No workflow has a Windows job to move'}</h3>
+${(r.files || []).map((f) => `<div class="run"><span class="what">${esc(f.file)} · ${esc(f.state)}${f.copy ? ' → ' + esc(f.copy) : ''}<br><span class="small">${(f.jobs || []).map((j) => j.converted ? esc(j.job) + ': ' + esc(j.from) + ' → ' + esc(j.to) : esc(j.job) + ' kept: ' + esc(j.reason)).join(' · ')}</span></span></div>`).join('')}
+${(r.guestRequirements || []).length ? `<p class="small">Needed inside the lab machine: ${esc(r.guestRequirements.join('; '))}</p>` : ''}
+${(r.guestTools || []).length ? `<p class="small">Installed in the guest: ${esc(r.guestTools.map((t) => t.id + ' ' + (t.ok ? 'ok' : 'failed' + (t.error ? ' (' + t.error + ')' : ''))).join(', '))}</p>` : ''}
+${r.pullRequest ? `<p class="small">Pull request: ${esc(r.pullRequest)}</p>` : ''}${(r.runs || []).length ? `<p class="small">Started: ${esc(r.runs.join(', '))}</p>` : ''}</div>` : ''}`;
+      const log = $('#cvLog', convEl); if (log) log.scrollTop = log.scrollHeight;
+    }
+    convEl.addEventListener('click', async (e) => {
+      const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.cv) { C[t.dataset.cv] = t.dataset.v; if (C.push === 'none') C.run = false; renderConvert(); return; }
+      if (t.id !== 'cvGo') return;
+      C.repo = $('#cvRepo', convEl).value.trim(); C.machine = $('#cvMachine', convEl).value;
+      if (!REPO_RE.test(C.repo)) { C.error = 'Enter the repository as owner/name.'; return renderConvert(); }
+      if (C.push !== 'none') {
+        const ok = window.MVLSuperConfirm ? await window.MVLSuperConfirm.ask({ action: C.push === 'main' ? `Push workflow copies to ${C.repo}` : `Push a branch and open a pull request in ${C.repo}`, affected: 'New name.lab-runner.yml files are committed to the repository. The original workflows are not changed, and nothing is forced.', anchor: t }) : false;
+        if (!ok) return;
+      }
+      C.busy = true; C.error = ''; C.lines = []; C.result = null; renderConvert();
+      const r = await api.runnerConvert({ name: C.machine, repo: C.repo, triggers: C.triggers, push: C.push, installDeps: C.installDeps, run: C.run });
+      C.busy = false; if (r.ok) C.result = r.result || {}; else C.error = r.error; renderConvert();
+    });
+    convEl.addEventListener('change', (e) => { if (e.target.id === 'cvDeps') C.installDeps = e.target.checked; if (e.target.id === 'cvRun') C.run = e.target.checked; });
+    if (api.onLine) api.onLine((p) => { if (!p || !C.busy || !String(p.id || '').startsWith('convert-')) return; C.lines.push(String(p.text || '')); const log = $('#cvLog', convEl); if (log) { log.textContent = C.lines.slice(-400).join('\n'); log.scrollTop = log.scrollHeight; } else renderConvert(); });
+
     // ---------- on duty ----------
     function dutyRows() {
       const rows = [];
@@ -267,9 +315,9 @@
     });
 
     // The dutySearch sits in the page header; the caller places it.
-    function update() { renderDuty(); if (W.step === 1) renderMachineList(); if (W.step === 0) renderRepoList(); if (!machineObj() && W.machine && !W.hosting && W.step < 3) { W.machine = ''; renderFoot(); } }
+    function update() { renderDuty(); if (!C.busy && !document.activeElement.closest('#ghConvert')) renderConvert(); if (W.step === 1) renderMachineList(); if (W.step === 0) renderRepoList(); if (!machineObj() && W.machine && !W.hosting && W.step < 3) { W.machine = ''; renderFoot(); } }
     function show() { if (!W.liveBusy && !W.liveShown) { W.liveShown = true; checkLive(); } if (!W.ghChecked) checkGh(); else if (W.gh && W.gh.ok && W.repos === null && !W.loadingRepos) loadRepos(); }
-    renderChip(); render(); renderDuty();
+    renderChip(); render(); renderDuty(); renderConvert();
     return { update, show, dutySearch };
   }
 

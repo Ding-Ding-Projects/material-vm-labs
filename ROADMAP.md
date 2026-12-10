@@ -33,7 +33,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [x] Official media download and hash verification
 - [x] Fresh-host build receipts and installer tests
 - [x] Self-hosted runners for private repositories
-- [ ] Convert workflows to a lab machine runner (`mvl runner convert`: copies, Windows matrix entries and `--install-deps` guest tool installs built and tested on fixtures; a manager screen and a real run on a Windows host remain)
+- [ ] Convert workflows to a lab machine runner (`mvl runner convert`: copies, Windows matrix entries and `--install-deps` guest tool installs built and tested on fixtures, and a manager screen on the Runners page with preview, two-key push and streamed output; a real run on a Windows host remains)
 - [x] Creating a lab machine installs the .NET SDK dependency itself (per user, signed official installer, winget and Chocolatey fallbacks)
 - [ ] Read back the public build, release and documentation runner choices in new hosted runs. The protected, dedicated runner selection and fallback rules have fixture coverage. Organization runner-group access was unavailable during the local inventory check.
 - [x] Remote Desktop, SSH, shared folders and NAT, bridged or host-only networking

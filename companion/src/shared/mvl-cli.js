@@ -155,6 +155,14 @@ function buildArgs(op, p) {
       if (!p.secret) fail('the new guest password is required');
       return ['passwd', need(NAME, p.name, 'name')];
     }
+    case 'runner-convert': {
+      const a = ['runner', 'convert', need(NAME, p.name, 'name'), '--repo', need(REPO, p.repo, 'repository (owner/name)')];
+      a.push('--triggers', need(/^(manual|keep)$/, p.triggers || 'manual', 'triggers (manual or keep)'));
+      a.push('--push', need(/^(main|branch|none)$/, p.push || 'none', 'push (main, branch or none)'));
+      if (p.installDeps) a.push('--install-deps');
+      if (p.run) { if ((p.push || 'none') === 'none') fail('--run needs the copies pushed first'); a.push('--run'); }
+      return a;
+    }
     case 'runner-rm': return ['runner', 'rm', need(NAME, p.name, 'name'), '--repo', need(REPO, p.repo, 'repository (owner/name)')];
     case 'shot': return ['shot', need(NAME, p.name, 'name'), need(/^.{3,400}\.png$/, p.file, 'file')];
     default: return fail(`unknown operation ${op}`);
@@ -171,7 +179,7 @@ function lastJson(lines) {
 
 // ---- job markers: <stateRoot>/jobs/<pid>.json lets a restarted manager see what was running when it closed ----
 const markerDir = (root) => path.join(root, 'jobs');
-const LONG_OPS = new Set(['golden-open', 'golden-setup', 'golden-build', 'golden-follow', 'golden-download', 'new', 'dc', 'member', 'client', 'role', 'user-add', 'user-reset', 'user-disable', 'user-enable', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm']);
+const LONG_OPS = new Set(['golden-open', 'golden-setup', 'golden-build', 'golden-follow', 'golden-download', 'new', 'dc', 'member', 'client', 'role', 'user-add', 'user-reset', 'user-disable', 'user-enable', 'start', 'stop', 'reset', 'rm', 'build', 'install', 'passwd', 'net', 'media', 'runner-add', 'runner-rm', 'runner-convert']);
 function writeMarker(root, m) {
   if (!root || !Number.isInteger(m.pid)) return;
   try {

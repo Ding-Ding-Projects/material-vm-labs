@@ -448,6 +448,17 @@ function createWindow() {
       return fail('online', `Registered, but GitHub did not report ${want} online within 2 minutes (last: ${last}). It may still come online.`);
     } finally { token = ''; hostingNow.delete(hk); }
   });
+  // Workflow conversion: copies of the repository's Windows workflows that run on this lab machine's
+  // runner. Preview writes the copies only in a private checkout (push none); Push and Run follow.
+  ipcMain.handle('mvl:runner-convert', async (_e, p) => {
+    p = p && typeof p === 'object' ? p : {};
+    if (typeof p.name !== 'string' || !NAME.test(p.name)) return { ok: false, error: 'invalid name' };
+    if (typeof p.repo !== 'string' || !REPO.test(p.repo)) return { ok: false, error: 'invalid repository (owner/name)' };
+    const params = { name: p.name, repo: p.repo, triggers: p.triggers === 'keep' ? 'keep' : 'manual', push: ['main', 'branch'].includes(p.push) ? p.push : 'none', installDeps: !!p.installDeps, run: !!p.run };
+    const jobId = 'convert-' + p.name.toLowerCase().replace(/[^a-z0-9]/g, '-').slice(0, 40);
+    const r = await runner.run('runner-convert', params, { id: jobId, label: `Convert the workflows of ${p.repo} for ${p.name}`, onLine: (l) => send('mvl:line', { id: jobId, ...l }) });
+    return r.ok ? { ok: true, result: r.data, jobId } : { ok: false, error: r.error, jobId };
+  });
   // Workflows that can be run by hand: the workflow file must say workflow_dispatch, read from the repository itself.
   ipcMain.handle('mvl:runner-workflows', async (_e, repo) => {
     if (typeof repo !== 'string' || !REPO.test(repo)) return { ok: false, error: 'invalid repository (owner/name)' };

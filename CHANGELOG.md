@@ -21,6 +21,9 @@ First public release of Material VM Labs.
 - Scheduled settings rules can follow an HTTPS JSON document or a Home Assistant entity. The app's
   main process reads it every minute while the rule's window is open, and a token is sealed with the
   operating system's credential store and never shown again.
+- The manager's Runners page converts a private repository's workflows for a lab machine runner:
+  preview the copies in a private checkout, then push them or open a pull request after the two-key
+  confirmation, with the output streamed and the commit read back.
 - The API running machine engine: Postman v2.0 and v2.1 collections and environments, variables with
   Postman's precedence, API key, Bearer, Basic, Digest, OAuth 1.0, OAuth 2.0, Hawk, AWS Signature v4,
   EdgeGrid and JWT, `pm` scripts in a separate permission-limited process, a collection runner with

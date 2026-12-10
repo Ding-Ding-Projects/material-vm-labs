@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('mvl', {
   ghRepos: () => ipcRenderer.invoke('mvl:gh-repos'),
   runnerHost: (p) => ipcRenderer.invoke('mvl:runner-host', p),
   runnerWorkflows: (repo) => ipcRenderer.invoke('mvl:runner-workflows', repo),
+  runnerConvert: (p) => ipcRenderer.invoke('mvl:runner-convert', p),
   runnerRunWorkflow: (repo, path) => ipcRenderer.invoke('mvl:runner-run-workflow', repo, path),
   onRunnerStep: (cb) => ipcRenderer.on('mvl:runner-step', (_e, p) => cb(p))
 });

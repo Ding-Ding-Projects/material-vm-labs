@@ -110,7 +110,7 @@ function Convert-MvlRunnerWorkflows {
 
     $copies = @(@($out.results) | Where-Object { $_.copy } | ForEach-Object { $_.copy })
     $changed = @(@($out.results) | Where-Object { $_.copy -and $_.state -ne 'unchanged' } | ForEach-Object { $_.copy })
-    $result = [ordered]@{ repo = $Repo; checkout = $Checkout; copies = $copies; changed = $changed; guestRequirements = @($out.guest); guestTools = @(); pushed = $null; pullRequest = $null; runs = @() }
+    $result = [ordered]@{ repo = $Repo; checkout = $Checkout; copies = $copies; changed = $changed; guestRequirements = @($out.guest); guestTools = @(); pushed = $null; pullRequest = $null; runs = @(); files = @($out.results) }
     if ($InstallDeps -and @($out.guestIds).Count) { $result.guestTools = Install-MvlRunnerGuestTools -State $state -Tools @($out.guestIds) }
     elseif (@($out.guest).Count) { Write-MvlPhase 'Add --install-deps to install them inside the lab machine.' }
     if (-not $copies.Count) { Write-MvlPhase 'No workflow has a Windows job to move; nothing was written.' warn; return [pscustomobject]$result }
