@@ -10,15 +10,18 @@
 
 Settings 嘅 **Dim sum** 部分有個 **Dim sum surprise** 開關，係熄唔到嘅：佢會滑返去開，同埋講明，永遠唔會儲做熄。學校模式開住嘅時候，所有點心功能都會拎走。
 
+## 佢幾時唔出現
+
+除咗首次使用設定同開住嘅對話框、確認同全螢幕遮罩，以下時候張卡都唔會出：螢幕上面顯示緊問題（警告或者錯誤狀態），或者過去十分鐘有錯誤通知；有工作進行緊（任何標咗忙緊嘅嘢、行緊嘅操作或者冇數值嘅進度條）；同埋檢查緊、下載緊、等緊重新開或者重新開緊更新。
+
 ## 未做嘅嘢
 
-- 啟動檢查只會睇有冇開住嘅對話框同遮罩，唔會檢查錯誤、進行中嘅更新或者執行緊嘅工作。
 - 文件網站冇點心驚喜。
 - 第一次要用網絡；冇網絡又冇快取目錄嘅話，就唔會有卡。
 
 ## 點樣檢查過
 
-睇過 `companion/renderer/shared/dimsum.js` 同 `companion/src/shared/dimsum-ipc.js` 嘅原始碼。未做過打包版本測試。
+睇過 `companion/renderer/shared/dimsum.js` 同 `companion/src/shared/dimsum-ipc.js` 嘅原始碼，仲有 `tests/dim-sum-quiet-times.test.mjs`，佢喺瀏覽器逐個唔出現嘅情況同一次平靜嘅啟動都行過頁面 script。未做過打包版本測試。
 
 ## 建議文章
 

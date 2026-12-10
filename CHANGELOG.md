@@ -24,6 +24,8 @@ First public release of Material VM Labs.
 - The manager's Runners page converts a private repository's workflows for a lab machine runner:
   preview the copies in a private checkout, then push them or open a pull request after the two-key
   confirmation, with the output streamed and the commit read back.
+- The dim sum surprise stays away while a problem is showing, a task is running or an update is
+  under way.
 - Quick pack can pack on a GitHub-hosted Windows runner instead of this PC, encrypted both ways,
   using Material File Encryptor's engine.
 - A local `build-installer.bat` run ends by publishing a normal GitHub release through gh, after

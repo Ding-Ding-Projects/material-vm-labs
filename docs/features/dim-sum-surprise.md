@@ -17,16 +17,22 @@ The **Dim sum** section of Settings has a **Dim sum surprise** switch that canno
 slides back on and says so, and nothing is ever stored as off. School mode removes every dim sum
 feature while it is on.
 
+## When it stays away
+
+Besides first-run setup and open dialogs, confirmations and full-window overlays, the card stays
+away while a problem is showing on screen (an alert or error state) or an error notification arrived
+in the last ten minutes, while a task is in progress (anything marked busy, a running operation or a
+progress bar without a value), and while an update is being checked, downloaded, waiting to restart
+or restarting.
+
 ## What is not done
 
-- The startup check looks for open dialogs and overlays only. It does not check for an error, an
-  update in progress or a running task.
 - On the documentation site there is a 10% chance once per browser session, and the Tools page can show one at any time. A static site has no main process, so the browser reads the same public catalogue and release list from GitHub itself (cached for a day in local storage) and loads the photo from the published release file. The card says while the photo is loading, and says plainly when the catalogue or the photo cannot be reached. This is the only network use on the site.
 - Needs the network the first time; without it, and without a cached catalogue, no card appears.
 
 ## How it was checked
 
-Source reading of `companion/renderer/shared/dimsum.js` and `companion/src/shared/dimsum-ipc.js`. No packaged run.
+Source reading of `companion/renderer/shared/dimsum.js` and `companion/src/shared/dimsum-ipc.js`, and `tests/dim-sum-quiet-times.test.mjs`, which runs the page script in a browser through each quiet time and a calm start. No packaged run.
 
 ## Suggested articles
 

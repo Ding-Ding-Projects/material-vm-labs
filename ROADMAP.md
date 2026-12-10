@@ -81,7 +81,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Action sounds with a Settings switch (in progress)
 - [x] Scheduled settings (local rules, HTTPS API and Home Assistant sources in the three desktop apps; local rules on the site, where the HTTPS and Home Assistant sources say they need the desktop app)
 - [ ] Focus and low-stimulation modes (in progress: all five switches built in the three desktop apps and on the site; not checked in a packaged build)
-- [ ] Dim sum surprise (in progress: built in the three desktop apps and on the site from the public catalogue; does not check for errors, updates or running tasks)
+- [ ] Dim sum surprise (in progress: built in the three desktop apps and on the site from the public catalogue; stays away during problems, tasks and updates; not checked in a packaged build)
 
 ### Look and feel
 - [ ] Material 3 design with a per-screen component record (in progress)

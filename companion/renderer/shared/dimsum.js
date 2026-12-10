@@ -1,7 +1,9 @@
 'use strict';
 // Dim sum surprise, page side. Each launch draws once: a 10% chance of a small, non-blocking card
 // with a dish from the public dim-sum catalogue, named in English and Cantonese, that leaves on
-// its own. It never shows during first-run setup, never takes focus and never delays the app.
+// its own. It never shows during first-run setup, while a problem is showing or was just reported,
+// while a task is in progress or while an update is being checked, downloaded or applied; it never
+// takes focus and never delays the app.
 // Settings carries a "Dim sum surprise" switch that cannot be turned off: it slides back on and
 // says so, and nothing is ever stored as off.
 (function () {
@@ -10,6 +12,21 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const firstRun = () => { try { return Object.keys(localStorage).some((k) => /^mvl\.onboarding\./.test(k) && !/"done"\s*:\s*true|"completed"\s*:\s*true/.test(localStorage.getItem(k) || '')); } catch { return false; } };
   const busy = () => !!document.querySelector('dialog[open], .takeover, .superconfirm, .scrim');
+  const shown = (el) => !!(el && el.offsetParent !== null && !el.closest('[hidden]'));
+  // A problem on screen or reported in the last ten minutes: the surprise stays away.
+  const problem = () => [...document.querySelectorAll('[role="alert"], .err:not([hidden]), .error-state')].some(shown)
+    || (window.MVLNotify && window.MVLNotify.list ? window.MVLNotify.list().some((n) => n.kind === 'error' && Date.now() - Date.parse(n.at) < 600000) : false);
+  // A task in progress: anything marked busy, a running operation, or an indeterminate progress bar.
+  const working = () => [...document.querySelectorAll('[aria-busy="true"], .running, progress:not([value])')].some(shown);
+  // An update being checked for, downloaded, waiting to restart or restarting.
+  async function updating() {
+    try { const s = window.mvlUpdates && window.mvlUpdates.state ? await window.mvlUpdates.state() : null; const st = s && (s.state || s.status); return ['checking', 'downloading', 'ready', 'restarting'].includes(st); } catch { return false; }
+  }
+  // Why the surprise would stay away right now, or '' when it may show. Exposed for the tests.
+  async function blocker() {
+    if (busy()) return 'a dialog is open'; if (firstRun()) return 'first-run setup'; if (problem()) return 'a problem is showing';
+    if (working()) return 'a task is in progress'; if (await updating()) return 'an update is in progress'; return '';
+  }
 
   function announce(text) {
     let live = document.getElementById('dimsum-live');
@@ -20,7 +37,7 @@
   async function show(force) {
     if (window.MVLSchool && window.MVLSchool.active()) return false; // School mode hides every dim sum capability
     if (!window.mvlDimsum || !window.mvlDimsum.pick) return false;
-    if (!force && (busy() || firstRun())) return false;
+    if (!force && await blocker()) return false;
     const dish = await window.mvlDimsum.pick();
     if (!dish) return false;
     const mode = window.MVLI18n ? window.MVLI18n.mode() : 'en';
@@ -59,5 +76,5 @@
   }
 
   if (document.readyState === 'complete') draw(); else window.addEventListener('load', draw);
-  window.MVLDimsum = { show: () => show(true), control, chance: CHANCE };
+  window.MVLDimsum = { show: () => show(true), control, chance: CHANCE, blocker, tryDraw: () => show(false) };
 })();
