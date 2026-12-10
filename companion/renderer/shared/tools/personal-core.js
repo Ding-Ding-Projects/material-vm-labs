@@ -175,7 +175,13 @@
     else if (def.values && !def.values.includes(r.value)) errs.push('That value is not allowed for ' + def.label + '.');
     else if (r.setting === 'seed' && (typeof r.value !== 'string' || (seeds && !seeds.includes(r.value) && !isSeedHex(r.value)))) errs.push('Pick one of the seed colours, the animated rainbow, or any colour as #RRGGBB.');
     else if (r.setting === 'displayName' && (typeof r.value !== 'string' || !r.value.trim() || r.value.length > 40)) errs.push('The display name must be 1 to 40 characters.');
-    if (!['local', 'api', 'homeassistant'].includes(r.source || 'local')) errs.push('Unknown value source.');
+    const src = r.source || 'local';
+    if (!['local', 'api', 'homeassistant'].includes(src)) errs.push('Unknown value source.');
+    // An external source only says whether the rule's condition is on; the address is kept with the
+    // rule, a token never is (it is sealed in the main process under the rule id).
+    if (src === 'api' && !/^https:\/\/[^\s]{4,1990}$/.test(r.sourceUrl || '')) errs.push('Enter the HTTPS address of the source.');
+    if (src === 'homeassistant' && !/^https?:\/\/[^\s]{4,1990}$/.test(r.sourceUrl || '')) errs.push('Enter the Home Assistant address.');
+    if (src === 'homeassistant' && !/^[a-z_]+\.[a-z0-9_]{1,120}$/.test(r.sourceEntity || '')) errs.push('Enter a Home Assistant entity id such as input_boolean.focus_time.');
     return errs;
   }
   function migrateSchedule(raw) {

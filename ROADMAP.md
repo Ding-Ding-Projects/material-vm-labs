@@ -79,7 +79,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] School mode (in progress: PIN or password unlock in the three desktop apps; passkey unlock unavailable; not on the site)
 - [ ] Spoken narration (in progress: built in the three desktop apps; no screen-reader detection; not on the site)
 - [ ] Action sounds with a Settings switch (in progress)
-- [ ] Scheduled settings (in progress: local rules built in the three desktop apps; HTTPS and Home Assistant sources unbuilt; not on the site)
+- [x] Scheduled settings (local rules, HTTPS API and Home Assistant sources in the three desktop apps; not on the site)
 - [ ] Focus and low-stimulation modes (in progress: all five switches built in the three desktop apps; not on the site)
 - [ ] Dim sum surprise (in progress: built in the three desktop apps; does not check for errors, updates or running tasks; not on the site)
 

@@ -95,3 +95,6 @@ contextBridge.exposeInMainWorld('mvlLocations', {
   restartOnClose: () => ipcRenderer.invoke('locations:restart-on-close'),
   removePrevious: () => ipcRenderer.invoke('locations:remove-previous')
 });
+
+// Scheduled settings: external sources are read in the main process; a token is sealed there and never comes back.
+contextBridge.exposeInMainWorld('mvlSources', { check: (a) => ipcRenderer.invoke('sources:check', a), setToken: (a) => ipcRenderer.invoke('sources:set-token', a), forgetToken: (id) => ipcRenderer.invoke('sources:forget-token', id), hasToken: (id) => ipcRenderer.invoke('sources:has-token', id) });

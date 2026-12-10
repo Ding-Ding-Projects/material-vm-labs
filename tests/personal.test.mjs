@@ -99,7 +99,7 @@ await test('date range applies to the day the window started', () => {
 
 await test('precedence: the first matching rule for a setting wins; unavailable sources are skipped', () => {
   const sched = { v: 1, rules: [
-    rule({ id: 'rapi0001', source: 'api', value: 'light' }),
+    rule({ id: 'rapi0001', source: 'api', sourceUrl: 'https://cfg.example.com/focus.json', value: 'light' }),
     rule({ id: 'rfirst01', value: 'dark' }),
     rule({ id: 'rsecond1', value: 'light' }),
     rule({ id: 'rlang001', setting: 'lang', value: 'bi' })

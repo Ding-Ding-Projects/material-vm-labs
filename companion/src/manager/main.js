@@ -189,7 +189,7 @@ function createWindow() {
   require('../shared/safety-ipc').register(ipcMain, app);
   require('../shared/status-report-ipc').register(require('electron').ipcMain); require('../shared/public-status').register(require('electron').ipcMain); require('../shared/housekeeping').register(require('electron').ipcMain, app); require('../shared/personal-ipc').register(ipcMain, app);
   require('../shared/base64-ipc').register(ipcMain, app);
-  require('../shared/ollama-ipc').register(ipcMain, app); require('../shared/minecraft-ipc').register(ipcMain, app); require('../shared/vdisk-ipc').register(ipcMain, app);
+  require('../shared/ollama-ipc').register(ipcMain, app); require('../shared/settings-sources-ipc').register(ipcMain, app); require('../shared/minecraft-ipc').register(ipcMain, app); require('../shared/vdisk-ipc').register(ipcMain, app);
   const b = registerBuild(app, () => win);
   const runner = createRunner({ getRepoDir: b.getRepoDir, getStateRoot: () => settings.stateRoot || '', getResolvedRoot: stateRoot });
   const busy = () => runner.active() + (b.isRunning() ? 1 : 0);

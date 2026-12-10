@@ -332,10 +332,11 @@ Status: **In progress**.
 ### Scheduled settings
 
 Rules that switch language, theme, seed colour, motion, the display name and the focus modes by day
-and time. Local rules are built in all three desktop apps. HTTPS and Home Assistant sources are not
-built: such rules are kept, shown as unavailable and skipped. The documentation site has no schedule.
+and time, built in all three desktop apps. A rule can also follow an HTTPS JSON document or a Home
+Assistant entity, read by the main process with its token sealed by the operating system. The
+documentation site has no schedule.
 
-Status: **In progress**. [Full article](scheduled-settings.md).
+Status: **Shipped**. [Full article](scheduled-settings.md).
 
 ### Focus and low-stimulation modes
 

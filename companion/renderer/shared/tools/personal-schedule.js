@@ -3,16 +3,45 @@
 // ADHD modes during chosen weekday and time windows. The schema, the matching and the precedence live
 // in personal-core.js (and are tested there). Scheduled values are temporary overrides: they are never
 // saved as your base settings, which return as soon as no rule applies.
-// External sources (a versioned HTTPS API, a Home Assistant boolean entity) need a main-process
-// fetcher and the operating-system credential vault. This build has neither, so such rules are kept,
-// shown as unavailable with that reason, and skipped: the base setting or a lower rule stays in effect.
+// External sources (an HTTPS JSON document with an "active" member, or a Home Assistant entity) make
+// a rule apply only while the source says on. They are read in the main process (window.mvlSources)
+// every minute while the rule's window is open; a token is sealed there with the operating-system
+// credential store and never comes back. With no answer in the last 5 minutes, or a source that says
+// off, the rule is skipped and says why, so the base setting or a lower rule stays in effect.
 (function () {
   const C = window.MVLPersonalCore;
   const { esc, store, history } = C;
   const KEY = 'mvl-schedule';
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const SOURCES = { local: 'This device', api: 'HTTPS API (unavailable)', homeassistant: 'Home Assistant entity (unavailable)' };
-  const UNAVAILABLE = 'External sources need a main-process fetcher and the operating-system credential vault, which this build does not include. The rule is kept but skipped, so your base setting stays in effect.';
+  const bridge = () => window.mvlSources || null;
+  const SOURCES = bridge() ? { local: 'This device', api: 'HTTPS API: applies while it says active', homeassistant: 'Home Assistant entity: applies while it is on' } : { local: 'This device', api: 'HTTPS API (desktop app only)', homeassistant: 'Home Assistant entity (desktop app only)' };
+  const UNAVAILABLE = 'External sources are read by the desktop app. Here the rule is kept but skipped, so your base setting stays in effect.';
+  const FRESH = 5 * 60 * 1000;
+  const answers = new Map(); // rule id -> { ok, active, detail, error, at }
+  const sourceOn = (src, r) => { const a = answers.get(r.id); return !!(a && a.ok && a.active && Date.now() - a.at < FRESH); };
+  function why(r) {
+    const a = answers.get(r.id);
+    if (!bridge()) return 'source needs the desktop app';
+    if (!a) return 'waiting for the source';
+    if (!a.ok) return 'source unreachable: ' + a.error;
+    if (Date.now() - a.at >= FRESH) return 'no answer from the source for 5 minutes';
+    return a.active ? 'source on' : 'source off (' + a.detail + ')';
+  }
+  async function poll(r) {
+    if (!bridge()) return null;
+    const a = await bridge().check({ ruleId: r.id, kind: r.source, url: r.sourceUrl, entity: r.sourceEntity }).catch((e) => ({ ok: false, error: String(e && e.message || e) }));
+    const res = Object.assign({ at: Date.now() }, a);
+    answers.set(r.id, res);
+    return res;
+  }
+  // Polls the external rules whose window is open now, then evaluates again.
+  async function pollOpen() {
+    const now = new Date();
+    const open = schedule.rules.filter((r) => (r.source || 'local') !== 'local' && r.enabled !== false && !C.validateRule(r).length && C.matches(r, now));
+    if (!open.length) return;
+    await Promise.all(open.map(poll));
+    evaluate();
+  }
   const listeners = new Set();
   let schedule = C.migrateSchedule(store.get(KEY, null));
   let applied = {}, lastReport = { values: {}, skipped: [] }, timer = null, started = false;
@@ -42,7 +71,7 @@
   for (const k of ['lowStimulation', 'focus', 'timeAwareness']) appliers['adhd.' + k] = { on: (v) => window.MVLPersonal.adhd && window.MVLPersonal.adhd.setOverride(k, v), off: () => window.MVLPersonal.adhd && window.MVLPersonal.adhd.setOverride(k, null) };
 
   function evaluate() {
-    const report = C.resolve(schedule, new Date(), () => false);
+    const report = C.resolve(schedule, new Date(), sourceOn);
     for (const k of Object.keys(appliers)) {
       const want = report.values[k], had = applied[k];
       if (want && (!had || had.value !== want.value)) { try { appliers[k].on(want.value); } catch { /* the base setting stays */ } }
@@ -52,7 +81,7 @@
     for (const id of report.skipped) if (!warned.has(id)) {
       warned.add(id);
       const r = schedule.rules.find((x) => x.id === id);
-      if (window.MVLNotify) window.MVLNotify.push({ kind: 'warning', title: 'Scheduled rule skipped', body: (r && r.label ? r.label + ': ' : '') + UNAVAILABLE, silent: true });
+      if (window.MVLNotify && r && (!bridge() || (answers.get(id) && !answers.get(id).ok))) window.MVLNotify.push({ kind: 'warning', title: 'Scheduled rule skipped', body: (r.label ? r.label + ': ' : '') + (bridge() ? why(r) : UNAVAILABLE), silent: true });
     }
     lastReport = report;
     for (const f of listeners) { try { f(report); } catch { /* listener errors stay local */ } }
@@ -99,7 +128,13 @@
   <fieldset class="personal-days" data-psc-days><legend>Weekdays</legend>${DAYS.map((d, i) => `<label class="chipbtn personal-day"><input type="checkbox" value="${i}" data-day> ${d.slice(0, 3)}</label>`).join('')}</fieldset>
   <div class="row"><label class="field"><span>From date (optional)</span><input type="date" data-f="startDate"></label><label class="field"><span>Until date (optional)</span><input type="date" data-f="endDate"></label></div>
   <label class="field"><span>Value comes from</span><select data-f="source">${Object.entries(SOURCES).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
-  <p class="small warn" data-psc-src hidden>${esc(UNAVAILABLE)}</p>
+  <div class="personal-src" data-psc-src hidden>
+    <p class="small" data-psc-src-help></p>
+    <label class="field"><span data-psc-url-label>Address</span><input type="url" inputmode="url" spellcheck="false" autocomplete="off" data-f="sourceUrl" placeholder="https://"></label>
+    <label class="field" data-psc-entity-row><span>Entity id</span><input type="text" spellcheck="false" autocomplete="off" data-f="sourceEntity" placeholder="input_boolean.focus_time"></label>
+    <label class="field"><span data-psc-token-label>Token (optional)</span><input type="password" autocomplete="off" spellcheck="false" data-psc-token placeholder="Kept sealed on this computer; never shown again"></label>
+    <div class="row"><button type="button" class="btn sm" data-psc-test>Test now</button><button type="button" class="btn sm" data-psc-forget>Forget the stored token</button><span class="small" role="status" data-psc-test-out></span></div>
+  </div>
   <label class="switch-row"><span>Rule enabled</span><input type="checkbox" role="switch" data-f="enabled" checked></label>
   <p class="errbox" role="alert" data-psc-err hidden></p>
   <div class="row"><button type="submit" class="btn primary">Save rule</button><button type="button" class="btn" data-psc-cancel>Cancel</button></div>
@@ -117,7 +152,8 @@
       list.innerHTML = rules.map((r) => {
         const i = schedule.rules.indexOf(r), active = lastReport.values[r.setting] && lastReport.values[r.setting].ruleId === r.id;
         const skipped = lastReport.skipped.includes(r.id), errs = C.validateRule(r, seeds());
-        const st = errs.length ? 'Invalid: ' + errs[0] : skipped ? 'Skipped: source unavailable' : active ? 'Applying now' : r.enabled === false ? 'Disabled' : 'Waiting';
+        const ext = (r.source || 'local') !== 'local';
+        const st = errs.length ? 'Invalid: ' + errs[0] : skipped ? 'Skipped: ' + why(r) : active ? 'Applying now' + (ext ? ' (' + why(r) + ')' : '') : r.enabled === false ? 'Disabled' : 'Waiting' + (ext && answers.get(r.id) ? ' (' + why(r) + ')' : '');
         return `<li class="personal-rule${active ? ' is-active' : ''}"><div><strong>${esc(r.label || 'Untitled rule')}</strong><span class="small">${esc(describe(r))}</span><span class="chipst ${active ? 'lime' : skipped || errs.length ? 'amber' : ''}">${esc(st)}</span></div>
 <div class="row"><button type="button" class="btn sm" data-act="edit" data-i="${i}" aria-label="Edit ${esc(r.label || 'rule')}">Edit</button><button type="button" class="btn sm" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move ${esc(r.label || 'rule')} up">Up</button><button type="button" class="btn sm" data-act="down" data-i="${i}" ${i === schedule.rules.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(r.label || 'rule')} down">Down</button><button type="button" class="btn sm danger" data-act="del" data-i="${i}" aria-label="Delete ${esc(r.label || 'rule')}">Delete</button></div></li>`;
       }).join('');
@@ -135,15 +171,54 @@
       syncForm();
       $('[data-psc-err]').hidden = true; form.hidden = false; form.querySelector('[data-f="label"]').focus();
     }
-    function syncForm() { $('[data-psc-days]').disabled = form.querySelector('[data-f="every"]').checked; $('[data-psc-src]').hidden = form.querySelector('[data-f="source"]').value === 'local'; }
+    async function syncForm() {
+      $('[data-psc-days]').disabled = form.querySelector('[data-f="every"]').checked;
+      const src = form.querySelector('[data-f="source"]').value;
+      $('[data-psc-src]').hidden = src === 'local';
+      if (src === 'local') return;
+      const ha = src === 'homeassistant';
+      $('[data-psc-entity-row]').hidden = !ha;
+      $('[data-psc-url-label]').textContent = ha ? 'Home Assistant address' : 'HTTPS address of the JSON document';
+      form.querySelector('[data-f="sourceUrl"]').placeholder = ha ? 'http://homeassistant.local:8123' : 'https://example.com/focus.json';
+      $('[data-psc-token-label]').textContent = ha ? 'Long-lived access token' : 'Bearer token (optional)';
+      $('[data-psc-src-help]').textContent = !bridge() ? UNAVAILABLE : ha
+        ? 'The rule applies inside its window while the entity is on (on, home, open, true, playing or active). Home Assistant on this network may use http; anywhere else it must be https. Create a token under your Home Assistant profile, Security.'
+        : 'The rule applies inside its window while the document says {"active": true}. HTTPS only, at most 64 KB, read every minute while the window is open.';
+      const out = $('[data-psc-test-out]');
+      if (bridge() && editing) { const h = await bridge().hasToken(editing.id).catch(() => null); if (h && h.ok) { out.textContent = h.stored ? 'A token is stored for this rule.' : (h.vault ? 'No token stored.' : 'The credential store is not available, so a token cannot be kept.'); $('[data-psc-forget]').disabled = !h.stored; } }
+      for (const b of [$('[data-psc-test]'), $('[data-psc-token]')]) b.disabled = !bridge();
+    }
+    async function saveToken() {
+      const t = $('[data-psc-token]'); if (!t.value || !bridge()) return null;
+      const r = await bridge().setToken({ ruleId: editing.id, token: t.value }).catch((e) => ({ ok: false, error: String(e && e.message || e) }));
+      t.value = '';
+      return r;
+    }
     function read() {
       const r = { id: editing.id, label: form.querySelector('[data-f="label"]').value.trim(), enabled: form.querySelector('[data-f="enabled"]').checked, every: form.querySelector('[data-f="every"]').checked, days: [...form.querySelectorAll('[data-day]:checked')].map((d) => Number(d.value)), start: form.querySelector('[data-f="start"]').value, end: form.querySelector('[data-f="end"]').value, startDate: form.querySelector('[data-f="startDate"]').value, endDate: form.querySelector('[data-f="endDate"]').value, setting: form.querySelector('[data-f="setting"]').value, source: form.querySelector('[data-f="source"]').value };
+      if (r.source !== 'local') { r.sourceUrl = form.querySelector('[data-f="sourceUrl"]').value.trim(); if (r.source === 'homeassistant') r.sourceEntity = form.querySelector('[data-f="sourceEntity"]').value.trim(); }
       const v = form.querySelector('[data-f="value"]').value;
       r.value = C.SETTINGS[r.setting].values && C.SETTINGS[r.setting].values.includes(true) ? v === 'true' : v;
       if (r.every) r.days = [];
       return r;
     }
     form.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-psc-test]')) {
+        e.preventDefault();
+        const r = read(), out = $('[data-psc-test-out]');
+        const errs = C.validateRule(r, seeds()).filter((x) => /source|Home Assistant|entity/i.test(x));
+        if (errs.length) { out.textContent = errs[0]; return; }
+        out.textContent = 'Asking the source...';
+        const t = await saveToken(); if (t && !t.ok) { out.textContent = t.error; return; }
+        const a = await poll(r);
+        out.textContent = a.ok ? 'The source answered: ' + a.detail + (a.active ? '. The rule would apply now inside its window.' : '. The rule would be skipped.') : 'No answer: ' + a.error;
+        evaluate(); return;
+      }
+      if (e.target.closest('[data-psc-forget]')) {
+        e.preventDefault();
+        if (bridge() && editing) { await bridge().forgetToken(editing.id); $('[data-psc-test-out]').textContent = 'The stored token was removed.'; $('[data-psc-forget]').disabled = true; }
+        return;
+      }
       const b = e.target.closest('[data-psc-anycolour]'); if (!b) return;
       e.preventDefault();
       const sel = form.querySelector('[data-f="value"]'), all = window.MVL_SCHEMES || {};
@@ -155,10 +230,12 @@
       status.textContent = 'Rule colour: ' + (preset || (C.isRainbow(v) ? 'Animated rainbow' : 'Custom colour ' + v)) + '. Save the rule to keep it.';
     });
     form.addEventListener('change', (e) => { if (e.target.dataset.f === 'setting') $('[data-psc-value]').innerHTML = valueOptions(e.target.value, ''); syncForm(); });
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const r = read(), errs = C.validateRule(r, seeds());
       if (errs.length) { const err = $('[data-psc-err]'); err.textContent = errs.join(' '); err.hidden = false; return; }
+      if ((r.source || 'local') !== 'local') { const t = await saveToken(); if (t && !t.ok) { const err = $('[data-psc-err]'); err.textContent = t.error; err.hidden = false; return; } answers.delete(r.id); setTimeout(pollOpen, 0); }
+      else if (bridge()) bridge().forgetToken(r.id).catch(() => {});
       const i = schedule.rules.findIndex((x) => x.id === r.id);
       if (i >= 0) schedule.rules[i] = r; else { if (schedule.rules.length >= C.MAX_RULES) { status.textContent = 'A schedule holds at most ' + C.MAX_RULES + ' rules.'; return; } schedule.rules.push(r); }
       persist(i >= 0 ? 'edit' : 'add', (i >= 0 ? 'Rule edited: ' : 'Rule added: ') + (r.label || describe(r)));
@@ -195,7 +272,7 @@
 
   function init() {
     if (started) return; started = true;
-    const go = () => { evaluate(); timer = setInterval(evaluate, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) evaluate(); }); };
+    const go = () => { evaluate(); pollOpen(); timer = setInterval(() => { evaluate(); pollOpen(); }, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) evaluate(); }); };
     if (document.readyState === 'complete') setTimeout(go); else window.addEventListener('load', () => setTimeout(go), { once: true });
     if (window.MVLTools) window.MVLTools.register({ id: 'personal-schedule', title: 'Scheduled settings', group: 'Personal', summary: 'Change theme, language and more on a weekly schedule.', mount(el) { const c = control(); c.classList.add('in-tool'); el.append(c); } });
   }
