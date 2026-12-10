@@ -173,12 +173,34 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 ### Repository records
 - [x] Roadmap checklist
 - [x] Design canvases in `design/canvases/`
-- [x] No HTTP API recorded (no Postman collection)
+- [x] Postman collection for every HTTP API the apps serve or call (`collections/material-vm-labs.postman_collection.json`, written by `scripts/build-postman-collection.mjs`)
 - [ ] README layout and LICENSE, CONTRIBUTING, SECURITY and CODE_OF_CONDUCT (in progress: LICENSE waits for the owner's choice)
 - [x] `AGENTS.md`, `HANDOFF.md` and `CLOSEOUT_PROMPT.md`
 - [ ] Repository operational skill (in progress: `.claude/skills/material-vm-labs-operations/SKILL.md` written and checked by a test; not yet evaluated or held in the private skill catalogue)
-- [ ] Discussions: one rolling progress thread per task and one pinned Announcement per release (waiting on the owner: templates, procedure and `scripts/check-github-records.mjs` are in the repository; Discussions and categories are not set up)
+- [ ] Discussions: one rolling progress thread per task and one pinned Announcement per release (waiting on the owner: templates, procedure and `scripts/check-github-records.mjs` are in the repository; Discussions are switched on, confirmed through the REST API; the categories, the pinned Announcement and the Project link need the GraphQL check, which has not run)
 - [ ] GitHub Project linked to the repository (waiting on the owner: no Project is created or linked; the same check script reports it)
+
+### Shared product rules
+- [ ] Dim sum photos come only from the public dim-sum catalogue (in progress: the apps read the public catalogue index and releases; not yet seen in a packaged build)
+- [ ] Housekeeping reminder "Did you clean the mess yet?" every three hours by default (in progress: built in the three apps with intervals, quiet hours and do-not-disturb, covered by `tests/housekeeping.test.mjs`; not yet seen in a packaged build)
+- [ ] Choose the profile folder and save folder (in progress: Settings shows and changes data locations, covered by `tests/data-locations.test.mjs`; the profile folder is not yet kept as a Git repository)
+- [x] Free by default, honest when paid, never nagging (nothing is paid; see `docs/features/no-paywalls.md`)
+- [ ] Every rich text box uses TinyMCE (planned: no rich text box uses TinyMCE yet)
+- [ ] Publishing a build to a forge from the app (planned: releases publish to GitHub from the build scripts only)
+- [ ] Per-surface completeness inventory and parity (in progress: `verification/feature-contract.json` and `verification/feature-evidence.json` list every surface and its proofs, checked by `scripts/check-feature-evidence.mjs`; most proofs are still pending)
+- [x] Design surfaces kept in the repository under `design/`
+- [ ] One detailed article per feature on the documentation site (in progress: `docs/features/` holds an article per shipped feature in English and Cantonese; some atlas features have no article yet)
+- [x] Documentation site linked from the repository's homepage field
+- [ ] Personal wording shown only after sign-in (in progress: the public site and repository use plain wording only, checked by a leak scan before every push; there is no signed-in area on this public site)
+- [x] Phone-size PDF edition of the documentation site (`scripts/build-docs-pdf.mjs`, run by the Pages and release workflows)
+- [x] Root `build.bat` and `build-installer.bat` (see `docs/features/build-entry-points.md`)
+- [x] No code signing anywhere; no format this project ships requires a signature, and none is claimed
+- [x] Release notes name a dish from the public dim-sum catalogue with its photo link (`scripts/dim-sum-code-name.mjs` in `release.yml`)
+- [ ] Workflows fetch their dependencies and write only safe outputs (in progress: `scripts/download-dependencies.ps1` and the dependency manifest are used by the build; a run on a Windows runner has not been seen this round)
+- [x] Plain-language instruction copy in `AGENTS.md`, with the private vocabulary left out
+- [x] `AGENTS.md` block on keeping the private vocabulary out of the repository
+- [x] Vocabulary hash lock (`scripts/check-vocabulary.mjs` hashes the private dictionary outside the repository)
+- [ ] Wiki and documentation source kept current (in progress: `scripts/build-wiki-bundle.mjs` builds the wiki from `docs/`, covered by `tests/wiki-bundle.test.mjs`; no workflow publishes the wiki yet)
 
 ## Not yet verified
 - A complete release-level run covering every applicable feature on each surface. The feature articles and handoff identify individual source checks, packaged runs and lab-machine results with their actual scope.
