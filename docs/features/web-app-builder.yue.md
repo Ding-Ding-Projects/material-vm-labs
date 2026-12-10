@@ -81,7 +81,6 @@ server 會送內容安全政策，只會 serve `public/` 入面嘅檔案。
 - 做好咗：版本連比較同還原、桌面 app 入面每個專案係一個 Git repository，同埋有即時預覽嘅專案管理。
 - 做好咗：一鍵部署去呢部電腦嘅 Docker，有版本、健康檢查同退版，用一個會行產生出嚟嘅 server 嘅
   Docker 替身測試過。
-- 未做：部署去寄存機、appliance image 同 Amazon 嘅形式；用 Git 做版本
-  嘅專案連比較同還原、有即時預覽嘅專案管理、HTML 匯入、可重用區塊、跨頁尋找同取代、流程
+- 未做：部署去寄存機、appliance image 同 Amazon 嘅形式；Git repository 嘅遠端、HTML 匯入、可重用區塊、跨頁尋找同取代、流程
   編輯器同檢查器入面嘅無限揀色器（暫時用系統嘅揀色器）。image 未喺呢度用真嘅 Docker 砌過，
   因為呢部電腦冇 Docker。
