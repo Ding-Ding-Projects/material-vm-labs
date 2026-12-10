@@ -18,6 +18,21 @@
     let chats = S.store.get(CHAT_KEY, []);
     let chatId = chats[0] ? chats[0].id : null, chatJob = null;
     let tabs = null, offEvent = null;
+    // Guided install state: one run at a time, each phase with its state, detail or error.
+    const PHASES = [['check', 'Check this PC'], ['find', 'Find the latest release on GitHub'], ['download', 'Download OllamaSetup.exe'], ['verify', 'Check its SHA-256 and signature'], ['install', 'Install for you, no administrator'], ['start', 'Start Ollama and check its API']];
+    let inst = null;
+    function installCard() {
+      const running = inst && !inst.end;
+      const rows = PHASES.map(([id, label]) => {
+        const ph = (inst && inst.phases[id]) || {};
+        const st = ph.state || 'waiting';
+        const pct = id === 'download' && inst && inst.total ? Math.min(100, Math.round(inst.completed / inst.total * 100)) : null;
+        const extra = st === 'failed' || (inst && inst.end === 'error' && inst.failedAt === id) ? `<span class="errbox">${esc(ph.error || inst.error || '')}</span>` : ph.detail ? `<span class="sys-meta">${esc(ph.detail)}</span>` : '';
+        return `<li class="sys-istep is-${st}" data-phase="${id}"><span class="sys-imark" aria-hidden="true">${st === 'done' ? '✓' : st === 'failed' ? '!' : PHASES.findIndex((x) => x[0] === id) + 1}</span><div><strong>${esc(label)}</strong>${st === 'running' && pct != null ? `<div class="sys-ibar" role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><span class="sys-meta">${pct}% of ${(inst.total / 1048576).toFixed(0)} MB</span>` : ''}${extra}</div><span class="sys-ist">${({ waiting: "Waiting", running: "Working", done: "Done", failed: "Failed" })[st] || st}</span></li>`;
+      }).join('');
+      const end = inst && inst.end ? `<p class="${inst.end === 'done' ? 'note' : 'errbox'}" role="status">${inst.end === 'done' ? 'Ollama is installed and running.' : inst.end === 'cancelled' ? 'Install cancelled. Nothing was left behind.' : esc(inst.error || 'The install stopped.')}</p>` : '';
+      return `<ol class="sys-isteps" aria-label="Guided install">${rows}</ol>${end}<div class="sys-row">${running ? '<button type="button" class="btn" data-act="install-cancel">Cancel</button>' : `<button type="button" class="btn primary" data-act="install">${inst && inst.end && inst.end !== 'done' ? 'Try again' : 'Install Ollama'}</button>`}<button type="button" class="btn" data-act="download">Get Ollama in the browser instead</button><button type="button" class="btn" data-act="recheck">Check again</button></div>`;
+    }
     function store(k, d) { return S.store.get(k, d); }
 
     el.innerHTML = `<section class="sys-status" aria-live="polite" data-status><h3>Checking for Ollama...</h3></section><div data-tabs></div>`;
@@ -32,11 +47,19 @@
       if (s.running) { statusEl.innerHTML = `<span class="pill lime"><span class="dot"></span>Running</span><h3>Ollama ${esc(s.version)} on 127.0.0.1:11434</h3><button type="button" class="btn sm" data-act="recheck">Check again</button>`; return; }
       statusEl.innerHTML = s.installed
         ? `<span class="pill amber"><span class="dot"></span>Installed, not running</span><h3>Ollama is installed but not answering</h3><p class="sys-meta">${esc(s.reason || '')} Start it to list, pull and chat with models.</p><div class="sys-row"><button type="button" class="btn primary" data-act="start">Start Ollama</button><button type="button" class="btn" data-act="recheck">Check again</button></div>`
-        : `<span class="pill red"><span class="dot"></span>Not installed</span><h3>Ollama was not found on this computer</h3><p class="sys-meta">${esc(s.reason || '')} The one-click managed installer is not built into this release yet. Get Ollama opens the official download page in your browser; after installing, press Check again.</p><div class="sys-row"><button type="button" class="btn primary" data-act="download">Get Ollama</button><button type="button" class="btn" data-act="recheck">Check again</button></div>`;
+        : `<span class="pill red"><span class="dot"></span>Not installed</span><h3>Ollama was not found on this computer</h3><p class="sys-meta">${esc(s.reason || '')} ${s.platform === 'win32' ? 'Install it here in six checked steps: the official OllamaSetup.exe comes from Ollama\u2019s latest GitHub release, runs only if its SHA-256 matches the digest GitHub publishes and its signature is Ollama\u2019s, and installs for you without an administrator prompt.' : 'The guided installer is for Windows. Get Ollama opens the official download page; after installing, press Check again.'}</p>${s.platform === 'win32' ? installCard() : '<div class="sys-row"><button type="button" class="btn primary" data-act="download">Get Ollama</button><button type="button" class="btn" data-act="recheck">Check again</button></div>'}`;
     }
     statusEl.addEventListener('click', async (e) => {
       const a = e.target.closest('[data-act]'); if (!a) return;
       if (a.dataset.act === 'recheck') return refresh();
+      if (a.dataset.act === 'install') {
+        a.disabled = true;
+        const r = await api.install();
+        if (!r.ok) { inst = { id: null, phases: {}, end: 'error', error: r.error }; renderStatus(); return; }
+        inst = { id: r.id, phases: {}, completed: 0, total: 0, end: null };
+        renderStatus(); return;
+      }
+      if (a.dataset.act === 'install-cancel') { if (inst && inst.id) { a.disabled = true; a.textContent = 'Cancelling...'; await api.cancel(inst.id); } return; }
       if (a.dataset.act === 'download') { const r = await api.openDownload(); ctx.toast(r.ok ? 'Opened ' + r.url + ' in your browser.' : 'Could not open the browser.', r.ok ? undefined : 'error'); }
       if (a.dataset.act === 'start') { a.disabled = true; a.textContent = 'Starting...'; const r = await api.start(); ctx.toast(r.ok ? 'Ollama ' + r.version + ' is running.' : r.error, r.ok ? undefined : 'error'); refresh(); }
     });
@@ -272,7 +295,8 @@
       panel.onclick = null;
       panel.innerHTML = [
         S.unavailable('Model Store (not built yet)', 'Ollama does not publish a documented catalogue API, and a complete, paginated library listing with every tag is not built in this release. Rather than show a hand-picked list, this section stays empty. Use Pull with an exact model name.'),
-        S.unavailable('One-click managed installer (not built yet)', 'This release does not download or install Ollama for you. Get Ollama opens the official download page, ollama.com/download, in your browser.'),
+        // The guided installer is on the status card while Ollama is not installed.
+        S.unavailable('Installer for other systems (not built yet)', 'On Windows, Ollama installs from the status card in six checked steps. On macOS and Linux this release opens the official download page instead. '),
         S.unavailable('Local harness profiles (not built yet)', 'Launching other programs against a local model, with preflight, snapshots and rollback, is not built in this release. Nothing here can run a program or a shell command.'),
         S.unavailable('GPU detection (not built yet)', 'GPU model and memory are not read in this release, so fit verdicts assume system memory and never say Runs well.'),
       ].join('');
@@ -280,6 +304,18 @@
 
     offEvent = api.onEvent((d) => {
       if (!d) return;
+      if (d.kind === 'install' && inst && d.id === inst.id) {
+        if (d.type === 'phase') { inst.phases[d.phase] = { state: d.state, detail: d.detail || '', error: d.error || '' }; if (d.total) inst.total = d.total; if (d.state === 'running') inst.current = d.phase; }
+        else if (d.type === 'progress') { inst.completed = d.completed; inst.total = d.total || inst.total; }
+        else {
+          inst.end = d.type === 'done' ? 'done' : d.type === 'cancelled' ? 'cancelled' : 'error'; inst.error = d.error || '';
+          if (inst.end !== 'done' && inst.current && (!inst.phases[inst.current] || inst.phases[inst.current].state === 'running')) { inst.phases[inst.current] = { state: inst.end === 'cancelled' ? 'waiting' : 'failed', error: d.error || '' }; inst.failedAt = inst.current; }
+          ctx.notify({ kind: inst.end === 'done' ? 'success' : 'error', title: inst.end === 'done' ? 'Ollama installed' : inst.end === 'cancelled' ? 'Ollama install cancelled' : 'Ollama install stopped', body: inst.end === 'done' ? 'Ollama ' + (d.version || '') + ' is running on 127.0.0.1:11434.' : (d.error || '') });
+          if (inst.end === 'done') { refresh(); return; }
+        }
+        if (status && !status.installed) renderStatus();
+        return;
+      }
       if (d.kind === 'pull') {
         const p = pulls.get(d.id); if (!p) return;
         const q = p.q;

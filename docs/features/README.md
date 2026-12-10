@@ -685,8 +685,9 @@ Status: **Shipped**. [Full article](type-generator.md).
 ### Ollama manager
 
 A local model manager over Ollama's local API: install state, pull with progress, chat, unload and
-delete, through a fixed loopback endpoint. The guided installer is not built: when Ollama is missing
-it opens the official download page.
+delete, through a fixed loopback endpoint, and a guided installer on Windows that runs Ollama's
+official setup only after its SHA-256 matches GitHub's published digest and its signature is
+Ollama's. The Model Store, harness profiles and GPU detection are not built.
 
 Status: **In progress**. [Full article](ollama-models.md).
 

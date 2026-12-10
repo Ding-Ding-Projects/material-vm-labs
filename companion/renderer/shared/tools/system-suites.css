@@ -75,3 +75,21 @@ details.sys-details > summary { min-height: 48px; display: flex; align-items: ce
 .sys-drop:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
 .sys-drop:disabled { opacity: .6; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .sys-drop { transition: none; } }
+
+/* Guided Ollama install: one row per checked step, a progress bar while downloading. */
+.sys-isteps { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sys-istep { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 16px; background: color-mix(in srgb, var(--md-sys-color-surface-container-high, #eef) 80%, transparent); opacity: .7; transition: opacity .25s, background .25s; }
+.sys-istep > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sys-istep.is-running, .sys-istep.is-done, .sys-istep.is-failed { opacity: 1; }
+.sys-istep.is-running { background: color-mix(in srgb, var(--md-sys-color-primary, #0b7da3) 14%, transparent); }
+.sys-imark { flex: none; width: 32px; height: 32px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; background: var(--md-sys-color-surface-container-highest, #dde); color: var(--md-sys-color-on-surface-variant, #445); }
+.sys-istep.is-running .sys-imark { background: var(--md-sys-color-primary, #0b7da3); color: var(--md-sys-color-on-primary, #fff); animation: sys-ipulse 1.6s ease-out infinite; }
+.sys-istep.is-done .sys-imark { background: var(--md-sys-color-tertiary, #0f7f5a); color: var(--md-sys-color-on-tertiary, #fff); animation: sys-ipop .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+.sys-istep.is-failed .sys-imark { background: var(--md-sys-color-error, #b3261e); color: var(--md-sys-color-on-error, #fff); }
+.sys-ist { flex: none; font-size: 12px; font-weight: 600; color: var(--md-sys-color-on-surface-variant, #445); }
+.sys-ibar { height: 8px; border-radius: 4px; overflow: hidden; background: var(--md-sys-color-surface-container-highest, #dde); }
+.sys-ibar > i { display: block; height: 100%; border-radius: 4px; background: var(--md-sys-color-primary, #0b7da3); transition: width .3s cubic-bezier(.2, 0, 0, 1); }
+@keyframes sys-ipulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--md-sys-color-primary, #0b7da3) 50%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
+@keyframes sys-ipop { from { transform: scale(.5); opacity: 0; } }
+:root[data-motion="off"] :is(.sys-istep, .sys-imark, .sys-ibar > i), :root[data-reduce-motion="true"] :is(.sys-istep, .sys-imark, .sys-ibar > i) { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion="false"]) :is(.sys-istep, .sys-imark, .sys-ibar > i) { animation: none !important; transition: none !important; } }

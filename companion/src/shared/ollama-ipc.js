@@ -3,10 +3,12 @@
 // loopback endpoint http://127.0.0.1:11434 through the documented API paths listed in ROUTES.
 // Streaming pulls and chats report back on the 'ollama:event' channel and can be cancelled.
 const http = require('http');
+const https = require('https');
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
 const core = require('./ollama-core');
 
 const ROUTES = Object.freeze({
@@ -53,6 +55,69 @@ function installedExe() {
   else cands.push('/usr/local/bin/ollama', '/usr/bin/ollama');
   for (const c of cands) { try { if (fs.statSync(c).isFile()) return c; } catch { /* not there */ } }
   return null;
+}
+
+
+// ---------- guided installer helpers (HTTPS to GitHub only; see core.pickInstaller) ----------
+function getJson(href, signal) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(href, { headers: { 'User-Agent': 'MaterialVmLabs', Accept: 'application/vnd.github+json' }, timeout: 20000 }, (res) => {
+      if (res.statusCode !== 200) { res.resume(); return reject(new Error(`GitHub answered ${res.statusCode} for the latest Ollama release.`)); }
+      const chunks = []; let size = 0;
+      res.on('data', (c) => { size += c.length; if (size > 4 * 1024 * 1024) { req.destroy(new Error('GitHub sent more than 4 MB.')); return; } chunks.push(c); });
+      res.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { reject(new Error('GitHub answered with something that is not JSON.')); } });
+    });
+    if (signal) signal.addEventListener('abort', () => req.destroy(Object.assign(new Error('Cancelled.'), { cancelled: true })), { once: true });
+    req.on('timeout', () => req.destroy(new Error('GitHub did not answer in time.')));
+    req.on('error', reject);
+  });
+}
+// Streams the installer to dest, following at most 5 redirects to GitHub's own hosts, and returns its SHA-256.
+function download(href, dest, max, signal, onProgress, hops = 0) {
+  return new Promise((resolve, reject) => {
+    if (!core.allowedDownloadHop(href)) return reject(new Error('The download was redirected away from GitHub, so it was stopped.'));
+    const req = https.get(href, { headers: { 'User-Agent': 'MaterialVmLabs' }, timeout: 30000 }, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
+        res.resume();
+        if (hops >= 5) return reject(new Error('Too many redirects while downloading the installer.'));
+        return resolve(download(new URL(res.headers.location, href).href, dest, max, signal, onProgress, hops + 1));
+      }
+      if (res.statusCode !== 200) { res.resume(); return reject(new Error(`The download answered ${res.statusCode}.`)); }
+      const total = Number(res.headers['content-length']) || 0;
+      if (total > max) { res.resume(); return reject(new Error('The installer is larger than expected, so it was not downloaded.')); }
+      const hash = crypto.createHash('sha256'); const out = fs.createWriteStream(dest); let got = 0, last = 0;
+      res.on('data', (c) => {
+        got += c.length; hash.update(c);
+        if (got > max) { req.destroy(new Error('The installer is larger than expected, so the download was stopped.')); return; }
+        const now = Date.now(); if (now - last > 200) { last = now; onProgress(got, total); }
+      });
+      res.pipe(out);
+      out.on('finish', () => { onProgress(got, total); resolve({ sha256: hash.digest('hex'), bytes: got }); });
+      res.on('error', reject); out.on('error', reject);
+    });
+    if (signal) signal.addEventListener('abort', () => req.destroy(Object.assign(new Error('Cancelled.'), { cancelled: true })), { once: true });
+    req.on('timeout', () => req.destroy(new Error('The download stalled.')));
+    req.on('error', reject);
+  });
+}
+function authenticode(file) {
+  return new Promise((resolve) => {
+    const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const script = '$s = Get-AuthenticodeSignature -LiteralPath $env:MVL_SIG_FILE; [pscustomobject]@{ status = [string]$s.Status; subject = [string]$s.SignerCertificate.Subject } | ConvertTo-Json -Compress';
+    execFile(ps, ['-NoProfile', '-NonInteractive', '-Command', script], { env: Object.assign({}, process.env, { MVL_SIG_FILE: file }), timeout: 60000, windowsHide: true }, (err, stdout) => {
+      if (err) return resolve({ status: 'Unknown', subject: '', error: err.message });
+      try { resolve(JSON.parse(String(stdout).trim())); } catch { resolve({ status: 'Unknown', subject: '' }); }
+    });
+  });
+}
+function runInstaller(file, signal) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, core.INSTALLER.args, { windowsHide: true, stdio: 'ignore' });
+    const t = setTimeout(() => { try { child.kill(); } catch { /* gone */ } reject(new Error('The installer did not finish within 15 minutes.')); }, 15 * 60 * 1000);
+    if (signal) signal.addEventListener('abort', () => { try { child.kill(); } catch { /* gone */ } }, { once: true });
+    child.on('error', (e) => { clearTimeout(t); reject(e); });
+    child.on('exit', (code) => { clearTimeout(t); if (signal && signal.aborted) reject(Object.assign(new Error('Cancelled.'), { cancelled: true })); else resolve(code); });
+  });
 }
 
 function modelsDir() { return process.env.OLLAMA_MODELS || path.join(os.homedir(), '.ollama', 'models'); }
@@ -124,7 +189,11 @@ function register(ipcMain, app) {
   });
   handle('ollama:cancel', async (_e, id) => { const j = jobs.get(String(id)); if (j) j.abort(); return { ok: true, found: !!j }; });
 
-  handle('ollama:start', async () => {
+
+  // Guided install: check, find, download, verify, install, start. Each phase is reported on
+  // 'ollama:event' with kind 'install'; the run can be cancelled; nothing runs unless the SHA-256
+  // matches GitHub's published digest and, on Windows, the Authenticode signature is valid and Ollama's.
+  async function startOllama() {
     const exe = installedExe();
     if (!exe) return { ok: false, error: 'Ollama is not installed in its usual place on this computer.' };
     const args = path.basename(exe).toLowerCase() === 'ollama app.exe' ? [] : ['serve'];
@@ -136,7 +205,53 @@ function register(ipcMain, app) {
       try { const v = await request('version', null, { timeout: 1500 }); return { ok: true, version: v.version }; } catch { /* keep waiting */ }
     }
     return { ok: false, error: 'Ollama was started but did not answer on 127.0.0.1:11434 within 15 seconds.' };
+  }
+  handle('ollama:install', async (e) => {
+    if (process.platform !== 'win32') return { ok: false, error: 'The guided installer is for Windows. On this system, Get Ollama opens the official download page.' };
+    if ([...jobs.keys()].some((k) => k.startsWith('install-'))) return { ok: false, error: 'An install is already running.' };
+    const id = 'install-' + String(nextId++);
+    const ac = new AbortController(); jobs.set(id, ac);
+    const say = (phase, state, extra) => send(e.sender, Object.assign({ id, kind: 'install', type: 'phase', phase, state }, extra || {}));
+    (async () => {
+      let file = null;
+      try {
+        say('check', 'running');
+        if (installedExe()) { say('check', 'done', { detail: 'Ollama is already installed.' }); say('start', 'running'); const r = await startOllama(); say('start', r.ok ? 'done' : 'failed', r.ok ? { detail: 'Ollama ' + r.version + ' answers.' } : { error: r.error }); send(e.sender, { id, kind: 'install', type: r.ok ? 'done' : 'error', error: r.error }); return; }
+        const free = freeDisk(os.tmpdir());
+        if (free != null && free < core.INSTALLER.minFreeBytes) throw new Error('Less than 4 GB is free, which is too little for Ollama and a first model.');
+        say('check', 'done', { detail: free != null ? (free / 1024 ** 3).toFixed(0) + ' GB free.' : 'Free space could not be read.' });
+        say('find', 'running');
+        const pick = core.pickInstaller(await getJson(core.RELEASE_API, ac.signal));
+        if (!pick.ok) throw new Error(pick.error);
+        say('find', 'done', { detail: 'Ollama ' + pick.version + ', ' + (pick.size / 1024 ** 2).toFixed(0) + ' MB.' });
+        say('download', 'running', { total: pick.size, completed: 0 });
+        file = path.join(os.tmpdir(), 'mvl-OllamaSetup-' + crypto.randomBytes(6).toString('hex') + '.exe');
+        const got = await download(pick.url, file, core.INSTALLER.maxBytes, ac.signal, (done, total) => send(e.sender, { id, kind: 'install', type: 'progress', phase: 'download', completed: done, total: total || pick.size }));
+        say('download', 'done', { detail: (got.bytes / 1024 ** 2).toFixed(0) + ' MB downloaded.' });
+        say('verify', 'running');
+        if (got.sha256 !== pick.sha256) throw new Error('The SHA-256 of the download does not match the digest GitHub publishes, so it was deleted and nothing was installed.');
+        const sig = await authenticode(file);
+        if (!core.signatureOk(sig.status, sig.subject)) throw new Error(`The installer's signature is not a valid Ollama signature (status ${sig.status || 'unknown'}), so it was deleted and nothing was installed.`);
+        say('verify', 'done', { detail: 'SHA-256 matches GitHub; signed by ' + (String(sig.subject).match(/CN=([^,]+)/) || ['', 'Ollama'])[1] + '.' });
+        say('install', 'running');
+        const code = await runInstaller(file, ac.signal);
+        if (!installedExe()) throw new Error(`The installer finished (exit ${code}) but Ollama is not in its usual place.`);
+        say('install', 'done', { detail: 'Installed for you, exit ' + code + '.' });
+        say('start', 'running');
+        const r = await startOllama();
+        if (!r.ok) throw new Error(r.error);
+        say('start', 'done', { detail: 'Ollama ' + r.version + ' answers on 127.0.0.1:11434.' });
+        send(e.sender, { id, kind: 'install', type: 'done', version: r.version });
+      } catch (err) {
+        send(e.sender, { id, kind: 'install', type: ac.signal.aborted || err.cancelled ? 'cancelled' : 'error', error: err.message });
+      } finally {
+        jobs.delete(id);
+        if (file) fs.promises.unlink(file).catch(() => { /* already gone */ });
+      }
+    })();
+    return { ok: true, id };
   });
+  handle('ollama:start', async () => startOllama());
   handle('ollama:openDownload', async () => { if (shell) await shell.openExternal(core.DOWNLOAD_PAGE); return { ok: !!shell, url: core.DOWNLOAD_PAGE }; });
 }
 

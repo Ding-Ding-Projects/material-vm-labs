@@ -124,4 +124,38 @@ function fitVerdict(model, sys, settings) {
   return { verdict: 'Unlikely', evidence: evidence.concat('The estimate exceeds three quarters of system memory.'), assumptions, at };
 }
 
-module.exports = { BASE, DOWNLOAD_PAGE, LIMITS, validModel, cleanOptions, validateChat, makeLineSplitter, parseParamSize, fitVerdict };
+// ---------- guided installer (Windows) ----------
+// The installer comes only from Ollama's own latest GitHub release: the asset named OllamaSetup.exe,
+// downloaded over HTTPS from github.com (GitHub redirects to its release-asset host), and its SHA-256
+// must equal the digest GitHub publishes for that asset. Without a published digest nothing is run.
+const RELEASE_API = 'https://api.github.com/repos/ollama/ollama/releases/latest';
+const INSTALLER = Object.freeze({ asset: 'OllamaSetup.exe', maxBytes: 2 * 1024 ** 3, minFreeBytes: 4 * 1024 ** 3,
+  // Inno Setup switches: per-user install with no windows, no restart and no message boxes.
+  args: ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-'],
+  hosts: ['github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com'] });
+const PHASES = Object.freeze(['check', 'find', 'download', 'verify', 'install', 'start']);
+
+function pickInstaller(release) {
+  if (!release || typeof release !== 'object') return { ok: false, error: 'GitHub did not return a release.' };
+  if (release.draft || release.prerelease) return { ok: false, error: 'The latest release is a draft or a pre-release, so it is not installed.' };
+  const asset = (Array.isArray(release.assets) ? release.assets : []).find((a) => a && a.name === INSTALLER.asset);
+  if (!asset) return { ok: false, error: `The latest Ollama release (${String(release.tag_name || 'unknown')}) has no ${INSTALLER.asset}.` };
+  const m = /^sha256:([0-9a-f]{64})$/i.exec(String(asset.digest || ''));
+  if (!m) return { ok: false, error: `GitHub publishes no SHA-256 digest for ${INSTALLER.asset} in ${String(release.tag_name || 'this release')}, so it cannot be checked and is not run.` };
+  let url;
+  try { url = new URL(String(asset.browser_download_url || '')); } catch { return { ok: false, error: 'The download address is not valid.' }; }
+  if (url.protocol !== 'https:' || url.hostname !== 'github.com' || !/^\/ollama\/ollama\/releases\/download\//.test(url.pathname)) return { ok: false, error: 'The download address is not on Ollama’s GitHub releases.' };
+  const size = Number(asset.size) || 0;
+  if (size <= 0 || size > INSTALLER.maxBytes) return { ok: false, error: 'The installer size GitHub reports is not plausible.' };
+  return { ok: true, version: String(release.tag_name || ''), url: url.href, size, sha256: m[1].toLowerCase() };
+}
+// A redirect may only move to one of GitHub's own download hosts, over HTTPS.
+function allowedDownloadHop(href) {
+  try { const u = new URL(href); return u.protocol === 'https:' && INSTALLER.hosts.includes(u.hostname); } catch { return false; }
+}
+function signatureOk(status, subject) {
+  return status === 'Valid' && /\bO=Ollama\b|\bCN=Ollama\b/i.test(String(subject || ''));
+}
+
+module.exports = { BASE, DOWNLOAD_PAGE, LIMITS, validModel, cleanOptions, validateChat, makeLineSplitter, parseParamSize, fitVerdict,
+  RELEASE_API, INSTALLER, PHASES, pickInstaller, allowedDownloadHop, signatureOk };

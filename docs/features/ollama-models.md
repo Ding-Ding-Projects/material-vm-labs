@@ -1,8 +1,8 @@
 # Ollama models
 
-A local model manager over Ollama's local API: install state, pull, chat, unload and delete.
+A local model manager over Ollama's local API: a guided installer, install state, pull, chat, unload and delete.
 
-Status: **In progress**. Built in the three desktop apps; not on the documentation site. There is no built-in Ollama installer.
+Status: **In progress**. Built in the three desktop apps; not on the documentation site.
 
 ## What it does
 
@@ -12,21 +12,42 @@ really reports (never invented ones), pulls a model with streamed progress, chat
 unloads it from memory and deletes it. Model names are validated before they reach Ollama, and a
 conservative check says whether a model is likely to fit this computer's memory.
 
+## Guided installer (Windows)
+
+When Ollama is missing, the status card installs it in six steps, each shown as it happens with its
+result, and Cancel stops it at any point:
+
+1. **Check this PC**: Ollama is not installed yet and at least 4 GB is free.
+2. **Find the latest release on GitHub**: Ollama's own latest release, not a draft or pre-release,
+   and its `OllamaSetup.exe`.
+3. **Download OllamaSetup.exe** over HTTPS from GitHub, with a progress bar. A redirect away from
+   GitHub's own download hosts stops the download.
+4. **Check its SHA-256 and signature**: the SHA-256 must equal the digest GitHub publishes for that
+   file, and its Windows signature must be valid and Ollama's. Otherwise the file is deleted and
+   nothing runs. A release with no published digest is not installed.
+5. **Install for you, no administrator**: the installer runs silently for your user.
+6. **Start Ollama and check its API**: it counts as done only when `127.0.0.1:11434` answers.
+
+The downloaded file is always deleted afterwards. On macOS and Linux, **Get Ollama** opens the
+official download page instead.
+
 ## Where it is
 
 **Tools → Ollama models** in each desktop app.
 
 ## What is not done
 
-- The guided installer is not built. When Ollama is missing, **Get Ollama** opens the official
-  download page in your browser; after installing it, press **Check again**.
+- The guided installer is for Windows only.
+- The Model Store, local harness profiles and GPU detection are not built.
 - Not checked against a real Ollama install in a packaged build.
 
 ## How it was checked
 
 Source reading of `companion/src/shared/ollama-core.js` and
 `companion/renderer/shared/tools/system-suites-ollama.js`, and the focused tests in
-`tests/system-suites.test.mjs`. No packaged run.
+`tests/system-suites.test.mjs` and `tests/ollama-installer.test.mjs` (the release, hash, redirect
+and signature rules, and the guided card installing, failing a check and cancelling in a browser
+with a mocked bridge). No packaged run, and no real install from GitHub has been run yet.
 
 ## Suggested articles
 

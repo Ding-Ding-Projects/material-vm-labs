@@ -466,7 +466,7 @@ CLI 加 `--json` 會將每個清單印做 JSON，而收據本身就係 JSON 檔�
 
 ### Ollama 管理
 
-一個經 Ollama 本機 API 運作嘅本機模型管理工具：安裝狀態、有進度嘅下載、對話、卸載同刪除，經一個固定嘅本機迴環端點。有引導嘅安裝程式未整：冇 Ollama 嘅時候會打開官方下載頁。
+一個經 Ollama 本機 API 運作嘅本機模型管理工具：安裝狀態、有進度嘅下載、對話、卸載同刪除，經一個固定嘅本機迴環端點，仲有喺 Windows 一步步安裝嘅程式：Ollama 官方安裝程式要 SHA-256 同 GitHub 公佈嘅摘要一樣、而且簽署係 Ollama 嘅先會行。Model Store、harness 設定檔同 GPU 偵測未整。
 
 狀態：**進行中**。[完整文章](ollama-models.md)。
 

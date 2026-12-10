@@ -18,6 +18,9 @@ First public release of Material VM Labs.
 - Golden images: an Exchange image, a public download page, normal releases of the encrypted parts, and a full
   encrypted build report for every build that the app hosts in a container or opens as a desktop app.
 - Setup puts the `mvl` command on the user PATH; uninstalling removes it.
+- The Ollama tool installs Ollama on Windows in six checked steps: the official OllamaSetup.exe from
+  Ollama's latest GitHub release runs only when its SHA-256 matches the published digest and its
+  signature is Ollama's; it installs per user, starts Ollama and checks its API.
 - The type generator reads a JSON Schema, TypeScript declarations or a GraphQL schema as well as
   JSON samples, and writes all nine languages from each; errors give the line and column.
 - The documentation reader, the changelog and the settings history fold their search into a round
