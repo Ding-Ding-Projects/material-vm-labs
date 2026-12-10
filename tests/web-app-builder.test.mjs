@@ -172,6 +172,11 @@ test('the studio screen: drag and drop, inspector, breakpoints, undo and the gen
     await host.locator('[data-x="cf"]').selectOption('public/assets/site.css');
     assert.match(await host.locator('[data-x="cv"]').textContent(), /font-size:19px/);
     await host.locator('[data-a="close"]').click();
+    // Without the desktop bridge, Deploy names the reason and the route instead of pretending.
+    await host.locator('[data-a="deploy"]').click();
+    await host.locator('text=Needs the desktop app: a web page cannot run Docker').waitFor();
+    assert.equal(await host.locator('.wbs-target[data-off="true"]').count(), 5);
+    await host.locator('[data-a="close"]').click();
     // Saved in this window: reopening the tool shows the same project.
     await p.evaluate(() => { window.MVLTools.close && window.MVLTools.close(); });
     await p.evaluate(() => window.MVLTools.open('web-app-builder'));

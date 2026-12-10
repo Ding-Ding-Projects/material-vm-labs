@@ -700,7 +700,8 @@ Status: **In progress**. [Full article](api-running-machine.md).
 A drag-and-drop studio with more than 60 elements, a nine-group inspector, breakpoint overrides,
 states, pages, theme tokens, data collections, actions, undo and redo, and a generated project with
 its own Dockerfile, Compose file and form-storing server. In Tools in all three desktop apps and on
-the documentation site. One-click deployment, Git versions with compare, the project manager and
+the documentation site. One-click deployment to Docker on this computer with versions, health check
+and rollback works in the desktop apps; other targets, Git versions with compare, the project manager and
 HTML import are not built yet.
 
 Status: **In progress**. [Full article](web-app-builder.md).

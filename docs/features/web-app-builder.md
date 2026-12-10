@@ -49,6 +49,18 @@ answers `/healthz` and stores form submissions as JSON lines in `data/`, `packag
 **Save the project file** writes the `.mvlweb.json` project, which **Open a project file** reads in
 any of the apps or on the site, so a project moves between them unchanged.
 
+## Deploy
+
+**Deploy** lists every target. In the desktop apps, **Web app on this computer** works: it checks
+Docker, writes the project for a new version, builds the image `mvl-web-<name>:<version>`, replaces
+only the container it made for this app (label `mvl.webapp`), publishes it on `127.0.0.1` at the
+port you pick, and says it is live only after `/healthz` answers. Each phase streams into the log
+with its time. If the new version does not become healthy, the last healthy version is started
+again by itself. **Versions** lists every deployment; **Run this version** rolls back to any of
+them, and **Stop it** removes the container. Form submissions live in a named volume that survives
+new versions. On the site, Deploy explains that a web page cannot run Docker and points to the
+download. The hosting machine, the appliance image and the Amazon targets are listed as not built.
+
 ## Safety
 
 Text is escaped, links and images accept only web, mail, phone and site addresses, rich text keeps
@@ -61,8 +73,9 @@ serves only files inside `public/`.
 - Done: the studio, every element, the inspector, breakpoints, states, pages, theme, collections,
   actions, undo and redo, the right-click menu, preview, the generated project, project files, in all
   three desktop apps and on the site. Tested in a browser and by running the generated server.
-- Not done: one-click deployment (Docker on this computer, a hosting machine, the appliance image
-  and the Amazon forms), versioned projects in Git with compare and restore, the project manager
+- Done: one-click deployment to Docker on this computer with versions, health check and rollback,
+  tested with a stand-in for Docker that runs the generated server.
+- Not done: deployment to a hosting machine, the appliance image and the Amazon forms; versioned projects in Git with compare and restore, the project manager
   with live previews, HTML import, reusable blocks, find and replace across pages, a workflow
   editor and the infinite colour picker in the inspector (it uses the system colour picker for now).
-  The generated project has not been built with Docker here, because this computer has no Docker.
+  The image has not been built with a real Docker here, because this computer has no Docker.

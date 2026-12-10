@@ -26,7 +26,8 @@ First public release of Material VM Labs.
   confirmation, with the output streamed and the commit read back.
 - The web app builder in Tools in all three desktop apps and on the site: drag and drop more than 60
   elements, edit every setting per breakpoint, and download a project with its own Dockerfile,
-  Compose file and server.
+  Compose file and server, or deploy it to Docker on this computer in one click with versions,
+  a health check and rollback.
 - Installer Studio in Tools in all three desktop apps: the reference Installer Studio, embedded at a
   pinned version and opened in its own sandboxed window, builds Inno Setup, NSIS, WiX MSI,
   Squirrel.Windows, self-extractor and zip installers from one project, unsigned by default.

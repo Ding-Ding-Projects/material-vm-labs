@@ -35,7 +35,8 @@
   <button type="button" class="iconbtn" data-a="redo" aria-label="Redo (Ctrl+Y)" title="Redo (Ctrl+Y)">↷</button>
   <button type="button" class="btn" data-a="preview">Preview</button>
   <button type="button" class="btn" data-a="code">Generated source</button>
-  <button type="button" class="btn filled" data-a="export">Download the project</button>
+  <button type="button" class="btn filled" data-a="deploy">Deploy</button>
+  <button type="button" class="btn" data-a="export">Download the project</button>
   <button type="button" class="btn" data-a="export-file">Save the project file</button>
   <button type="button" class="btn" data-a="import">Open a project file</button>
   <input type="file" accept=".json,application/json" data-x="file" hidden>
@@ -308,6 +309,11 @@ ${field('page.name', 'Page name', pg.name)}${field('page.route', 'Route', pg.rou
       }
       if (act === 'export-file') { await download(C.slug(S.project.name) + '.mvlweb.json', JSON.stringify(S.project, null, 2), 'application/json'); toast('Project file saved. Open it here or in any Material VM Labs app.'); }
       if (act === 'import') $('file').click();
+      if (act === 'deploy') openDeploy();
+      if (act === 'dep-go') deployNow();
+      if (act === 'dep-cancel' && window.mvlWebApp) window.mvlWebApp.cancel();
+      if (act === 'dep-stop' && window.mvlWebApp) { const r = await window.mvlWebApp.stop({ slug: C.slug(S.project.name) }); toast(r.ok ? (r.removed.length ? 'Stopped and removed ' + r.removed.join(', ') + '.' : 'Nothing was running.') : 'Could not stop it: ' + r.error, r.ok ? undefined : 'error'); drawVersions(); }
+      if (a.dataset.rollback && window.mvlWebApp) { a.disabled = true; const r = await window.mvlWebApp.rollback({ slug: C.slug(S.project.name), version: Number(a.dataset.rollback) }); toast(r.ok ? 'Version ' + a.dataset.rollback + ' is running again and healthy.' : 'Rollback failed: ' + r.error, r.ok ? undefined : 'error'); drawVersions(); }
     });
     $('file').addEventListener('change', async (e) => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -316,6 +322,45 @@ ${field('page.name', 'Page name', pg.name)}${field('page.route', 'Route', pg.rou
       const errs = C.validateProject(p); if (errs.length) { toast('Could not open it: ' + errs.slice(0, 2).join('; '), 'error'); return; }
       const id = 'p' + Date.now().toString(36); store.set(KEY(id), p); S.id = id; S.project = p; save(); open(id); toast('Opened ' + p.name + '.');
     });
+
+    // ---------- deploy ----------
+    const TARGETS = [
+      ['local', 'Web app on this computer', 'Builds the image with Docker, runs it on 127.0.0.1, waits for /healthz before saying done, keeps every version for rollback.'],
+      ['host', 'Web app hosting machine', 'Not built yet: deploying to another machine over SSH is the next step.'],
+      ['super', 'Super web app image', 'Not built yet: the appliance image with Tailscale and its login page.'],
+      ['aws', 'Amazon web app', 'Not built yet: needs the sign-in flow and the list of billable resources before anything is created.'],
+      ['aws-super', 'Amazon super web app', 'Not built yet: needs an imported machine image and the same billing confirmation.'],
+    ];
+    let offEvent = null;
+    async function openDeploy() {
+      const api = window.mvlWebApp;
+      overlay(`<p class="wbs-h">Deploy ${esc(S.project.name)}</p>
+<div class="wbs-targets">${TARGETS.map(([id, t, d]) => `<div class="wbs-target" data-off="${id !== 'local' || !api}"><strong>${esc(t)}</strong><span class="small">${esc(id === 'local' && !api ? 'Needs the desktop app: a web page cannot run Docker. Use Download the project and run docker compose up --build instead.' : d)}</span></div>`).join('')}</div>
+${api ? `<p class="small" data-x="dck">Checking Docker…</p><div class="wbs-actions"><label class="wbs-f"><span>Port on this computer</span><input data-x="port" inputmode="numeric" value="${esc(String(store.get('mvl.webBuilder.port', 8088)))}"></label><button type="button" class="btn filled" data-a="dep-go">Deploy</button><button type="button" class="btn" data-a="dep-cancel">Cancel</button><button type="button" class="btn" data-a="dep-stop">Stop it</button></div><pre class="wbs-code" data-x="dlog" aria-live="polite" tabindex="0"></pre><p class="wbs-g">Versions</p><div data-x="vers"></div>` : ''}`);
+      if (!api) return;
+      if (offEvent) offEvent();
+      offEvent = api.onEvent((m) => { const pre = root.querySelector('[data-x="dlog"]'); if (pre && (!m.slug || m.slug === C.slug(S.project.name))) { pre.textContent += `[${m.phase}] ${m.line}\n`; pre.scrollTop = pre.scrollHeight; } });
+      const d = await api.docker(); const el = root.querySelector('[data-x="dck"]'); if (el) el.textContent = d.ok ? 'Docker ' + d.version + ' is ready.' : d.reason;
+      drawVersions();
+    }
+    async function drawVersions() {
+      const box = root.querySelector('[data-x="vers"]'); if (!box || !window.mvlWebApp) return;
+      const r = await window.mvlWebApp.deployments({ slug: C.slug(S.project.name) });
+      box.innerHTML = r.ok && r.versions.length ? r.versions.map((v) => `<div class="wbs-ver"><span>Version ${v.version}${v.rollbackOf ? ' (again ' + v.rollbackOf + ')' : ''}</span><span class="small">${esc(new Date(v.at).toLocaleString())} · ${esc(v.state)}</span>${v.url ? `<code>${esc(v.url)}</code>` : '<span></span>'}${v.state !== 'build failed' ? `<button type="button" class="btn" data-rollback="${v.version}">Run this version</button>` : '<span></span>'}</div>`).join('') : '<p class="small">Nothing deployed yet.</p>';
+    }
+    async function deployNow() {
+      const port = Number(root.querySelector('[data-x="port"]').value);
+      if (!Number.isInteger(port) || port < 1024 || port > 65535) { toast('Pick a port from 1024 to 65535.', 'error'); return; }
+      store.set('mvl.webBuilder.port', port);
+      const pre = root.querySelector('[data-x="dlog"]'); pre.textContent = '';
+      const go = root.querySelector('[data-a="dep-go"]'); go.disabled = true;
+      const r = await window.mvlWebApp.deploy({ project: S.project, port });
+      go.disabled = false;
+      const times = (r.stages || []).map(([n, ms]) => `${n} ${(ms / 1000).toFixed(1)} s`).join(' · ');
+      pre.textContent += r.ok ? `\nVersion ${r.version} is live at ${r.url} (${times})\n` : `\nNot deployed: ${r.error}${r.rolledBackTo ? `. Version ${r.rolledBackTo} is running again.` : ''}\n`;
+      toast(r.ok ? `Version ${r.version} is live at ${r.url}` : 'Not deployed: ' + r.error, r.ok ? undefined : 'error');
+      drawVersions();
+    }
 
     // ---------- keyboard and right-click ----------
     function onKey(e) {
@@ -367,7 +412,7 @@ ${field('page.name', 'Page name', pg.name)}${field('page.route', 'Route', pg.rou
     // ---------- start ----------
     const last = store.get('mvl.webBuilder.last', null);
     if (!(last && open(last))) { const idx = index(); if (!(idx[0] && open(idx[0].id))) create('My web app', 'landing'); }
-    return () => { document.removeEventListener('keydown', onKey); for (const o of offs) o(); };
+    return () => { document.removeEventListener('keydown', onKey); for (const o of offs) o(); if (offEvent) offEvent(); };
   }
 
   let cleanup = null;
