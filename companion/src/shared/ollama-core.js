@@ -110,6 +110,13 @@ function fitVerdict(model, sys, settings) {
   if (d.parameter_size) evidence.push(`Parameters: ${d.parameter_size} (published metadata).`);
   if (d.quantization_level) evidence.push(`Quantization: ${d.quantization_level} (published metadata).`);
   if (!Number.isFinite(ram) || ram <= 0) return { verdict: 'Unknown', evidence: evidence.concat('System memory could not be read.'), assumptions, at };
+  // A model that is not installed yet also needs room for its download.
+  const download = Number(model && model.download);
+  const free = Number(sys && sys.freeDisk);
+  if (model && model.installed === false && Number.isFinite(download) && download > 0) {
+    if (!Number.isFinite(free)) evidence.push('Free disk space could not be read.');
+    else { evidence.push(`Download: ${fmtGiB(download)}; free disk: ${fmtGiB(free)}.`); if (download * 1.05 > free) return { verdict: 'Unlikely', evidence: evidence.concat('There is not enough free disk space for the download.'), assumptions, at }; }
+  }
   evidence.push(`System memory: ${fmtGiB(ram)}.`);
   const need = size * 1.2 + overhead;
   evidence.push(`Estimated working memory: ${fmtGiB(need)} (files x 1.2 plus overhead).`);

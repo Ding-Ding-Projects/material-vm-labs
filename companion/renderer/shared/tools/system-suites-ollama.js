@@ -37,7 +37,7 @@
 
     el.innerHTML = `<section class="sys-status" aria-live="polite" data-status><h3>Checking for Ollama...</h3></section><div data-tabs></div>`;
     const statusEl = el.querySelector('[data-status]');
-    tabs = S.subtabs([{ id: 'installed', label: 'Installed' }, { id: 'pull', label: 'Pull' }, { id: 'chat', label: 'Chat' }, { id: 'running', label: 'Running' }, { id: 'more', label: 'Store and profiles' }], (id, panel) => draw(id, panel), 'Ollama sections');
+    tabs = S.subtabs([{ id: 'installed', label: 'Installed' }, { id: 'pull', label: 'Pull' }, { id: 'chat', label: 'Chat' }, { id: 'running', label: 'Running' }, { id: 'store', label: 'Model Store' }, { id: 'more', label: 'Hardware and profiles' }], (id, panel) => draw(id, panel), 'Ollama sections');
     el.querySelector('[data-tabs]').append(tabs.el);
 
     function renderStatus() {
@@ -77,6 +77,7 @@
       if (id === 'pull') return drawPull(panel);
       if (id === 'chat') return drawChat(panel);
       if (id === 'running') return drawRunning(panel);
+      if (id === 'store') return drawStore(panel);
       return drawMore(panel);
     }
 
@@ -141,7 +142,7 @@
     function drawPull(panel) {
       const free = sys && sys.freeDisk != null ? fmtBytes(sys.freeDisk) + ' free where models are stored' : 'Free space where models are stored could not be read';
       panel.innerHTML = `<section class="card"><h3>Pull models</h3><p class="sys-meta">A pull downloads a model from the Ollama library into this computer. There is no price, account or purchase. ${esc(free)}.</p>
-        ${S.txt('model', 'Model and tag', '', 'For example llama3.2:3b or qwen3:8b. The full library browser is not built yet, so type the exact name shown on the model page.', 'autocomplete="off" aria-describedby=""')}
+        ${S.txt('model', 'Model and tag', '', 'For example llama3.2:3b or qwen3:8b. The Model Store tab lists every model and tag with its size and fit, and adds them here.', 'autocomplete="off" aria-describedby=""')}
         <p class="errbox" data-err hidden></p>
         <div class="sys-row"><button type="button" class="btn" data-act="add">Add to batch</button>${S.num('par', 'Pulls at once', store('mvl.ollama.par', 1), 1, 3, 1, 'More at once can be faster but shares your connection.')}</div>
         <ul class="sys-list" data-queue aria-label="Batch"></ul>
@@ -291,15 +292,93 @@
         const x = await api.unload(u.dataset.unload); ctx.toast(x.ok ? 'Unloaded ' + u.dataset.unload + '.' : x.error, x.ok ? undefined : 'error'); drawRunning(panel);
       };
     }
-    function drawMore(panel) {
+    // ---- Model Store: every model and tag from the official catalogue ----
+    let catalogData = null, storeSearch = null, storeFilter = { installed: 'all', cap: 'all', fit: 'all' }, storePage = 0, openModel = null, refreshing = null;
+    const FITS = ['Runs well', 'Runs with limits', 'Unlikely', 'Unknown'];
+    const fitPill = (v) => `<span class="pill ${{ 'Runs well': 'lime', 'Runs with limits': 'amber', Unlikely: 'red' }[v] || ''}">${esc(v)}</span>`;
+    const ago = (ms) => (ms < 36e5 ? Math.max(1, Math.round(ms / 6e4)) + ' minutes' : ms < 1728e5 ? Math.round(ms / 36e5) + ' hours' : Math.round(ms / 864e5) + ' days');
+    async function loadCatalog() { const r = await api.catalog(); catalogData = r.ok ? r : { error: r.error }; }
+    async function drawStore(panel) {
+      if (!api.catalog) { panel.innerHTML = S.unavailable('Model Store unavailable', 'This window was opened without the catalogue bridge.'); return; }
+      if (!catalogData) { panel.innerHTML = '<p class="sys-meta">Reading the saved catalogue...</p>'; await loadCatalog(); if (tabs.current !== 'store') return; }
+      const c = catalogData.catalog;
+      const head = `<section class="card"><h3>Model Store</h3><p class="sys-meta">Every model in Ollama's official library and every published tag, read from ollama.com and registry.ollama.ai. Adding a model only schedules a local pull: there is no price, account or purchase.</p>
+        ${c ? `<p class="sys-meta">${c.modelCount} models, ${c.tagCount} tags, ${c.pages} pages read · refreshed ${ago(catalogData.ageMs)} ago · revision ${esc(c.revision.slice(7, 19))} · ${c.complete ? 'complete' : `<strong>incomplete: tags of ${c.failed.length} model${c.failed.length === 1 ? '' : 's'} could not be read (${esc(c.failed.slice(0, 5).join(', '))}${c.failed.length > 5 ? '…' : ''}); their last verified tags are shown</strong>`}</p>${catalogData.stale ? '<p class="warn">This catalogue is more than a week old. Refresh it to see new models and tags.</p>' : ''}` : '<p class="sys-meta">No catalogue has been read on this computer yet.</p>'}
+        ${catalogData.ollamaOffline ? `<p class="warn">${esc(catalogData.ollamaOffline)}</p>` : ''}
+        <div class="sys-row">${refreshing ? `<span class="sys-meta" role="status">Reading tags: ${refreshing.done || 0} of ${refreshing.total || '?'} models</span><button type="button" class="btn" data-act="catalogData-cancel">Stop</button>` : `<button type="button" class="btn primary" data-act="catalogData-refresh">${c ? 'Refresh the catalogue' : 'Read the catalogue'}</button>`}</div><p class="errbox" data-caterr hidden></p></section>`;
+      if (!c) { panel.innerHTML = head; wireStore(panel); return; }
+      const caps = [...new Set(c.models.flatMap((m) => m.capabilities || []))].sort();
+      panel.innerHTML = head + `<section class="card"><div data-ssearch></div><div class="sys-row">
+        <label>Installed <select data-sf="installed"><option value="all">All</option><option value="yes">Installed</option><option value="no">Not installed</option></select></label>
+        <label>Capability <select data-sf="cap"><option value="all">Any</option>${caps.map((x) => `<option>${esc(x)}</option>`).join('')}</select></label>
+        <label>Fit <select data-sf="fit"><option value="all">Any</option>${FITS.map((x) => `<option>${esc(x)}</option>`).join('')}<option value="unread">Not read yet</option></select></label></div>
+        <ul class="sys-list" data-models></ul><div class="sys-row" data-pager></div></section>`;
+      for (const [k, v] of Object.entries(storeFilter)) { const sel = panel.querySelector(`[data-sf="${k}"]`); if (sel) sel.value = v; }
+      if (!storeSearch && window.MVL && window.MVL.makeSearch) storeSearch = window.MVL.makeSearch({ placeholder: 'Search every model and tag', label: 'Search the Model Store', snippetKey: 'ollama-store', onChange: () => { storePage = 0; renderModels(panel); } });
+      if (storeSearch) panel.querySelector('[data-ssearch]').append(storeSearch.el);
+      renderModels(panel); wireStore(panel);
+    }
+    function modelRows() {
+      const c = catalogData.catalog; const inst = new Set(catalogData.installed || []);
+      return c.models.filter((m) => {
+        const isInst = (m.tags || []).some((t) => inst.has(m.name + ':' + t)) || inst.has(m.name) || inst.has(m.name + ':latest');
+        if (storeFilter.installed === 'yes' && !isInst) return false;
+        if (storeFilter.installed === 'no' && isInst) return false;
+        if (storeFilter.cap !== 'all' && !(m.capabilities || []).includes(storeFilter.cap)) return false;
+        const vs = Object.values(m.variants || {});
+        if (storeFilter.fit === 'unread' && vs.length) return false;
+        if (storeFilter.fit !== 'all' && storeFilter.fit !== 'unread' && !vs.some((v) => v.fit && v.fit.verdict === storeFilter.fit)) return false;
+        if (storeSearch && storeSearch.active()) return !!storeSearch.test([m.name, m.description, (m.capabilities || []).join(' '), (m.tags || []).map((t) => m.name + ':' + t).join(' ')].join(' '));
+        return true;
+      });
+    }
+    function renderModels(panel) {
+      const ul = panel.querySelector('[data-models]'); if (!ul) return;
+      const rows = modelRows(); const per = 40; const pages = Math.max(1, Math.ceil(rows.length / per)); storePage = Math.min(storePage, pages - 1);
+      const inst = new Set(catalogData.installed || []);
+      ul.innerHTML = rows.length ? rows.slice(storePage * per, storePage * per + per).map((m) => {
+        const open = openModel === m.name; const vs = m.variants || {};
+        const tagRows = open ? (m.tags || []).map((t) => { const v = vs[t]; const ref = m.name + ':' + t; const installed = inst.has(ref) || (t === 'latest' && inst.has(m.name)); return `<tr><th scope="row">${esc(t)}</th><td>${v && !v.error ? fmtBytes(v.download) : v ? 'not read' : '—'}</td><td>${esc(v && v.parameterSize || '—')}</td><td>${esc(v && v.quantization || '—')}</td><td>${v && v.fit ? `<details><summary>${fitPill(v.fit.verdict)}</summary><ul class="sys-meta">${v.fit.evidence.concat(v.fit.assumptions).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : v && v.error ? esc(v.error) : 'Read the tags first'}</td><td>${installed ? '<span class="pill lime">Installed</span>' : `<button type="button" class="btn sm" data-addref="${esc(ref)}" data-size="${v && v.download || ''}">Add to batch</button>`}</td></tr>`; }).join('') : '';
+        return `<li class="sys-item"><div class="sys-row"><h4 class="grow">${esc(m.name)}</h4>${(m.capabilities || []).map((x) => `<span class="pill">${esc(x)}</span>`).join('')}<span class="sys-meta">${(m.tags || []).length} tags</span><button type="button" class="btn sm" data-open="${esc(m.name)}" aria-expanded="${open}">${open ? 'Hide tags' : 'Show tags'}</button></div><p class="sys-meta">${esc(m.description || '')}</p>${m.tagsError ? `<p class="warn">${esc(m.tagsError)}</p>` : ''}
+          ${open ? `<div class="sys-row"><button type="button" class="btn sm" data-readvar="${esc(m.name)}">${Object.keys(vs).length ? 'Read sizes and metadata again' : 'Read every tag\'s size and metadata'}</button><span class="sys-meta">${m.variantsReadAt ? 'Read ' + ago(Date.now() - Date.parse(m.variantsReadAt)) + ' ago.' : 'Sizes, parameters and quantization come from each tag\'s manifest and config; nothing is guessed from a name.'}</span></div><div class="sys-scroll"><table class="sys-table"><thead><tr><th scope="col">Tag</th><th scope="col">Download</th><th scope="col">Parameters</th><th scope="col">Quantization</th><th scope="col">Fit on this computer</th><th scope="col"></th></tr></thead><tbody>${tagRows}</tbody></table></div>` : ''}</li>`;
+      }).join('') : '<li class="sys-meta">Nothing matches. Clear the search or the filters.</li>';
+      const pg = panel.querySelector('[data-pager]');
+      pg.innerHTML = `<span class="sys-meta">${rows.length} of ${catalogData.catalog.modelCount} models</span>${pages > 1 ? `<button type="button" class="btn sm" data-pg="-1" ${storePage ? '' : 'disabled'}>Previous</button><span class="sys-meta">Page ${storePage + 1} of ${pages}</span><button type="button" class="btn sm" data-pg="1" ${storePage < pages - 1 ? '' : 'disabled'}>Next</button>` : ''}`;
+    }
+    function wireStore(panel) {
+      panel.onchange = (e) => { const f = e.target.closest('[data-sf]'); if (f) { storeFilter[f.dataset.sf] = f.value; storePage = 0; renderModels(panel); } };
+      panel.onclick = async (e) => {
+        const a = e.target.closest('[data-act],[data-open],[data-readvar],[data-addref],[data-pg]'); if (!a) return;
+        if (a.dataset.pg) { storePage += Number(a.dataset.pg); return renderModels(panel); }
+        if (a.dataset.open) { openModel = openModel === a.dataset.open ? null : a.dataset.open; return renderModels(panel); }
+        if (a.dataset.readvar) { a.disabled = true; a.textContent = 'Reading...'; const r = await api.variants(a.dataset.readvar); if (!r.ok) ctx.toast(r.error, 'error'); await loadCatalog(); return renderModels(panel); }
+        if (a.dataset.addref) {
+          const ref = a.dataset.addref; if (queue.some((q) => q.name === ref && q.state === 'waiting')) return ctx.toast('That model is already in the batch.');
+          queue.push({ key: ref + '-' + Date.now(), name: ref, state: 'waiting', completed: 0, total: Number(a.dataset.size) || 0, status: a.dataset.size ? 'About ' + fmtBytes(Number(a.dataset.size)) + ' to download' : '' }); saveQueue();
+          return ctx.toast(ref + ' is in the batch. Start it from Pull.');
+        }
+        if (a.dataset.act === 'catalogData-cancel') { await api.catalogCancel(); return; }
+        if (a.dataset.act === 'catalogData-refresh') {
+          refreshing = { done: 0, total: 0 }; drawStore(panel);
+          const r = await api.catalogRefresh(); refreshing = null;
+          if (!r.ok) { await loadCatalog(); await drawStore(panel); const er = panel.querySelector('[data-caterr]'); er.hidden = false; er.textContent = r.error + (r.kept ? ' The last verified catalogue is shown.' : ''); return; }
+          ctx.toast(`${r.modelCount} models and ${r.tagCount} tags read${r.complete ? '' : '; some tags could not be read'}.`);
+          await loadCatalog(); return drawStore(panel);
+        }
+      };
+    }
+
+    // ---- Hardware and profiles ----
+    async function drawMore(panel) {
       panel.onclick = null;
-      panel.innerHTML = [
-        S.unavailable('Model Store (not built yet)', 'Ollama does not publish a documented catalogue API, and a complete, paginated library listing with every tag is not built in this release. Rather than show a hand-picked list, this section stays empty. Use Pull with an exact model name.'),
-        // The guided installer is on the status card while Ollama is not installed.
-        S.unavailable('Installer for other systems (not built yet)', 'On Windows, Ollama installs from the status card in six checked steps. On macOS and Linux this release opens the official download page instead. '),
-        S.unavailable('Local harness profiles (not built yet)', 'Launching other programs against a local model, with preflight, snapshots and rollback, is not built in this release. Nothing here can run a program or a shell command.'),
-        S.unavailable('GPU detection (not built yet)', 'GPU model and memory are not read in this release, so fit verdicts assume system memory and never say Runs well.'),
-      ].join('');
+      panel.innerHTML = '<p class="sys-meta">Reading this computer\'s graphics hardware...</p>';
+      const g = api.gpu ? await api.gpu(false) : { ok: false, error: 'The hardware bridge is not connected.' };
+      if (tabs.current !== 'more') return;
+      const gpu = g.ok ? g.gpu : null;
+      panel.innerHTML = `<section class="card"><h3>Graphics hardware</h3>${gpu && gpu.gpus.length ? `<ul class="sys-list">${gpu.gpus.map((x) => `<li class="sys-item"><h4>${esc(x.name)}</h4><p class="sys-meta">${fmtBytes(x.vram)} of graphics memory${x.used ? ', ' + fmtBytes(x.used) + ' in use' : ''} · ${esc(x.backend || 'backend not known')}${x.driver ? ' · driver ' + esc(x.driver) : ''} · read from ${esc(x.source)}</p></li>`).join('')}</ul><p class="sys-meta">Fit verdicts use the largest: ${fmtBytes(gpu.vram)}.</p>` : `<p class="warn">No graphics memory was detected, so fit verdicts assume the model runs from system memory and never say Runs well.</p>`}${gpu && gpu.notes.length ? `<details><summary>What was checked</summary><ul class="sys-meta">${gpu.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>` : ''}${g.ok ? '' : `<p class="errbox">${esc(g.error)}</p>`}<div class="sys-row"><button type="button" class="btn" data-act="gpu-again">Check the hardware again</button></div></section>
+        ${S.unavailable('Installer for other systems (not built yet)', 'On Windows, Ollama installs from the status card in six checked steps. On macOS and Linux this release opens the official download page instead.')}
+        ${S.unavailable('Local harness profiles (not built yet)', 'Launching other programs against a local model, with preflight, snapshots and rollback, is not built in this release. Nothing here can run a program or a shell command.')}`;
+      panel.onclick = async (e) => { if (e.target.closest('[data-act="gpu-again"]')) { await api.gpu(true); catalogData = null; drawMore(panel); } };
     }
 
     offEvent = api.onEvent((d) => {
@@ -316,6 +395,7 @@
         if (status && !status.installed) renderStatus();
         return;
       }
+      if (d.kind === 'catalog' && refreshing) { refreshing.done = d.done; refreshing.total = d.total; const st = tabs.current === 'store' && tabs.panel.querySelector('[role="status"]'); if (st) st.textContent = `Reading tags: ${d.done} of ${d.total} models`; return; }
       if (d.kind === 'pull') {
         const p = pulls.get(d.id); if (!p) return;
         const q = p.q;
@@ -338,5 +418,5 @@
   }
 
   let cleanup = null;
-  window.MVLTools.register({ id: 'ollama-suite', title: 'Ollama models', group: 'System', summary: 'Local models: install state, pull, chat and unload', mount(el, ctx) { cleanup = mount(el, ctx); }, unmount() { if (typeof cleanup === 'function') cleanup(); cleanup = null; } });
+  window.MVLTools.register({ id: 'ollama-suite', title: 'Ollama models', group: 'System', summary: 'Local models: install state, the Model Store with every tag and hardware fit, batch pull, chat and unload', mount(el, ctx) { cleanup = mount(el, ctx); }, unmount() { if (typeof cleanup === 'function') cleanup(); cleanup = null; } });
 })();

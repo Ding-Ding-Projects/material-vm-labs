@@ -93,3 +93,8 @@ details.sys-details > summary { min-height: 48px; display: flex; align-items: ce
 @keyframes sys-ipop { from { transform: scale(.5); opacity: 0; } }
 :root[data-motion="off"] :is(.sys-istep, .sys-imark, .sys-ibar > i), :root[data-reduce-motion="true"] :is(.sys-istep, .sys-imark, .sys-ibar > i) { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion="false"]) :is(.sys-istep, .sys-imark, .sys-ibar > i) { animation: none !important; transition: none !important; } }
+/* Model Store tag tables scroll sideways inside their card on narrow windows. */
+.sys-scroll { overflow-x: auto; max-width: 100%; }
+.sys-table { border-collapse: collapse; width: 100%; font: var(--md-sys-typescale-body-medium); }
+.sys-table th, .sys-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--md-sys-color-outline-variant); vertical-align: top; white-space: nowrap; }
+.sys-table td details ul { white-space: normal; min-width: 240px; margin: 6px 0 0; padding-left: 18px; }

@@ -21,6 +21,26 @@
 
 下載咗嘅檔案之後一定會刪除。喺 macOS 同 Linux，**Get Ollama** 會改為開官方下載頁。
 
+## Model Store
+
+**Model Store** 列出 Ollama 官方 library 入面每一個模型同每一個公佈咗嘅 tag。模型列表嚟自
+`ollama.com/library`，每個模型嘅 tag 嚟自官方 registry 嘅 tag 列表，每一頁都會讀。頁面會記錄回覆嘅
+SHA-256 做版本、時間、讀咗幾多頁，同埋係咪每個模型嘅 tag 都讀到；讀唔到 tag 嘅模型會顯示佢上次核實
+嘅 tag 同埋列名。離線嗰陣會保留上次核實嘅目錄，同埋講佢幾舊。
+
+搜尋涵蓋所有模型同 tag，旁邊有 regex 產生器；篩選有已安裝與否、能力同適合程度。**Read every tag's
+size and metadata** 會讀每個 tag 嘅 manifest（每一層嘅準確下載大小）同 config（公佈嘅系列、參數數目同
+量化）。之後每個 tag 會根據呢啲資料、呢部電腦嘅記憶體、顯示記憶體同剩餘磁碟空間，得到 **Runs well**、
+**Runs with limits**、**Unlikely** 或 **Unknown**，並列出背後嘅證據同假設。永遠唔會用模型名嚟估大小。
+**Add to batch** 會將個 tag 放入 Pull 批次：呢個購物車只係安排本機下載，永遠唔係購買。
+
+## 顯示硬件
+
+**Hardware and profiles** 顯示用嚟判斷適合程度嘅顯示記憶體：NVIDIA 顯示卡用 `nvidia-smi`，Windows 用
+顯示 registry（準確嘅 64 位元大小）或者 `Win32_VideoController`，Linux 上嘅 AMD 用 `rocm-smi`，Apple
+silicon 用統一記憶體嘅三分之二（Metal 嘅預設上限）。讀唔到嘅來源會列出。冇偵測到顯示記憶體嘅話，冇
+任何判斷會講 Runs well。
+
 ## 喺邊度
 
 每個桌面 app 嘅 **Tools → Ollama models**。
@@ -28,7 +48,8 @@
 ## 未做嘅嘢
 
 - 一步步安裝程式淨係俾 Windows 用。
-- Model Store、本機 harness 設定檔同 GPU 偵測未整。
+- 本機 harness 設定檔未整。
+- 目錄讀取靠 `ollama.com/library` 嘅版面；如果版面改咗，更新會講頁面冇模型，並保留上次嘅目錄。
 - 未喺打包版本度用真正嘅 Ollama 檢查過。
 
 ## 點樣檢查過

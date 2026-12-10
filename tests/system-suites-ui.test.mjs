@@ -35,7 +35,7 @@ system:()=>ok({ok:true,totalRam:32*GiB,freeDisk:200*GiB,settings:{contextOverhea
 list:()=>ok({ok:true,models:[{name:'mock-small:1b',size:1.3*GiB,modified:'2026-11-01',details:{parameter_size:'1.2B',quantization_level:'Q4_K_M',family:'mock'},running:true,fit:fit('Runs with limits')},{name:'mock-large:70b',size:40*GiB,modified:'2026-10-01',details:{parameter_size:'70.6B',quantization_level:'Q4_K_M',family:'mock'},running:false,fit:fit('Unlikely')},{name:'mock-vision:7b',size:4.7*GiB,modified:'2026-09-01',details:{},running:false,fit:fit('Unknown')}]}),
 ps:()=>ok({ok:true,models:[{name:'mock-small:1b',size:2*GiB,sizeVram:0,expires:'2026-11-20T10:05:00Z'}]}),
 show:(m)=>ok({ok:true,model:m,capabilities:m.includes('vision')?['completion','vision']:['completion'],details:{family:'mock',parameter_size:'1.2B',quantization_level:'Q4_K_M',format:'gguf'},parameters:'temperature 0.7',template:'{{ .Prompt }}',license:'Mock license text'}),
-delete:(m)=>{window.__olCalls.push('delete:'+m);return ok({ok:true})},copy:()=>ok({ok:true}),unload:()=>ok({ok:true}),cancel:(id)=>{setTimeout(()=>window.mvlOllama.emit({id,kind:'pull',type:'cancelled'}),30);return ok({ok:true,found:true})},start:()=>ok({ok:false,error:'Ollama was started but did not answer on 127.0.0.1:11434 within 15 seconds.'}),openDownload:()=>ok({ok:true,url:'https://ollama.com/download'}),
+delete:(m)=>{window.__olCalls.push('delete:'+m);return ok({ok:true})},copy:()=>ok({ok:true}),unload:()=>ok({ok:true}),cancel:(id)=>{setTimeout(()=>window.mvlOllama.emit({id,kind:'pull',type:'cancelled'}),30);return ok({ok:true,found:true})},start:()=>ok({ok:false,error:'Ollama was started but did not answer on 127.0.0.1:11434 within 15 seconds.'}),openDownload:()=>ok({ok:true,url:'https://ollama.com/download'}),gpu:()=>ok({ok:true,gpu:{gpus:[{name:'Test GPU',vram:8589934592,backend:'CUDA',source:'nvidia-smi'}],vram:8589934592,notes:[]}}),catalogRefresh:()=>ok({ok:true,modelCount:1,tagCount:2,complete:true}),catalogCancel:()=>ok({ok:true}),variants:()=>ok({ok:true,count:2}),catalog:()=>ok({ok:true,installed:['llama3.2:1b'],ageMs:3600000,stale:false,catalog:{revision:'sha256:'+'a'.repeat(64),fetchedAt:new Date().toISOString(),pages:2,modelCount:1,tagCount:2,complete:true,failed:[],models:[{name:'llama3.2',description:'Small Llama models.',capabilities:['tools'],tags:['1b','3b'],variants:{'1b':{download:1300000600,parameterSize:'1.2B',quantization:'Q4_K_M',installed:true,fit:{verdict:'Runs well',evidence:['Model files: 1.2 GB as reported.'],assumptions:['Overhead 1 GB.']}},'3b':{download:2000000600,parameterSize:'3.2B',quantization:'Q4_K_M',installed:false,fit:{verdict:'Runs with limits',evidence:['x'],assumptions:['y']}}}}]}}),
 pull:(m)=>{const id='p'+Math.random();let n=0;const t=setInterval(()=>{n++;window.mvlOllama.emit({id,kind:'pull',type:'progress',status:'pulling',total:1000,completed:n*100});if(n===4){clearInterval(t);if(m!=='slow:1b')window.mvlOllama.emit({id,kind:'pull',type:'done'})}},40);return ok({ok:true,id})},
 chat:()=>{const id='c'+Math.random();setTimeout(()=>{for(const w of ['Hello',' from',' the mock.'])window.mvlOllama.emit({id,kind:'chat',type:'token',content:w});window.mvlOllama.emit({id,kind:'chat',type:'stats',evalCount:3,evalDuration:1e8});window.mvlOllama.emit({id,kind:'chat',type:'done'})},60);return ok({ok:true,id})}};
 const mc=[];let eula=false;const ev=(d)=>mc.forEach((f)=>f(d));
@@ -123,8 +123,14 @@ test('system tools in a browser with mocked bridges', { skip: !playwright, timeo
     await shot(p, 'ollama-chat');
     await p.locator('dialog.tools-host').getByRole('tab', { name: 'Running' }).click();
     await p.locator('dialog.tools-host').locator('[data-unload="mock-small:1b"]').waitFor();
-    await p.locator('dialog.tools-host').getByRole('tab', { name: 'Store and profiles' }).click();
-    await p.getByText('Model Store (not built yet)').waitFor();
+    await p.locator('dialog.tools-host').getByRole('tab', { name: 'Model Store' }).click();
+    await p.getByText('1 models, 2 tags, 2 pages read').waitFor();
+    await p.locator('dialog.tools-host [data-open="llama3.2"]').click();
+    await p.locator('dialog.tools-host .sys-table').getByText('Runs with limits').waitFor();
+    await p.locator('dialog.tools-host [data-addref="llama3.2:3b"]').click();
+    assert.ok(await p.evaluate(() => JSON.parse(localStorage.getItem('mvl.ollama.queue.v1') || '[]').some((q) => q.name === 'llama3.2:3b')), 'the cart adds a pull to the batch');
+    await p.locator('dialog.tools-host').getByRole('tab', { name: 'Hardware and profiles' }).click();
+    await p.getByText('Fit verdicts use the largest').waitFor();
     assert.equal(await noHScroll(p), true);
     assert.deepEqual(realErrors(errors), []);
     await ctx.close();

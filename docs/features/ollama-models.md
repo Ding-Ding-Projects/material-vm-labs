@@ -31,6 +31,29 @@ result, and Cancel stops it at any point:
 The downloaded file is always deleted afterwards. On macOS and Linux, **Get Ollama** opens the
 official download page instead.
 
+## Model Store
+
+**Model Store** lists every model in Ollama's official library and every published tag. The model
+list comes from `ollama.com/library`, and each model's tags from the official registry's tags list,
+following every page. The page records the response's SHA-256 as its revision, the time, how many
+pages were read and whether every model's tags were read; a model whose tags failed shows its last
+verified tags and is named. Offline, the last verified catalogue stays, with its age.
+
+Search covers every model and tag, with the regex builder beside it, and filters cover installed or
+not, capability and fit. **Read every tag's size and metadata** reads each tag's manifest (the exact
+download size of every layer) and its config (family, parameter count and quantization as
+published). Each tag then gets **Runs well**, **Runs with limits**, **Unlikely** or **Unknown**,
+with the evidence and assumptions behind it, from those facts, this computer's memory, graphics
+memory and free disk. A model's name is never read to guess its size. **Add to batch** puts the tag
+in the Pull batch: a cart that only schedules local pulls, never a purchase.
+
+## Graphics hardware
+
+**Hardware and profiles** shows the graphics memory used for fit: `nvidia-smi` for NVIDIA cards, the
+Windows display registry (exact 64-bit sizes) or `Win32_VideoController` on Windows, `rocm-smi` for
+AMD on Linux, and two thirds of unified memory on Apple silicon (Metal's default limit). Each source
+that could not be read is listed. Without detected graphics memory, no verdict says Runs well.
+
 ## Where it is
 
 **Tools → Ollama models** in each desktop app.
@@ -38,7 +61,9 @@ official download page instead.
 ## What is not done
 
 - The guided installer is for Windows only.
-- The Model Store, local harness profiles and GPU detection are not built.
+- Local harness profiles are not built.
+- The catalogue reader depends on the layout of `ollama.com/library`; if it changes, the refresh says
+  the page held no models and keeps the last catalogue.
 - Not checked against a real Ollama install in a packaged build.
 
 ## How it was checked

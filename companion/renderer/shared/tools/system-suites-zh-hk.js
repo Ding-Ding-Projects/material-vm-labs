@@ -352,5 +352,14 @@
     'The disk gets smaller. Data past the new end of the disk is lost if a partition still reaches there. Make a copy first if the data matters.': '磁碟會變細。如果仲有分割區去到新結尾之後，嗰度嘅資料會冇咗。資料重要嘅話先整個副本。',
     'Its drive letters disappear. Programs with files open on it can lose unsaved work. The file itself is kept.': '佢嘅磁碟機代號會消失。喺入面開住檔案嘅程式可能會冇咗未儲存嘅工作。檔案本身會保留。',
     'Virtual disk': '虛擬磁碟',
+    'Model Store': 'Model Store', 'Hardware and profiles': '硬件同設定檔', 'Read the catalogue': '讀取目錄', 'Refresh the catalogue': '更新目錄', 'Stop': '停',
+    'No catalogue has been read on this computer yet.': '呢部電腦仲未讀過目錄。', 'This catalogue is more than a week old. Refresh it to see new models and tags.': '呢個目錄超過一個星期咁舊。更新佢就會見到新模型同 tag。',
+    "Every model in Ollama's official library and every published tag, read from ollama.com and registry.ollama.ai. Adding a model only schedules a local pull: there is no price, account or purchase.": 'Ollama 官方 library 入面每一個模型同每一個公佈咗嘅 tag，由 ollama.com 同 registry.ollama.ai 讀取。加入模型只係安排本機下載：冇價錢、冇帳戶、冇購買。',
+    'Search every model and tag': '搜尋所有模型同 tag', 'Search the Model Store': '搜尋 Model Store', 'Installed': '已安裝', 'Not installed': '未安裝', 'Capability': '能力', 'Fit': '適合程度', 'Any': '任何', 'All': '全部', 'Not read yet': '未讀', 'Show tags': '顯示 tag', 'Hide tags': '收起 tag',
+    "Read every tag's size and metadata": '讀取每個 tag 嘅大小同資料', 'Read sizes and metadata again': '再讀一次大小同資料', "Sizes, parameters and quantization come from each tag's manifest and config; nothing is guessed from a name.": '大小、參數同量化嚟自每個 tag 嘅 manifest 同 config；永遠唔會由名估。',
+    'Tag': 'Tag', 'Download': '下載', 'Parameters': '參數', 'Quantization': '量化', 'Fit on this computer': '喺呢部電腦適唔適合', 'Add to batch': '加入批次', 'Read the tags first': '先讀 tag', 'Nothing matches. Clear the search or the filters.': '冇嘢符合。清除搜尋或者篩選。', 'Previous': '上一頁', 'Next': '下一頁',
+    'Runs well': '行得好', 'Runs with limits': '行得但有限制', 'Unlikely': '應該唔得', 'Unknown': '唔知',
+    'Graphics hardware': '顯示硬件', 'Check the hardware again': '再檢查硬件', 'What was checked': '檢查過乜',
+    'No graphics memory was detected, so fit verdicts assume the model runs from system memory and never say Runs well.': '偵測唔到顯示記憶體，所以適合判斷會假設模型用系統記憶體行，永遠唔會講行得好。',
   });
 })();

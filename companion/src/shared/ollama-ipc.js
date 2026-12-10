@@ -10,6 +10,7 @@ const os = require('os');
 const path = require('path');
 const { spawn, execFile } = require('child_process');
 const core = require('./ollama-core');
+const catalog = require('./ollama-catalog');
 
 const ROUTES = Object.freeze({
   version: ['GET', '/api/version'], tags: ['GET', '/api/tags'], ps: ['GET', '/api/ps'],
@@ -126,9 +127,29 @@ function freeDisk(dir) {
   for (let i = 0; i < 6 && d; i++) { try { const s = fs.statfsSync(d); return s.bavail * s.bsize; } catch { d = path.dirname(d); } }
   return null;
 }
-function sysFacts() { return { totalRam: os.totalmem(), freeRam: os.freemem(), cpus: os.cpus().length, arch: process.arch, platform: process.platform, vram: null, freeDisk: freeDisk(modelsDir()), modelsDir: modelsDir() }; }
+let gpuInfo = null;
+function sysFacts() { return { totalRam: os.totalmem(), freeRam: os.freemem(), cpus: os.cpus().length, arch: process.arch, platform: process.platform, vram: gpuInfo ? gpuInfo.vram : null, gpu: gpuInfo, freeDisk: freeDisk(modelsDir()), modelsDir: modelsDir() }; }
+// Official catalogue reads: only ollama.com and the official registry; a blob may redirect to the
+// registry's storage host over HTTPS. 8 MB and 20 seconds at most per answer.
+const CATALOG_HOSTS = new Set(['ollama.com', 'registry.ollama.ai']);
+function catalogFetch(href, { accept } = {}, hops = 0, blob = null) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(href);
+    if (blob === null) blob = /\/blobs\//.test(u.pathname);
+    if (u.protocol !== 'https:' || !(CATALOG_HOSTS.has(u.hostname) || (blob && hops > 0))) return reject(new Error('The catalogue only reads from ollama.com and registry.ollama.ai (blobs may redirect to the registry\'s storage over HTTPS).'));
+    const req = https.get(u, { headers: { Accept: accept || '*/*', 'User-Agent': 'MaterialVmLabs-Ollama/1.0' }, timeout: 20000 }, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && hops < 5) { res.resume(); return resolve(catalogFetch(new URL(res.headers.location, href).href, { accept }, hops + 1, blob)); }
+      const chunks = []; let n = 0;
+      res.on('data', (c) => { n += c.length; if (n > 8 * 1024 * 1024) { req.destroy(new Error('The answer is larger than 8 MB.')); return; } chunks.push(c); });
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, text: Buffer.concat(chunks).toString('utf8') }));
+      res.on('error', reject);
+    });
+    req.on('timeout', () => req.destroy(new Error('No answer within 20 seconds.')));
+    req.on('error', reject);
+  });
+}
 
-function register(ipcMain, app) {
+function register(ipcMain, app, opts = {}) {
   let shell = null;
   try { ({ shell } = require('electron')); } catch { /* tests run without Electron */ }
   const jobs = new Map();
@@ -153,6 +174,56 @@ function register(ipcMain, app) {
     const running = new Map((p.models || []).map((m) => [m.name, m]));
     const models = (t.models || []).slice(0, 5000).map((m) => ({ name: String(m.name), size: Number(m.size) || 0, digest: String(m.digest || ''), modified: String(m.modified_at || ''), details: m.details || {}, running: running.has(m.name), fit: core.fitVerdict(m, sys, settings) }));
     return { ok: true, models, sys };
+  });
+  // ---------- Model Store ----------
+  const catFile = () => path.join(app.getPath('userData'), 'ollama-catalog.json');
+  const cartFile = () => path.join(app.getPath('userData'), 'ollama-cart.json');
+  const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
+  const writeJson = (f, v) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', JSON.stringify(v)); fs.renameSync(f + '.tmp', f); };
+  const fetcher = opts.fetcher || catalogFetch;
+  let refreshing = null;
+  handle('ollama:gpu', async (_e, force) => { if (!gpuInfo || force) gpuInfo = await (opts.detectGpus || catalog.detectGpus)(); return { ok: true, gpu: gpuInfo, sys: sysFacts() }; });
+  handle('ollama:catalog', async () => {
+    const catalogData = readJson(catFile(), null);
+    let installed = []; let offline = null;
+    try { installed = ((await request('tags', null, { timeout: 2500 })).models || []).map((m) => String(m.name)); } catch (err) { offline = /ECONNREFUSED/.test(err.message) ? 'Ollama is not running, so installed models are not shown.' : err.message; }
+    const sys = sysFacts();
+    if (!catalogData) return { ok: true, catalog: null, installed, ollamaOffline: offline, sys };
+    const age = Date.now() - Date.parse(catalogData.fetchedAt);
+    // Every variant with read metadata gets a fit verdict from that metadata, never from its name.
+    for (const m of catalogData.models) for (const [tag, v] of Object.entries(m.variants || {})) {
+      const ref = m.name + ':' + tag; const isInstalled = installed.includes(ref) || (tag === 'latest' && installed.includes(m.name));
+      v.installed = isInstalled;
+      v.fit = v.error ? { verdict: 'Unknown', evidence: ['The tag\'s manifest could not be read: ' + v.error], assumptions: [], at: new Date().toISOString() } : core.fitVerdict({ size: v.modelBlob || v.download, download: v.download, installed: isInstalled, details: { parameter_size: v.parameterSize, quantization_level: v.quantization } }, sys, settings);
+    }
+    return { ok: true, catalog: catalogData, installed, ollamaOffline: offline, stale: age > 7 * 864e5, ageMs: age, sys };
+  });
+  handle('ollama:catalogRefresh', async (e) => {
+    if (refreshing) throw new Error('A refresh is already running.');
+    const ac = new AbortController(); refreshing = ac;
+    try {
+      const previous = readJson(catFile(), null);
+      const catalogData = await catalog.refreshCatalog({ fetcher, previous, signal: ac.signal, onProgress: (p) => send(e.sender, { kind: 'catalog', type: 'progress', ...p }) });
+      writeJson(catFile(), catalogData);
+      return { ok: true, modelCount: catalogData.modelCount, tagCount: catalogData.tagCount, complete: catalogData.complete, failed: catalogData.failed };
+    } catch (err) {
+      const previous = readJson(catFile(), null);
+      return { ok: false, error: (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|ENETUNREACH/.test(err.message) ? 'The catalogue could not be reached (offline?). ' : '') + err.message, kept: !!previous };
+    } finally { refreshing = null; }
+  });
+  handle('ollama:catalogCancel', async () => { if (refreshing) refreshing.abort(); return { ok: true }; });
+  handle('ollama:variants', async (_e, name) => {
+    const catalogData = readJson(catFile(), null); if (!catalogData) throw new Error('Refresh the catalogue first.');
+    const m = catalogData.models.find((x) => x.name === name); if (!m) throw new Error('That model is not in the catalogue.');
+    m.variants = await catalog.readVariants({ fetcher, model: m }); m.variantsReadAt = new Date().toISOString();
+    writeJson(catFile(), catalogData); return { ok: true, count: Object.keys(m.variants).length };
+  });
+  // The cart is a batch of local pulls, never a purchase. It is kept so a restart can resume it.
+  handle('ollama:cartLoad', async () => ({ ok: true, cart: readJson(cartFile(), { items: [], parallel: 1 }) }));
+  handle('ollama:cartSave', async (_e, cart) => {
+    if (!cart || !Array.isArray(cart.items) || cart.items.length > 200) throw new Error('A cart holds at most 200 models.');
+    const items = cart.items.map((x) => { if (!core.validModel(x.ref)) throw new Error('That is not a valid model name.'); return { ref: x.ref, download: Number(x.download) || null, state: ['queued', 'pulling', 'pulled', 'skipped', 'cancelled', 'failed'].includes(x.state) ? x.state : 'queued', error: x.error ? String(x.error).slice(0, 300) : null, completed: Number(x.completed) || 0, total: Number(x.total) || 0 }; });
+    writeJson(cartFile(), { items, parallel: Math.max(1, Math.min(3, Number(cart.parallel) || 1)) }); return { ok: true };
   });
   handle('ollama:ps', async () => { const p = await request('ps'); return { ok: true, models: (p.models || []).map((m) => ({ name: m.name, size: m.size, sizeVram: m.size_vram, expires: m.expires_at, details: m.details || {} })) }; });
   handle('ollama:show', async (_e, model) => {

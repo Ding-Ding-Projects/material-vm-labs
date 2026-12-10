@@ -35,6 +35,10 @@ First public release of Material VM Labs.
 - The API running machine speaks HTTP/2 (per request or for all), gRPC from imported .proto files
   (unary and every streaming kind, status and trailers) and MQTT 3.1.1 (subscribe and publish at QoS 0
   and 1).
+- The Ollama tool has a Model Store: every model in the official library and every tag, read page by
+  page with a revision and a completeness verdict, exact sizes and published metadata per tag, and a
+  fit verdict with its evidence, using graphics memory detected from nvidia-smi, the Windows display
+  registry, rocm-smi or Apple silicon. Adding a tag schedules a local pull; nothing is bought.
 - The Ollama tool installs Ollama on Windows in six checked steps: the official OllamaSetup.exe from
   Ollama's latest GitHub release runs only when its SHA-256 matches the published digest and its
   signature is Ollama's; it installs per user, starts Ollama and checks its API.
