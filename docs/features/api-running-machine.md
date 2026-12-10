@@ -130,12 +130,26 @@ an example by name. Every hit is logged.
 
 WebSocket and server-sent events sessions show a timeline of sent and received messages.
 
+## HTTP/2, gRPC and MQTT
+
+- **HTTP/2**: choose it for every request in Settings, or for one request; h2 over TLS and h2c in the
+  clear. The response says which version answered. `mvl api run --http2` does the same.
+- **gRPC**: import the service's `.proto` file in the gRPC tab, pick a method, and invoke it with a
+  JSON message that starts with every field. Unary, server-streaming, client-streaming and
+  bidirectional methods work; Headers go as metadata; the answer shows the gRPC status, every
+  message and the trailers. Server reflection, imports of other `.proto` files (including Google's
+  well-known types) and compressed messages are not built yet and say so.
+- **MQTT 3.1.1**: connect to `mqtt://` or `mqtts://` with a client id, user name and password,
+  subscribe with `+` and `#` filters, and publish at QoS 0 or 1 with retain. QoS 2 and MQTT 5
+  properties are not built yet.
+
 ## What is not built yet
 
 - The screen is built in all three desktop apps (Tools, Developer tools) and checked in a browser
   with a stand-in bridge; it has not been checked in a packaged build on Windows.
-- gRPC, MQTT and Socket.IO: shown as unavailable with their reasons.
-- HTTP/2, client certificates in the screen, a proxy setting, a capture proxy, scheduled runs and
+- gRPC server reflection, MQTT QoS 2 and MQTT 5, and Socket.IO: shown as unavailable with their
+  reasons.
+- Client certificates in the screen, a proxy setting, a capture proxy, scheduled runs and
   comparing two runs.
 - Container and SSH host runs have not been run against a real Docker engine or SSH host yet; the
   tests check every command they send with a stand-in.

@@ -115,12 +115,23 @@ Mock server 只喺 127.0.0.1 用 collection 儲低嘅 example response 回覆。
 
 WebSocket 同 server-sent events 嘅 session 會顯示一條收發訊息嘅時間線。
 
+## HTTP/2、gRPC 同 MQTT
+
+- **HTTP/2**：喺設定揀做所有 request 用，或者淨係一個 request 用；TLS 上面嘅 h2 同明文嘅 h2c 都得。
+  Response 會講係邊個版本回覆。`mvl api run --http2` 一樣。
+- **gRPC**：喺 gRPC 分頁 import 服務嘅 `.proto` 檔，揀一個方法，用一個預先填好所有欄位嘅 JSON
+  訊息呼叫。Unary、server streaming、client streaming 同雙向方法都用得；Header 當 metadata send；
+  答覆會顯示 gRPC 狀態、每條訊息同 trailer。Server reflection、其他 `.proto` 檔嘅 import（包括
+  Google 嘅 well-known types）同壓縮咗嘅訊息仲未做，會講明。
+- **MQTT 3.1.1**：用 client id、用戶名同密碼連去 `mqtt://` 或 `mqtts://`，用 `+` 同 `#` 篩選訂閱，
+  用 QoS 0 或 1 同 retain 發佈。QoS 2 同 MQTT 5 屬性仲未做。
+
 ## 仲未做嘅
 
 - 三個桌面 app 入面嘅畫面（工具 → 開發者工具）做好咗，亦喺瀏覽器配替身 bridge 檢查過；仲未喺 Windows
   打包版本上檢查。
-- gRPC、MQTT 同 Socket.IO：顯示做未能用，講明原因。
-- HTTP/2、畫面入面嘅 client certificate、proxy 設定、capture proxy、排程運行同比較兩次運行。
+- gRPC server reflection、MQTT QoS 2 同 MQTT 5，同埋 Socket.IO：顯示做未能用，講明原因。
+- 畫面入面嘅 client certificate、proxy 設定、capture proxy、排程運行同比較兩次運行。
 - Container 同 SSH 主機運行仲未喺真嘅 Docker engine 或 SSH 主機上試過；測試用替身檢查佢哋送出嘅
   每一個命令。
 - 喺真正 Windows 主機嘅打包版本上檢查：未做。

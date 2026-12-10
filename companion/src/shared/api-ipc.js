@@ -12,6 +12,8 @@ const crypto = require('node:crypto');
 const core = require('./api-core');
 const engine = require('./api-engine');
 const remote = require('./api-remote');
+const mqtt = require('./api-mqtt');
+const grpc = require('./api-grpc');
 
 const MAX = { collections: 500, items: 5000, history: 300, text: 20 * 1024 * 1024, name: 200 };
 const id = (p) => p + crypto.randomBytes(6).toString('hex');
@@ -26,7 +28,7 @@ function register(ipcMain, app, opts = {}) {
   const sealedFile = () => path.join(dir(), 'api-secrets.json');
   const vaultOk = () => { try { return !!safeStorage && safeStorage.isEncryptionAvailable() && !(process.platform === 'linux' && typeof safeStorage.getSelectedStorageBackend === 'function' && safeStorage.getSelectedStorageBackend() === 'basic_text'); } catch { return false; } };
   const atomic = (f, v) => { fs.mkdirSync(path.dirname(f), { recursive: true }); const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v)); fs.renameSync(tmp, f); };
-  const blank = () => ({ version: 1, collections: [], environments: [], globals: [], history: [], activeEnvironment: null, settings: { verifyTls: true, followRedirects: true, timeoutMs: 30000, runScripts: true, trustedScripts: [], sshHosts: [] }, cookies: [] });
+  const blank = () => ({ version: 1, collections: [], environments: [], globals: [], history: [], activeEnvironment: null, settings: { verifyTls: true, followRedirects: true, timeoutMs: 30000, runScripts: true, trustedScripts: [], sshHosts: [] }, cookies: [], protos: [] });
   let ws = null;
   const load = () => { if (ws) return ws; try { ws = Object.assign(blank(), JSON.parse(fs.readFileSync(file(), 'utf8'))); } catch { ws = blank(); } return ws; };
   const save = () => atomic(file(), ws);
@@ -51,7 +53,7 @@ function register(ipcMain, app, opts = {}) {
   const findColl = (cid) => { if (cid === EXAMPLE_ID && example()) return example(); const c = load().collections.find((x) => x.id === cid); if (!c) throw new Error('That collection no longer exists.'); return c; };
   const findEnv = (eid) => (eid ? load().environments.find((x) => x.id === eid) || null : null);
   const countItems = (items) => { let n = 0; for (const it of items || []) n += 1 + (it.item ? countItems(it.item) : 0); return n; };
-  const sendOpts = () => ({ verifyTls: load().settings.verifyTls !== false, followRedirects: load().settings.followRedirects !== false, timeoutMs: Math.min(300000, Math.max(1000, Number(load().settings.timeoutMs) || 30000)) });
+  const sendOpts = () => ({ verifyTls: load().settings.verifyTls !== false, followRedirects: load().settings.followRedirects !== false, timeoutMs: Math.min(300000, Math.max(1000, Number(load().settings.timeoutMs) || 30000)), httpVersion: load().settings.httpVersion === '2' ? '2' : '1.1' });
   const jar = () => { const j = new engine.CookieJar(load().cookies); return j; };
   const keepJar = (j) => { ws.cookies = j.list.slice(-500); };
 
@@ -104,7 +106,7 @@ function register(ipcMain, app, opts = {}) {
   handle('api:delete-environment', (eid) => { const w = load(); const e = w.environments.find((x) => x.id === eid); if (!e) throw new Error('That environment no longer exists.'); for (const v of e.values) if (v.type === 'secret') seal(secretKey(e.id, v.key), null); w.environments = w.environments.filter((x) => x.id !== eid); if (w.activeEnvironment === eid) w.activeEnvironment = null; save(); return {}; });
   handle('api:set-active-environment', (eid) => { const w = load(); if (eid && !findEnv(eid)) throw new Error('That environment no longer exists.'); w.activeEnvironment = eid || null; save(); return {}; });
   handle('api:save-globals', (list) => { if (!Array.isArray(list)) throw new Error('Globals must be a list.'); load().globals = list.slice(0, 1000).filter((v) => v && typeof v.key === 'string' && v.key.trim()).map((v) => ({ key: v.key, value: String(v.value == null ? '' : v.value), enabled: v.enabled !== false })); save(); return {}; });
-  handle('api:save-settings', (s) => { const w = load(); w.settings = Object.assign(w.settings, { verifyTls: s.verifyTls !== false, followRedirects: s.followRedirects !== false, timeoutMs: Math.min(300000, Math.max(1000, Number(s.timeoutMs) || 30000)), runScripts: s.runScripts !== false }); save(); return {}; });
+  handle('api:save-settings', (s) => { const w = load(); w.settings = Object.assign(w.settings, { verifyTls: s.verifyTls !== false, followRedirects: s.followRedirects !== false, timeoutMs: Math.min(300000, Math.max(1000, Number(s.timeoutMs) || 30000)), runScripts: s.runScripts !== false, httpVersion: s.httpVersion === '2' ? '2' : '1.1' }); save(); return {}; });
   handle('api:trust-scripts', (cid) => { if (cid === EXAMPLE_ID) return {}; findColl(cid); const w = load(); w.settings.trustedScripts = [...new Set((w.settings.trustedScripts || []).concat(cid))]; save(); return {}; });
   handle('api:clear-history', () => { load().history = []; save(); return {}; });
   handle('api:clear-cookies', (domain) => { const w = load(); w.cookies = domain ? w.cookies.filter((c) => c.domain !== domain) : []; save(); return {}; });
@@ -164,7 +166,7 @@ function register(ipcMain, app, opts = {}) {
         built = core.buildRequest(item, parents, scope, { oauth2Token: tok.accessToken });
       }
       const digest = built.needs === 'digest-challenge' ? resolveAuthParams(built.auth, scope) : null;
-      const res = await engine.send(built, Object.assign({ jar: j, signal: ac.signal, digestAuth: digest }, sendOpts()));
+      const res = await engine.send(built, Object.assign({ jar: j, signal: ac.signal, digestAuth: digest }, sendOpts(), item.protocolProfileBehavior && item.protocolProfileBehavior.httpVersion ? { httpVersion: item.protocolProfileBehavior.httpVersion } : {}));
       res.missing = built.missing;
       res.scriptsSkipped = hasScripts && !scriptsOk ? (w.settings.runScripts === false ? 'Scripts are turned off in settings.' : 'This collection has scripts; trust them first to run them.') : null;
       pushHistory(item, { method: built.method, url: built.url }, res);
@@ -329,11 +331,38 @@ function register(ipcMain, app, opts = {}) {
     const sid = id('s'); const url = core.resolve(String(a.url || ''), scopeFor(null, load().activeEnvironment));
     const hdr = {}; for (const h of a.headers || []) if (h && h.key && !h.disabled) hdr[h.key] = String(h.value || '');
     const onEvent = (ev) => { try { e.sender.send('api:socket-event', Object.assign({ sid }, ev)); } catch { /* closed */ } if (ev.type === 'close' || (ev.type === 'error' && a.kind === 'sse')) sockets.delete(sid); };
-    const s = a.kind === 'sse' ? engine.openSse(url, { headers: hdr, onEvent, verifyTls: load().settings.verifyTls }) : engine.openSocket(url, { headers: hdr, protocols: a.protocols, onEvent });
+    const scope = scopeFor(null, load().activeEnvironment);
+    const s = a.kind === 'sse' ? engine.openSse(url, { headers: hdr, onEvent, verifyTls: load().settings.verifyTls })
+      : a.kind === 'mqtt' ? mqtt.openMqtt({ url, clientId: a.clientId ? core.resolve(String(a.clientId), scope) : undefined, username: a.username ? core.resolve(String(a.username), scope) : undefined, password: a.password ? core.resolve(String(a.password), scope) : undefined, keepalive: Math.max(5, Math.min(3600, Number(a.keepalive) || 60)), verifyTls: load().settings.verifyTls, onEvent })
+      : engine.openSocket(url, { headers: hdr, protocols: a.protocols, onEvent });
     sockets.set(sid, s); return { sid };
   });
-  handle('api:socket-send', (a) => { const s = sockets.get(a && a.sid); if (!s || !s.send) throw new Error('That connection is closed.'); if (typeof a.data !== 'string' || a.data.length > 1024 * 1024) throw new Error('A message is text of 1 MB at most.'); s.send(a.data); return {}; });
+  handle('api:socket-send', (a) => { const s = sockets.get(a && a.sid); if (!s || !s.send) throw new Error('That connection is closed.'); if (typeof a.data !== 'string' || a.data.length > 1024 * 1024) throw new Error('A message is text of 1 MB at most.'); if (a.topic && s.publish) s.publish(String(a.topic), a.data, { qos: Number(a.qos) === 1 ? 1 : 0, retain: !!a.retain }); else s.send(a.data); return {}; });
+  handle('api:socket-subscribe', (a) => { const s = sockets.get(a && a.sid); if (!s || !s.subscribe) throw new Error('That is not an open MQTT connection.'); if (a.unsubscribe) s.unsubscribe(String(a.topic || '')); else s.subscribe(String(a.topic || ''), Number(a.qos) === 1 ? 1 : 0); return {}; });
   handle('api:socket-close', (sid) => { const s = sockets.get(sid); if (s) { s.close(); sockets.delete(sid); } return {}; });
+
+  // gRPC: .proto files the person imported, kept in the workspace, and calls over HTTP/2.
+  const describe = (text) => { const p = grpc.parseProto(text); return { proto: p, services: p.services.map((sv) => ({ name: sv.name, methods: sv.methods.map((m) => ({ name: m.name, path: m.path, input: m.in.name, output: m.out.name, clientStreaming: m.clientStreaming, serverStreaming: m.serverStreaming, missing: [m.in, m.out].filter((t) => t.kind === 'missing').map((t) => t.why), sample: m.in.kind === 'message' ? grpc.sample(p, m.in.name) : null })) })), imports: p.imports }; };
+  handle('api:protos', () => ({ protos: (load().protos || []).map((x) => { try { return Object.assign({ id: x.id, name: x.name }, describe(x.text), { proto: undefined }); } catch (e) { return { id: x.id, name: x.name, error: e.message, services: [] }; } }) }));
+  handle('api:proto-add', (a) => {
+    if (!a || typeof a.text !== 'string' || a.text.length > 2e6) throw new Error('Paste or open a .proto file (2 MB at most).');
+    const d = describe(a.text); if (!d.services.length) throw new Error('This .proto file declares no service to call.');
+    const w = load(); w.protos = w.protos || []; const p = { id: id('p'), name: String(a.name || d.services[0].name).slice(0, MAX.name), text: a.text }; w.protos.push(p); save();
+    return { id: p.id, services: d.services.length, imports: d.imports };
+  });
+  handle('api:proto-remove', (pid) => { const w = load(); w.protos = (w.protos || []).filter((x) => x.id !== pid); save(); return {}; });
+  const grpcCalls = new Map();
+  handle('api:grpc-call', async (a, e) => {
+    a = a || {}; const p = (load().protos || []).find((x) => x.id === a.protoId); if (!p) throw new Error('Import the service\'s .proto file first.');
+    const scope = scopeFor(null, a.environmentId === undefined ? load().activeEnvironment : a.environmentId);
+    let messages; try { messages = JSON.parse(core.resolve(String(a.messagesJson || '{}'), scope)); } catch (err) { throw new Error('The message is not valid JSON: ' + err.message); }
+    const key = String(a.callKey || 'grpc'); const ac = new AbortController(); grpcCalls.set(key, ac);
+    try {
+      const r = await grpc.call({ address: core.resolve(String(a.address || ''), scope), proto: grpc.parseProto(p.text), method: String(a.method || ''), messages: Array.isArray(messages) ? messages : [messages], metadata: (a.metadata || []).map((m) => ({ key: m.key, value: core.resolve(String(m.value || ''), scope), disabled: m.disabled })), deadlineMs: Math.max(100, Math.min(300000, Number(a.deadlineMs) || 30000)), verifyTls: load().settings.verifyTls !== false, signal: ac.signal, onEvent: (ev) => { try { e.sender.send('api:grpc-event', Object.assign({ callKey: key }, ev)); } catch { /* closed */ } } });
+      return { result: r };
+    } finally { grpcCalls.delete(key); }
+  });
+  handle('api:grpc-cancel', (key) => { const ac = grpcCalls.get(String(key || 'grpc')); if (ac) ac.abort(); return {}; });
 
   // Disposable container and SSH host runs. Saved hosts keep only user@host, port and an identity
   // file path (never a key or a passphrase). Logs go to <userData>/api-runs/<id>.log.

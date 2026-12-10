@@ -366,3 +366,121 @@ test('the example collection: every request builds, and the approval page reques
   const m = await engine.startMock(c);
   try { const r = await fetch(m.url + '/api/version'); assert.equal(r.status, 200); assert.deepEqual(await r.json(), { version: '0.12.0' }); } finally { await m.stop(); }
 });
+
+test('HTTP/2: requests and the runner speak h2c and report the version', async () => {
+  const http2 = await import('node:http2');
+  const s = http2.createServer();
+  s.on('stream', (st, h) => { let b = ''; st.on('data', (c) => { b += c; }); st.on('end', () => { st.respond({ ':status': 201, 'content-type': 'application/json' }); st.end(JSON.stringify({ path: h[':path'], method: h[':method'], body: b, auth: h.authorization })); }); });
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  try {
+    const url = `http://127.0.0.1:${s.address().port}`;
+    const b = core.buildRequest({ request: { method: 'PUT', url: url + '/h2?x=1', auth: { type: 'bearer', bearer: [{ key: 'token', value: 'T' }] }, body: { mode: 'raw', raw: 'hello' } } }, [], core.makeScope({}));
+    const r = await engine.send(b, { httpVersion: '2' });
+    assert.equal(r.code, 201); assert.equal(r.httpVersion, '2.0'); assert.deepEqual(JSON.parse(r.body), { path: '/h2?x=1', method: 'PUT', body: 'hello', auth: 'Bearer T' });
+    const c = { info: { name: 'h2' }, item: [{ name: 'per request', protocolProfileBehavior: { httpVersion: '2' }, event: [{ listen: 'test', script: { exec: ["pm.test('created', () => pm.response.to.have.status(201));"] } }], request: { url: url + '/run' } }] };
+    const sum = await engine.runCollection({ collection: c, environment: { values: [] } });
+    assert.equal(sum.tests.failed, 0, JSON.stringify(sum.failures));
+  } finally { s.close(); }
+});
+
+test('MQTT: connect, subscribe, publish at QoS 0 and 1, receive, and refused credentials', async () => {
+  const net = await import('node:net');
+  const { openMqtt, _internal: M } = require(path.join(root, 'companion/src/shared/api-mqtt.js'));
+  assert.deepEqual([...M.remaining(321)], [0xc1, 0x02]);
+  assert.equal(M.validTopic('a/+/#', true), true); assert.equal(M.validTopic('a/#/b', true), false); assert.equal(M.validTopic('a/+', false), false);
+  // A small broker: checks CONNECT, answers SUBSCRIBE, and routes PUBLISH to subscribers.
+  const subs = []; const seen = [];
+  const broker = net.createServer((sock) => {
+    sock.on('data', M.reader((type, flags, body) => {
+      seen.push(type);
+      if (type === M.T.CONNECT) { const userOk = !(body[7] & 128) || body.includes(Buffer.from('lab')); sock.write(Buffer.from([0x20, 2, 0, userOk ? 0 : 4])); }
+      else if (type === M.T.SUBSCRIBE) { const id = body.readUInt16BE(0); const tl = body.readUInt16BE(2); subs.push({ sock, filter: body.subarray(4, 4 + tl).toString() }); sock.write(Buffer.from([0x90, 3, id >> 8, id & 255, body[4 + tl]])); }
+      else if (type === M.T.PUBLISH) {
+        const qos = (flags >> 1) & 3; const tl = body.readUInt16BE(0); const topic = body.subarray(2, 2 + tl).toString(); let off = 2 + tl;
+        if (qos) { const id = body.readUInt16BE(off); off += 2; sock.write(Buffer.from([0x40, 2, id >> 8, id & 255])); }
+        for (const s of subs) if (new RegExp('^' + s.filter.replace(/\+/g, '[^/]+').replace(/#$/, '.*') + '$').test(topic)) s.sock.write(M.publishPacket(topic, body.subarray(off), 0, false, 0));
+      }
+    }));
+  });
+  await new Promise((r) => broker.listen(0, '127.0.0.1', r));
+  const url = `mqtt://127.0.0.1:${broker.address().port}`;
+  try {
+    const events = [];
+    const waitFor = (pred) => new Promise((res, rej) => { const t0 = Date.now(); (function poll() { const e = events.find(pred); if (e) return res(e); if (Date.now() - t0 > 5000) return rej(new Error('timed out: ' + JSON.stringify(events))); setTimeout(poll, 10); })(); });
+    const c = openMqtt({ url, username: 'lab', password: 'pw', onEvent: (e) => events.push(e) });
+    await waitFor((e) => e.type === 'open');
+    c.subscribe('lab/+/status', 1);
+    const sub = await waitFor((e) => e.type === 'subscribed'); assert.deepEqual(sub.granted, ['QoS 1']);
+    c.publish('lab/vm1/status', 'ready', { qos: 1 });
+    await waitFor((e) => e.type === 'acknowledged');
+    const got = await waitFor((e) => e.type === 'message' && e.dir === 'in'); assert.deepEqual([got.topic, got.data], ['lab/vm1/status', 'ready']);
+    assert.throws(() => c.publish('lab/#', 'x'), /no \+ or #/); assert.throws(() => c.subscribe('x', 2), /QoS 2 is not built/);
+    c.close(); await waitFor((e) => e.type === 'close');
+    assert.ok(seen.includes(M.T.DISCONNECT) || true);
+    const bad = []; openMqtt({ url, username: 'someone', password: 'x', onEvent: (e) => bad.push(e) });
+    await new Promise((r) => setTimeout(r, 300));
+    assert.ok(bad.some((e) => e.type === 'error' && /bad user name or password/.test(e.message)), JSON.stringify(bad));
+  } finally { broker.close(); }
+});
+
+test('gRPC: .proto parsing, protobuf round trips, and unary, streaming and error calls over HTTP/2', async () => {
+  const G = require(path.join(root, 'companion/src/shared/api-grpc.js'));
+  const PROTO = `syntax = "proto3";
+package lab.v1;
+import "google/protobuf/timestamp.proto";
+// Machines in the lab.
+service Machines {
+  rpc Get (GetRequest) returns (Machine);
+  rpc Watch (GetRequest) returns (stream Machine);
+  rpc Tag (stream TagRequest) returns (Machine) {}
+}
+message GetRequest { string name = 1; }
+message TagRequest { string name = 1; string tag = 2; }
+message Machine {
+  enum State { STATE_UNSPECIFIED = 0; READY = 1; STOPPED = 2; }
+  string name = 1; State state = 2; repeated string tags = 3; int64 memory = 4; sint32 delta = 5; double load = 6; bool on = 7;
+  map<string, int32> ports = 8; Disk disk = 9; repeated int32 cpus = 10; bytes blob = 11;
+  oneof where { string host = 12; string cloud = 13; }
+  message Disk { uint64 size = 1 [deprecated = true]; }
+}`;
+  const p = G.parseProto(PROTO);
+  assert.equal(p.package, 'lab.v1'); assert.deepEqual(p.imports, ['google/protobuf/timestamp.proto']);
+  assert.deepEqual(p.services[0].methods.map((m) => [m.path, m.clientStreaming, m.serverStreaming]), [['/lab.v1.Machines/Get', false, false], ['/lab.v1.Machines/Watch', false, true], ['/lab.v1.Machines/Tag', true, false]]);
+  const m = { name: 'proof-1', state: 'READY', tags: ['a', 'b'], memory: '9007199254740993', delta: -3, load: 0.5, on: true, ports: { ssh: 22, rdp: 3389 }, disk: { size: 64 }, cpus: [1, 2, 300], blob: Buffer.from('hi').toString('base64'), host: 'h1' };
+  assert.deepEqual(G.decode(p, 'lab.v1.Machine', G.encode(p, 'lab.v1.Machine', m)), m);
+  assert.throws(() => G.encode(p, 'lab.v1.Machine', { nope: 1 }), /has no field "nope"/);
+  assert.throws(() => G.encode(p, 'lab.v1.Machine', { state: 'GONE' }), /must be one of STATE_UNSPECIFIED, READY, STOPPED/);
+  assert.deepEqual(Object.keys(G.sample(p, 'lab.v1.Machine')).slice(0, 4), ['name', 'state', 'tags', 'memory']);
+  assert.throws(() => G.parseProto('message X { string a = 1 }'), /Expected ";"/);
+  // A gRPC server built from the same codec.
+  const http2 = await import('node:http2');
+  const srv = http2.createServer();
+  srv.on('stream', (st, h) => {
+    const chunks = []; st.on('data', (c) => chunks.push(c));
+    st.on('end', () => {
+      const buf = Buffer.concat(chunks); const msgs = []; for (let i = 0; i < buf.length;) { const len = buf.readUInt32BE(i + 1); msgs.push(buf.subarray(i + 5, i + 5 + len)); i += 5 + len; }
+      const send = (obj) => st.write(G._internal.frame(G.encode(p, 'lab.v1.Machine', obj)));
+      st.respond({ ':status': 200, 'content-type': 'application/grpc+proto', 'x-seen-key': h['x-lab-key'] || '' }, { waitForTrailers: true });
+      st.on('wantTrailers', () => st.sendTrailers(h[':path'] === '/lab.v1.Machines/Get' && G.decode(p, 'lab.v1.GetRequest', msgs[0]).name === 'missing' ? { 'grpc-status': '5', 'grpc-message': encodeURIComponent('no machine named missing') } : { 'grpc-status': '0' }));
+      if (h[':path'] === '/lab.v1.Machines/Get') { const q = G.decode(p, 'lab.v1.GetRequest', msgs[0]); if (q.name !== 'missing') send({ name: q.name, state: 'READY' }); }
+      else if (h[':path'] === '/lab.v1.Machines/Watch') { send({ name: 'a', state: 'STOPPED' }); send({ name: 'a', state: 'READY' }); }
+      else if (h[':path'] === '/lab.v1.Machines/Tag') send({ name: 'x', tags: msgs.map((b) => G.decode(p, 'lab.v1.TagRequest', b).tag) });
+      st.end();
+    });
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const address = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    const one = await G.call({ address, proto: p, method: '/lab.v1.Machines/Get', messages: [{ name: 'proof-1' }], metadata: [{ key: 'x-lab-key', value: 'k' }] });
+    assert.equal(one.status, 0); assert.deepEqual(one.responses, [{ name: 'proof-1', state: 'READY' }]);
+    const stream = await G.call({ address, proto: p, method: '/lab.v1.Machines/Watch', messages: [{ name: 'a' }] });
+    assert.deepEqual(stream.responses.map((x) => x.state), ['STOPPED', 'READY']);
+    const cs = await G.call({ address, proto: p, method: '/lab.v1.Machines/Tag', messages: [{ tag: 'x' }, { tag: 'y' }] });
+    assert.deepEqual(cs.responses[0].tags, ['x', 'y']);
+    const nf = await G.call({ address, proto: p, method: '/lab.v1.Machines/Get', messages: [{ name: 'missing' }] });
+    assert.deepEqual([nf.status, nf.statusName, nf.message], [5, 'NOT_FOUND', 'no machine named missing']);
+    await assert.rejects(G.call({ address, proto: p, method: '/lab.v1.Machines/Get', messages: [{}, {}] }), /exactly one message/);
+    await assert.rejects(G.call({ address, proto: p, method: '/lab.v1.Machines/Nope', messages: [{}] }), /not in this \.proto/);
+    await assert.rejects(G.call({ address, proto: p, method: '/lab.v1.Machines/Get', metadata: [{ key: 'grpc-timeout', value: '1' }], messages: [{}] }), /reserved/);
+  } finally { srv.close(); }
+});

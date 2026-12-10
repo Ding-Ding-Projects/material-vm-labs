@@ -9,6 +9,7 @@
 //  - openSocket / openSse     WebSocket and server-sent events sessions
 const http = require('node:http');
 const https = require('node:https');
+const http2 = require('node:http2');
 const zlib = require('node:zlib');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -72,7 +73,42 @@ function bodyBuffer(body) {
   if (body.kind === 'file') { const src = Array.isArray(body.file) ? body.file[0] : body.file; if (!src || !fs.existsSync(src)) throw new Error(`The body file "${src || ''}" does not exist.`); return fs.readFileSync(src); }
   return null;
 }
+// HTTP/2 (opts.httpVersion '2'): one session per request, h2 over TLS or h2c in the clear.
+function once2(method, url, headers, buf, opts) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url);
+    if (!/^https?:$/.test(u.protocol)) return reject(new Error('HTTP/2 needs an http or https address.'));
+    const t = { start: process.hrtime.bigint() }; const ms = (a, b) => (a && b ? Number(b - a) / 1e6 : 0);
+    const session = http2.connect(u.origin, { rejectUnauthorized: opts.verifyTls !== false, ca: opts.ca, cert: opts.cert, key: opts.key });
+    const fail = (e) => { try { session.destroy(); } catch { /* gone */ } reject(e); };
+    session.on('error', (e) => fail(/ALPN|protocol/i.test(e.message) ? new Error('The server did not agree to HTTP/2: ' + e.message) : e));
+    session.on('connect', () => { t.tcp = process.hrtime.bigint(); });
+    const h = { ':method': method, ':path': u.pathname + u.search };
+    for (const [k, v] of Object.entries(headers)) if (!/^(host|connection|keep-alive|transfer-encoding|upgrade|proxy-connection)$/i.test(k)) h[k.toLowerCase()] = v;
+    const req = session.request(h);
+    const timer = setTimeout(() => fail(new Error(`No answer within ${(opts.timeoutMs || LIMITS.timeoutMs) / 1000} seconds.`)), opts.timeoutMs || LIMITS.timeoutMs);
+    if (opts.signal) { if (opts.signal.aborted) fail(new Error('Cancelled.')); opts.signal.addEventListener('abort', () => fail(new Error('Cancelled.')), { once: true }); }
+    let resHeaders = {};
+    req.on('response', (hh) => { t.first = process.hrtime.bigint(); resHeaders = hh; });
+    const parts = []; let size = 0;
+    req.on('data', (c) => { size += c.length; if (size > LIMITS.bodyBytes) return fail(new Error('The response is larger than 50 MB.')); parts.push(c); });
+    req.on('error', fail);
+    req.on('end', () => {
+      clearTimeout(timer); t.end = process.hrtime.bigint();
+      let raw = Buffer.concat(parts); const enc = String(resHeaders['content-encoding'] || '').toLowerCase();
+      try { if (enc === 'gzip') raw = zlib.gunzipSync(raw); else if (enc === 'deflate') raw = zlib.inflateSync(raw); else if (enc === 'br') raw = zlib.brotliDecompressSync(raw); } catch { /* keep the bytes */ }
+      const code = Number(resHeaders[':status']) || 0;
+      const plain = Object.fromEntries(Object.entries(resHeaders).filter(([k]) => !k.startsWith(':')));
+      const sock = session.socket;
+      const tls = sock && sock.getPeerCertificate ? (() => { try { const c = sock.getPeerCertificate(); return c && c.subject ? { subject: c.subject.CN, issuer: c.issuer && (c.issuer.O || c.issuer.CN), validTo: c.valid_to, protocol: sock.getProtocol && sock.getProtocol(), alpn: sock.alpnProtocol, authorized: sock.authorized } : null; } catch { return null; } })() : null;
+      session.close();
+      resolve({ code, status: http.STATUS_CODES[code] || '', httpVersion: '2.0', headers: Object.entries(plain).flatMap(([k, v]) => [].concat(v).map((x) => ({ key: k, value: String(x) }))), rawHeaders: plain, buffer: raw, wireSize: size, timings: { dns: 0, tcp: ms(t.start, t.tcp), tls: 0, firstByte: ms(t.tcp || t.start, t.first), download: ms(t.first, t.end), total: ms(t.start, t.end) }, remote: sock && sock.remoteAddress ? { address: sock.remoteAddress, port: sock.remotePort } : null, tls });
+    });
+    if (buf) req.end(buf); else req.end();
+  });
+}
 function once(method, url, headers, buf, opts) {
+  if (opts.httpVersion === '2') return once2(method, url, headers, buf, opts);
   return new Promise((resolve, reject) => {
     const u = new URL(url);
     if (!/^https?:$/.test(u.protocol)) return reject(new Error(`The ${u.protocol} scheme is not sent here; use the WebSocket or server-sent events tab.`));
@@ -282,7 +318,7 @@ async function runCollection(opts) {
           if (built.missing.length) exec.logs.push({ level: 'warn', text: 'Not defined: ' + built.missing.map((m) => '{{' + m + '}}').join(', ') });
           exec.request = { method: built.method, url: built.url };
           const digest = built.needs === 'digest-challenge' ? Object.fromEntries(Object.entries(core.authParams(built.auth)).map(([k, v]) => [k, core.resolve(v, core.makeScope({ environment: env.values, collection: collVars, globals }))])) : null;
-          const res = await send(built, Object.assign({ jar, signal: opts.signal, digestAuth: digest }, opts.sendOpts));
+          const res = await send(built, Object.assign({ jar, signal: opts.signal, digestAuth: digest }, opts.sendOpts, item.protocolProfileBehavior && item.protocolProfileBehavior.httpVersion ? { httpVersion: item.protocolProfileBehavior.httpVersion } : {}));
           summary.requests.total++;
           exec.response = { code: res.code, status: res.status, time: res.time, size: res.size.body, headers: res.headers, body: res.body != null ? res.body.slice(0, 200000) : null, contentType: res.contentType };
           summary.responseTimes.push(res.time);
@@ -407,8 +443,7 @@ function openSse(url, { headers = {}, onEvent, verifyTls }) {
 }
 // gRPC and MQTT are listed so people see them, with the reason they cannot be sent yet.
 const UNAVAILABLE_PROTOCOLS = {
-  grpc: 'gRPC needs HTTP/2 framing with protobuf descriptors; it is not built yet. Use grpcurl alongside this tool for now.',
-  mqtt: 'MQTT needs a broker client that is not built yet.',
+  grpc: 'Server reflection is not built yet; import the service\'s .proto file in the gRPC tab instead. Imports of other .proto files and compressed messages are not read either.',
   socketio: 'Socket.IO needs its own framing on top of WebSocket; it is not built yet. Plain WebSocket works.'
 };
 

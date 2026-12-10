@@ -41,6 +41,7 @@ export function parseArgs(argv) {
     else if (t === '--bail') o.bail = true;
     else if (t === '-k' || t === '--insecure') o.verifyTls = false;
     else if (t === '--ignore-redirects') o.followRedirects = false;
+    else if (t === '--http2') o.httpVersion = '2';
     else if (t === '--env-var') o.envVars.push(val());
     else if (t === '--global-var') o.globalVars.push(val());
     else if (t === '--no-scripts') o.scripts = false;
@@ -78,7 +79,7 @@ export async function main(argv, io = { out: process.stdout, err: process.stderr
     const live = o.reporters.includes('cli');
     const sum = await engine.runCollection({
       collection, environment: env, globals, data, iterations: o.iterations || data.length || 1, delayMs: o.delayMs, folder: o.folder, bail: o.bail, signal: ac.signal,
-      sendOpts: { verifyTls: o.verifyTls, followRedirects: o.followRedirects !== false, timeoutMs: o.timeoutMs || 30000 },
+      sendOpts: { verifyTls: o.verifyTls, followRedirects: o.followRedirects !== false, timeoutMs: o.timeoutMs || 30000, httpVersion: o.httpVersion || '1.1' },
       onEvent: live ? (e) => { if (e.type === 'request') { const x = e.exec; io.out.write(`→ ${x.path}${x.response ? `  ${x.response.code} ${x.response.time} ms` : ''}${x.error ? '  ! ' + x.error : ''}\n`); for (const t of x.tests) io.out.write(`  ${t.skipped ? '-' : t.passed ? '✓' : '✗'} ${t.name}${t.passed ? '' : ' — ' + t.error}\n`); } } : null
     });
     if (live) io.out.write('\n' + engine.cliReport(sum).split('\n').slice(-((sum.failures.length ? sum.failures.length + 2 : 0) + (sum.stopped ? 4 : 3))).join('\n'));

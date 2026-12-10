@@ -32,6 +32,9 @@ First public release of Material VM Labs.
   an SSH host, built and disposed of on demand, with a timestamped log file for every step.
 - The app's own Postman collection (`collections/`) covers every HTTP API it serves or calls and ships as
   the read-only example collection of the API running machine, with Make a copy.
+- The API running machine speaks HTTP/2 (per request or for all), gRPC from imported .proto files
+  (unary and every streaming kind, status and trailers) and MQTT 3.1.1 (subscribe and publish at QoS 0
+  and 1).
 - The Ollama tool installs Ollama on Windows in six checked steps: the official OllamaSetup.exe from
   Ollama's latest GitHub release runs only when its SHA-256 matches the published digest and its
   signature is Ollama's; it installs per user, starts Ollama and checks its API.

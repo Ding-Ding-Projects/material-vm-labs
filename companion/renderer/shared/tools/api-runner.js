@@ -112,7 +112,7 @@
     }
 
     // ---------- request editor ----------
-    const TABS = [['params', 'Params'], ['auth', 'Authorization'], ['headers', 'Headers'], ['body', 'Body'], ['scripts', 'Scripts'], ['socket', 'WebSocket and events'], ['settings', 'Settings']];
+    const TABS = [['params', 'Params'], ['auth', 'Authorization'], ['headers', 'Headers'], ['body', 'Body'], ['scripts', 'Scripts'], ['socket', 'WebSocket, events and MQTT'], ['grpc', 'gRPC'], ['settings', 'Settings']];
     function drawEditor() {
       const el = X('editor');
       if (!S.coll) { el.innerHTML = '<p class="small">Choose or import a collection to start.</p>'; return; }
@@ -170,17 +170,50 @@ ${b.mode === 'graphql' ? `<label class="ar-field"><span>Query</span><textarea cl
         el.innerHTML = `<p class="small">Open a WebSocket (ws:// or wss://) or a server-sent events stream (http:// or https://) at the address above. Variables are filled in from the active environment.</p>
 <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-a="ws-open">${S.sid ? 'Close' : 'Connect WebSocket'}</button><button type="button" class="btn" data-a="sse-open">${S.sid ? 'Close' : 'Listen to events'}</button></div>
 <div class="row" style="gap:8px"><input class="ar-in" data-f="wsmsg" aria-label="Message to send" placeholder="Message"><button type="button" class="btn" data-a="ws-send"${S.sid ? '' : ' disabled'}>Send message</button></div>
+<details${S.sockKind === 'mqtt' ? ' open' : ''}><summary>MQTT (mqtt:// or mqtts:// in the address above)</summary>
+<div class="ar-grid2"><label class="ar-field"><span>Client ID</span><input class="ar-in" data-mq="clientId" placeholder="made up when empty"></label><label class="ar-field"><span>User name</span><input class="ar-in" data-mq="username"></label><label class="ar-field"><span>Password</span><input class="ar-in" type="password" autocomplete="off" data-mq="password" placeholder="{{brokerPassword}}"></label></div>
+<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-a="mqtt-open">${S.sid && S.sockKind === 'mqtt' ? 'Disconnect' : 'Connect to the broker'}</button></div>
+<div class="row" style="gap:8px;flex-wrap:wrap"><input class="ar-in" style="flex:1 1 180px" data-mq="topic" aria-label="Topic or topic filter" placeholder="lab/+/status"><select class="ar-sel" style="width:auto" data-mq="qos" aria-label="Quality of service"><option value="0">QoS 0</option><option value="1">QoS 1</option></select><label class="small"><input type="checkbox" data-mq="retain"> Retain</label><button type="button" class="btn sm" data-a="mqtt-sub"${S.sockKind === 'mqtt' && S.sid ? '' : ' disabled'}>Subscribe</button><button type="button" class="btn sm" data-a="mqtt-pub"${S.sockKind === 'mqtt' && S.sid ? '' : ' disabled'}>Publish the message</button></div>
+<p class="small">QoS 2 and MQTT 5 properties are not built yet.</p></details>
 <pre class="ar-pre ar-log" data-x="socklog">${esc(S.sockLines.join('\n') || 'No messages yet.')}</pre>
-${Object.entries(S.st.meta.unavailable).map(([k, v]) => `<p class="ar-unavail"><strong>${esc(k === 'grpc' ? 'gRPC' : k === 'mqtt' ? 'MQTT' : 'Socket.IO')}:</strong> ${esc(v)}</p>`).join('')}`;
+${Object.entries(S.st.meta.unavailable).map(([k, v]) => `<p class="ar-unavail"><strong>${esc(k === 'grpc' ? 'gRPC' : 'Socket.IO')}:</strong> ${esc(v)}</p>`).join('')}`;
+      } else if (S.tab === 'grpc') {
+        drawGrpc(el); return;
       } else if (S.tab === 'settings') {
         const s = S.st.settings;
         el.innerHTML = `<label class="switch-row"><span>Check TLS certificates</span><input type="checkbox" role="switch" data-set="verifyTls"${s.verifyTls !== false ? ' checked' : ''}></label>${s.verifyTls === false ? '<p class="ar-unavail">TLS checking is off: every send trusts any certificate.</p>' : ''}
+<label class="ar-field"><span>HTTP version for every request</span><select class="ar-sel" data-set="httpVersion"><option value="1.1"${s.httpVersion !== '2' ? ' selected' : ''}>HTTP/1.1</option><option value="2"${s.httpVersion === '2' ? ' selected' : ''}>HTTP/2</option></select></label>
+<label class="ar-field"><span>HTTP version for this request</span><select class="ar-sel" data-f="reqhttp"><option value="">Use the app setting</option><option value="1.1"${(S.item.protocolProfileBehavior || {}).httpVersion === '1.1' ? ' selected' : ''}>HTTP/1.1</option><option value="2"${(S.item.protocolProfileBehavior || {}).httpVersion === '2' ? ' selected' : ''}>HTTP/2</option></select></label>
 <label class="switch-row"><span>Follow redirects</span><input type="checkbox" role="switch" data-set="followRedirects"${s.followRedirects !== false ? ' checked' : ''}></label>
 <label class="switch-row"><span>Run trusted scripts</span><input type="checkbox" role="switch" data-set="runScripts"${s.runScripts !== false ? ' checked' : ''}></label>
 <label class="ar-field"><span>Timeout (seconds)</span><input class="ar-in" type="number" min="1" max="300" data-set="timeoutMs" value="${Math.round((s.timeoutMs || 30000) / 1000)}"></label>
 <p class="small">These settings apply to every request in this app. Cookies kept: ${S.st.cookies.length}. <button type="button" class="btn sm" data-a="clear-cookies">Clear cookies</button></p>`;
       }
     }
+
+    // ---------- gRPC ----------
+    async function drawGrpc(el) {
+      const G = S.grpc = S.grpc || { protoId: null, method: '', msg: '', result: null, busy: false, stream: [] };
+      const r = await api.protos(); const protos = r.ok ? r.protos : [];
+      if (!G.protoId && protos[0]) G.protoId = protos[0].id;
+      const p = protos.find((x) => x.id === G.protoId);
+      const methods = p ? p.services.flatMap((sv) => sv.methods) : [];
+      if (p && !methods.some((m) => m.path === G.method)) { G.method = methods[0] ? methods[0].path : ''; G.msg = ''; }
+      const m = methods.find((x) => x.path === G.method);
+      if (m && !G.msg) G.msg = JSON.stringify(m.clientStreaming ? [m.sample || {}] : m.sample || {}, null, 2);
+      const res = G.result;
+      el.innerHTML = `<p class="small">Calls a gRPC service over HTTP/2 from its .proto file. The address above is the server, http:// for plain text or https:// for TLS; Headers are sent as metadata. ${esc(S.st.meta.unavailable.grpc || '')}</p>
+<div class="row" style="gap:8px;flex-wrap:wrap"><select class="ar-sel" style="flex:1 1 200px" data-g="proto" aria-label=".proto file">${protos.length ? protos.map((x) => `<option value="${esc(x.id)}"${x.id === G.protoId ? ' selected' : ''}>${esc(x.name)}${x.error ? ' (cannot be read)' : ''}</option>`).join('') : '<option value="">No .proto files yet</option>'}</select><button type="button" class="btn sm" data-a="proto-import">Import a .proto file</button>${p ? '<button type="button" class="btn sm danger" data-a="proto-remove">Remove…</button>' : ''}</div>
+<div data-x="protoimp" hidden><textarea class="ar-ta" data-g="prototext" aria-label=".proto file text" spellcheck="false" placeholder='syntax = "proto3";'></textarea><div class="row" style="gap:8px"><button type="button" class="btn sm" data-a="proto-file">Open a file…</button><button type="button" class="btn sm primary" data-a="proto-save">Add</button></div></div>
+${p && p.error ? `<p class="ar-unavail">${esc(p.error)}</p>` : ''}
+${p && p.imports && p.imports.length ? `<p class="ar-unavail">Imports are not read: ${esc(p.imports.join(', '))}. Types from them cannot be used.</p>` : ''}
+${methods.length ? `<label class="ar-field"><span>Method</span><select class="ar-sel" data-g="method">${methods.map((x) => `<option value="${esc(x.path)}"${x.path === G.method ? ' selected' : ''}>${esc(x.path)}${x.clientStreaming || x.serverStreaming ? ' (' + [x.clientStreaming ? 'client stream' : '', x.serverStreaming ? 'server stream' : ''].filter(Boolean).join(', ') + ')' : ''}</option>`).join('')}</select></label>` : ''}
+${m && m.missing.length ? `<p class="ar-unavail">${esc(m.missing.join(' '))}</p>` : ''}
+${m ? `<label class="ar-field"><span>${m.clientStreaming ? 'Messages (a JSON list, one per message)' : 'Message (JSON)'}</span><textarea class="ar-ta" data-g="msg" spellcheck="false">${esc(G.msg)}</textarea></label>
+<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" data-a="grpc-call">${G.busy ? 'Cancel' : 'Invoke'}</button><button type="button" class="btn sm" data-a="grpc-sample">Reset to every field</button></div>` : ''}
+${res ? (res.error ? `<p class="ar-unavail">${esc(res.error)}</p>` : `<div class="ar-chips"><span class="ar-chip ${res.status === 0 ? 'ok' : 'bad'}">${esc(res.status + ' ' + res.statusName)}</span><span class="ar-chip">${esc(res.time)} ms</span><span class="ar-chip">${res.responses.length} message${res.responses.length === 1 ? '' : 's'}</span></div>${res.message ? `<p class="ar-unavail">${esc(res.message)}</p>` : ''}<pre class="ar-pre">${esc(res.responses.map((x) => JSON.stringify(x, null, 2)).join('\n\n') || 'No messages.')}</pre><p class="small">Trailers</p><pre class="ar-pre">${esc(Object.entries(res.trailers).map(([k, v]) => k + ': ' + v).join('\n'))}</pre>`) : ''}`;
+    }
+    offs.push(api.onGrpcEvent ? api.onGrpcEvent((e) => { if (e.type === 'message' && e.dir === 'in' && S.grpc) S.grpc.stream.push(e.data); }) : () => {});
 
     // ---------- response ----------
     function drawResponse() {
@@ -325,7 +358,7 @@ ${cur ? `<label class="ar-field"><span>Name</span><input class="ar-in" data-f="e
     offs.push(api.onRunEvent((e) => { if (e.type === 'request') { S.runLines.push(e.exec); drawRunner(); } }));
     offs.push(api.onRemoteEvent((e) => { if (e.type === 'start') S.logId = e.runId; if (e.type === 'line') { S.remoteLines.push(`${e.line.at.slice(11, 19)} [${e.line.phase}] ${e.line.text}`); const pre = X('rlog'); if (pre) { pre.textContent = S.remoteLines.slice(-400).join('\n'); pre.scrollTop = pre.scrollHeight; } else drawRemote(); } }));
     offs.push(api.onMockHit((h) => { if (S.coll && h.collectionId === S.coll.id) { (S.mockHits = S.mockHits || []).push(h); drawMock(); } }));
-    offs.push(api.onSocketEvent((e) => { if (e.sid !== S.sid) return; S.sockLines.push(`+${(e.at / 1000).toFixed(2)}s ${e.type === 'message' ? (e.dir === 'out' ? '→ ' : '← ') + (e.event && e.event !== 'message' ? '[' + e.event + '] ' : '') + e.data : e.type + (e.message ? ': ' + e.message : '') + (e.code ? ' ' + e.code : '')}`); if (e.type === 'close' || e.type === 'error') S.sid = null; if (S.tab === 'socket' && S.item) drawTab(); }));
+    offs.push(api.onSocketEvent((e) => { if (e.sid !== S.sid) return; S.sockLines.push(`+${(e.at / 1000).toFixed(2)}s ${e.type === 'message' ? (e.dir === 'out' ? '→ ' : '← ') + (e.topic ? e.topic + ' ' : '') + (e.event && e.event !== 'message' ? '[' + e.event + '] ' : '') + e.data : e.type === 'subscribed' ? 'subscribed ' + (e.topics || []).join(', ') + ' (' + e.granted.join(', ') + ')' : e.type + (e.message ? ': ' + e.message : '') + (e.code ? ' ' + e.code : '')}`); if (e.type === 'close' || e.type === 'error') S.sid = null; if (S.tab === 'socket' && S.item) drawTab(); }));
 
     root.addEventListener('click', async (ev) => {
       const b = ev.target.closest('button,[data-target]'); if (!b || !root.contains(b)) return;
@@ -383,8 +416,30 @@ ${cur ? `<label class="ar-field"><span>Name</span><input class="ar-in" data-f="e
         case 'oauth2-forget': await api.oauth2Forget({ collectionId: S.coll.id, itemId: S.item.id }); X('tok').textContent = 'Forgotten.'; return;
         case 'ws-open': case 'sse-open': {
           if (S.sid) { await api.socketClose(S.sid); S.sid = null; return drawTab(); }
-          S.sockLines = []; const r = await api.socketOpen({ kind: a === 'sse-open' ? 'sse' : 'ws', url: urlRaw(S.item.request.url), headers: S.item.request.header || [] });
+          S.sockLines = []; S.sockKind = a === 'sse-open' ? 'sse' : 'ws'; const r = await api.socketOpen({ kind: S.sockKind, url: urlRaw(S.item.request.url), headers: S.item.request.header || [] });
           if (!r.ok) { S.sockLines.push(r.error); } else S.sid = r.sid; return drawTab();
+        }
+        case 'proto-import': { const d = X('tabbody').querySelector('[data-x="protoimp"]'); d.hidden = !d.hidden; if (!d.hidden) d.querySelector('textarea').focus(); return; }
+        case 'proto-file': { const f = await api.openFile({}); if (!f.ok) return toast(f.error); if (!f.cancelled) { X('tabbody').querySelector('[data-g="prototext"]').value = f.text; S.protoName = f.name; } return; }
+        case 'proto-save': { const r = await api.protoAdd({ text: X('tabbody').querySelector('[data-g="prototext"]').value, name: S.protoName }); if (!r.ok) return toast(r.error); S.grpc.protoId = r.id; S.grpc.method = ''; S.grpc.msg = ''; S.protoName = null; return drawTab(); }
+        case 'proto-remove': { const ok = window.MVLSuperConfirm ? await window.MVLSuperConfirm.ask({ action: 'Remove this .proto file', affected: 'Only the imported file is removed from this app.', anchor: b }) : false; if (!ok) return; await api.protoRemove(S.grpc.protoId); S.grpc.protoId = null; S.grpc.method = ''; S.grpc.msg = ''; return drawTab(); }
+        case 'grpc-sample': S.grpc.msg = ''; return drawTab();
+        case 'grpc-call': {
+          const G = S.grpc; if (G.busy) { await api.grpcCancel('ui'); return; }
+          G.msg = X('tabbody').querySelector('[data-g="msg"]').value; G.busy = true; G.result = null; G.stream = []; drawTab();
+          const r = await api.grpcCall({ protoId: G.protoId, method: G.method, address: urlRaw(S.item.request.url), messagesJson: G.msg, metadata: S.item.request.header || [], callKey: 'ui' });
+          G.busy = false; G.result = r.ok ? r.result : { error: r.error }; return drawTab();
+        }
+        case 'mqtt-open': {
+          if (S.sid) { await api.socketClose(S.sid); S.sid = null; S.sockKind = null; return drawTab(); }
+          const v = (k) => X('tabbody').querySelector(`[data-mq="${k}"]`).value;
+          S.sockLines = []; S.sockKind = 'mqtt'; const r = await api.socketOpen({ kind: 'mqtt', url: urlRaw(S.item.request.url), clientId: v('clientId'), username: v('username'), password: v('password') });
+          if (!r.ok) S.sockLines.push(r.error); else S.sid = r.sid; return drawTab();
+        }
+        case 'mqtt-sub': case 'mqtt-pub': {
+          const el = X('tabbody'); const v = (k) => el.querySelector(`[data-mq="${k}"]`); const msg = el.querySelector('[data-f="wsmsg"]');
+          const r = a === 'mqtt-sub' ? await api.socketSubscribe({ sid: S.sid, topic: v('topic').value, qos: v('qos').value }) : await api.socketSend({ sid: S.sid, topic: v('topic').value, data: msg.value, qos: v('qos').value, retain: v('retain').checked });
+          if (!r.ok) toast(r.error); return;
         }
         case 'ws-send': { const i = X('tabbody').querySelector('[data-f="wsmsg"]'); const r = await api.socketSend({ sid: S.sid, data: i.value }); if (!r.ok) toast(r.error); else i.value = ''; return; }
         case 'copy-body': try { await navigator.clipboard.writeText(S.response.body || ''); toast('Copied'); } catch { toast('The clipboard is not available here.'); } return;
@@ -444,7 +499,10 @@ ${cur ? `<label class="ar-field"><span>Name</span><input class="ar-in" data-f="e
       if (t.dataset.auth && t.tagName === 'SELECT') { t.dispatchEvent(new Event('input', { bubbles: true })); return; }
       if (t.dataset.kv && t.type === 'checkbox') { const row = kvList(t.dataset.kv)[Number(t.dataset.i)]; if (row) { row.disabled = !t.checked; syncQuery(t.dataset.kv); markDirty(); } return; }
       if (t.dataset.a === 'env') { await api.setActiveEnvironment(t.value || null); return refresh(true); }
-      if (t.dataset.set) { const s = Object.assign({}, S.st.settings); s[t.dataset.set] = t.type === 'checkbox' ? t.checked : Number(t.value) * 1000; const r = await api.saveSettings(s); if (!r.ok) toast(r.error); await refresh(true); return; }
+      if (t.dataset.g === 'proto') { S.grpc.protoId = t.value; S.grpc.method = ''; S.grpc.msg = ''; return drawTab(); }
+      if (t.dataset.g === 'method') { S.grpc.method = t.value; S.grpc.msg = ''; return drawTab(); }
+      if (t.dataset.f === 'reqhttp') { S.item.protocolProfileBehavior = Object.assign({}, S.item.protocolProfileBehavior); if (t.value) S.item.protocolProfileBehavior.httpVersion = t.value; else delete S.item.protocolProfileBehavior.httpVersion; markDirty(); return; }
+      if (t.dataset.set) { const s = Object.assign({}, S.st.settings); s[t.dataset.set] = t.type === 'checkbox' ? t.checked : t.tagName === 'SELECT' ? t.value : Number(t.value) * 1000; const r = await api.saveSettings(s); if (!r.ok) toast(r.error); await refresh(true); return; }
       if (t.dataset.snip) { S.snip[t.dataset.snip] = t.checked; view[t.dataset.snip === 'comments' ? 'snipComments' : 'snipKeep'] = t.checked; saveView(); return drawSnippets(); }
       if (t.dataset.a === 'keep-image') { view.keepImage = t.checked; saveView(); return; }
       if (t.dataset.run) { view[t.dataset.run] = t.type === 'checkbox' ? t.checked : Number(t.value); saveView(); return; }
