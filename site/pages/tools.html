@@ -19,6 +19,8 @@
     <li>Writing files beside the original (Base64 toolkit, Same folder): a web page cannot write into your folders, so results are saved as downloads instead.</li>
     <li>The unlock ladder for toy locks: the apps grade it in their main process, which a static site does not have. The waiting clock still works.</li>
     <li>School mode across apps: on the site it applies to this browser only, because the shared record lives in the apps' data folder.</li>
+    <li>Scheduled settings that follow an HTTPS API or a Home Assistant entity: those sources are read by the apps' main process, which keeps the token in the operating-system credential store. Rules on this browser's own clock work here.</li>
+    <li>The API running machine reaches other sites only when they allow it (CORS), and gRPC, MQTT, mock servers and container or SSH runs need the desktop app.</li>
     <li>Saving lock and authenticator secrets in the operating-system credential store: the site keeps them in this browser's local storage and says so.</li>
   </ul>
   <p class="small">To start over, clear this site's data in your browser. That removes every setting, lock, notification and saved colour the site keeps.</p>

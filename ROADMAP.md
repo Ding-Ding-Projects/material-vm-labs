@@ -75,20 +75,20 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 ### Language and wording
 - [ ] Personal-vocabulary JSON upload and drop in every app and on the site (in progress: size limits and the TUI remain; the Guest Setup app now uses the wording the manager applied, carried in the seed of a Windows machine created for you; a phrase written in several cases no longer capitalises a lowercase word)
 - [x] English, Cantonese and bilingual modes (three desktop apps and the site; only text in the phrase tables is translated; a 2026-12-03 source scan found 2,415 visible strings without Cantonese and added 2,257 phrases and 41 rules, leaving 176 names, keys and run-time fragments; no test yet checks app string coverage)
-- [ ] Playfulness level and dialog emoji (in progress: built in the three desktop apps; not on the site)
-- [ ] School mode (in progress: PIN or password unlock in the three desktop apps; passkey unlock unavailable; not on the site)
-- [ ] Spoken narration (in progress: built in the three desktop apps; no screen-reader detection; not on the site)
+- [ ] Playfulness level and dialog emoji (in progress: built in the three desktop apps and on the site's Tools page; not checked in a packaged build)
+- [ ] School mode (in progress: PIN or password unlock in the three desktop apps, and on the site for this browser only; passkey unlock unavailable)
+- [ ] Spoken narration (in progress: built in the three desktop apps and on the site with Web Speech voices; no screen-reader detection)
 - [ ] Action sounds with a Settings switch (in progress)
-- [x] Scheduled settings (local rules, HTTPS API and Home Assistant sources in the three desktop apps; not on the site)
-- [ ] Focus and low-stimulation modes (in progress: all five switches built in the three desktop apps; not on the site)
-- [ ] Dim sum surprise (in progress: built in the three desktop apps; does not check for errors, updates or running tasks; not on the site)
+- [x] Scheduled settings (local rules, HTTPS API and Home Assistant sources in the three desktop apps; local rules on the site, where the HTTPS and Home Assistant sources say they need the desktop app)
+- [ ] Focus and low-stimulation modes (in progress: all five switches built in the three desktop apps and on the site; not checked in a packaged build)
+- [ ] Dim sum surprise (in progress: built in the three desktop apps and on the site from the public catalogue; does not check for errors, updates or running tasks)
 
 ### Look and feel
 - [ ] Material 3 design with a per-screen component record (in progress)
 - [ ] Motion with a full reduced-motion path and install animations (in progress)
 - [ ] Appearance editor (in progress: theme, seed colour, motion and animation timing)
 - [ ] Full colour picker (in progress: one shared picker for every colour choice in the three apps and the site, any seed colour with the full scheme generated on the device, the animated rainbow in every picker including the seed; not checked in a packaged build)
-- [ ] Logo choice (in progress: presets and custom image in the three desktop apps; in-page logo only, not the window or installer icon; not on the site)
+- [ ] Logo choice (in progress: presets and custom image in the three desktop apps; in-page logo only, not the window or installer icon; on the site too)
 - [ ] Panels that fit, resize and move (in progress)
 - [ ] Soft glass redesign of every app screen and the site: design boards done (design/canvases/10-soft-glass, 42 boards, new default colour Lagoon cyan); documentation site rebuilt to it; the apps' shared layer (colour field, glass surfaces, shell, palette, menus, notifications, common components and the Lagoon default) is built in the source in `companion/renderer/shared/glass.css`; the manager's screens (machine cards in every state, machine page, create sheet, domain controller wizard, runners, receipts, media, settings and phone layouts) are built in the source in `companion/renderer/shared/glass-screens.css` and checked in headless Chrome with stubbed data; the Running operations panel (icon header, per-operation cards with segmented step bars from real step lines and the output tail) and the Media card grid follow the OperationsMedia board, in `companion/renderer/manager/operations.js`, `media-view.js` and `ops-media.css`, checked in headless Chrome with stubbed data; the UglyFixes board's six spots (Settings icon section index with scroll-spy, named colour swatches, the credential disclosure as a tonal button and no empty cards; the page search hidden from an icon button in its field; the GitHub sign-in chip and Receipts toolbar with icons and real counts; wizard steps with icons, checks and a progress bar; coloured first-run welcome tiles in a card that fits its content in all three apps) are built and checked in headless Chrome with stubbed data; the build and documentation app screens are not yet rebuilt to it
 - [ ] Material Symbols icons everywhere: a bundled, pinned 186-icon subset of Material Symbols Rounded in the three apps and the documentation site, shape badges for each system (no vendor logos), the Tools window rebuilt as a grid of tool tiles with group rail and search, quick actions and live quick toggles in the command palette with each page listed once, and icon quick buttons and pin and lock switch rows in the right-click menu (built in the source and checked in headless Chrome with stubbed data at 1440 and 390 px, light and dark; not yet checked in a packaged Windows build or with a screen reader)
@@ -105,7 +105,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Tabs: every-tab-open, docking, New tab catalog, search and bulk close (in progress)
 - [ ] Search with a regex builder, then a complete regex workbench (in progress)
 - [ ] Command palette on `Ctrl+Shift+F` in every app (in progress: shipped on the site)
-- [ ] Context menus with shortcuts (in progress: built in the three desktop apps with a filter field and regex builder; standalone shortcuts not checked everywhere; not on the site)
+- [ ] Context menus with shortcuts (in progress: built in the three desktop apps with a filter field and regex builder; on every site page too; standalone shortcuts not checked everywhere)
 - [ ] Live controls in lists and results (in progress)
 - [ ] Guided forms and info buttons (in progress: in all three desktop apps, including the build controls, docs search and article actions, and the build and docs Settings dialog; not on the site)
 - [ ] Explained settings and quick entry (in progress: provenance in all three desktop apps; one Language pointer in the build and docs apps; more pointers and the site unbuilt)
@@ -113,13 +113,13 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 ### Safety and confirmation
 - [x] Two-key confirmation for every destructive action (apps: both keys and the slide; TUI: press 1, 2, then Enter; command line: `--yes` on rm and reset; nothing is typed)
 - [ ] Long operations with real progress, recovery help and re-sign-in (in progress)
-- [ ] Element locks, unlock ladder and support tickets (in progress: built in the three desktop apps with the ladder graded in the main process; not on the site)
-- [ ] Built-in authenticator and QR pairing (in progress: built in the three desktop apps; QR image import depends on the platform barcode detector; not on the site)
+- [ ] Element locks, unlock ladder and support tickets (in progress: built in the three desktop apps with the ladder graded in the main process; toy locks on the site use browser storage and have no unlock ladder, which needs a main process)
+- [ ] Built-in authenticator and QR pairing (in progress: built in the three desktop apps; on the site in browser storage; QR image import depends on the platform barcode detector)
 - [x] No paywalls or nagging
 
 ### Records, history and messages
 - [ ] Notifications and notification centre (in progress)
-- [ ] Local history with undo (in progress: settings history in the three desktop apps; machine and receipt changes are not recorded; not on the site)
+- [ ] Local history with undo (in progress: settings history in the three desktop apps and on the site; machine and receipt changes are not recorded)
 - [ ] Export everything (in progress: CLI `--json` and JSON receipts)
 - [ ] Bulk actions (in progress: manager machines and receipts, notifications and tab closing in all three apps; media, runners and the site remain)
 - [ ] Changelog viewer (in progress: built in the three desktop apps; the changelog has one unreleased section)
@@ -142,7 +142,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 ### Documentation site
 - [ ] GitHub Pages documentation site with interactive walkthroughs and a site equivalent for every feature (in progress)
 - [ ] Soft glass documentation site: Lagoon cyan, glass panels over a drifting colour field, home with download area, feature articles and version line, framed screenshots and Read next in articles, phone layout, motion that stops with the Motion setting (in progress: built and checked in headless Chrome at 1440 and 390 px, light and dark; not yet checked on real phones or with a screen reader)
-- [ ] Site Tools page with the desktop apps' shared tools in the browser: playfulness and emoji, School mode (this browser only), ADHD modes, narrator with Web Speech voices, dim sum surprise from the public catalogue, colour picker and appearance editor, toy locks and authenticator (browser storage; no unlock ladder), notification centre, changelog viewer, settings export, Base64 toolkit and file converter; context menus on every page (in progress: built and checked in headless Chrome at 1440 and 390 px, light and dark; scheduled settings, settings history, guided forms and the external editor are not on the site yet)
+- [ ] Site Tools page with the desktop apps' shared tools in the browser: playfulness and emoji, School mode (this browser only), ADHD modes, narrator with Web Speech voices, dim sum surprise from the public catalogue, colour picker and appearance editor, toy locks and authenticator (browser storage; no unlock ladder), notification centre, changelog viewer, settings export, Base64 toolkit and file converter; context menus on every page (in progress: built and checked in headless Chrome at 1440 and 390 px, light and dark; scheduled settings, settings history, app name and logo, and the API running machine are on it too; guided forms and the external editor are not on the site yet)
 - [ ] Site layout from 160 CSS px (a 320 px phone at 200% zoom): no element off-screen on the probed pages (done); remaining probe rows are tabs and articles scrolled inside their own scroll areas
 - [x] Design canvas page listing every canvas, page and board from its canvas file, with checked-in renderings only and links to the board files
 - [x] Phone-size PDF edition of the documentation

@@ -333,8 +333,9 @@ Status: **In progress**.
 
 Rules that switch language, theme, seed colour, motion, the display name and the focus modes by day
 and time, built in all three desktop apps. A rule can also follow an HTTPS JSON document or a Home
-Assistant entity, read by the main process with its token sealed by the operating system. The
-documentation site has no schedule.
+Assistant entity, read by the main process with its token sealed by the operating system. On the
+documentation site, rules on the browser's own clock work; the HTTPS and Home Assistant sources say
+they need the desktop app.
 
 Status: **Shipped**. [Full article](scheduled-settings.md).
 
@@ -588,7 +589,7 @@ Status: **In progress**.
 An append-only local history of settings and preferences that can be browsed, filtered, undone,
 redone, restored and exported. Built in all three desktop apps (Tools → Settings history). It records
 settings only, not machine or receipt changes, keeps the newest 300 revisions in the app's local
-storage, and the documentation site has no history.
+storage, and works on the documentation site too, for that browser.
 
 Status: **In progress**. [Full article](settings-history.md).
 

@@ -2,7 +2,7 @@
 
 Rules that change theme, language, seed colour, motion, the display name and the focus modes during chosen weekdays and times.
 
-Status: **Shipped** in the three desktop apps, with local rules, HTTPS API sources and Home Assistant sources. Not on the documentation site.
+Status: **Shipped** in the three desktop apps, with local rules, HTTPS API sources and Home Assistant sources. Local rules on the documentation site.
 
 ## What it does
 
@@ -40,7 +40,8 @@ the credential store is not available, no token is kept and the panel says so.
 ## What is not done
 
 - Only the on or off answer of a source is used; a source cannot set a value such as a colour.
-- The documentation site has no scheduled settings.
+- On the documentation site, rules on the browser's own clock work; HTTPS and Home Assistant sources
+  need the desktop app and say so.
 
 ## How it was checked
 

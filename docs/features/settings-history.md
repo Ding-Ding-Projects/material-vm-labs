@@ -2,7 +2,7 @@
 
 A local, append-only history of settings changes that you can browse, compare, undo, redo, restore and export.
 
-Status: **In progress**. Built in the three desktop apps for settings and preferences; not on the documentation site.
+Status: **In progress**. Built in the three desktop apps for settings and preferences, and on the documentation site for that browser.
 
 ## What it does
 
@@ -25,7 +25,7 @@ change** and **Redo** are in the command palette.
 
 - Only settings and preferences are recorded. Changes to machines, receipts and other records are not.
 - History lives in the app's local storage, not in a file beside the app data.
-- The documentation site has no history.
+- On the documentation site the history covers that browser's settings only.
 
 ## How it was checked
 

@@ -22,6 +22,9 @@ export const GLOBAL_SCRIPTS = [
 export const TOOLS_PAGE_SCRIPTS = [
   'tools/data-tools-core.js', 'tools/data-tools-ui.js', 'tools/data-tools-base64.js', 'tools/data-tools-converter.js', 'tools/data-tools-zh-hk.js',
   'tools/manager-p1-zh-hk.js', 'tools/manager-p1-dates.js', 'tools/manager-p1-export.js', 'tools/manager-p1-changelog.js',
+  // Settings history, scheduled settings, the app name and logo: their desktop-only parts (HTTPS and
+  // Home Assistant sources, window icon) say so in the browser.
+  'panels.js', 'tools/manager-p1-bulk.js', 'tools/manager-p1-history.js', 'tools/personal-schedule.js', 'tools/personal-name.js', 'tools/personal-logo.js',
   // The API running machine: the desktop engine (copied from companion/src/shared, see ENGINE_FILES)
   // with a browser stand-in for Buffer and crypto, and a fetch-based bridge in place of the main process.
   'tools/api-web-shim.js', 'tools/api-core.js', 'tools/api-pm.js', 'tools/api-run.js', 'tools/api-web-bridge.js', 'tools/api-runner-zh-hk.js', 'tools/api-runner.js',
@@ -29,7 +32,7 @@ export const TOOLS_PAGE_SCRIPTS = [
 // Engine files shared with the desktop main process; they live in companion/src/shared.
 export const ENGINE_FILES = new Set(['tools/api-core.js', 'tools/api-pm.js', 'tools/api-run.js']);
 export const GLOBAL_STYLES = ['notify.css', 'voice.css', 'colour-picker.css', 'tools/personal.css', 'tools/safety-tools.css'];
-export const TOOLS_PAGE_STYLES = ['tools/data-tools.css', 'tools/manager-p1.css', 'tools/api-runner.css'];
+export const TOOLS_PAGE_STYLES = ['tools/data-tools.css', 'tools/manager-p1.css', 'tools/api-runner.css', 'panels.css'];
 
 export const SHARED_FILES = [...new Set([...EARLY_SCRIPTS, ...GLOBAL_SCRIPTS, ...TOOLS_PAGE_SCRIPTS, ...GLOBAL_STYLES, ...TOOLS_PAGE_STYLES])];
 
