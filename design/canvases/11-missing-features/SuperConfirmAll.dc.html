@@ -61,7 +61,7 @@ body{margin:0}
 </nav>
 <main style="flex:1;min-width:0;display:flex;flex-direction:column;gap:20px;padding:8px 24px 24px 8px" onContextMenu="{{openMenu}}">
 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
-<div style="display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0"><p class="eb">Machines · delete</p><h1 style="font-size:30px;line-height:36px;font-weight:760;letter-spacing:-.015em">Two keys before anything is destroyed</h1></div>
+<div style="display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0"><p class="eb">Machines · destroy</p><h1 style="font-size:30px;line-height:36px;font-weight:760;letter-spacing:-.015em">Two keys before anything is lost</h1></div>
 <label class="gl2" style="flex:0 1 340px;min-width:200px;display:flex;align-items:center;gap:8px;padding:0 6px 0 14px;min-height:48px;border-radius:16px"><span class="ms" style="color:var(--mute)">search</span><input aria-label="Search this page" placeholder="Search this page" style="flex:1;min-width:0;border:0;background:transparent;outline:0"><button class="chip" aria-label="Regex builder" style="border:0;background:var(--tonal);color:var(--onTonal);font-family:'Roboto Mono',monospace">.*</button></label>
 <button class="chip gl2" onClick="{{openPalette}}" style="border:0;min-height:48px;border-radius:16px"><span class="ms" style="font-size:18px">keyboard_command_key</span>Ctrl+Shift+F</button>
 <div role="group" aria-label="Language" class="gl2" style="display:flex;padding:4px;border-radius:16px;gap:2px"><sc-for list="{{langs}}" as="l" hint-placeholder-count="3"><button onClick="{{l.pick}}" aria-pressed="{{l.on}}" style="border:0;min-height:40px;min-width:44px;padding:0 10px;border-radius:12px;font-weight:650;background:{{l.bg}};color:{{l.fg}}">{{l.label}}</button></sc-for></div>
@@ -71,17 +71,24 @@ body{margin:0}
 </div>
 <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
 <section class="gl rise" style="flex:1 1 360px;min-width:0;padding:20px;display:flex;flex-direction:column;gap:10px" aria-label="Destructive actions">
-<div style="display:flex;align-items:center;gap:8px"><p style="font-weight:720;font-size:17px;flex:1">Every destructive action</p><button class="ib" aria-label="What is this?" style="width:36px;height:36px"><span class="ms" style="font-size:20px;color:var(--mute)">info</span></button></div>
-<sc-for list="{{acts}}" as="a" hint-placeholder-count="6"><div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--hov)"><span class="ms" style="color:#c2410c">{{a.icon}}</span><span style="flex:1;font-weight:600">{{a.n}}</span><span class="chip" style="background:{{a.bg}};color:{{a.c}}"><span class="ms" style="font-size:16px">key</span>{{a.s}}</span></div></sc-for>
+<div style="display:flex;align-items:center;gap:8px"><p style="font-weight:720;font-size:17px;flex:1">Every action that loses work</p><button class="ib" aria-label="What is this?" style="width:36px;height:36px"><span class="ms" style="font-size:20px;color:var(--mute)">info</span></button></div>
+<sc-for list="{{acts}}" as="a" hint-placeholder-count="7"><div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--hov)"><span class="ms" style="color:#c2410c">{{a.icon}}</span><span style="flex:1;font-weight:600">{{a.n}}</span><span class="chip" style="background:var(--okBg);color:var(--ok)"><span class="ms" style="font-size:16px">key</span>{{a.s}}</span></div></sc-for>
+<div class="gl2" style="padding:12px 14px;display:flex;gap:10px;align-items:flex-start"><span class="ms" style="color:{{seed}}">keyboard</span><p style="font-size:14px">Keyboard TUI: press 1, then 2, then Enter. Any other key cancels. Command line: --yes on rm and reset.</p></div>
 </section>
 <div style="flex:2 1 560px;min-width:0;position:relative;min-height:560px">
 <div class="gl" style="position:absolute;inset:0;opacity:.5;display:flex;flex-direction:column;gap:12px;padding:20px" aria-hidden="true"><div class="gl2" style="height:90px"></div><div class="gl2" style="height:90px"></div><div class="gl2" style="height:90px"></div></div>
-<section class="gl {{cardCls}}" role="alertdialog" aria-label="Delete proof-1" style="position:relative;margin:40px auto 0;max-width:560px;padding:28px;display:flex;flex-direction:column;gap:18px;background:var(--gl2);box-shadow:0 0 0 3px {{ring}},0 40px 90px rgba(0,0,0,.25)">
-<div style="display:flex;gap:14px;align-items:center"><span class="{{iconCls}}" style="width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:#c2410c;color:#fff"><span class="ms" style="font-size:30px">{{topIcon}}</span></span><div><p style="font-size:22px;font-weight:760">Delete proof-1 and its 3 snapshots?</p><p style="color:var(--mute)">64 GB freed · cannot be undone · runner removed first</p></div></div>
-<label style="display:flex;flex-direction:column;gap:6px;font-weight:650"><span style="display:flex;align-items:center;gap:6px"><span class="chip" style="background:{{k1bg}};color:{{k1fg}}">Key 1</span>Type the machine name</span><span style="display:flex;align-items:center;gap:8px;min-height:52px;border-radius:16px;padding:0 16px;background:var(--gl);box-shadow:inset 0 0 0 2px {{k1ring}}"><input value="{{typed}}" aria-label="Machine name" style="flex:1;border:0;background:transparent;outline:0;font-family:'Roboto Mono',monospace;font-size:16px"><span class="ms" style="color:var(--ok)">{{k1icon}}</span></span></label>
-<div style="display:flex;flex-direction:column;gap:6px"><span style="display:flex;align-items:center;gap:6px;font-weight:650"><span class="chip" style="background:{{k2bg}};color:{{k2fg}}">Key 2</span>Hold for two seconds</span>
-<button aria-label="Hold to delete" style="position:relative;height:60px;border:0;border-radius:999px;background:var(--track);overflow:hidden;padding:0"><span class="{{holdCls}}" style="position:absolute;left:0;top:0;bottom:0;width:{{hold}};background:#c2410c;transition:width .3s"></span><span style="position:relative;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:720;color:{{holdFg}}"><span class="ms">{{holdIcon}}</span>{{holdLabel}}</span></button></div>
-<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" style="background:var(--gl)">Keep it</button></div>
+<section class="gl {{cardCls}}" role="alertdialog" aria-label="Destroy proof-1" style="position:relative;margin:40px auto 0;max-width:560px;padding:28px;display:flex;flex-direction:column;gap:18px;background:var(--gl2);box-shadow:0 0 0 3px {{ring}},0 40px 90px rgba(0,0,0,.25)">
+<p class="eb" style="color:#c2410c">Destructive action</p>
+<div style="display:flex;gap:14px;align-items:center"><span class="{{iconCls}}" style="width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:#c2410c;color:#fff"><span class="ms" style="font-size:30px">{{topIcon}}</span></span><div><p style="font-size:22px;font-weight:760">Destroy proof-1</p><p style="color:var(--mute)">Its virtual machine, disk, snapshots, saved guest credential and runner registrations. Cannot be undone.</p></div></div>
+<p style="font-size:14px;color:var(--mute)">Turn both keys, then slide all the way to confirm. Nothing happens until you do.</p>
+<div role="group" aria-label="Safety keys" style="display:flex;gap:12px">
+<button onClick="{{k1toggle}}" aria-pressed="{{k1}}" style="flex:1;min-height:72px;border:0;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:720;background:{{k1bg}};color:{{k1fg}};transition:background .25s,transform .2s"><span class="ms {{k1cls}}" style="font-size:30px;display:inline-block;transform:rotate({{k1rot}});transition:transform .35s cubic-bezier(.3,1.6,.5,1)">key</span>Key 1</button>
+<button onClick="{{k2toggle}}" aria-pressed="{{k2}}" style="flex:1;min-height:72px;border:0;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:720;background:{{k2bg}};color:{{k2fg}};transition:background .25s,transform .2s"><span class="ms {{k2cls}}" style="font-size:30px;display:inline-block;transform:rotate({{k2rot}});transition:transform .35s cubic-bezier(.3,1.6,.5,1)">key</span>Key 2</button>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-weight:650">Slide to confirm</span>
+<div aria-hidden="true" style="position:relative;height:60px;border-radius:999px;background:var(--track);overflow:hidden"><span class="{{slideCls}}" style="position:absolute;left:0;top:0;bottom:0;width:{{slide}};background:#c2410c;transition:width .3s"></span><span style="position:absolute;top:6px;bottom:6px;left:calc({{slide}} - 54px);width:48px;border-radius:999px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);display:{{thumb}};place-items:center"><span class="ms" style="color:#c2410c">double_arrow</span></span><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:720;color:{{slideFg}}"><span class="ms">{{slideIcon}}</span>{{slideLabel}}</span></div></div>
+<p role="status" style="font-weight:650;color:{{statusC}}">{{statusText}}</p>
+<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" style="background:#c2410c;color:#fff">Emergency exit</button></div>
 </section>
 </div>
 </div>
@@ -99,7 +106,7 @@ body{margin:0}
 <sc-if value="{{showPalette}}" hint-placeholder-val="{{ false }}">
 <div style="position:absolute;inset:0;background:var(--scrim);display:grid;place-items:start center;padding-top:120px;z-index:5" onClick="{{closeAll}}">
 <div class="gl rise" role="dialog" aria-label="Command palette" style="width:min(640px,92%);padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--gl2)">
-<div style="display:flex;align-items:center;gap:10px;padding:6px 10px"><span class="ms">search</span><p style="flex:1;font-size:18px">delete</p><span class="chip" style="background:var(--tonal);color:var(--onTonal);font-family:'Roboto Mono',monospace">.*</span></div>
+<div style="display:flex;align-items:center;gap:10px;padding:6px 10px"><span class="ms">search</span><p style="flex:1;font-size:18px">destroy</p><span class="chip" style="background:var(--tonal);color:var(--onTonal);font-family:'Roboto Mono',monospace">.*</span></div>
 <sc-for list="{{palette}}" as="p" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:{{p.bg}}"><span class="ms" style="color:{{seed}}">{{p.icon}}</span><div style="flex:1;min-width:0"><p style="font-weight:650">{{p.t}}</p><p style="font-size:13px;color:var(--mute)">{{p.d}}</p></div><span class="chip gl2 mono">{{p.k}}</span></div></sc-for>
 </div></div>
 </sc-if>
@@ -118,7 +125,7 @@ body{margin:0}
 <sc-if value="{{showTour}}" hint-placeholder-val="{{ false }}">
 <div style="position:absolute;inset:0;background:var(--scrim);z-index:7" onClick="{{closeAll}}"></div>
 <div class="gl pop" role="dialog" aria-label="Take a tour" style="position:absolute;left:120px;top:180px;width:360px;padding:20px;z-index:8;display:flex;flex-direction:column;gap:10px;background:var(--gl2);box-shadow:0 0 0 4px {{seed}},0 30px 80px rgba(0,0,0,.3)">
-<p class="eb">Step 2 of 6</p><p style="font-weight:720;font-size:18px">Two keys, every time</p><p style="color:var(--mute)">Typing the exact name is key one. Holding the button is key two. Letting go early or a wrong letter cancels, and nothing is touched.</p>
+<p class="eb">Step 2 of 6</p><p style="font-weight:720;font-size:18px">Two keys, nothing to type</p><p style="color:var(--mute)">Turn Key 1 and Key 2, then slide to the end. Emergency exit, Escape or a click outside cancels, and nothing is touched.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="background:var(--gl);min-height:44px">Back</button><button class="btn" style="background:transparent;min-height:44px">Skip this step</button><button class="btn" style="background:{{seed}};color:#fff;min-height:44px">Next</button></div>
 </div>
 </sc-if>
@@ -148,20 +155,26 @@ class Component extends DCLogic {
     const langs = [['en', 'EN'], ['yue', '粵'], ['both', 'EN+粵']].map(([id, label]) => ({ label, on: id === lang, pick: () => this.setState({ lang: id }), bg: id === lang ? seed : 'transparent', fg: id === lang ? '#fff' : 'var(--ink)' }));
     const set = (o) => () => this.setState({ overlay: o });
     const palette = [["computer", "New lab machine", "Windows 11, Ubuntu or Debian", "Ctrl+N"], ["dark_mode", "Dark theme", "Live toggle · now off", "Ctrl+Shift+D"], ["motion_photos_off", "Motion", "Live toggle · now on", "Ctrl+Shift+M"], ["translate", "Language: English + 粵語", "Switch both at once", "Ctrl+Shift+L"], ["tour", "Take a tour of this page", "6 steps", "F1"]].map((p, i) => ({ icon: p[0], t: p[1], d: p[2], k: p[3], bg: i === 0 ? 'var(--tonal)' : 'transparent' }));
-    const menu = [["content_copy", "Copy name", "Ctrl+C", 0], ["restart_alt", "Reset to baseline… (two keys)", "Ctrl+Shift+R", 1], ["link_off", "Remove runner… (two keys)", "—", 1], ["ios_share", "Export machine record", "Ctrl+Shift+E", 0], ["delete_forever", "Delete… (two keys)", "Del", 1]].map((m) => ({ icon: m[0], t: m[1], k: m[2], c: m[3] ? '#c2410c' : 'var(--ink)' }));
+    const menu = [["content_copy", "Copy name", "Ctrl+C", 0], ["restart_alt", "Reset to baseline… (two keys)", "Ctrl+Shift+R", 1], ["power_settings_new", "Stop… (two keys)", "—", 1], ["ios_share", "Export machine record", "Ctrl+Shift+E", 0], ["delete_forever", "Destroy… (two keys)", "Del", 1]].map((m) => ({ icon: m[0], t: m[1], k: m[2], c: m[3] ? '#c2410c' : 'var(--ink)' }));
     const notes = [['check_circle', 'proof-1 is ready', 'Created in 18 min · .NET SDK installed for you', 'var(--ok)'], ['deployed_code_update', 'Update coming soon', '0.1.1 is building: job 3 of 5, Package installer', seed], ['cleaning_services', 'Did you clean the mess yet?', '3 machines have been idle for 3 days', '#b4570e']].map(([icon, t, d, c]) => ({ icon, t, d, c }));
     const base = { seed, vars, stillCls: motion ? '' : 'still', tabs, rail, langs, palette, menu, notes,
       showPalette: overlay === 'palette', showMenu: overlay === 'menu', showNotes: overlay === 'notifications', showTour: overlay === 'tour',
       openPalette: set('palette'), openNotes: set('notifications'), openTour: set('tour'), closeAll: set('none'),
       openMenu: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ overlay: 'menu' }); } };
-    const stage = this.props.stage ?? 'armed';
-    const acts = [['delete_forever', 'Delete machine'], ['restart_alt', 'Reset to baseline'], ['album', 'Delete media'], ['link_off', 'Remove runner'], ['history_toggle_off', 'Clear history'], ['lock_reset', 'Reset all locks']].map(([icon, n], i) => ({ icon, n, s: i < 1 ? 'key 1 today · key 2 to build' : 'to build', bg: 'var(--tonal)', c: 'var(--onTonal)' }));
-    const idle = stage === 'idle', done = stage === 'done';
-    return { ...base, acts, typed: idle ? 'proof-' : 'proof-1', k1icon: idle ? '' : 'check_circle', k1ring: idle ? 'var(--track)' : 'var(--ok)', k1bg: idle ? seed : 'var(--ok)', k1fg: '#fff',
-      k2bg: idle ? 'var(--track)' : '#c2410c', k2fg: idle ? 'var(--mute)' : '#fff',
-      hold: idle ? '0%' : stage === 'armed' ? '64%' : '100%', holdCls: stage === 'armed' ? 'flow' : '', holdFg: idle ? 'var(--mute)' : '#fff',
-      holdIcon: done ? 'check' : idle ? 'lock' : 'touch_app', holdLabel: done ? 'Deleted · runner removed · 64 GB freed' : stage === 'armed' ? 'Keep holding… 1.3 s' : 'Type the name first',
-      ring: idle ? 'transparent' : '#c2410c', cardCls: done ? 'pop' : 'rise', iconCls: stage === 'armed' ? 'ring' : '', topIcon: done ? 'task_alt' : 'warning' };
+    const stage = (this.state && this.state.stage) || this.props.stage || 'armed';
+    const ks = this.state || {};
+    const k1 = ks.k1 !== undefined ? ks.k1 : stage !== 'idle', k2 = ks.k2 !== undefined ? ks.k2 : stage !== 'idle';
+    const both = k1 && k2, done = stage === 'done' && both;
+    const acts = [['delete_forever', 'Destroy machine'], ['restart_alt', 'Reset to baseline'], ['power_settings_new', 'Stop (unsaved work is lost)'], ['construction', 'Fresh build that resets first'], ['password', 'Change password (replaces baseline)'], ['link_off', 'Remove runner'], ['history_toggle_off', 'Clear history']].map(([icon, n]) => ({ icon, n, s: 'two keys' }));
+    const K = (on) => ({ bg: on ? '#c2410c' : 'var(--gl)', fg: on ? '#fff' : 'var(--ink)', rot: on ? '90deg' : '0deg', cls: on ? 'pop' : '' });
+    const a = K(k1), b = K(k2);
+    const slide = !both ? '0%' : done ? '100%' : '64%';
+    return { ...base, acts, k1, k2, k1bg: a.bg, k1fg: a.fg, k1rot: a.rot, k1cls: a.cls, k2bg: b.bg, k2fg: b.fg, k2rot: b.rot, k2cls: b.cls,
+      k1toggle: () => this.setState({ k1: !k1 }), k2toggle: () => this.setState({ k2: !k2 }),
+      slide, thumb: both && !done ? 'grid' : 'none', slideCls: both && !done ? 'flow' : '', slideFg: both ? '#fff' : 'var(--mute)',
+      slideIcon: done ? 'check' : both ? 'swipe_right' : 'lock', slideLabel: done ? 'Confirmed' : both ? 'Keep sliding… 64%' : 'Locked until both keys are turned',
+      statusText: !k1 && !k2 ? 'Locked: no key turned.' : !both ? 'One key turned. Turn the other key too.' : done ? 'Confirmed.' : 'Both keys turned. Slide to the end to confirm (64%).',
+      statusC: both ? '#c2410c' : 'var(--mute)', ring: both ? '#c2410c' : 'transparent', cardCls: done ? 'pop' : 'rise', iconCls: both && !done ? 'ring' : '', topIcon: done ? 'task_alt' : 'warning' };
   }
 }
 </script>

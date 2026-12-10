@@ -78,9 +78,9 @@ body{margin:0}
 </sc-for>
 </div>
 <section class="gl rise" style="padding:20px;display:flex;flex-direction:column;gap:10px" aria-label="Share of roadmap items">
-<div style="display:flex;align-items:center;gap:8px"><p style="font-weight:720;flex:1">Roadmap 0.1.0 · 116 items</p><span class="chip gl2">read from ROADMAP.md · 9 Dec 2026 23:41</span></div>
-<div style="display:flex;height:22px;border-radius:11px;overflow:hidden;background:var(--track)"><div style="width:22.4%;background:var(--ok)"></div><div class="flow" style="width:55.2%"></div><div style="width:19%;background:#8aa0aa"></div><div style="width:3.4%;background:#c2410c"></div></div>
-<p style="color:var(--mute)">Not complete. The two items built today are counted only where the roadmap checks them off.</p>
+<div style="display:flex;align-items:center;gap:8px"><p style="font-weight:720;flex:1">Roadmap 0.1.0 · 118 items</p><span class="chip gl2">read from ROADMAP.md · 10 Dec 2026 06:20</span></div>
+<div style="display:flex;height:22px;border-radius:11px;overflow:hidden;background:var(--track)"><div style="width:26.3%;background:var(--ok)"></div><div class="flow" style="width:51.7%"></div><div style="width:19.5%;background:#8aa0aa"></div><div style="width:2.5%;background:#c2410c"></div></div>
+<p style="color:var(--mute)">Not complete. Items built today are counted only where the roadmap checks them off.</p>
 </section>
 <div style="display:flex;flex-wrap:wrap;gap:16px">
 <section class="gl rise" style="flex:1 1 420px;min-width:0;padding:20px;display:flex;flex-direction:column;gap:8px" aria-label="Built today">
@@ -163,10 +163,10 @@ class Component extends DCLogic {
       openPalette: set('palette'), openNotes: set('notifications'), openTour: set('tour'), closeAll: set('none'),
       openMenu: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ overlay: 'menu' }); } };
     const filter = (this.state && this.state.filter) || (this.props.filter ?? 'all');
-    const TL = [['done_all', 26, 'Finished', 'checked off in the roadmap', 'var(--ok)', 'done'], ['clock_loader_40', 64, 'In progress', 'partly built, gaps named on each line', seed, 'partial'], ['fact_check', 22, 'Open checks', 'built but not verified on a packaged build', '#8aa0aa', 'checks'], ['radio_button_unchecked', 4, 'Planned or waiting', 'unbuilt, or waiting on the owner', '#c2410c', 'planned']];
+    const TL = [['done_all', 31, 'Finished', 'checked off in the roadmap', 'var(--ok)', 'done'], ['clock_loader_40', 61, 'In progress', 'partly built, gaps named on each line', seed, 'partial'], ['fact_check', 23, 'Open checks', 'built but not verified on a packaged build', '#8aa0aa', 'checks'], ['radio_button_unchecked', 3, 'Planned or waiting', 'unbuilt, or waiting on the owner', '#c2410c', 'planned']];
     const tiles = TL.map(([icon, n, l, d, c, id]) => ({ icon, n: String(n), l, d, c, on: filter === id, ringW: filter === id ? '3px' : '0px', pick: () => this.setState({ filter: filter === id ? 'all' : id }) }));
-    const today = [['.NET SDK installs itself when creating a machine', 'c8c9ed9'], ['Convert workflows to a lab machine runner', 'd35cc4a'], ['Guest tools install inside the machine; matrix entries convert', '5d47165'], ['Missing features canvas', 'aa1c639']].map(([t, sha]) => ({ t, sha }));
-    const next = [['schedule', 'HTTPS and Home Assistant sources', 'scheduled-settings'], ['smart_toy', 'Ollama guided installer', 'ollama-suite'], ['schema', 'Schema, TypeScript, GraphQL input', 'quicktype-studio'], ['key', 'Second key on every destructive action', 'super-confirmation'], ['search', 'Fold search rows', 'collapse-filters'], ['account_tree', 'Manager screen for runner convert', 'workflow-navigation']].map(([icon, t, id]) => ({ icon, t, id, c: seed }));
+    const today = [['.NET SDK installs itself when creating a machine', 'c8c9ed9'], ['Convert workflows to a lab machine runner', 'd35cc4a'], ['Guest tools inside the machine; Windows matrix entries', '5d47165'], ['Two keys on every action that loses work, nothing typed', 'd7bac63'], ['Search folds on docs, changelog and history', '8eb8e97'], ['JSON Schema, TypeScript and GraphQL in the type generator', '0bb2d7c'], ['Ollama guided installer', '7318839'], ['HTTPS and Home Assistant settings sources', 'ef8adea']].map(([t, sha]) => ({ t, sha }));
+    const next = [['api', 'API running machine with Postman parity', 'api-running-machine'], ['account_tree', 'Manager screen for runner convert', 'workflow-navigation'], ['storefront', 'Ollama Model Store and GPU detection', 'ollama-suite'], ['accessibility_new', 'Accessibility tools menu', 'accessibility-sizing'], ['phone_iphone', 'Phone and tablet site layout', 'deen-wah-site'], ['tour', 'Remaining in-progress roadmap items', 'completeness-parity']].map(([icon, t, id]) => ({ icon, t, id, c: seed }));
     return { ...base, tiles, today, next };
   }
 }

@@ -10,29 +10,30 @@ line, "Update coming soon" with progress, a live chart, the playfulness level, T
 coach card, and a context menu with shortcuts on right-click. Tabs, rail, language, palette,
 notifications and tour work in Play.
 
-Nothing here is claimed as built except the .NET SDK installer and the workflow converter.
+Built and pushed: the .NET SDK installer, the workflow converter with guest tools and matrix entries, two keys on every action that loses work (nothing typed), folding search, typed sources in the type generator, the Ollama guided installer and the HTTPS and Home Assistant settings sources. The API running machine is designed and not built yet.
 
-## Pages and boards (9 boards, 3 pages)
+## Pages and boards (10 boards, 3 pages)
 
 | Page | Board | Stands for | State |
 | --- | --- | --- | --- |
 | Fixes | Main | Creating a lab machine installs the .NET 8 SDK itself (`Install-MvlDotnetSdk`) | Built in the module; the manager streams the steps as text, not this card |
 | Fixes | RunnerRetarget | `mvl runner convert`: workflow copies for the lab machine runner, Windows matrix entries, guest tools installed inside the machine | Built in the CLI; no manager screen yet |
-| Missing features to build | ScheduledSources | HTTPS JSON and Home Assistant settings sources beside local rules, with a day timeline and settings history | Sources unbuilt |
-| Missing features to build | OllamaInstaller | Guided Ollama install from the official release with a SHA-256 check, PC check and models that fit | Unbuilt |
-| Missing features to build | TypeInputs | JSON Schema, TypeScript and GraphQL input for the type generator | Unbuilt |
-| Missing features to build | SuperConfirmAll | Type the name, then hold, on every destructive action | Key one only today |
-| Missing features to build | CollapsibleSearch | Search rows that fold into a button on Receipts, Media and Runners, with regex chips | Unbuilt |
-| Required features | FeatureAtlas | All 121 applicable catalogue features with status from `ROADMAP.md`: 5 built, 84 partly built, 6 unbuilt, 26 not in the roadmap | Read 9 December 2026 |
-| Required features | Completeness | Roadmap counts (26 finished, 64 in progress, 22 open checks, 4 planned or waiting), today's pushes, next batch | Read 9 December 2026 |
+| Missing features to build | ScheduledSources | HTTPS JSON and Home Assistant settings sources beside local rules | Built |
+| Missing features to build | OllamaInstaller | Guided Ollama install from the official release with SHA-256 and signature checks | Built on Windows; no real install run yet |
+| Missing features to build | TypeInputs | JSON Schema, TypeScript and GraphQL input for the type generator | Built |
+| Missing features to build | SuperConfirmAll | Turn Key 1, turn Key 2, then slide, on every action that loses work; nothing is typed | Built |
+| Missing features to build | CollapsibleSearch | Search rows that fold into a button on Receipts, Runners, the documentation reader, the changelog and the settings history | Built |
+| Missing features to build | ApiRunner | API running machine at parity with Postman: collections, environments, every auth type, scripts and tests, runner, protocols, import and export | Designed, unbuilt |
+| Required features | FeatureAtlas | All 122 applicable catalogue features with status from `ROADMAP.md`: 9 built, 81 partly built, 6 unbuilt, 26 not in the roadmap | Read 10 December 2026 |
+| Required features | Completeness | Roadmap counts (31 finished, 61 in progress, 23 open checks, 3 planned or waiting), today's pushes, next batch | Read 10 December 2026 |
 
 Every board has a note beside it in `canvas.json`.
 
 ## Tweaks
 
 Every board: `seed` (default `#0B7DA3`), `dark` (off), `motion` (on) and `overlay` (none, palette,
-menu, notifications, tour). Plus `stage` on Main, RunnerRetarget, ScheduledSources, OllamaInstaller
-and SuperConfirmAll, `input` on TypeInputs, `open` on CollapsibleSearch, `status` on FeatureAtlas and
+menu, notifications, tour). Plus `stage` on Main, RunnerRetarget, ScheduledSources, OllamaInstaller,
+SuperConfirmAll and ApiRunner, `input` on TypeInputs, `open` on CollapsibleSearch, `status` on FeatureAtlas and
 `filter` on Completeness.
 
 ## Motion
