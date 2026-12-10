@@ -695,6 +695,16 @@ events. It is in Tools in all three desktop apps and on the documentation site (
 
 Status: **In progress**. [Full article](api-running-machine.md).
 
+### Installer Studio
+
+Build Inno Setup, NSIS, WiX MSI, Squirrel.Windows, self-extractor and zip installers from one
+project, convert existing installers, and prove each output with an install test. It is the
+reference Installer Studio embedded at a pinned version and opened from Tools in its own sandboxed
+window in all three desktop apps. Building needs Windows; it has not been run from inside Material
+VM Labs on Windows yet.
+
+Status: **In progress**. [Full article](installer-studio.md).
+
 ### Ollama manager
 
 A local model manager over Ollama's local API: install state, pull with progress, chat, unload and

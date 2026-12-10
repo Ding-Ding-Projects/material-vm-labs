@@ -98,6 +98,7 @@ contextBridge.exposeInMainWorld('mvlLocations', {
 
 // Scheduled settings: external sources are read in the main process; a token is sealed there and never comes back.
 contextBridge.exposeInMainWorld('mvlSources', { check: (a) => ipcRenderer.invoke('sources:check', a), setToken: (a) => ipcRenderer.invoke('sources:set-token', a), forgetToken: (id) => ipcRenderer.invoke('sources:forget-token', id), hasToken: (id) => ipcRenderer.invoke('sources:has-token', id) });
+contextBridge.exposeInMainWorld('mvlInstallerStudio', { status: () => ipcRenderer.invoke('installer-studio-host:status'), open: () => ipcRenderer.invoke('installer-studio-host:open') });
 contextBridge.exposeInMainWorld('mvlApi', {
   state: () => ipcRenderer.invoke('api:state'), saveCollection: (c) => ipcRenderer.invoke('api:save-collection', c), deleteCollection: (id) => ipcRenderer.invoke('api:delete-collection', id),
   saveEnvironment: (e) => ipcRenderer.invoke('api:save-environment', e), deleteEnvironment: (id) => ipcRenderer.invoke('api:delete-environment', id), setActiveEnvironment: (id) => ipcRenderer.invoke('api:set-active-environment', id),

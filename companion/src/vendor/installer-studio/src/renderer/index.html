@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>Installer Studio</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app" class="mv">
+  <div class="orb orb-a" aria-hidden="true"></div>
+  <div class="orb orb-b" aria-hidden="true"></div>
+  <nav class="rail" aria-label="Main">
+    <div class="logo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg></div>
+    <button data-view="start" title="Start (Ctrl+1)"><span>S</span><small>Start</small></button>
+    <button data-view="workspace" title="Workspace (Ctrl+2)"><span>W</span><small>Edit</small></button>
+    <button data-view="flow" title="Setup flow (Ctrl+3)"><span>F</span><small>Flow</small></button>
+    <button data-view="build" title="Build (Ctrl+4)"><span>B</span><small>Build</small></button>
+    <button data-view="convert" title="Convert an installer (Ctrl+5)"><span>C</span><small>Convert</small></button>
+    <button data-view="tools" title="Toolchains (Ctrl+6)"><span>T</span><small>Tools</small></button>
+    <button data-view="disk" title="Virtual disk (Ctrl+7)"><span>D</span><small>Disk</small></button>
+    <button data-view="projects" title="Projects (Ctrl+8)"><span>P</span><small>Projects</small></button>
+  </nav>
+  <main id="view" tabindex="-1"></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

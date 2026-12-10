@@ -1,0 +1,114 @@
+{
+  "source": "Ding-Ding-Projects/installer-studio",
+  "commit": "e72d6273a788cc7c1b522d3528bb679b1c0aa0bd",
+  "files": [
+    {
+      "file": "LICENSE",
+      "sha256": "6676e3123a0eebf5952c6fabc5f31bcc85614aac7549f222a8716cc1818d9b04"
+    },
+    {
+      "file": "src/core/build.js",
+      "sha256": "c419190186af384c8d89ad73fbaee3ad825920adbed707ee5c5c1835e4a100be"
+    },
+    {
+      "file": "src/core/convert.js",
+      "sha256": "a4bbabcfe13939d86e1126f7c0fc6e2334e2fa2f4443e14ae60de0c3bcad86ce"
+    },
+    {
+      "file": "src/core/generators/common.js",
+      "sha256": "bc3dd6689e52db70d1887a8124671520d2752abcd782e0cdc8f345df013a1d0f"
+    },
+    {
+      "file": "src/core/generators/inno.js",
+      "sha256": "4427640b9fa15416c180cff1d773475d312d2675176d2528e49035d925c0278b"
+    },
+    {
+      "file": "src/core/generators/nsis.js",
+      "sha256": "9bd3b3147c1466935bb286e26273db81ab7a2131a00c8920ff83fcd9170b7f37"
+    },
+    {
+      "file": "src/core/generators/prereqs.js",
+      "sha256": "f893a0034a10186d229d6afe0490ce5a790e2ffab3497bed204f399c80f3132e"
+    },
+    {
+      "file": "src/core/generators/sfx.js",
+      "sha256": "5fc6bcb4fdc0da3220ed50e7479914d45b8205e59feff0d09a3edf54a7e8d813"
+    },
+    {
+      "file": "src/core/generators/squirrel.js",
+      "sha256": "71357fa918689e79618bf76613253e221e8d478da41bae6fc55b07252f06c6bd"
+    },
+    {
+      "file": "src/core/generators/wix.js",
+      "sha256": "8c4c47ecf07feff3cdee52b16583a86d1fdf37c4250a525b69b24245c104fbf6"
+    },
+    {
+      "file": "src/core/helpers/msitable.js",
+      "sha256": "f0dd17b4d083bbb526960d863722b417eefce58ab4c529782fa6d793994e48f5"
+    },
+    {
+      "file": "src/core/helpers/pathhelper.cs",
+      "sha256": "4e07580d4df06ad6f5e11c9b5398aff43f7fa4beb8f7bb8a8b604446aaaba497"
+    },
+    {
+      "file": "src/core/helpers/setmanifest.cs",
+      "sha256": "ac41f061c6fe346f01b2a63ab7b2c7d0981d9cec347d2ac21fd1063f1741580b"
+    },
+    {
+      "file": "src/core/install-test.js",
+      "sha256": "4b9331ea4bf2b4475b7110c1a562f6f0ca179164caa7ffe5b9c4fd4672996014"
+    },
+    {
+      "file": "src/core/languages.js",
+      "sha256": "db0c41918d011002a6aa21f595b9a2ba585f6f85850580416ed486a141d7fcf6"
+    },
+    {
+      "file": "src/core/project.js",
+      "sha256": "fc58e1bb6ab8cd19a66ae287624de9056be08f5f4d8305b530eb951cb1832158"
+    },
+    {
+      "file": "src/core/registry.js",
+      "sha256": "986b51b646d18c2f179d7cd661afc835832b72d4c6dc61d4d506eff504b8a1e3"
+    },
+    {
+      "file": "src/core/signing.js",
+      "sha256": "524713be74625ab50c449e8cc86e9cd226f56210c6ea1514e56d231a97470adc"
+    },
+    {
+      "file": "src/core/system-checks.js",
+      "sha256": "ceb46fc3da4e939a773585893b6593757cf2fcebab0993f68ac9b4a4190fb1de"
+    },
+    {
+      "file": "src/core/tools.js",
+      "sha256": "b76208036c1ed9f6cb1c40de45f9ef42bdb55c274938a73e76e6b1ec0a609698"
+    },
+    {
+      "file": "src/core/vhd.js",
+      "sha256": "a6466b5bf9fde779a0b677525ed4ba600c103459d331568d03233e05d428bae7"
+    },
+    {
+      "file": "src/host.js",
+      "sha256": "4f4e11f43c90a5efa8364adfba6988bacb0194b99f8514c1b1725cd9e0b0c37a"
+    },
+    {
+      "file": "src/main.js",
+      "sha256": "7ec94c21eedf4396d74003aa5899a1837e1ee139cf49fd61f4792d7a966d8aac"
+    },
+    {
+      "file": "src/preload.js",
+      "sha256": "be87cd55f8fe2c12fa57e18f6a09956384f618c71a2ec7fc97a96c31b40dafc8"
+    },
+    {
+      "file": "src/renderer/app.js",
+      "sha256": "671aa92b1ba13a7f34d863dded090b8cb587b6d05656b221c9bfce8167bfff64"
+    },
+    {
+      "file": "src/renderer/index.html",
+      "sha256": "cf5ecf9094d4b5abc4c54dffa626d09749cfcf61f5b29288b00321c74b5fde2c"
+    },
+    {
+      "file": "src/renderer/styles.css",
+      "sha256": "9951b3888739d46281f1b15d8f03bfc79b43c5936e1f4da14196856b41ce7ffe"
+    }
+  ]
+}

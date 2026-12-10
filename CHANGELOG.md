@@ -24,6 +24,9 @@ First public release of Material VM Labs.
 - The manager's Runners page converts a private repository's workflows for a lab machine runner:
   preview the copies in a private checkout, then push them or open a pull request after the two-key
   confirmation, with the output streamed and the commit read back.
+- Installer Studio in Tools in all three desktop apps: the reference Installer Studio, embedded at a
+  pinned version and opened in its own sandboxed window, builds Inno Setup, NSIS, WiX MSI,
+  Squirrel.Windows, self-extractor and zip installers from one project, unsigned by default.
 - The API running machine engine: Postman v2.0 and v2.1 collections and environments, variables with
   Postman's precedence, API key, Bearer, Basic, Digest, OAuth 1.0, OAuth 2.0, Hawk, AWS Signature v4,
   EdgeGrid and JWT, `pm` scripts in a separate permission-limited process, a collection runner with

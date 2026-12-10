@@ -25,7 +25,7 @@
     'virtual-disk-manager': 'hard_drive', 'ollama-suite': 'neurology', 'minecraft-server-manager': 'sports_esports', changelog: 'history_edu',
     'settings-history': 'manage_history', 'public-status': 'monitor_heart', 'external-editor': 'edit_note', 'personal-appearance': 'palette',
     'personal-name': 'badge', 'personal-school': 'school', 'personal-adhd': 'psychology', 'personal-color': 'colorize', 'personal-logo': 'image',
-    'personal-schedule': 'schedule'
+    'personal-schedule': 'schedule', 'installer-studio': 'install_desktop'
   };
   const SHAPES = 5;
   const groupOf = (t) => t.group || 'Tools';
@@ -192,7 +192,10 @@
     { js: '../shared/tools/dev-tools-live.js', only: 'manager' },
     { css: '../shared/tools/api-runner.css' },
     { js: '../shared/tools/api-runner-zh-hk.js' },
-    { js: '../shared/tools/api-runner.js' }
+    { js: '../shared/tools/api-runner.js' },
+    { css: '../shared/tools/installer-studio.css' },
+    { js: '../shared/tools/installer-studio-zh-hk.js' },
+    { js: '../shared/tools/installer-studio.js' }
   ];
   function loadFiles(list) {
     const next = list.shift(); if (!next) return;

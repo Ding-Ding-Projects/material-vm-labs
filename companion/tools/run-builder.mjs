@@ -17,6 +17,8 @@ const common = {
   directories: { output: `out/${mode}`, buildResources: 'buildResources' },
   files: ['package.json', 'src/**', 'renderer/**', 'generated/**'],
   asar: true,
+  // Installer Studio hands these helper files to external programs, which cannot read inside app.asar.
+  asarUnpack: ['src/vendor/installer-studio/src/core/helpers/**'],
   npmRebuild: false,
   publish: null
 };

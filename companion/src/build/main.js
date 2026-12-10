@@ -46,7 +46,7 @@ if (!primaryInstance) {
     require('../shared/personal-ipc').register(ipcMain, app);
     require('../shared/base64-ipc').register(ipcMain, app);
     require('../shared/ollama-ipc').register(ipcMain, app);
-    require('../shared/settings-sources-ipc').register(ipcMain, app); require('../shared/api-ipc').register(ipcMain, app);
+    require('../shared/settings-sources-ipc').register(ipcMain, app); require('../shared/api-ipc').register(ipcMain, app); require('../shared/installer-studio-ipc').register(ipcMain, app);
     require('../shared/minecraft-ipc').register(ipcMain, app);
     require('../shared/vdisk-ipc').register(ipcMain, app);
   }).then(createWindow);

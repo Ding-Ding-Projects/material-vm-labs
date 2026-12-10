@@ -473,6 +473,14 @@ OpenAPI、HAR、Insomnia 同 cURL import、十二種語言嘅 code snippet、app
 
 狀態：**進行中**。[全文](api-running-machine.yue.md)。
 
+### 安裝程式工作室
+
+用一個專案砌 Inno Setup、NSIS、WiX MSI、Squirrel.Windows、自解壓檔同 zip 安裝程式，轉換現有嘅
+安裝程式，再用安裝測試證明每個輸出。佢係參考版安裝程式工作室，用固定版本嵌入，三個桌面 app 都喺
+工具度喺自己個 sandbox 視窗開。砌要 Windows；仲未喺 Windows 由 Material VM Labs 入面行過。
+
+狀態：**進行中**。[全文](installer-studio.yue.md)。
+
 ### Ollama 管理
 
 一個經 Ollama 本機 API 運作嘅本機模型管理工具：安裝狀態、有進度嘅下載、對話、卸載同刪除，經一個固定嘅本機迴環端點，仲有喺 Windows 一步步安裝嘅程式：Ollama 官方安裝程式要 SHA-256 同 GitHub 公佈嘅摘要一樣、而且簽署係 Ollama 嘅先會行；有齊每個官方模型同 tag、準確大小同每個 tag 有證據嘅適合判斷嘅 Model Store，顯示記憶體偵測，同埋本機 harness 設定檔（只限允許嘅程式、啟動前檢查、快照同還原）。
