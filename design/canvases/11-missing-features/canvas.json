@@ -109,6 +109,26 @@
    "page": "build",
    "is_interactive": true,
    "expand": "fill"
+  },
+  "InstallerStudio.dc.html": {
+   "x": 1960,
+   "y": 4600,
+   "w": 1440,
+   "h": 1180,
+   "title": "Installer studio inside the app",
+   "page": "build",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "WebAppBuilder.dc.html": {
+   "x": 0,
+   "y": 6200,
+   "w": 1440,
+   "h": 1150,
+   "title": "Web app builder studio",
+   "page": "build",
+   "is_interactive": true,
+   "expand": "fill"
   }
  },
  "order": [
@@ -120,7 +140,9 @@
   "SuperConfirmAll.dc.html",
   "CollapsibleSearch.dc.html",
   "ApiRunner.dc.html",
-  "OllamaStore.dc.html"
+  "OllamaStore.dc.html",
+  "InstallerStudio.dc.html",
+  "WebAppBuilder.dc.html"
  ],
  "notes": {
   "t_fixes": {
@@ -202,6 +224,22 @@
    "page": "build",
    "fill": "teal",
    "text": "Designed first, unbuilt: the new required feature api-running-machine (Postman parity), added to the shared feature catalogue.\n\nShows: collections tree, request tabs, method and URL with {{variables}}, every auth type, pm scripts and tests, response with timing, the collection runner with data files, and the import report.\n\nTry: Tweaks stage (response, sending, scripts, runner, import), seed, dark, motion, overlay.\n\nNothing here is built yet; it is the next feature.\n\nEvery board is the full app shell: title bar with version and update time, every tab open, nav rail, regex search, Ctrl+Shift+F palette with live toggles, language EN/Cantonese/both, notifications, toy lock, dim sum, Status Hub, Update coming soon, live chart, playfulness, Take a tour, and a context menu on right-click."
+  },
+  "s_InstallerStudio": {
+   "x": 3480,
+   "y": 4600,
+   "w": 360,
+   "page": "build",
+   "fill": "yellow",
+   "text": "Installer Studio embedded in the Tools page, reusing Ding-Ding-Projects/installer-studio at a pinned commit. Unsigned is the default.\n\nTry: Tweaks stage (edit, building, failed, tested, converted, disk)."
+  },
+  "s_WebAppBuilder": {
+   "x": 1520,
+   "y": 6200,
+   "w": 360,
+   "page": "build",
+   "fill": "yellow",
+   "text": "Web app builder studio: palette, canvas, layers, inspector, breakpoints, data, version compare, one-click deploy with health check and rollback. Not built yet.\n\nTry: Tweaks stage (empty, drag, selected, responsive, bound, compare, deploying, deployed, rolledback)."
   }
  },
  "designSystems": []
