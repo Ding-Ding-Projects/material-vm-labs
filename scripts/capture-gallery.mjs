@@ -32,11 +32,14 @@ async function page(width, height, dark) {
   return { p, ctx };
 }
 async function shot(p, name, alt, caption, meta) {
-  const file = name + '.png'; await p.waitForTimeout(500); await p.screenshot({ path: path.join(out, file) });
+  const file = name + '.png'; await p.waitForTimeout(500);
+  // Wait for passing notifications to leave so they do not cover the subject.
+  await p.waitForFunction(() => !document.querySelector('.toast, .mvl-toast, [class*="toast"]:not(.wbs-root *)') || [...document.querySelectorAll('.toast, .mvl-toast, [class*="toast"]')].every((t) => !t.offsetParent), null, { timeout: 15000 }).catch(() => {}); await p.screenshot({ path: path.join(out, file) });
   const vp = p.viewportSize(); shots.push({ file, alt, caption, width: vp.width * 2, height: vp.height * 2, theme: meta.theme, viewport: `${vp.width} × ${vp.height}`, scale: 2 });
 }
 { const { p, ctx } = await page(1440, 1000, false);
   await p.locator('.wbs-layer', { hasText: 'Hero' }).click();
+  await p.evaluate(() => { for (const el of document.querySelectorAll('.tools-body, .tools-panel, dialog.tools-host *')) if (el.scrollTop) el.scrollTop = 0; });
   await shot(p, 'web-builder-studio', 'Web app builder studio: element list and layers on the left, a landing page with its hero selected on the canvas, and the inspector with the Content group on the right.', 'The studio with the sample landing page and its hero selected.', { theme: 'light' });
   await p.locator('[data-a="savever"]').click(); await p.locator('[data-x="vmsg"]').fill('First version'); await p.locator('[data-a="savever-go"]').click();
   await p.locator('[data-igroup="Content"]').click(); const tf = p.locator('input[data-path="props.title"]'); await tf.fill('A new hero'); await tf.dispatchEvent('change');
