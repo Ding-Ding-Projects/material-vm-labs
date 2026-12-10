@@ -695,6 +695,14 @@ events. It is in Tools in all three desktop apps and on the documentation site (
 
 Status: **In progress**. [Full article](api-running-machine.md).
 
+### Path drop helper
+
+A drop helper beside every folder and file path box: one folder or file of the right kind fills
+the box after the main process confirms the path; anything else is refused with the reason and the
+box keeps its value. Not yet tried with a real drag from File Explorer on Windows.
+
+Status: **In progress**. [Full article](path-drop-helper.md).
+
 ### Web app builder
 
 A drag-and-drop studio with more than 60 elements, a nine-group inspector, breakpoint overrides,

@@ -27,6 +27,7 @@ Built and pushed: the .NET SDK installer, the workflow converter with guest tool
 | Missing features to build | OllamaStore | Ollama Model Store, graphics hardware fit and harness profiles | Built |
 | Missing features to build | InstallerStudio | Installer Studio embedded in the Tools page: one project builds every installer vendor, converters, virtual disk, install test, unsigned by default | Built, not run on Windows |
 | Missing features to build | WebAppBuilder | Web app builder studio: palette, canvas, layers, inspector, breakpoints, data, version compare, one-click deployment with rollback | Built in part: local Docker deployment; other targets and Git versions unbuilt |
+| Missing features to build | PathDrop | Drop helper beside every folder and file path box | Built, not run on Windows |
 
 Every board has a note beside it in `canvas.json`.
 

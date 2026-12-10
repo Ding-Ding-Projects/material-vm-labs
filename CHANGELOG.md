@@ -24,6 +24,8 @@ First public release of Material VM Labs.
 - The manager's Runners page converts a private repository's workflows for a lab machine runner:
   preview the copies in a private checkout, then push them or open a pull request after the two-key
   confirmation, with the output streamed and the commit read back.
+- A drop helper beside every folder and file path box: drop one folder or file of the right kind
+  to fill the box; anything else is refused with the reason.
 - The web app builder in Tools in all three desktop apps and on the site: drag and drop more than 60
   elements, edit every setting per breakpoint, and download a project with its own Dockerfile,
   Compose file and server, or deploy it to Docker on this computer in one click with versions,

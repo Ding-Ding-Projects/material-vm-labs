@@ -281,7 +281,7 @@ ${details.length ? `<dl class="kv gd-details">${details.map(([k, v]) => `<dt>${e
       box.addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (b) box.querySelectorAll('[data-q]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
     } else {
       const canBrowse = p.browse === 'folder' && typeof window.MVLPickFolder === 'function' && window.MVLPickFolder.available();
-      box.innerHTML = `<label class="field grow" for="${id}">${esc(p.label)}<input id="${id}" class="mono" autocomplete="off" spellcheck="false"></label>${canBrowse ? '<button type="button" class="btn sm tonal" data-q-browse>Browse…</button>' : ''}<button type="button" class="btn sm primary" data-q-save>Save</button><span class="small gd-qmsg" role="status"></span>`;
+      box.innerHTML = `<label class="field grow" for="${id}">${esc(p.label)}<input id="${id}" class="mono" autocomplete="off" spellcheck="false"${p.browse === 'folder' ? ' data-path-kind="folder"' : ''}></label>${canBrowse ? '<button type="button" class="btn sm tonal" data-q-browse>Browse…</button>' : ''}<button type="button" class="btn sm primary" data-q-save>Save</button><span class="small gd-qmsg" role="status"></span>`;
       box.querySelector('input').value = currentSetting(p.key, p);
       const browse = box.querySelector('[data-q-browse]');
       if (browse) browse.addEventListener('click', async () => {

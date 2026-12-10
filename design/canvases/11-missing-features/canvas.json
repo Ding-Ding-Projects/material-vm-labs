@@ -129,6 +129,16 @@
    "page": "build",
    "is_interactive": true,
    "expand": "fill"
+  },
+  "PathDrop.dc.html": {
+   "x": 1960,
+   "y": 6200,
+   "w": 1440,
+   "h": 900,
+   "title": "Path drop helper beside every folder and file box",
+   "page": "build",
+   "is_interactive": true,
+   "expand": "fill"
   }
  },
  "order": [
@@ -142,7 +152,8 @@
   "ApiRunner.dc.html",
   "OllamaStore.dc.html",
   "InstallerStudio.dc.html",
-  "WebAppBuilder.dc.html"
+  "WebAppBuilder.dc.html",
+  "PathDrop.dc.html"
  ],
  "notes": {
   "t_fixes": {
@@ -240,6 +251,14 @@
    "page": "build",
    "fill": "teal",
    "text": "Built (776fd6b, d5e6c21, 6aacf59): the web app builder studio in all three desktop apps and on the site, with one-click deployment to Docker on this computer (health check, automatic rollback).\n\nTry: Tweaks stage (empty, drag, selected, responsive, bound, compare, deploying, deployed, rolledback).\n\nAlso built: versions with live compare and restore, a Git repository per project, and the project manager with live previews.\n\nNot built yet: hosting machine, appliance and Amazon targets, a remote for the Git repositories, HTML import."
+  },
+  "s_PathDrop": {
+   "x": 3480,
+   "y": 6200,
+   "w": 360,
+   "page": "build",
+   "fill": "teal",
+   "text": "Built: a drop helper beside every folder and file path box in all three desktop apps. One item of the right kind; the main process checks the path; the vocabulary drop steps aside. A guard test fails any path box without it.\n\nTry: Tweaks stage (idle, over, ok, bad).\n\nUnverified: no real drag from File Explorer on Windows yet."
   }
  },
  "designSystems": []
