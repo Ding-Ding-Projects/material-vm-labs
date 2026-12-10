@@ -156,6 +156,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 
 ### Build, install and updates
 - [x] `build.bat` and `build-installer.bat` with silent modes
+- [ ] A local `build-installer.bat` run publishes a normal GitHub release (in progress: the gate, read-back and batch wiring are built and tested with stand-ins for gh and git; a real local release run on Windows remains)
 - [ ] Exercise `.\build.bat --run` on a fresh Windows install. The batch entrypoint accepts the flag and calls the verified-launch script after a successful build.
 - [ ] `download-dependencies.bat` and `.sh` (in progress: Node.js pinned and verified; Git and .NET detected only)
 - [x] Unsigned Squirrel.Windows installer

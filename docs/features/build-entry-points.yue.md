@@ -17,6 +17,17 @@ build-installer.bat /s
 
 `/s`、`--silent` 或者 `SILENT=1` 會行得一聲唔出，唔會問你嘢。
 
+## 本機砌安裝程式會發佈一個 release
+
+喺你自己部電腦行，`build-installer.bat` 最後會用 GitHub CLI 發佈一個普通嘅 GitHub release，同
+release workflow 嘅做法一樣（喺 GitHub Actions 就由 workflow 發佈）。砌之前，冇 `gh` 或者未登入
+就會停。上載之前，如果追蹤緊嘅檔案有未 commit 嘅改動、HEAD 唔係已推送嘅預設分支、tag 已經存在，
+或者 Squirrel 檔案（`Setup.exe`、`RELEASES`、`.nupkg`）唔齊，`scripts/publish-local-release.mjs`
+都會停；每次拒絕都會講點樣整好，乜都唔會上載。Release 有獨一無二嘅 tag（`v<version>-local.<UTC
+時間>`）、雲端 release 帶嘅所有檔案、寫住每個檔案 SHA-256、行數、建置時間同冇簽署聲明嘅說明，
+仲用 `--target` 綁住 HEAD。顯示連結之前會讀返一次：一定要係普通 release，唔係草稿或者預發佈，
+所有檔案齊、tag 喺 HEAD，否則個 script 以非零 exit code 結束。
+
 ## 出事嘅時候
 
 每個階段開始嗰陣會印一行 `[..]`，完成嗰陣印 `[ok]`；第一個問題會印出 `problem:` 連埋原因，然後個 script 以非零 exit code 結束。

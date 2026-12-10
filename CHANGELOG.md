@@ -24,6 +24,9 @@ First public release of Material VM Labs.
 - The manager's Runners page converts a private repository's workflows for a lab machine runner:
   preview the copies in a private checkout, then push them or open a pull request after the two-key
   confirmation, with the output streamed and the commit read back.
+- A local `build-installer.bat` run ends by publishing a normal GitHub release through gh, after
+  refusing on uncommitted changes, an unpushed HEAD, an existing tag or missing installer files, and
+  reads the release back before showing its link.
 - A drop helper beside every folder and file path box: drop one folder or file of the right kind
   to fill the box; anything else is refused with the reason.
 - The web app builder in Tools in all three desktop apps and on the site: drag and drop more than 60
