@@ -49,7 +49,7 @@ body{margin:0}
 <section class="gl in" style="padding:24px;display:flex;flex-direction:column;gap:10px" aria-label="Share of roadmap items">
 <p class="eb">Roadmap 0.1.0 · 116 items · read from ROADMAP.md on 9 December 2026</p>
 <div style="display:flex;height:20px;border-radius:999px;overflow:hidden;background:var(--track)"><div style="width:22.4%;background:#0f7f5a"></div><div style="width:55.2%;background:{{seed}}"></div><div style="width:19%;background:#8aa0aa"></div><div style="width:3.4%;background:#c2410c"></div></div>
-<p style="color:var(--mute)">Not complete. Nothing on this canvas is claimed as built except the .NET SDK installer.</p>
+<p style="color:var(--mute)">Not complete. Nothing on this canvas is claimed as built except the .NET SDK installer and the workflow converter.</p>
 </section>
 <section class="gl in" style="padding:24px;display:flex;flex-direction:column;gap:10px" aria-label="Next batch">
 <p class="eb">Next batch, from this canvas</p>
@@ -71,7 +71,7 @@ class Component extends DCLogic {
     const filter = this.props.filter ?? 'all';
     const T = [['Finished', 26, 'checked off in the roadmap', '#0f7f5a', 'all'], ['In progress', 64, 'partly built, gaps named', seed, 'partial'], ['Open checks', 22, 'built but not verified on a packaged build', '#4a5e68', 'partial'], ['Planned or waiting', 4, 'unbuilt or waiting on the owner', '#c2410c', 'unbuilt']];
     const tiles = T.filter(t => filter === 'all' || t[4] === filter || t[4] === 'all').map(([l, n, d, c]) => ({ l, n: String(n), d, c }));
-    const next = [['.NET SDK installs itself', 'dependency-fetcher', 'built, pushed'], ['Retarget workflows to a runner', 'proposal', 'waiting on yes'], ['HTTPS and Home Assistant sources', 'scheduled-settings', 'unbuilt'], ['Ollama guided installer', 'ollama-suite', 'unbuilt'], ['Schema, TypeScript, GraphQL input', 'quicktype-studio', 'unbuilt'], ['Second key everywhere', 'super-confirmation', 'unbuilt'], ['Fold search rows', 'collapse-filters', 'unbuilt']].map(([t, id, s]) => ({ t, id, s }));
+    const next = [['.NET SDK installs itself', 'dependency-fetcher', 'built, pushed'], ['Convert workflows to a runner', 'runner convert', 'built, pushed'], ['HTTPS and Home Assistant sources', 'scheduled-settings', 'unbuilt'], ['Ollama guided installer', 'ollama-suite', 'unbuilt'], ['Schema, TypeScript, GraphQL input', 'quicktype-studio', 'unbuilt'], ['Second key everywhere', 'super-confirmation', 'unbuilt'], ['Fold search rows', 'collapse-filters', 'unbuilt']].map(([t, id, s]) => ({ t, id, s }));
     return { ...base, tiles, next };
   }
 }

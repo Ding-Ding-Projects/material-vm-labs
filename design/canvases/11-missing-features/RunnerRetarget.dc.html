@@ -36,8 +36,8 @@ body{margin:0}
 <div style="max-width:1320px;margin:0 auto;padding:48px 40px;display:flex;flex-direction:column;gap:28px">
 <header class="in" style="display:flex;flex-direction:column;gap:6px">
 <p class="eb">Runners · proposal</p>
-<h1 style="font-size:40px;line-height:46px;font-weight:760;letter-spacing:-.02em">Retarget workflows to this runner</h1>
-<p style="color:var(--mute);max-width:720px">Adding a runner never changes your workflows. This review shows each job, the labels it would move to and what the guest must have installed first.</p>
+<h1 style="font-size:40px;line-height:46px;font-weight:760;letter-spacing:-.02em">Run your workflows on this runner</h1>
+<p style="color:var(--mute);max-width:720px">Adding a runner never changes your workflows. Convert makes a copy of each one with its Windows jobs moved here, setup steps added, and what the guest still needs listed.</p>
 </header>
 <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
 <section class="gl in" style="flex:999 1 620px;min-width:0;padding:28px;display:flex;flex-direction:column;gap:14px" aria-label="Jobs">
@@ -60,9 +60,9 @@ body{margin:0}
 <sc-for list="{{deps}}" as="d" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;gap:12px"><span>{{d.n}}</span><span style="font-weight:650;color:{{d.c}}">{{d.s}}</span></div></sc-for>
 </section>
 <section class="gl in" style="padding:24px;display:flex;flex-direction:column;gap:12px" aria-label="Apply">
-<p style="color:var(--mute)">The change is committed to a new branch with a pull request. The default branch is never edited directly.</p>
-<sc-if value="{{review}}" hint-placeholder-val="{{ true }}"><button class="btn" style="background:{{seed}};color:#fff">Open pull request with 4 changes</button></sc-if>
-<sc-if value="{{applied}}" hint-placeholder-val="{{ false }}"><p class="pop" style="font-weight:700;color:#0f7f5a">Pull request #42 opened · mvl/retarget-runner</p></sc-if>
+<p style="color:var(--mute)">Your workflows stay as they are. A copy of each, build.lab-runner.yml, is pushed to the default branch and runs only when started by hand.</p>
+<sc-if value="{{review}}" hint-placeholder-val="{{ true }}"><button class="btn" style="background:{{seed}};color:#fff">Push 2 copies and run them</button></sc-if>
+<sc-if value="{{applied}}" hint-placeholder-val="{{ false }}"><p class="pop" style="font-weight:700;color:#0f7f5a">Pushed d35cc4a · 2 runs waiting for proof-1</p></sc-if>
 </section>
 </aside>
 </div>
@@ -82,7 +82,7 @@ class Component extends DCLogic {
     const stage = this.props.stage ?? 'review';
     const J = [['build / windows', 'windows-latest', true], ['build / installer', 'windows-2025', true], ['test / unit', 'windows-latest', true], ['pages / deploy', 'ubuntu-24.04', false], ['release / publish', 'windows-latest', true]];
     const jobs = J.map(([name, from, on]) => ({ name, from, on, to: on ? '[self-hosted, windows, material-vm-labs]' : 'unchanged (Linux job)', strike: on ? 'line-through' : 'none', toColor: on ? seed : 'var(--mute)' }));
-    const deps = [['Git', 'present'], ['Node.js 22', 'will install'], ['.NET 8 SDK', 'will install'], ['Visual Studio Build Tools', 'will install']].map(([n, s]) => ({ n, s, c: s === 'present' ? '#0f7f5a' : seed }));
+    const deps = [['Node.js 22', 'setup step added'], ['.NET 8 SDK', 'setup step added'], ['Visual Studio Build Tools', 'install in guest'], ['PowerShell 7', 'install in guest']].map(([n, s]) => ({ n, s, c: s === 'setup step added' ? '#0f7f5a' : '#b4570e' }));
     return { ...base, jobs, deps, review: stage === 'review', applied: stage === 'applied' };
   }
 }

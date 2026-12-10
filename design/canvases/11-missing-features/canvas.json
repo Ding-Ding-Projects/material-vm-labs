@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-10T04:21:24Z"
+  "at": "2026-12-10T04:31:57Z"
  },
  "title": "Material VM Labs missing features",
  "launch": {
@@ -154,7 +154,7 @@
    "w": 360,
    "page": "fixes",
    "fill": "teal",
-   "text": "Proposal from the owner's runner question: mvl runner add never converts workflows.\n\nShows: a retarget review listing each GitHub Actions job, its current runs-on, the proposed self-hosted labels, and dependencies the guest must preinstall.\n\nTry: Tweaks stage (review, applied), seed, dark, motion.\n\nStands for: nothing built yet; waiting on the owner's approval. Would write a commit to a branch, never to main directly."
+   "text": "Built for the owner's runner request: mvl runner convert makes a copy of each workflow.\n\nShows: each job, its current runs-on and the lab machine runner labels it moves to, the setup steps added and the tools the guest still needs.\n\nTry: Tweaks stage (review, applied), seed, dark, motion.\n\nStands for: src/workflow-convert and RunnerConvert.ps1. Copies (name.lab-runner.yml) are pushed to the default branch and run by hand; --run starts them. Unbuilt: installing guest tools, matrix jobs, this manager screen; not run on a real Windows host."
   },
   "s_ScheduledSources": {
    "x": 1520,

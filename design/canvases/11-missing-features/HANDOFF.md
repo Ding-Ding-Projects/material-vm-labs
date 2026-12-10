@@ -2,14 +2,14 @@
 
 Boards for the fixes and the unbuilt or partly built features named in `ROADMAP.md`, in the soft
 glass look of `../10-soft-glass` (Lagoon cyan `#0B7DA3`, Roboto Flex, glass over a drifting colour
-field). Nothing here is claimed as built except the .NET SDK installer.
+field). Nothing here is claimed as built except the .NET SDK installer and the workflow converter.
 
 ## Pages and boards (8 boards, 3 pages)
 
 | Page | Board | Stands for | State |
 | --- | --- | --- | --- |
 | Fixes | Main | Creating a lab machine installs the .NET 8 SDK itself (`Install-MvlDotnetSdk`) | Built in the module; the manager shows the same steps as streamed text, not this card |
-| Fixes | RunnerRetarget | Review that moves workflow jobs onto a lab machine runner through a pull request | Proposal, unbuilt |
+| Fixes | RunnerRetarget | `mvl runner convert`: a copy of each workflow with Windows jobs moved to the lab machine runner | Built in the CLI; no manager screen yet |
 | Missing features to build | ScheduledSources | HTTPS JSON and Home Assistant settings sources | Unbuilt |
 | Missing features to build | OllamaInstaller | Guided Ollama install from the official release with a SHA-256 check | Unbuilt |
 | Missing features to build | TypeInputs | JSON Schema, TypeScript and GraphQL input for the type generator | Unbuilt |
