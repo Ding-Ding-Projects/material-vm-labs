@@ -111,7 +111,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Explained settings and quick entry (in progress: provenance in all three desktop apps; one Language pointer in the build and docs apps; more pointers and the site unbuilt)
 
 ### Safety and confirmation
-- [x] Two-key confirmation for every destructive action (apps: both keys and the slide; TUI: name, then the action word; command line: `--yes` on rm and reset)
+- [x] Two-key confirmation for every destructive action (apps: both keys and the slide; TUI: press 1, 2, then Enter; command line: `--yes` on rm and reset; nothing is typed)
 - [ ] Long operations with real progress, recovery help and re-sign-in (in progress)
 - [ ] Element locks, unlock ladder and support tickets (in progress: built in the three desktop apps with the ladder graded in the main process; not on the site)
 - [ ] Built-in authenticator and QR pairing (in progress: built in the three desktop apps; QR image import depends on the platform barcode detector; not on the site)

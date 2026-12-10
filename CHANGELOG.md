@@ -24,7 +24,7 @@ First public release of Material VM Labs.
   Show search button like Receipts and Runners, remember the choice and say when a search is still on.
 - Every action that loses work now asks for two keys: stopping a machine, a fresh build that resets
   first and changing the guest password join destroy and reset in the apps; the keyboard TUI asks
-  for the name and the action word before reset, up, stop, fresh build and destroy; `mvl reset` needs
+  for two keypresses (1, then 2, then Enter) before reset, up, stop, fresh build and destroy; `mvl reset` needs
   `--yes`.
 - Creating a lab machine for you no longer stops with "needs the .NET SDK": the .NET 8 SDK installs
   itself per user, without administrator rights, from Microsoft's signed installer (winget and

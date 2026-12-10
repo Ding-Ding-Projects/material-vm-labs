@@ -364,7 +364,7 @@ Focus、Low stimulation、Time awareness、One thing at a time 同 Momentum 各�
 
 ### 破壞性動作嘅安全確認
 
-每個會令你冇咗嘢嘅動作都要兩條鎖匙。喺 app 入面，刪除、重設、停機、會先重設嘅 fresh build、改客機密碼（會換咗個 baseline），同埋工具入面每個刪除或者清除，都會開兩步確認：扭兩條鎖匙，再滑到盡；Emergency exit（緊急出口）、Escape 或者撳出面就取消，全程鍵盤都用得。喺鍵盤 TUI，重設、up、停機、fresh build 同刪除會要你打部機嘅準確名，再打動作個字。喺指令行，`mvl rm` 同 `mvl reset` 要加 `--yes`。
+每個會令你冇咗嘢嘅動作都要兩條鎖匙。喺 app 入面，刪除、重設、停機、會先重設嘅 fresh build、改客機密碼（會換咗個 baseline），同埋工具入面每個刪除或者清除，都會開兩步確認：扭兩條鎖匙，再滑到盡；Emergency exit（緊急出口）、Escape 或者撳出面就取消，全程鍵盤都用得。喺鍵盤 TUI，重設、up、停機、fresh build 同刪除會要你撳兩個掣：先撳 1，再撳 2，然後撳 Enter；撳其他掣就取消。唔使打字。喺指令行，`mvl rm` 同 `mvl reset` 要加 `--yes`。
 
 狀態：**已推出**。
 

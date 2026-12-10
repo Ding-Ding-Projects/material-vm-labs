@@ -23,14 +23,18 @@ function Draw($rows) {
     Write-Host " $script:msg"
 }
 
-# Two keys before anything is lost: key 1 is the machine's exact name, key 2 is the action's word.
-# A wrong or empty answer to either cancels and nothing is touched.
+# Two keys before anything is lost, with nothing to type: press 1 to turn key 1, press 2 to turn
+# key 2, then Enter to confirm. Any other key at any point cancels and nothing is touched.
 function Confirm-Destructive([string]$name, [string]$word, [string]$what) {
     Write-Host " $what" -ForegroundColor Yellow
-    $k1 = Read-Host " Key 1 of 2: type the machine name '$name'"
-    if ($k1 -cne $name) { return $false }
-    $k2 = Read-Host " Key 2 of 2: type '$word' to confirm"
-    return ($k2 -ceq $word)
+    Write-Host " Two keys: press 1, then 2, then Enter. Any other key cancels." -ForegroundColor Yellow
+    $steps = @(@{ want = @('D1', 'NumPad1'); said = ' Key 1 turned.' }, @{ want = @('D2', 'NumPad2'); said = ' Key 2 turned. Press Enter to confirm.' }, @{ want = @('Enter'); said = " Confirmed: $word '$name'." })
+    foreach ($s in $steps) {
+        $k = [Console]::ReadKey($true)
+        if ($s.want -notcontains [string]$k.Key) { return $false }
+        Write-Host $s.said -ForegroundColor Yellow
+    }
+    return $true
 }
 
 function Ask([string]$prompt, [string]$default = '') {

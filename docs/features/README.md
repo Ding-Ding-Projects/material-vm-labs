@@ -533,7 +533,8 @@ Every action that loses work asks for two keys. In the apps, destroy, reset, sto
 that resets first, changing the guest password (it replaces the baseline) and every delete or clear
 in the tools open the two-key confirmation: turn both keys, then slide to the end; Emergency exit,
 Escape or a click outside cancels, and it works fully from the keyboard. In the keyboard TUI, reset,
-up, stop, fresh build and destroy ask for the machine's exact name, then the action's word. On the
+up, stop, fresh build and destroy ask for two keypresses, 1 then 2, then Enter; any other key
+cancels. Nothing is typed. On the
 command line, `mvl rm` and `mvl reset` need `--yes`.
 
 Status: **Shipped**.

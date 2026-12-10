@@ -17,10 +17,13 @@ test('the manager sends stop, fresh build and password change through the two-ke
   assert.match(app, /superConfirm\(\{ action: `Destroy \$\{name\}`/);
 });
 
-test('the TUI asks for the exact name and the action word before reset, up, stop, build and destroy', () => {
+test('the TUI asks for two keypresses and Enter, with nothing typed, before reset, up, stop, build and destroy', () => {
   assert.match(tui, /function Confirm-Destructive/);
-  assert.match(tui, /\$k1 -cne \$name/);
-  assert.match(tui, /\$k2 -ceq \$word/);
+  assert.match(tui, /want = @\('D1', 'NumPad1'\)/);
+  assert.match(tui, /want = @\('D2', 'NumPad2'\)/);
+  assert.match(tui, /want = @\('Enter'\)/);
+  const fn = tui.slice(tui.indexOf('function Confirm-Destructive'), tui.indexOf('function Ask('));
+  assert.doesNotMatch(fn, /Read-Host/, 'the two keys never ask for typed text');
   for (const w of ['reset', 'stop', 'build', 'destroy']) assert.match(tui, new RegExp(`Confirm-Destructive \\$cur '${w}'`));
   assert.equal((tui.match(/Reset-MvlMachine \$cur/g) || []).length, 2);
   assert.doesNotMatch(tui, /'R' \{ if \(\$cur\) \{ Reset-MvlMachine/);
