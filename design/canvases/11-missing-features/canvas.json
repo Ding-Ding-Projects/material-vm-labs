@@ -238,8 +238,8 @@
    "y": 6200,
    "w": 360,
    "page": "build",
-   "fill": "yellow",
-   "text": "Web app builder studio: palette, canvas, layers, inspector, breakpoints, data, version compare, one-click deploy with health check and rollback. Not built yet.\n\nTry: Tweaks stage (empty, drag, selected, responsive, bound, compare, deploying, deployed, rolledback)."
+   "fill": "teal",
+   "text": "Built (776fd6b, d5e6c21): the web app builder studio in all three desktop apps and on the site, with one-click deployment to Docker on this computer (health check, automatic rollback).\n\nTry: Tweaks stage (empty, drag, selected, responsive, bound, compare, deploying, deployed, rolledback).\n\nNot built yet: hosting machine, appliance and Amazon targets, Git versions with compare, the project manager, HTML import."
   }
  },
  "designSystems": []

@@ -26,7 +26,7 @@ Built and pushed: the .NET SDK installer, the workflow converter with guest tool
 | Missing features to build | ApiRunner | API running machine at parity with Postman: collections, environments, every auth type, scripts and tests, runner, protocols, import and export | Built |
 | Missing features to build | OllamaStore | Ollama Model Store, graphics hardware fit and harness profiles | Built |
 | Missing features to build | InstallerStudio | Installer Studio embedded in the Tools page: one project builds every installer vendor, converters, virtual disk, install test, unsigned by default | Built, not run on Windows |
-| Missing features to build | WebAppBuilder | Web app builder studio: palette, canvas, layers, inspector, breakpoints, data, version compare, one-click deployment with rollback | Designed, unbuilt |
+| Missing features to build | WebAppBuilder | Web app builder studio: palette, canvas, layers, inspector, breakpoints, data, version compare, one-click deployment with rollback | Built in part: local Docker deployment; other targets and Git versions unbuilt |
 
 Every board has a note beside it in `canvas.json`.
 
