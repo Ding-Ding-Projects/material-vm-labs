@@ -1,0 +1,5 @@
+{
+  "type": "module",
+  "private": true,
+  "description": "Remote Quick pack engine, vendored from Material File Encryptor (GPL-3.0)"
+}

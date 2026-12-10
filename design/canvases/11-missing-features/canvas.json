@@ -139,6 +139,16 @@
    "page": "build",
    "is_interactive": true,
    "expand": "fill"
+  },
+  "RemoteQuickPack.dc.html": {
+   "x": 0,
+   "y": 7700,
+   "w": 1440,
+   "h": 1000,
+   "title": "Quick pack on a GitHub-hosted runner",
+   "page": "build",
+   "is_interactive": true,
+   "expand": "fill"
   }
  },
  "order": [
@@ -153,7 +163,8 @@
   "OllamaStore.dc.html",
   "InstallerStudio.dc.html",
   "WebAppBuilder.dc.html",
-  "PathDrop.dc.html"
+  "PathDrop.dc.html",
+  "RemoteQuickPack.dc.html"
  ],
  "notes": {
   "t_fixes": {
@@ -259,6 +270,14 @@
    "page": "build",
    "fill": "teal",
    "text": "Built: a drop helper beside every folder and file path box in all three desktop apps. One item of the right kind; the main process checks the path; the vocabulary drop steps aside. A guard test fails any path box without it.\n\nTry: Tweaks stage (idle, over, ok, bad).\n\nUnverified: no real drag from File Explorer on Windows yet."
+  },
+  "s_RemoteQuickPack": {
+   "x": 1520,
+   "y": 7700,
+   "w": 360,
+   "page": "build",
+   "fill": "teal",
+   "text": "Built: Quick pack on a GitHub-hosted runner, reusing Material File Encryptor's engine at a pinned commit, in the Quick pack panel of all three desktop apps.\n\nTry: Tweaks stage (plan, signin, over, running, failed, done).\n\nUnverified: no real round trip through a public runner yet."
   }
  },
  "designSystems": []

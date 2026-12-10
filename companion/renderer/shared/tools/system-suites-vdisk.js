@@ -116,16 +116,19 @@
         <h4>To pack <span data-count></span></h4><ul class="sys-list" data-items></ul>
         ${pathField('path', 'New VHDX file', 'An existing file is never overwritten. The disk is sized to fit what you pack, with some room to spare.', 'disk', 'save')}
         <div class="sys-grid">${S.sel('fs', 'File system', 'NTFS', ['NTFS', 'exFAT'], 'exFAT also opens on macOS and Linux.')}${S.txt('label', 'Volume label', 'Pack', '', 'maxlength="32"')}</div>
-        ${actions('quickpack', 'Pack')}`;
+        ${actions('quickpack', 'Pack')}
+        <div data-remote></div>`;
       const drawItems = () => {
         panel.querySelector('[data-count]').textContent = packItems.length ? `(${packItems.length})` : '';
         panel.querySelector('[data-items]').innerHTML = packItems.length ? packItems.map((p, i) => `<li class="sys-item"><div class="sys-row"><span class="grow">${esc(p)}</span><button type="button" class="btn sm" data-remove="${i}" aria-label="Remove ${esc(p)}">Remove</button></div></li>`).join('') : '<li class="sys-meta">Nothing yet.</li>';
       };
       const add = (paths) => {
         const fresh = paths.filter((p) => p && !packItems.some((x) => x.toLowerCase() === p.toLowerCase()));
-        packItems = packItems.concat(fresh).slice(0, 500); drawItems();
+        packItems = packItems.concat(fresh).slice(0, 500); drawItems(); replan();
         if (fresh.length && !S.value(panel, 'path')) { const first = fresh[0].replace(/[\\]+$/, ''); panel.querySelector('[data-k="path"]').value = first.replace(/\.[^.\\]*$/, '') + '-pack.vhdx'; }
       };
+      const remote = window.MVLRemotePackUI ? window.MVLRemotePackUI.mount(panel.querySelector('[data-remote]'), { getItems: () => packItems.slice(), getFs: () => S.value(panel, 'fs'), toast: (t, k) => ctx.toast(t, k) }) : null;
+      let planTimer = null; const replan = () => { if (remote && remote.refreshPlan) { clearTimeout(planTimer); planTimer = setTimeout(remote.refreshPlan, 400); } };
       drawItems();
       const zone = panel.querySelector('.sys-drop');
       zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
@@ -140,8 +143,8 @@
       panel.onclick = async (e) => {
         const act = e.target.closest('[data-act]');
         if (act && (act.dataset.act === 'pickfiles' || act.dataset.act === 'pickfolder')) { const r = await api.browse({ mode: 'open', kind: act.dataset.act === 'pickfiles' ? 'files' : 'folder' }); if (r.ok) add(r.paths || []); else if (r.error) ctx.toast(r.error, 'error'); return; }
-        if (act && act.dataset.act === 'clear') { packItems = []; return drawItems(); }
-        const rm = e.target.closest('[data-remove]'); if (rm) { packItems.splice(Number(rm.dataset.remove), 1); return drawItems(); }
+        if (act && act.dataset.act === 'clear') { packItems = []; replan(); return drawItems(); }
+        const rm = e.target.closest('[data-remove]'); if (rm) { packItems.splice(Number(rm.dataset.remove), 1); replan(); return drawItems(); }
         await common(e, panel, 'quickpack', () => ({ path: S.value(panel, 'path').trim(), sources: packItems.slice(), fs: S.value(panel, 'fs'), label: S.value(panel, 'label') }));
       };
     }

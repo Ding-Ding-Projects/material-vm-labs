@@ -473,6 +473,14 @@ OpenAPI、HAR、Insomnia 同 cURL import、十二種語言嘅 code snippet、app
 
 狀態：**進行中**。[全文](api-running-machine.yue.md)。
 
+### 喺 GitHub 嘅雲端執行器做 Quick pack
+
+唔喺呢部電腦，改喺公開嘅 Windows 雲端執行器做 Quick pack：兩邊都加密、每段 1.5 GiB、用完即刪嘅臨時
+公開儲存庫、裝置代碼登入、事先檢查限制、取消、再試同清理。引擎係 Material File Encryptor 嘅，用固定
+commit。仲未由呢度經真嘅執行器行過。
+
+狀態：**進行中**。[全文](remote-quick-pack.yue.md)。
+
 ### 路徑拖放幫手
 
 每個資料夾同檔案路徑格仔旁邊都有拖放幫手：主程序確認咗路徑之後，一個啱種類嘅資料夾或者檔案就會

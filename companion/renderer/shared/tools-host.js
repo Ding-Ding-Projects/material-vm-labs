@@ -165,6 +165,7 @@
     { js: '../shared/tools/system-suites-ollama.js' },
     { js: '../shared/tools/system-suites-minecraft-studio.js' },
     { js: '../shared/tools/system-suites-minecraft.js' },
+    { js: '../shared/tools/system-suites-vdisk-remote.js' },
     { js: '../shared/tools/system-suites-vdisk.js' },
     { js: '../shared/tools/system-suites-zh-hk.js' },
     { css: '../shared/tools/guidance.css' },

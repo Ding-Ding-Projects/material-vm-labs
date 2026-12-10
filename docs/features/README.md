@@ -695,6 +695,15 @@ events. It is in Tools in all three desktop apps and on the documentation site (
 
 Status: **In progress**. [Full article](api-running-machine.md).
 
+### Quick pack on a GitHub-hosted runner
+
+Quick pack on a public hosted Windows runner instead of this PC: encrypted both ways, 1.5 GiB parts,
+a temporary public repository deleted afterwards, device-flow sign-in, limits checked first, cancel,
+retry and clean-up. The engine is Material File Encryptor's, at a pinned commit. Not yet run through
+a real runner from here.
+
+Status: **In progress**. [Full article](remote-quick-pack.md).
+
 ### Path drop helper
 
 A drop helper beside every folder and file path box: one folder or file of the right kind fills
