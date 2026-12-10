@@ -239,7 +239,7 @@
    "w": 360,
    "page": "build",
    "fill": "teal",
-   "text": "Built (776fd6b, d5e6c21): the web app builder studio in all three desktop apps and on the site, with one-click deployment to Docker on this computer (health check, automatic rollback).\n\nTry: Tweaks stage (empty, drag, selected, responsive, bound, compare, deploying, deployed, rolledback).\n\nNot built yet: hosting machine, appliance and Amazon targets, Git versions with compare, the project manager, HTML import."
+   "text": "Built (776fd6b, d5e6c21, 6aacf59): the web app builder studio in all three desktop apps and on the site, with one-click deployment to Docker on this computer (health check, automatic rollback).\n\nTry: Tweaks stage (empty, drag, selected, responsive, bound, compare, deploying, deployed, rolledback).\n\nAlso built: versions with live compare and restore, a Git repository per project, and the project manager with live previews.\n\nNot built yet: hosting machine, appliance and Amazon targets, a remote for the Git repositories, HTML import."
   }
  },
  "designSystems": []
