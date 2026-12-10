@@ -18,7 +18,12 @@
     root.innerHTML = '<div class="rtop"></div><nav class="rnav" aria-label="Topics"></nav><main class="rmain" tabindex="-1"></main>';
     const top = root.querySelector('.rtop'), nav = root.querySelector('.rnav'), main = root.querySelector('.rmain');
     const search = makeSearch({ placeholder: 'Search tasks, commands, receipts', label: 'Search the documentation', onChange: () => render() });
-    top.replaceWith(search.el);
+    // The search row folds into a round search button, like Receipts and Runners; the choice is remembered.
+    if (window.MVLPanels && window.MVLPanels.hideableSearch) {
+      const bar = document.createElement('div'); bar.className = 'rtop hs-host';
+      const hs = window.MVLPanels.hideableSearch({ id: 'docs-search', search });
+      bar.append(hs.el); hs.mount(bar); top.replaceWith(bar);
+    } else top.replaceWith(search.el);
 
     function build() {
       byId = new Map(data.docs.map((d) => [d.id, d]));

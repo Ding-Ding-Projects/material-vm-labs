@@ -427,9 +427,12 @@ Status: **In progress**.
 ### Collapsible search, filter and statistics rows
 
 Search, filter and statistics rows fold away, remember their state, and say when a hidden filter is
-still active.
+still active. The search on Receipts, Runners, the documentation reader, the changelog and the
+settings history folds into a round Show search button; while it is folded a chip says
+`Search on: "..."` if it still narrows the list, and `/` brings it back. The Machines filter chips
+stay visible by design.
 
-Status: **Planned**.
+Status: **Shipped**.
 
 ### Accessibility tools menu
 

@@ -23,6 +23,9 @@
 .search > .hs-hide:focus-visible, .hs-show:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
 .hs-reveal { order: 2; display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin-left: auto; }
 .hs-reveal[hidden] { display: none; }
+/* A search slot outside a page header (documentation reader, changelog, settings history) lays the
+   field and its round Show search button out in one row. */
+.hs-host { display: flex; flex-flow: row wrap; align-items: center; gap: 8px; min-width: 0; }
 .phead .hs-reveal:not([hidden]) + .palbtn { margin-left: 0; }
 .hs-show { position: relative; background: var(--glass-tonal, var(--md-sys-color-secondary-container)); color: var(--glass-on-tonal, var(--md-sys-color-on-secondary-container)); transition: border-radius var(--morph, .3s), transform var(--morph, .3s); }
 .hs-show:hover { border-radius: 16px; }

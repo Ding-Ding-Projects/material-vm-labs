@@ -96,7 +96,7 @@ Planned, as marked. Anything not yet checked on real hardware is also listed und
 - [ ] Workspace tab strip redone (design/canvases/10-soft-glass/TabsRedo): one row with New tab and an Arrange tabs Material 3 menu at its end, tabs that hug their label with icons, icon-only close, sideways scroll with a fade, 44 px phone tabs, one label per tab in bilingual mode (built in the source and checked in headless Chrome with stubbed data in the three apps; not yet checked in a packaged Windows build or with a screen reader)
 - [ ] Polish pass on generic-looking elements: workspace menu buttons, tab pill with quiet Close, one badge per system with a live power dot, filter chip check, segmented summary meter, version notice chip (design/canvases/09-polish; built in the source, not yet checked in a packaged Windows build)
 - [ ] Material 3 Expressive pass on every shared element: inline info buttons, outlined fields, connected button groups, wrapping pickers, switch checks, icon empty states, fitted first-run setup, colourful drifting heading shapes, sheet arrival, live address sweep (design/canvases/09-polish; built in the source, not yet checked in a packaged Windows build)
-- [ ] Collapsible search rows on the other pages (planned; the Machines filter chips stay visible by design)
+- [x] Collapsible search rows on the other pages (Receipts, Runners, the documentation reader, the changelog and the settings history; the Machines filter chips stay visible by design)
 - [ ] Accessibility tools menu (in progress: site text size and motion)
 - [ ] Phone and tablet layout for the site, checked on real devices (in progress)
 - [ ] Live charts (in progress: shared chart built; one Live activity tool in the manager only)

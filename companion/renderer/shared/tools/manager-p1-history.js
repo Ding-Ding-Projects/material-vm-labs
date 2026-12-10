@@ -202,7 +202,10 @@
 <ol class="p1-timeline" aria-label="Settings history, newest first"></ol>
 <p class="small" data-h="bound"></p>
 <div class="row"><button type="button" class="btn sm danger" data-h="clear">Clear the whole history</button></div>`;
-    el.querySelector('.p1-h-search').append(search.el);
+    const hSlot = el.querySelector('.p1-h-search');
+    // The search row folds into a round search button and says when a search is still narrowing the list.
+    if (root.MVLPanels && root.MVLPanels.hideableSearch) { const hs = root.MVLPanels.hideableSearch({ id: 'history-search', search }); hSlot.classList.add('hs-host'); hSlot.append(hs.el); hs.mount(hSlot); }
+    else hSlot.append(search.el);
     el.querySelector('.p1-h-dates').append(dates.el);
     const tl = el.querySelector('.p1-timeline');
 

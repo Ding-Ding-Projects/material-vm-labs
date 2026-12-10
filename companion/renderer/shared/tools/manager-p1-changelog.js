@@ -103,7 +103,10 @@ ${v.count ? '' : '<p>No changes are recorded for this version.</p>'}</section>`)
     el.innerHTML = `<p class="small" data-cl="src">Loading the bundled changelog...</p><div data-cl="search"></div><div data-cl="dates"></div>
 <div class="row"><p class="small grow" role="status" data-cl="line"></p><button type="button" class="btn sm" data-cl="copy">Copy this view</button><button type="button" class="btn sm primary" data-cl="export">Export this view</button></div>
 <div class="p1-cl-list" data-cl="list"></div>`;
-    el.querySelector('[data-cl=search]').append(search.el);
+    const clSlot = el.querySelector('[data-cl=search]');
+    // The search row folds into a round search button and says when a search is still narrowing the list.
+    if (root.MVLPanels && root.MVLPanels.hideableSearch) { const hs = root.MVLPanels.hideableSearch({ id: 'changelog-search', search }); clSlot.classList.add('hs-host'); clSlot.append(hs.el); hs.mount(clSlot); }
+    else clSlot.append(search.el);
     el.querySelector('[data-cl=dates]').append(dates.el);
     let versions = [], meta = {}, err = '';
     const list = el.querySelector('[data-cl=list]');

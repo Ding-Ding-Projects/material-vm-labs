@@ -18,6 +18,8 @@ First public release of Material VM Labs.
 - Golden images: an Exchange image, a public download page, normal releases of the encrypted parts, and a full
   encrypted build report for every build that the app hosts in a container or opens as a desktop app.
 - Setup puts the `mvl` command on the user PATH; uninstalling removes it.
+- The documentation reader, the changelog and the settings history fold their search into a round
+  Show search button like Receipts and Runners, remember the choice and say when a search is still on.
 - Every action that loses work now asks for two keys: stopping a machine, a fresh build that resets
   first and changing the guest password join destroy and reset in the apps; the keyboard TUI asks
   for the name and the action word before reset, up, stop, fresh build and destroy; `mvl reset` needs
