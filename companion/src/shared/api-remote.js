@@ -17,7 +17,7 @@ const { spawn } = require('node:child_process');
 
 const BASE_IMAGE = 'node:22.23.5-alpine';
 const LABEL = 'material-vm-labs.api-runner';
-const ENGINE_FILES = ['api-core.js', 'api-engine.js', 'api-sandbox-child.js'];
+const ENGINE_FILES = ['api-core.js', 'api-engine.js', 'api-sandbox-child.js', 'api-pm.js', 'api-run.js'];
 const HOST_RE = /^(?:[A-Za-z0-9._-]+@)?(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\])$/;
 
 // The build context: the shared engine, the command-line runner and a Dockerfile. Its hash names

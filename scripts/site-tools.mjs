@@ -22,9 +22,14 @@ export const GLOBAL_SCRIPTS = [
 export const TOOLS_PAGE_SCRIPTS = [
   'tools/data-tools-core.js', 'tools/data-tools-ui.js', 'tools/data-tools-base64.js', 'tools/data-tools-converter.js', 'tools/data-tools-zh-hk.js',
   'tools/manager-p1-zh-hk.js', 'tools/manager-p1-dates.js', 'tools/manager-p1-export.js', 'tools/manager-p1-changelog.js',
+  // The API running machine: the desktop engine (copied from companion/src/shared, see ENGINE_FILES)
+  // with a browser stand-in for Buffer and crypto, and a fetch-based bridge in place of the main process.
+  'tools/api-web-shim.js', 'tools/api-core.js', 'tools/api-pm.js', 'tools/api-run.js', 'tools/api-web-bridge.js', 'tools/api-runner-zh-hk.js', 'tools/api-runner.js',
 ];
+// Engine files shared with the desktop main process; they live in companion/src/shared.
+export const ENGINE_FILES = new Set(['tools/api-core.js', 'tools/api-pm.js', 'tools/api-run.js']);
 export const GLOBAL_STYLES = ['notify.css', 'voice.css', 'colour-picker.css', 'tools/personal.css', 'tools/safety-tools.css'];
-export const TOOLS_PAGE_STYLES = ['tools/data-tools.css', 'tools/manager-p1.css'];
+export const TOOLS_PAGE_STYLES = ['tools/data-tools.css', 'tools/manager-p1.css', 'tools/api-runner.css'];
 
 export const SHARED_FILES = [...new Set([...EARLY_SCRIPTS, ...GLOBAL_SCRIPTS, ...TOOLS_PAGE_SCRIPTS, ...GLOBAL_STYLES, ...TOOLS_PAGE_STYLES])];
 
@@ -81,8 +86,11 @@ export function copySharedFiles(sharedDir, distShared) {
   for (const f of SHARED_FILES) {
     const to = path.join(distShared, f);
     fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.copyFileSync(path.join(sharedDir, f), to);
+    fs.copyFileSync(ENGINE_FILES.has(f) ? path.join(sharedDir, '..', '..', 'src', 'shared', path.basename(f)) : path.join(sharedDir, f), to);
   }
+  // The app's own collection is the API running machine's example on the site too.
+  const coll = path.join(sharedDir, '..', '..', '..', 'collections');
+  if (fs.existsSync(coll)) { const out = path.join(distShared, '..', 'collections'); fs.mkdirSync(out, { recursive: true }); for (const f of fs.readdirSync(coll).filter((x) => x.endsWith('.json'))) fs.copyFileSync(path.join(coll, f), path.join(out, f)); }
   fs.writeFileSync(path.join(distShared, 'mvl-ui.css'), mvlUiCss(fs.readFileSync(path.join(sharedDir, 'mvl.css'), 'utf8')));
 }
 

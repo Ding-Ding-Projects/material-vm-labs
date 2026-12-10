@@ -690,7 +690,7 @@ permission-limited process, a collection runner with data files, `mvl api run` w
 and reports, imports from Postman, OpenAPI, HAR, Insomnia and cURL, twelve code snippet languages,
 the app's own collection as a read-only example, a code snippet generator for whole folders, runs in a disposable container or on an SSH host that
 are built and disposed of on demand with a log file, a local mock server, WebSocket and server-sent
-events. It is in Tools in all three desktop apps; HTTP/2, gRPC from .proto files and MQTT 3.1.1 work; gRPC reflection and MQTT QoS 2 are not built yet.
+events. It is in Tools in all three desktop apps and on the documentation site (with a browser's limits named); HTTP/2, gRPC from .proto files and MQTT 3.1.1 work; gRPC reflection and MQTT QoS 2 are not built yet.
 
 Status: **In progress**. [Full article](api-running-machine.md).
 

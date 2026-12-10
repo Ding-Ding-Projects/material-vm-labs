@@ -1,4 +1,5 @@
 'use strict';
+(function () {
 // API running machine: the pure engine. No network and no Electron, so the main process, the
 // command-line runner (src/api-cli) and the tests share one implementation.
 //
@@ -7,7 +8,10 @@
 // authorization, variables with Postman's precedence (local, data, environment, collection, global),
 // dynamic variables, query and body encoding. It also imports cURL, OpenAPI 3, Swagger 2 and HAR,
 // writes code snippets, and parses CSV data files.
-const crypto = require('crypto');
+// The same file runs in the documentation site's browser, with api-web-shim.js standing in for
+// Node's Buffer and crypto; everything is inside one function so nothing leaks into the page.
+const crypto = typeof module === 'object' && module.exports ? require('crypto') : self.MVLWebCrypto;
+const Buffer = typeof module === 'object' && module.exports ? globalThis.Buffer : self.MVLBuffer;
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'TRACE', 'CONNECT', 'COPY', 'LINK', 'UNLINK', 'PURGE', 'LOCK', 'UNLOCK', 'PROPFIND', 'VIEW'];
 const AUTH_TYPES = ['inherit', 'noauth', 'apikey', 'bearer', 'basic', 'digest', 'oauth1', 'oauth2', 'hawk', 'awsv4', 'ntlm', 'edgegrid', 'jwt', 'asap'];
@@ -566,10 +570,12 @@ function mockMatch(collection, method, pathname, headers = {}) {
   return cands[0].ex;
 }
 
-module.exports = {
+const API = {
   METHODS, AUTH_TYPES, AUTH_UNBUILT, SCHEMA_V21, SNIPPET_LANGS,
   makeScope, resolve, walk, findItem, isFolder, effectiveAuth, authParams, urlRaw, buildRequest, applyAuth, digestAnswer,
   fromCurl, fromOpenApi, fromHar, fromInsomnia, normalizeCollection, normalizeEnvironment, sniff,
   toPostman, toEnvironmentExport, toOpenApi, snippet, generateSnippets, parseCsv, parseDataFile, toMarkdownDocs, mockMatch,
   _internal: { awsV4, oauth1, hawk, edgegrid, jwt, shellSplit, sampleFromSchema }
 };
+if (typeof module === 'object' && module.exports) module.exports = API; else self.MVLApiCore = API;
+})();

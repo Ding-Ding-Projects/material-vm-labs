@@ -126,6 +126,20 @@ WebSocket 同 server-sent events 嘅 session 會顯示一條收發訊息嘅時�
 - **MQTT 3.1.1**：用 client id、用戶名同密碼連去 `mqtt://` 或 `mqtts://`，用 `+` 同 `#` 篩選訂閱，
   用 QoS 0 或 1 同 retain 發佈。QoS 2 同 MQTT 5 屬性仲未做。
 
+## 喺文件網站上
+
+網站嘅 **Tools → API running machine** 係同一個工具喺你嘅瀏覽器入面行：同一個 engine、collection、
+environment、變數、認證、`pm` script 同測試、collection runner、import、export 同 code snippet，同埋
+示範 collection。你嘅嘢留喺呢個瀏覽器嘅儲存入面，秘密值都係（網頁冇憑證儲存）。Script 喺一個隱藏、
+受限制嘅 frame 入面行，上唔到網，亦讀唔到呢版嘅儲存。
+
+網頁有桌面 app 冇嘅限制，網站會喺用到嘅地方講明：
+
+- 由第二個網站嚟嘅答覆，要嗰個網站容許（CORS）先會顯示；永遠唔會 send cookie，亦唔可以設定
+  `User-Agent` 同 `Cookie` 之類嘅 header。
+- 連線時間、Digest、OAuth 2.0 authorization-code、gRPC、MQTT、mock server、container 同 SSH 主機
+  運行要用桌面 app。WebSocket 同 server-sent events 用得（唔可以加自訂 header）。
+
 ## 仲未做嘅
 
 - 三個桌面 app 入面嘅畫面（工具 → 開發者工具）做好咗，亦喺瀏覽器配替身 bridge 檢查過；仲未喺 Windows

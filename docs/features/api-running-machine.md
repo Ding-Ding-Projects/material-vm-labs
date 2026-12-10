@@ -143,6 +143,22 @@ WebSocket and server-sent events sessions show a timeline of sent and received m
   subscribe with `+` and `#` filters, and publish at QoS 0 or 1 with retain. QoS 2 and MQTT 5
   properties are not built yet.
 
+## On the documentation site
+
+**Tools → API running machine** on the site is the same tool running in your browser: the same
+engine, collections, environments, variables, authorization, `pm` scripts and tests, collection
+runner, imports, exports and code snippets, and the example collection. Your work stays in this
+browser's storage, secret values included (there is no credential store in a web page). Scripts run
+in a hidden sandboxed frame that cannot reach the network or this page's storage.
+
+A web page has limits the desktop app does not, and the site says so where they apply:
+
+- An answer from another site shows only when that site allows it (CORS); cookies are never sent,
+  and headers such as `User-Agent` and `Cookie` cannot be set.
+- Connection timings, Digest, the OAuth 2.0 authorization-code grant, gRPC, MQTT, the mock server,
+  container and SSH host runs need the desktop app. WebSocket and server-sent events work (without
+  custom headers).
+
 ## What is not built yet
 
 - The screen is built in all three desktop apps (Tools, Developer tools) and checked in a browser

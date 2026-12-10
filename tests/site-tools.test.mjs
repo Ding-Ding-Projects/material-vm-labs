@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { mvlUiCss, scopeSelector, splitSelectors, SHARED_FILES, toolTags } from '../scripts/site-tools.mjs';
+import { mvlUiCss, scopeSelector, splitSelectors, SHARED_FILES, ENGINE_FILES, toolTags } from '../scripts/site-tools.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The site scripts are classic browser scripts; each exports its pure parts when `module` exists.
@@ -40,7 +40,7 @@ test('the generated component styles never touch bare elements or the site\'s ow
 });
 
 test('every shared file the site loads exists', () => {
-  for (const f of SHARED_FILES) assert.ok(fs.existsSync(path.join(ROOT, 'companion/renderer/shared', f)), f);
+  for (const f of SHARED_FILES) assert.ok(fs.existsSync(ENGINE_FILES.has(f) ? path.join(ROOT, 'companion/src/shared', path.basename(f)) : path.join(ROOT, 'companion/renderer/shared', f)), f);
   const tags = toolTags('../', { toolsPage: true });
   assert.match(tags.late, /site-tools\.js[\s\S]*personal-school\.js[\s\S]*data-tools-base64\.js[\s\S]*site-tools-after\.js/);
   assert.doesNotMatch(toolTags('', {}).late, /data-tools-base64/);

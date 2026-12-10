@@ -32,7 +32,7 @@
     const offs = [];
 
     root.innerHTML = `
-<p class="small">Build, send, script and run API requests. Postman collections and environments open unchanged; secret values stay sealed on this computer.</p>
+<p class="small" data-x="lead">Build, send, script and run API requests. Postman collections and environments open unchanged; secret values stay sealed on this computer.</p>
 <div class="ar-cols">
   <aside class="ar-side" aria-label="Collections">
     <section class="ar-card"><p class="ar-h"><span>Collections</span><button type="button" class="iconbtn" data-a="import" aria-label="Import" title="Import a collection, environment, OpenAPI, HAR, Insomnia or cURL">⇪</button><button type="button" class="iconbtn" data-a="new-coll" aria-label="New collection" title="New collection">＋</button></p>
@@ -68,6 +68,7 @@
       if (window.MVLPanels && window.MVLPanels.hideableSearch) { const hs = window.MVLPanels.hideableSearch({ id: 'api-search', search }); slot.classList.add('hs-host'); slot.append(hs.el); hs.mount(slot); } else slot.append(search.el);
     }
 
+    if (api.web) X('lead').textContent = 'Build, send, script and run API requests in this browser. Postman collections and environments open unchanged. Your collections stay in this browser\'s storage; secret values are kept there too, not in an operating-system credential store.';
     async function refresh(keep) {
       const r = await api.state();
       if (!r.ok) { X('editor').innerHTML = `<p class="ar-unavail">${esc(r.error)}</p>`; return; }
@@ -181,6 +182,7 @@ ${Object.entries(S.st.meta.unavailable).map(([k, v]) => `<p class="ar-unavail"><
         drawGrpc(el); return;
       } else if (S.tab === 'settings') {
         const s = S.st.settings;
+        if (api.web) { el.innerHTML = `<p class="ar-unavail">In a browser, certificates are always checked, cookies are the browser's own, and timeouts and redirects follow the browser. ${esc(S.st.meta.webLimits.cors)}</p><label class="switch-row"><span>Run trusted scripts</span><input type="checkbox" role="switch" data-set="runScripts"${s.runScripts !== false ? ' checked' : ''}></label>`; return; }
         el.innerHTML = `<label class="switch-row"><span>Check TLS certificates</span><input type="checkbox" role="switch" data-set="verifyTls"${s.verifyTls !== false ? ' checked' : ''}></label>${s.verifyTls === false ? '<p class="ar-unavail">TLS checking is off: every send trusts any certificate.</p>' : ''}
 <label class="ar-field"><span>HTTP version for every request</span><select class="ar-sel" data-set="httpVersion"><option value="1.1"${s.httpVersion !== '2' ? ' selected' : ''}>HTTP/1.1</option><option value="2"${s.httpVersion === '2' ? ' selected' : ''}>HTTP/2</option></select></label>
 <label class="ar-field"><span>HTTP version for this request</span><select class="ar-sel" data-f="reqhttp"><option value="">Use the app setting</option><option value="1.1"${(S.item.protocolProfileBehavior || {}).httpVersion === '1.1' ? ' selected' : ''}>HTTP/1.1</option><option value="2"${(S.item.protocolProfileBehavior || {}).httpVersion === '2' ? ' selected' : ''}>HTTP/2</option></select></label>
@@ -229,7 +231,7 @@ ${res ? (res.error ? `<p class="ar-unavail">${esc(res.error)}</p>` : `<div class
       el.innerHTML = `<div class="ar-chips"><span class="ar-h" style="flex:1"><span>Response</span></span><span class="ar-chip ${r.code < 400 ? 'ok' : 'bad'}">${esc(r.code + ' ' + (r.status || ''))}</span><span class="ar-chip">${esc(r.time)} ms</span><span class="ar-chip">${esc(fmtSize(r.size && r.size.body !== undefined ? r.size.body : r.size))}</span>${tests.length ? `<span class="ar-chip ${failed ? 'bad' : 'ok'}">${tests.length - failed} of ${tests.length} tests passed</span>` : ''}${r.redirects && r.redirects.length ? `<span class="ar-chip">${r.redirects.length} redirect${r.redirects.length > 1 ? 's' : ''}</span>` : ''}</div>
 ${parts.length ? `<div class="ar-timing" role="img" aria-label="${esc(parts.map((p) => p[0] + ' ' + p[1].toFixed(1) + ' ms').join(', '))}">${parts.map((p) => `<span title="${esc(p[0] + ' ' + p[1].toFixed(1) + ' ms')}" style="flex:${Math.max(p[1], 0.5)};background:${p[2]}"></span>`).join('')}</div>` : ''}
 ${r.missing && r.missing.length ? `<p class="ar-unavail">Not defined, sent as written: ${esc(r.missing.map((m) => '{{' + m + '}}').join(', '))}</p>` : ''}
-${r.scriptsSkipped ? `<p class="ar-unavail">${esc(r.scriptsSkipped)}</p>` : ''}${r.scriptError ? `<p class="ar-unavail">${esc(r.scriptError)}</p>` : ''}
+${r.scriptsSkipped ? `<p class="ar-unavail">${esc(r.scriptsSkipped)}</p>` : ''}${r.webNote ? `<p class="small">${esc(r.webNote)}</p>` : ''}${r.scriptError ? `<p class="ar-unavail">${esc(r.scriptError)}</p>` : ''}
 <div class="ar-tabs" role="tablist" aria-label="Response parts">${RT.map(([k, t]) => `<button type="button" class="ar-tab" role="tab" data-rtab="${k}" aria-selected="${S.resTab === k}">${esc(t)}</button>`).join('')}</div>
 <div data-x="rbody"></div>
 <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-a="copy-body">Copy the body</button><button type="button" class="btn sm" data-a="save-body">Save the body as a file</button><button type="button" class="btn sm" data-a="save-example">Save as an example</button></div>`;
@@ -260,7 +262,8 @@ ${s ? `<p class="small">${s.requests.total} requests, ${s.tests.total} tests, ${
 <p class="small">Command line: <code>mvl api run collection.json -e environment.json -d data.csv -r cli,junit</code></p>`;
     }
     function drawRemote() {
-      const el = X('remote'); const hosts = S.st.settings.sshHosts || [];
+      const el = X('remote');
+      if (api.web) { el.innerHTML = `<p class="ar-h"><span>Run somewhere else</span></p><p class="ar-unavail">${esc(S.st.meta.webLimits.remote)}</p>`; return; } const hosts = S.st.settings.sshHosts || [];
       const targets = [['here', 'This app', 'Runs here, now'], ['container', 'Disposable container', `Built on demand from ${S.st.meta.baseImage}, disposed after the run`]].concat(hosts.map((h, i) => ['ssh:' + i, 'SSH host · ' + h.host, 'Docker there, or Node.js 22 in a temporary folder']));
       const rr = S.remoteResult;
       el.innerHTML = `<p class="ar-h"><span>Run somewhere else</span></p>
@@ -275,7 +278,8 @@ ${S.logId || S.remoteLines.length ? `<p class="ar-h"><span>Log file${S.logId ? '
       const pre = X('rlog'); if (pre) pre.scrollTop = pre.scrollHeight;
     }
     function drawMock() {
-      const el = X('mock'); const m = S.mock;
+      const el = X('mock');
+      if (api.web) { el.innerHTML = `<p class="ar-h"><span>Mock server</span></p><p class="ar-unavail">${esc(S.st.meta.webLimits.mock)}</p>`; return; } const m = S.mock;
       el.innerHTML = `<p class="ar-h"><span>Mock server</span></p><p class="small">Answers from this collection's saved examples on 127.0.0.1 only. Save an example from a response first.</p>
 <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-a="mock"${S.coll ? '' : ' disabled'}>${m ? 'Stop the mock' : 'Start a mock'}</button>${m ? `<code>${esc(m.url)}</code><button type="button" class="btn sm" data-a="mock-copy">Copy the address</button>` : ''}</div>
 ${(S.mockHits || []).length ? `<div class="ar-list">${S.mockHits.slice(-50).reverse().map((h) => `<div class="ar-li"><span class="ar-m ${esc(h.method)}">${esc(h.method)}</span><span class="ar-name">${esc(h.path)} → ${esc(h.matched || 'no example')}</span><span class="small">${esc(h.code)}</span></div>`).join('')}</div>` : ''}`;
