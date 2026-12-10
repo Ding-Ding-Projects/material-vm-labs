@@ -7,7 +7,7 @@
  "title": "Material VM Labs missing features",
  "launch": {
   "view": "canvas",
-  "page": "uh"
+  "page": "build"
  },
  "pages": [
   {
@@ -17,10 +17,6 @@
   {
    "id": "build",
    "name": "Missing features to build"
-  },
-  {
-   "id": "uh",
-   "name": "Required features"
   }
  ],
  "boards": {
@@ -104,26 +100,6 @@
    "is_interactive": true,
    "expand": "fill"
   },
-  "FeatureAtlas.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 1440,
-   "h": 7200,
-   "title": "Every required feature with its real status",
-   "page": "uh",
-   "is_interactive": true,
-   "expand": "fill"
-  },
-  "Completeness.dc.html": {
-   "x": 1960,
-   "y": 0,
-   "w": 1440,
-   "h": 1000,
-   "title": "Completeness inventory: real finished, partial and unbuilt counts",
-   "page": "uh",
-   "is_interactive": true,
-   "expand": "fill"
-  },
   "OllamaStore.dc.html": {
    "x": 0,
    "y": 4600,
@@ -144,9 +120,7 @@
   "SuperConfirmAll.dc.html",
   "CollapsibleSearch.dc.html",
   "ApiRunner.dc.html",
-  "OllamaStore.dc.html",
-  "FeatureAtlas.dc.html",
-  "Completeness.dc.html"
+  "OllamaStore.dc.html"
  ],
  "notes": {
   "t_fixes": {
@@ -164,14 +138,6 @@
    "kind": "title1",
    "maxW": 3760,
    "page": "build"
-  },
-  "t_uh": {
-   "x": 0,
-   "y": -300,
-   "text": "Required features",
-   "kind": "title1",
-   "maxW": 3760,
-   "page": "uh"
   },
   "s_Main": {
    "x": 1520,
@@ -228,22 +194,6 @@
    "page": "build",
    "fill": "teal",
    "text": "Built and pushed (8eb8e97): the docs reader, changelog and settings history fold their search like Receipts and Runners.\n\nTry: the search button folds and unfolds; Tweaks open, seed, dark, motion, overlay.\n\nEvery board is the full app shell: title bar with version and update time, every tab open, nav rail, regex search, Ctrl+Shift+F palette with live toggles, language EN/Cantonese/both, notifications, toy lock, dim sum, Status Hub, Update coming soon, live chart, playfulness, Take a tour, and a context menu on right-click."
-  },
-  "s_Completeness": {
-   "x": 3480,
-   "y": 0,
-   "w": 360,
-   "page": "uh",
-   "fill": "teal",
-   "text": "completeness-parity: the real roadmap counts on 2026-12-10 (31 finished, 61 in progress, 23 open checks, 3 planned or waiting), plus what was built and pushed today.\n\nShows: finished, partial and unbuilt per feature group, with the next batch named.\n\nTry: Tweaks filter (all, partial, unbuilt), seed, dark, motion.\n\nNever says complete; counts come from ROADMAP.md, not invented.\n\nEvery board is the full app shell: title bar with version and update time, every tab open, nav rail, regex search, Ctrl+Shift+F palette with live toggles, language EN/Cantonese/both, notifications, toy lock, dim sum, Status Hub, Update coming soon, live chart, playfulness, Take a tour, and a context menu on right-click."
-  },
-  "s_FeatureAtlas": {
-   "x": 1520,
-   "y": 0,
-   "w": 360,
-   "page": "uh",
-   "fill": "teal",
-   "text": "Required features page: all 122 catalogue ids (api-running-machine added 2026-12-10) that apply to Material VM Labs.\n\nShows: a status ring and per-group bars, then one card per feature with id, applies-to, the roadmap gap and the covering board.\n\nTry: click a status in the legend or a group bar to filter; Clear filters; Tweaks status, seed, dark, motion, overlay (palette, context menu, notifications, tour).\n\nStatus comes from ROADMAP.md lines on 2026-12-10: 9 built, 81 partly built, 6 unbuilt, 26 not in the roadmap.\n\nEvery board is the full app shell: title bar with version and update time, every tab open, nav rail, regex search, Ctrl+Shift+F palette with live toggles, language EN/Cantonese/both, notifications, toy lock, dim sum, Status Hub, Update coming soon, live chart, playfulness, Take a tour, and a context menu on right-click."
   },
   "s_ApiRunner": {
    "x": 3480,

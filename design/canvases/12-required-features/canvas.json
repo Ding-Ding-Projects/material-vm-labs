@@ -1,0 +1,60 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-10T15:58:00Z"
+ },
+ "title": "Material VM Labs required features",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 8000,
+   "title": "Every required feature with its real status",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Completeness.dc.html": {
+   "x": 1960,
+   "y": 0,
+   "w": 1440,
+   "h": 1500,
+   "title": "Completeness inventory: finished, in progress and open",
+   "is_interactive": true,
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Completeness.dc.html"
+ ],
+ "notes": {
+  "t": {
+   "x": 0,
+   "y": -300,
+   "text": "Required features",
+   "kind": "title1",
+   "maxW": 3400
+  },
+  "s_atlas": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "fill": "teal",
+   "text": "All 136 required features that apply to Material VM Labs, with their status from the roadmap on 2026-12-10: 10 built, 86 in progress, 13 unbuilt, 27 not tracked. Fourteen were missing from the atlas until today, among them the installer builder and the web app builder studio; both are unbuilt and designed next. Never says complete."
+  },
+  "s_comp": {
+   "x": 3480,
+   "y": 0,
+   "w": 360,
+   "fill": "teal",
+   "text": "Roadmap counts on 2026-12-10: 37 finished, 63 in progress, 29 open checks, 3 planned or waiting."
+  }
+ },
+ "designSystems": []
+}

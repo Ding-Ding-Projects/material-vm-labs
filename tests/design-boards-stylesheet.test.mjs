@@ -15,7 +15,6 @@ test('no design board still holds the stylesheet placeholder', () => {
   assert.deepEqual(bad, []);
 });
 
-test('every board on the missing-features canvas carries the glass shell', () => {
-  const dir = path.join(root, 'design/canvases/11-missing-features');
-  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.dc.html'))) assert.match(fs.readFileSync(path.join(dir, f), 'utf8'), /backdrop-filter/, f);
+test('every board on the missing-features and required-features canvases carries the glass shell', () => {
+  for (const dir of ['11-missing-features', '12-required-features'].map((d) => path.join(root, 'design/canvases', d))) for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.dc.html'))) assert.match(fs.readFileSync(path.join(dir, f), 'utf8'), /backdrop-filter/, f);
 });

@@ -24,8 +24,6 @@ Built and pushed: the .NET SDK installer, the workflow converter with guest tool
 | Missing features to build | SuperConfirmAll | Turn Key 1, turn Key 2, then slide, on every action that loses work; nothing is typed | Built |
 | Missing features to build | CollapsibleSearch | Search rows that fold into a button on Receipts, Runners, the documentation reader, the changelog and the settings history | Built |
 | Missing features to build | ApiRunner | API running machine at parity with Postman: collections, environments, every auth type, scripts and tests, runner, protocols, import and export | Designed, unbuilt |
-| Required features | FeatureAtlas | All 122 applicable catalogue features with status from `ROADMAP.md`: 9 built, 81 partly built, 6 unbuilt, 26 not in the roadmap | Read 10 December 2026 |
-| Required features | Completeness | Roadmap counts (31 finished, 61 in progress, 23 open checks, 3 planned or waiting), today's pushes, next batch | Read 10 December 2026 |
 
 Every board has a note beside it in `canvas.json`.
 
@@ -33,8 +31,7 @@ Every board has a note beside it in `canvas.json`.
 
 Every board: `seed` (default `#0B7DA3`), `dark` (off), `motion` (on) and `overlay` (none, palette,
 menu, notifications, tour). Plus `stage` on Main, RunnerRetarget, ScheduledSources, OllamaInstaller,
-SuperConfirmAll and ApiRunner, `input` on TypeInputs, `open` on CollapsibleSearch, `status` on FeatureAtlas and
-`filter` on Completeness.
+SuperConfirmAll and ApiRunner, `input` on TypeInputs, `open` on CollapsibleSearch, and the feature atlas and completeness boards moved to `../12-required-features/`.
 
 ## Motion
 
