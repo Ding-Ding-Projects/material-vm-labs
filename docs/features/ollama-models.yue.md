@@ -41,6 +41,21 @@ size and metadata** 會讀每個 tag 嘅 manifest（每一層嘅準確下載大�
 silicon 用統一記憶體嘅三分之二（Metal 嘅預設上限）。讀唔到嘅來源會列出。冇偵測到顯示記憶體嘅話，冇
 任何判斷會講 Runs well。
 
+## 本機 harness 設定檔
+
+Harness 設定檔會用一個本機模型開另一個程式。呢個係 app 自己嘅啟動器；Ollama 本身開唔到程式。內置
+設定檔有喺終端機行 `ollama run`、喺專案 folder 行 aider，同喺 folder 行 OpenCode；**Register a
+program** 可以加任何其他程式。
+
+設定檔係一個程式（內置嘅喺 PATH 搵，其他嘅用 Browse 揀）、一列參數（淨係會填 `{model}` 同
+`{host}`）、一個用 Browse 揀嘅 folder，同埋名格式固定嘅環境變數。永遠冇 shell、命令字串或者 script
+文字；batch 檔同 script 唔可以做設定檔嘅程式，shell 式展開會被拒絕，`PATH` 之類嘅變數唔可以設定。
+秘密變數由作業系統封好，喺每個預覽都顯示做點點。
+
+**Check before launch** 會列出每個阻礙（程式唔見咗、模型未裝、folder 唔見咗、秘密未存），同埋準確顯示
+會行乜嘢同模型嘅適合程度。冇阻礙先可以 **Launch**，而且程式幾秒之後仲行緊先算開咗。每次改動同每次
+啟動之前 app 都會影一個快照；啟動失敗會將設定檔還原到嗰個快照，**Snapshots** 可以還原任何較早嘅狀態。
+
 ## 喺邊度
 
 每個桌面 app 嘅 **Tools → Ollama models**。
@@ -48,7 +63,7 @@ silicon 用統一記憶體嘅三分之二（Metal 嘅預設上限）。讀唔到
 ## 未做嘅嘢
 
 - 一步步安裝程式淨係俾 Windows 用。
-- 本機 harness 設定檔未整。
+- Harness 設定檔未用真嘅 aider 或 OpenCode 試過；測試用替身程式。
 - 目錄讀取靠 `ollama.com/library` 嘅版面；如果版面改咗，更新會講頁面冇模型，並保留上次嘅目錄。
 - 未喺打包版本度用真正嘅 Ollama 檢查過。
 

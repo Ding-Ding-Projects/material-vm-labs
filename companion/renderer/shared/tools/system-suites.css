@@ -98,3 +98,4 @@ details.sys-details > summary { min-height: 48px; display: flex; align-items: ce
 .sys-table { border-collapse: collapse; width: 100%; font: var(--md-sys-typescale-body-medium); }
 .sys-table th, .sys-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--md-sys-color-outline-variant); vertical-align: top; white-space: nowrap; }
 .sys-table td details ul { white-space: normal; min-width: 240px; margin: 6px 0 0; padding-left: 18px; }
+.sys-pre { margin: 6px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--md-sys-color-surface-container-highest); font: 13px 'Roboto Mono', ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }

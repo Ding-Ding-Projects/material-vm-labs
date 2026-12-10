@@ -700,7 +700,8 @@ A local model manager over Ollama's local API: install state, pull with progress
 delete, through a fixed loopback endpoint, and a guided installer on Windows that runs Ollama's
 official setup only after its SHA-256 matches GitHub's published digest and its signature is
 Ollama's, a Model Store with every official model and tag, exact sizes and an evidence-backed fit
-verdict per tag, and graphics memory detection. Harness profiles are not built.
+verdict per tag, and graphics memory detection, and local harness profiles (allowlisted programs, preflight, snapshots
+and rollback).
 
 Status: **In progress**. [Full article](ollama-models.md).
 

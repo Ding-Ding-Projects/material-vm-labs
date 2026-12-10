@@ -11,6 +11,7 @@ const path = require('path');
 const { spawn, execFile } = require('child_process');
 const core = require('./ollama-core');
 const catalog = require('./ollama-catalog');
+const harness = require('./ollama-harness');
 
 const ROUTES = Object.freeze({
   version: ['GET', '/api/version'], tags: ['GET', '/api/tags'], ps: ['GET', '/api/ps'],
@@ -225,6 +226,60 @@ function register(ipcMain, app, opts = {}) {
     const items = cart.items.map((x) => { if (!core.validModel(x.ref)) throw new Error('That is not a valid model name.'); return { ref: x.ref, download: Number(x.download) || null, state: ['queued', 'pulling', 'pulled', 'skipped', 'cancelled', 'failed'].includes(x.state) ? x.state : 'queued', error: x.error ? String(x.error).slice(0, 300) : null, completed: Number(x.completed) || 0, total: Number(x.total) || 0 }; });
     writeJson(cartFile(), { items, parallel: Math.max(1, Math.min(3, Number(cart.parallel) || 1)) }); return { ok: true };
   });
+  // ---------- Harness profiles ----------
+  let electron = {}; try { electron = require('electron'); } catch { /* tests run without Electron */ }
+  const profFile = () => path.join(app.getPath('userData'), 'ollama-profiles.json');
+  const sealFile = () => path.join(app.getPath('userData'), 'ollama-profile-secrets.json');
+  const vaultOk = () => { try { const ss = electron.safeStorage; return !!ss && ss.isEncryptionAvailable() && !(process.platform === 'linux' && typeof ss.getSelectedStorageBackend === 'function' && ss.getSelectedStorageBackend() === 'basic_text'); } catch { return false; } };
+  const profState = () => readJson(profFile(), { profiles: [], snapshots: [] });
+  const secretsFor = (pid) => { const all = readJson(sealFile(), {}); const out = {}; if (!vaultOk()) return out; for (const [k, v] of Object.entries(all)) if (k.startsWith(pid + ':')) { try { out[k.slice(pid.length + 1)] = electron.safeStorage.decryptString(Buffer.from(v, 'base64')); } catch { /* unreadable */ } } return out; };
+  const setSecret = (pid, key, value) => { const all = readJson(sealFile(), {}); if (value) { if (!vaultOk()) throw new Error('The operating-system credential store is not available, so the value was not kept.'); all[pid + ':' + key] = electron.safeStorage.encryptString(value).toString('base64'); } else delete all[pid + ':' + key]; writeJson(sealFile(), all); };
+  const commit = (st, reason) => { st.snapshots = [harness.snapshot(profState().profiles, reason)].concat(st.snapshots || []).slice(0, 30); writeJson(profFile(), st); };
+  const publicProf = (p) => Object.assign({}, p, { env: p.env.map((e) => (e.secret ? { key: e.key, secret: true, set: !!secretsFor(p.id)[e.key] } : e)) });
+  handle('ollama:profiles', async () => { const st = profState(); return { ok: true, builtin: harness.BUILTIN, profiles: st.profiles.map(publicProf), snapshots: (st.snapshots || []).map((x) => ({ id: x.id, at: x.at, reason: x.reason, count: x.profiles.length })), vault: vaultOk() }; });
+  handle('ollama:profileSave', async (_e, p) => {
+    const base = p && p.builtin ? harness.BUILTIN.find((b) => b.id === p.builtin) : null;
+    if (p && p.builtin && !base) throw new Error('That built-in profile does not exist.');
+    const clean = harness.validateProfile(base ? Object.assign({}, base, { id: p.id, name: p.name || base.name, cwd: p.cwd, builtin: base.id, custom: false, env: base.env.concat((p.env || []).filter((e) => !base.env.some((b) => b.key === e.key))) }) : Object.assign({}, p, { custom: true }));
+    const st = profState(); const i = st.profiles.findIndex((x) => x.id === clean.id);
+    for (const e of p.env || []) if (e.secret && typeof e.secretValue === 'string' && e.secretValue) setSecret(clean.id, e.key, e.secretValue);
+    if (i >= 0) st.profiles[i] = Object.assign({}, st.profiles[i], clean); else st.profiles.push(clean);
+    commit(st, (i >= 0 ? 'Changed ' : 'Added ') + clean.name); return { ok: true, id: clean.id };
+  });
+  handle('ollama:profileDelete', async (_e, id) => { const st = profState(); const p = st.profiles.find((x) => x.id === id); if (!p) throw new Error('That profile no longer exists.'); st.profiles = st.profiles.filter((x) => x.id !== id); commit(st, 'Deleted ' + p.name); return { ok: true }; });
+  handle('ollama:profileRestore', async (_e, sid) => { const st = profState(); const snap = (st.snapshots || []).find((x) => x.id === sid); if (!snap) throw new Error('That snapshot no longer exists.'); st.profiles = JSON.parse(JSON.stringify(snap.profiles)); commit(st, 'Restored the snapshot from ' + snap.at); return { ok: true, count: st.profiles.length }; });
+  handle('ollama:pick', async (e, kind) => {
+    if (!electron.dialog) throw new Error('No file dialog is available here.');
+    const r = await electron.dialog.showOpenDialog(electron.BrowserWindow ? electron.BrowserWindow.fromWebContents(e.sender) : undefined, kind === 'folder' ? { properties: ['openDirectory'] } : { properties: ['openFile'], filters: process.platform === 'win32' ? [{ name: 'Programs', extensions: ['exe', 'com'] }] : [] });
+    return r.canceled ? { ok: true, cancelled: true } : { ok: true, path: r.filePaths[0] };
+  });
+  async function installedNames() { try { return ((await request('tags', null, { timeout: 2500 })).models || []).map((m) => String(m.name)); } catch { return null; } }
+  async function fitFor(model) { try { const t = (await request('tags', null, { timeout: 2500 })).models || []; const m = t.find((x) => x.name === model || x.name === model + ':latest'); return m ? core.fitVerdict(m, sysFacts(), settings) : null; } catch { return null; } }
+  handle('ollama:preflight', async (_e, a) => {
+    const p = profState().profiles.find((x) => x.id === (a && a.id)); if (!p) throw new Error('Choose a saved profile.');
+    if (!core.validModel(a.model)) throw new Error('Choose a model.');
+    const installed = await installedNames(); if (!installed) return { ok: true, result: { ok: false, blockers: ['Ollama is not running, so the model cannot be checked. Start Ollama first.'], notes: [], preview: null } };
+    return { ok: true, result: harness.preflight(p, { model: a.model, installed, fit: await fitFor(a.model), secrets: secretsFor(p.id), resolve: opts.which || harness.which }) };
+  });
+  handle('ollama:launch', async (e, a) => {
+    const st = profState(); const p = st.profiles.find((x) => x.id === (a && a.id)); if (!p) throw new Error('Choose a saved profile.');
+    if (!core.validModel(a.model)) throw new Error('Choose a model.');
+    const installed = await installedNames(); if (!installed) throw new Error('Ollama is not running. Start Ollama first.');
+    const pf = harness.preflight(p, { model: a.model, installed, fit: await fitFor(a.model), secrets: secretsFor(p.id), resolve: opts.which || harness.which });
+    if (!pf.ok) return { ok: true, launched: false, blockers: pf.blockers };
+    // Snapshot first; the launch records the model on the profile and is rolled back if it fails.
+    const before = harness.snapshot(st.profiles, 'Before launching ' + p.name);
+    st.snapshots = [before].concat(st.snapshots || []).slice(0, 30);
+    p.lastModel = a.model; p.lastLaunch = new Date().toISOString(); writeJson(profFile(), st);
+    send(e.sender, { kind: 'harness', type: 'starting', id: p.id });
+    const r = await harness.launch(p, { model: a.model, exe: pf.exe, secrets: secretsFor(p.id), spawnImpl: opts.spawn, onEvent: (ev) => send(e.sender, Object.assign({ kind: 'harness', id: p.id }, ev)) });
+    if (!r.ok) {
+      const now = profState(); now.profiles = JSON.parse(JSON.stringify(before.profiles)); writeJson(profFile(), now);
+      return { ok: true, launched: false, error: r.error, stage: r.stage, rolledBack: before.id };
+    }
+    return { ok: true, launched: true, pid: r.pid, readyAfterMs: r.readyAfterMs, snapshot: before.id };
+  });
+
   handle('ollama:ps', async () => { const p = await request('ps'); return { ok: true, models: (p.models || []).map((m) => ({ name: m.name, size: m.size, sizeVram: m.size_vram, expires: m.expires_at, details: m.details || {} })) }; });
   handle('ollama:show', async (_e, model) => {
     if (!core.validModel(model)) throw new Error('That is not a valid model name.');

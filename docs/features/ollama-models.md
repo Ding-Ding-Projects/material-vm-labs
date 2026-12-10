@@ -54,6 +54,25 @@ Windows display registry (exact 64-bit sizes) or `Win32_VideoController` on Wind
 AMD on Linux, and two thirds of unified memory on Apple silicon (Metal's default limit). Each source
 that could not be read is listed. Without detected graphics memory, no verdict says Runs well.
 
+## Local harness profiles
+
+A harness profile starts another program against a local model. This is the app's own launcher;
+Ollama itself cannot start programs. Built-in profiles cover `ollama run` in a terminal, aider in a
+project folder and OpenCode in a folder; **Register a program** adds any other program.
+
+A profile is a program (found on PATH for built-in ones, chosen with Browse otherwise), a list of
+arguments where only `{model}` and `{host}` are filled in, a folder chosen with Browse and
+environment variables with fixed-format names. There is never a shell, a command string or script
+text; batch files and scripts cannot be a profile's program, shell-style expansions are refused,
+and `PATH` and similar variables cannot be set. Secret variables are sealed by the operating system
+and shown as dots in every preview.
+
+**Check before launch** lists every blocker (program missing, model not installed, folder missing,
+secret not stored) and shows exactly what will run, with the model's fit. **Launch** is possible
+only when nothing blocks it, and counts as started only when the program is still running after a
+few seconds. The app takes a snapshot before every change and every launch; a launch that fails
+rolls the profiles back to that snapshot, and **Snapshots** restores any earlier state.
+
 ## Where it is
 
 **Tools → Ollama models** in each desktop app.
@@ -61,7 +80,8 @@ that could not be read is listed. Without detected graphics memory, no verdict s
 ## What is not done
 
 - The guided installer is for Windows only.
-- Local harness profiles are not built.
+- Harness profiles have not been run with real aider or OpenCode installs; the tests use a stand-in
+  program.
 - The catalogue reader depends on the layout of `ollama.com/library`; if it changes, the refresh says
   the page held no models and keeps the last catalogue.
 - Not checked against a real Ollama install in a packaged build.

@@ -107,3 +107,59 @@ test('main-process handlers: refresh, variants with fit, offline keeps the last 
   await call('ollama:cartSave', { items: [{ ref: 'llama3.2:1b', download: 1, state: 'queued' }], parallel: 9 });
   assert.deepEqual((await call('ollama:cartLoad')).cart.parallel, 3);
 });
+
+test('harness profiles: allowlisted programs, no shell, preflight, launch, snapshots and rollback', async () => {
+  const H = require(path.join(root, 'companion/src/shared/ollama-harness.js'));
+  const ok = { name: 'x', exe: '/usr/bin/tool', custom: true, args: ['--model', '{model}', '--host={host}'], env: [{ key: 'TOOL_HOST', value: '{host}' }] };
+  assert.equal(H.validateProfile(ok).args[2], '--host={host}');
+  for (const [bad, re] of [[{ exe: 'C:\\x\\run.bat' }, /run through a shell/], [{ exe: 'relative/tool' }, /full path/], [{ args: ['$(whoami)'] }, /never expanded/], [{ args: ['{cwd}'] }, /Only \{model\} and \{host\}/], [{ args: ['%USERPROFILE%'] }, /never expanded/], [{ env: [{ key: 'PATH', value: 'x' }] }, /cannot be set/], [{ env: [{ key: 'lower', value: 'x' }] }, /not an environment variable name/], [{ cwd: 'rel' }, /Browse/]]) assert.throws(() => H.validateProfile(Object.assign({}, ok, bad)), re);
+  const p = H.validateProfile(Object.assign({}, ok, { env: [{ key: 'TOOL_KEY', secret: true }] }));
+  const pf = H.preflight(p, { model: 'llama3.2:1b', installed: ['qwen3:8b'], fit: { verdict: 'Unlikely' }, exists: () => true, dirExists: () => true });
+  assert.equal(pf.ok, false); assert.match(pf.blockers.join(' '), /not installed/); assert.match(pf.blockers.join(' '), /TOOL_KEY/); assert.match(pf.notes.join(' '), /unlikely/);
+  const pf2 = H.preflight(p, { model: 'llama3.2:1b', installed: ['llama3.2:1b'], secrets: { TOOL_KEY: 'hunter22' }, exists: () => true });
+  assert.equal(pf2.ok, true); assert.deepEqual(pf2.preview.args, ['--model', 'llama3.2:1b', '--host=http://127.0.0.1:11434']); assert.ok(!JSON.stringify(pf2.preview).includes('hunter22'));
+  // Launch: an argument array with shell off and a constructed environment.
+  const calls = [];
+  const fakeSpawn = (exe, args, o) => { calls.push({ exe, args, o }); const { EventEmitter } = require('node:events'); const c = new EventEmitter(); c.pid = 4242; c.unref = () => {}; setTimeout(() => c.emit('spawn'), 5); if (args.includes('--crash')) setTimeout(() => c.emit('exit', 3, null), 20); return c; };
+  const r = await H.launch(Object.assign({}, p, { readyAfterMs: 1000 }), { model: 'm:1', exe: '/usr/bin/tool', secrets: { TOOL_KEY: 'k' }, spawnImpl: fakeSpawn });
+  assert.equal(r.ok, true); assert.equal(calls[0].o.shell, false); assert.equal(calls[0].o.env.TOOL_KEY, 'k'); assert.ok(!('NODE_OPTIONS' in calls[0].o.env));
+  const bad = await H.launch(Object.assign({}, p, { args: ['--crash'], readyAfterMs: 1000 }), { model: 'm:1', exe: '/usr/bin/tool', spawnImpl: fakeSpawn });
+  assert.equal(bad.ok, false); assert.match(bad.error, /exit code 3, before it was ready/);
+  // Through the handlers: save takes a snapshot, a failed launch rolls back, restore works.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-harness-'));
+  const handlers = new Map(); const ipcMain = { removeHandler: (c) => handlers.delete(c), handle: (c, fn) => handlers.set(c, fn) };
+  const http = await import('node:http');
+  const fakeOllama = http.createServer((q, res) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ models: [{ name: 'llama3.2:1b', size: 1e9, details: {} }] })); });
+  await new Promise((resolve, reject) => { fakeOllama.once('error', reject); fakeOllama.listen(11434, '127.0.0.1', resolve); }).catch(() => null);
+  const listening = fakeOllama.listening;
+  try {
+    delete require.cache[require.resolve(path.join(root, 'companion/src/shared/ollama-ipc.js'))];
+    require(path.join(root, 'companion/src/shared/ollama-ipc.js')).register(ipcMain, { getPath: () => dir }, { which: () => path.join(dir, 'aider'), spawn: fakeSpawn });
+    fs.writeFileSync(path.join(dir, 'aider'), '');
+    const call = (c, a) => handlers.get(c)({ sender: { send: () => {}, isDestroyed: () => false } }, a);
+    assert.match((await call('ollama:profileSave', { builtin: 'nope' })).error, /does not exist/);
+    const saved = await call('ollama:profileSave', { builtin: 'aider', cwd: dir });
+    assert.equal(saved.ok, true);
+    let st = await call('ollama:profiles');
+    assert.equal(st.profiles[0].exe, 'aider'); assert.equal(st.snapshots.length, 1);
+    if (listening) {
+      const pre = await call('ollama:preflight', { id: saved.id, model: 'llama3.2:1b' });
+      assert.equal(pre.result.ok, true, JSON.stringify(pre));
+      const l = await call('ollama:launch', { id: saved.id, model: 'llama3.2:1b' });
+      assert.equal(l.launched, true, JSON.stringify(l));
+      st = await call('ollama:profiles'); assert.equal(st.profiles[0].lastModel, 'llama3.2:1b');
+      // Make the next launch crash: the profile is rolled back to the snapshot before it.
+      const custom = await call('ollama:profileSave', { name: 'crash', exe: path.join(dir, 'tool'), args: ['--crash'], env: [] });
+      fs.writeFileSync(path.join(dir, 'tool'), '');
+      const crashed = await call('ollama:launch', { id: custom.id, model: 'llama3.2:1b' });
+      assert.equal(crashed.launched, false); assert.ok(crashed.rolledBack);
+      st = await call('ollama:profiles'); assert.equal(st.profiles.find((x) => x.id === custom.id).lastModel, undefined);
+    }
+    await call('ollama:profileDelete', saved.id);
+    st = await call('ollama:profiles');
+    const snap = st.snapshots.find((x) => /^Deleted/.test(x.reason));
+    assert.ok(snap.count >= 1);
+    await call('ollama:profileRestore', snap.id);
+    assert.ok((await call('ollama:profiles')).profiles.some((x) => x.id === saved.id), 'restore brings the deleted profile back');
+  } finally { if (listening) fakeOllama.close(); }
+});

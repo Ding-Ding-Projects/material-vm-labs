@@ -39,6 +39,9 @@ First public release of Material VM Labs.
   page with a revision and a completeness verdict, exact sizes and published metadata per tag, and a
   fit verdict with its evidence, using graphics memory detected from nvidia-smi, the Windows display
   registry, rocm-smi or Apple silicon. Adding a tag schedules a local pull; nothing is bought.
+- Ollama harness profiles start ollama run, aider, OpenCode or a registered program against a local
+  model: argument lists only, no shell, a preflight with every blocker and the exact command, and a
+  snapshot before every change and launch with rollback when a launch fails.
 - The Ollama tool installs Ollama on Windows in six checked steps: the official OllamaSetup.exe from
   Ollama's latest GitHub release runs only when its SHA-256 matches the published digest and its
   signature is Ollama's; it installs per user, starts Ollama and checks its API.
