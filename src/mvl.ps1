@@ -54,7 +54,7 @@ mvl - throwaway Windows 11 lab machines for fresh-host build testing
                                   fresh clone, run entrypoints with /s inside, receipt bound to the commit
   mvl runner add <name> --repo owner/name [--labels a,b]   token on standard input; private repositories only
   mvl runner rm <name> --repo owner/name
-  mvl runner convert <name> --repo owner/name [--checkout dir] [--triggers manual|keep] [--push main|branch|none] [--run]
+  mvl runner convert <name> --repo owner/name [--checkout dir] [--triggers manual|keep] [--push main|branch|none] [--install-deps] [--run]
                                   copy each workflow with Windows jobs to name.lab-runner.yml for this runner; originals unchanged
   mvl shot <name> [file.png]      screenshot of the guest screen
   mvl tui                         interactive manager
@@ -321,7 +321,7 @@ try {
                 Out-Result (Get-MvlMachine -Name $vm)
             } elseif ($sub -eq 'rm') { Unregister-MvlRunner -Name $vm -Repo $repo; Out-Result (Get-MvlMachine -Name $vm) }
             elseif ($sub -eq 'convert') {
-                Out-Result (Convert-MvlRunnerWorkflows -Name $vm -Repo $repo -Checkout (Get-Opt 'checkout') -Triggers (Get-Opt 'triggers' 'manual') -Push (Get-Opt 'push' 'main') -Run:(Has-Flag 'run'))
+                Out-Result (Convert-MvlRunnerWorkflows -Name $vm -Repo $repo -Checkout (Get-Opt 'checkout') -Triggers (Get-Opt 'triggers' 'manual') -Push (Get-Opt 'push' 'main') -Run:(Has-Flag 'run') -InstallDeps:(Has-Flag 'install-deps'))
             }
             else { throw 'usage: mvl runner add|rm|convert <name> --repo owner/name' }
         }

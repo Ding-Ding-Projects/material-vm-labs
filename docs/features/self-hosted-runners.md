@@ -30,19 +30,26 @@ touching the originals: beside each workflow that has a Windows job it writes a 
 mvl runner convert proof-1 --repo owner/name            :: copy, commit and push the copies to the default branch
 mvl runner convert proof-1 --repo owner/name --run      :: ...and start each copy on the lab machine runner
 mvl runner convert proof-1 --repo owner/name --push branch   :: commit on mvl/lab-runner-workflows and open a pull request
+mvl runner convert proof-1 --repo owner/name --install-deps --run   :: also install the guest tools inside proof-1 first
 ```
 
 In each copy:
 
 - Windows jobs move to `[self-hosted, windows, material-vm-labs, ...]` with the machine's own labels.
-  Linux and macOS jobs, jobs that pick their runner from an expression such as a matrix, runner
-  groups and jobs already on a self-hosted runner keep their runner, and the output says why.
+  In a matrix such as `os: [windows-latest, ubuntu-latest]` with `runs-on: ${{ matrix.os }}`, only
+  the Windows entries move, and added setup steps run only on Windows. Linux and macOS jobs, other
+  expressions, runner groups and jobs already on a self-hosted runner keep their runner, and the
+  output says why.
 - GitHub's hosted Windows images come with Node.js, Python, .NET and Java and a fresh lab machine
   does not, so a converted job that calls one of them without setting it up gets the official setup
   action (`actions/setup-node`, `setup-python`, `setup-dotnet`, `setup-java`, `setup-go`) as its
   first step.
-- Tools that have no setup action, such as Visual Studio Build Tools, CMake, PowerShell 7 or Git
-  Bash, are listed as "Install in the lab machine first"; they are not installed for you yet.
+- Tools that have no setup action, such as Visual Studio Build Tools, CMake, PowerShell 7, Git
+  Bash, WiX, NSIS, Inno Setup, 7-Zip, the GitHub CLI, Rust, Ruby or PHP, are listed. With
+  `--install-deps` they are installed inside the lab machine, each with winget and then Chocolatey,
+  and counted only when found afterwards; the result for every tool, with the route or each route's
+  exit code, is read back from the guest. Docker (it needs nested virtualization), vcpkg (a Git
+  checkout) and Chocolatey itself are named with the reason instead.
 - The copy runs only when started by hand (`workflow_dispatch`, keeping any inputs the original
   declares), so it never runs twice beside the original. `--triggers keep` keeps the original
   triggers instead.

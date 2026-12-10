@@ -21,9 +21,15 @@ const SETUP = [
 ];
 // Tools hosted Windows images include that have no setup action: the guest must have them.
 const GUEST_ONLY = {
-  msbuild: 'Visual Studio Build Tools (msbuild)', cl: 'Visual Studio Build Tools (C++ compiler)', 'vswhere': 'Visual Studio Build Tools (vswhere)',
-  cmake: 'CMake', ninja: 'Ninja', choco: 'Chocolatey', docker: 'Docker', vcpkg: 'vcpkg', wix: 'WiX Toolset', 'candle': 'WiX Toolset',
-  signtool: 'Windows SDK (signtool)', makensis: 'NSIS', iscc: 'Inno Setup', '7z': '7-Zip', gh: 'GitHub CLI', rustc: 'Rust', cargo: 'Rust', ruby: 'Ruby', php: 'PHP'
+  msbuild: 'vsbuildtools', cl: 'vsbuildtools', vswhere: 'vsbuildtools', cmake: 'cmake', ninja: 'ninja', choco: 'chocolatey',
+  docker: 'docker', vcpkg: 'vcpkg', wix: 'wix', candle: 'wix', light: 'wix', signtool: 'windowssdk', makensis: 'nsis', iscc: 'innosetup',
+  '7z': 'sevenzip', gh: 'gh', rustc: 'rust', cargo: 'rust', rustup: 'rust', ruby: 'ruby', gem: 'ruby', bundle: 'ruby', php: 'php', composer: 'php'
+};
+// Ids match the in-guest installer (src/MaterialVmLabs/Guest/install-runner-tools.ps1).
+export const GUEST_TOOLS = {
+  vsbuildtools: 'Visual Studio Build Tools', cmake: 'CMake', ninja: 'Ninja', chocolatey: 'Chocolatey', docker: 'Docker', vcpkg: 'vcpkg',
+  wix: 'WiX Toolset', windowssdk: 'Windows SDK (signtool)', nsis: 'NSIS', innosetup: 'Inno Setup', sevenzip: '7-Zip', gh: 'GitHub CLI',
+  rust: 'Rust', ruby: 'Ruby', php: 'PHP', pwsh: 'PowerShell 7 (pwsh)', gitbash: 'Git for Windows (bash)'
 };
 
 const indentOf = (line) => line.length - line.trimStart().length;
@@ -112,14 +118,16 @@ function jobSetup(lines, job, options = {}) {
   const guest = new Set(Object.keys(GUEST_ONLY).filter((w) => words.has(w)).map((w) => GUEST_ONLY[w]));
   // Hosted Windows images have PowerShell 7 and Git Bash; a fresh lab machine has Windows PowerShell 5.1 only.
   const shells = lines.slice(job.line + 1, job.end).join('\n') + '\n' + (options.defaultsText ?? '');
-  if (/shell:\s*['"]?pwsh/.test(shells) || words.has('pwsh')) guest.add('PowerShell 7 (pwsh)');
-  if (/shell:\s*['"]?bash/.test(shells) || words.has('bash')) guest.add('Git for Windows (bash)');
+  if (/shell:\s*['"]?pwsh/.test(shells) || words.has('pwsh')) guest.add('pwsh');
+  if (/shell:\s*['"]?bash/.test(shells) || words.has('bash')) guest.add('gitbash');
   return { add, guest: [...guest] };
 }
 
-function setupStepLines(s, itemIndent) {
+function setupStepLines(s, itemIndent, onlyWindows = false) {
   const pad = ' '.repeat(itemIndent);
-  const out = [`${pad}- name: ${s.name} for the lab machine runner`, `${pad}  uses: ${s.action}@${s.version}`, `${pad}  with:`];
+  const out = [`${pad}- name: ${s.name} for the lab machine runner`];
+  if (onlyWindows) out.push(`${pad}  if: runner.os == 'Windows'`);
+  out.push(`${pad}  uses: ${s.action}@${s.version}`, `${pad}  with:`);
   for (const [k, v] of Object.entries(s.with)) out.push(`${pad}    ${k}: ${v}`);
   return out;
 }
@@ -131,6 +139,33 @@ function manualTriggerLines(lines, onBlock) {
   const wd = kids.find((k) => k.key === 'workflow_dispatch');
   if (wd) return ['on:', ...lines.slice(wd.line, wd.end).map((l) => '  ' + l.slice(indentOf(lines[wd.line])))];
   return ['on:', '  workflow_dispatch:'];
+}
+
+// For runs-on: ${{ matrix.<key> }}: finds strategy.matrix.<key> as a flow or block list and returns
+// the edits that turn each Windows image into the lab machine runner's label list.
+function matrixEdits(lines, body, key, labels) {
+  const strat = body.items.find((k) => k.key === 'strategy');
+  if (!strat) return null;
+  const mat = children(lines, strat.line, strat.end).items.find((k) => k.key === 'matrix');
+  if (!mat) return null;
+  const entry = children(lines, mat.line, mat.end).items.find((k) => k.key === key);
+  if (!entry) return null;
+  const flow = `[${labels.join(', ')}]`;
+  const isWin = (v) => /^windows-[\w.]+$/i.test(unquote(v));
+  const inline = stripComment(entry.rest).trim();
+  if (inline.startsWith('[')) {
+    const vals = inline.replace(/^\[|\]$/g, '').split(',').map((v) => v.trim()).filter(Boolean);
+    if (!vals.some(isWin)) return null;
+    const pad = lines[entry.line].slice(0, indentOf(lines[entry.line]));
+    return { count: vals.filter(isWin).length, edits: [{ start: entry.line, end: entry.line + 1, lines: [`${pad}${entry.key}: [${vals.map((v) => (isWin(v) ? flow : v)).join(', ')}]`] }] };
+  }
+  if (inline) return null;
+  const edits = [];
+  for (let i = entry.line + 1; i < entry.end; i++) {
+    const m = /^(\s*-\s+)(.*?)(\s+#.*)?$/.exec(lines[i]);
+    if (m && isWin(m[2])) edits.push({ start: i, end: i + 1, lines: [`${m[1]}${flow}`] });
+  }
+  return edits.length ? { count: edits.length, edits } : null;
 }
 
 /**
@@ -149,10 +184,10 @@ export function convertWorkflow(text, options = {}) {
   const onBlock = topBlock(lines, /^(['"]?)(on|true)\1\s*:/);
   const onText = onBlock ? lines.slice(...onBlock).join('\n') : '';
   if (onBlock && /workflow_call/.test(onText) && !/\b(push|pull_request|workflow_dispatch|schedule|release)\b/.test(onText)) {
-    return { changed: false, text, jobs: [], guest: [], notes: ['It is a reusable workflow (workflow_call only); convert the workflows that call it instead.'] };
+    return { changed: false, text, jobs: [], guestIds: [], guest: [], notes: ['It is a reusable workflow (workflow_call only); convert the workflows that call it instead.'] };
   }
   const jobsBlock = topBlock(lines, /^jobs\s*:/);
-  if (!jobsBlock) return { changed: false, text, jobs: [], guest: [], notes: ['It has no jobs.'] };
+  if (!jobsBlock) return { changed: false, text, jobs: [], guestIds: [], guest: [], notes: ['It has no jobs.'] };
 
   const defBlock = topBlock(lines, /^defaults\s*:/);
   const defaultsText = defBlock ? lines.slice(...defBlock).join('\n') : '';
@@ -164,20 +199,26 @@ export function convertWorkflow(text, options = {}) {
     if (!ro) { report.push({ job: job.key, converted: false, reason: 'it calls a reusable workflow or has no runs-on' }); continue; }
     const value = readRunsOn(lines, ro);
     const cls = classify(value);
-    if (cls.os !== 'windows') { report.push({ job: job.key, converted: false, from: value.values.join(', '), reason: cls.reason }); continue; }
+    let matrix = null;
+    if (cls.os === 'expression') {
+      const mk = /^\$\{\{\s*matrix\.([\w-]+)\s*\}\}$/.exec(value.values.join('').trim());
+      if (mk) matrix = matrixEdits(lines, body, mk[1], labels);
+    }
+    if (cls.os !== 'windows' && !matrix) { report.push({ job: job.key, converted: false, from: value.values.join(', '), reason: cls.os === 'expression' ? 'it picks its runner from an expression with no Windows image in a simple matrix list, so it is left for you to review' : cls.reason }); continue; }
     const { add, guest } = jobSetup(lines, job, { defaultsText });
     guest.forEach((g) => guestAll.add(g));
     const pad = ' '.repeat(body.indent);
-    edits.push({ start: ro.line, end: ro.end, lines: [`${pad}runs-on: [${labels.join(', ')}]`] });
+    if (matrix) edits.push(...matrix.edits);
+    else edits.push({ start: ro.line, end: ro.end, lines: [`${pad}runs-on: [${labels.join(', ')}]`] });
     const steps = body.items.find((k) => k.key === 'steps');
     if (add.length && steps) {
       const first = lines.slice(steps.line + 1, steps.end).find((l) => /^\s*-\s/.test(l));
       const itemIndent = first ? indentOf(first) : body.indent + 2;
-      edits.push({ start: steps.line + 1, end: steps.line + 1, lines: add.flatMap((s) => setupStepLines(s, itemIndent)) });
+      edits.push({ start: steps.line + 1, end: steps.line + 1, lines: add.flatMap((s) => setupStepLines(s, itemIndent, Boolean(matrix))) });
     }
-    report.push({ job: job.key, converted: true, from: value.values.join(', '), to: labels.join(', '), setup: add.map((s) => s.action), guest });
+    report.push({ job: job.key, converted: true, from: value.values.join(', '), to: matrix ? `${labels.join(', ')} for ${matrix.count} Windows matrix entr${matrix.count === 1 ? 'y' : 'ies'}` : labels.join(', '), setup: add.map((s) => s.action), guest: guest.map((g) => GUEST_TOOLS[g]), guestIds: guest });
   }
-  if (!report.some((r) => r.converted)) return { changed: false, text, jobs: report, guest: [], notes: ['No Windows job to move to a lab machine runner.'] };
+  if (!report.some((r) => r.converted)) return { changed: false, text, jobs: report, guestIds: [], guest: [], notes: ['No Windows job to move to a lab machine runner.'] };
 
   if (triggers === 'manual') {
     if (onBlock) edits.push({ start: onBlock[0], end: onBlock[1], lines: manualTriggerLines(lines, onBlock) });
@@ -196,7 +237,7 @@ export function convertWorkflow(text, options = {}) {
     '# Edit the original, then run "mvl runner convert" again to refresh this copy.',
     triggers === 'manual' ? '# It runs only when started by hand (Actions tab, or "mvl runner convert --run").' : '# It keeps the original triggers, so it runs beside the original.'
   ];
-  return { changed: true, text: [...header, ...lines].join(eol) + eol, jobs: report, guest: [...guestAll], notes };
+  return { changed: true, text: [...header, ...lines].join(eol) + eol, jobs: report, guest: [...guestAll].map((g) => GUEST_TOOLS[g]), guestIds: [...guestAll], notes };
 }
 
 export function copyPathFor(file) {

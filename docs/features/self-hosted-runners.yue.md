@@ -25,13 +25,14 @@ mvl runner rm proof-1 --repo owner/name
 mvl runner convert proof-1 --repo owner/name            :: copy, commit and push the copies to the default branch
 mvl runner convert proof-1 --repo owner/name --run      :: ...and start each copy on the lab machine runner
 mvl runner convert proof-1 --repo owner/name --push branch   :: commit on mvl/lab-runner-workflows and open a pull request
+mvl runner convert proof-1 --repo owner/name --install-deps --run   :: also install the guest tools inside proof-1 first
 ```
 
 每個副本入面：
 
-- Windows job 會轉去 `[self-hosted, windows, material-vm-labs, ...]`，加埋部機自己嘅標籤。Linux 同 macOS job、用表達式（例如 matrix）揀 runner 嘅 job、runner group，同埋本身已經喺自架 runner 嘅 job，會保留原本嘅 runner，輸出會講原因。
+- Windows job 會轉去 `[self-hosted, windows, material-vm-labs, ...]`，加埋部機自己嘅標籤。如果係 matrix，例如 `os: [windows-latest, ubuntu-latest]` 配 `runs-on: ${{ matrix.os }}`，就淨係轉 Windows 嗰啲，加嘅 setup 步驟亦淨係喺 Windows 行。Linux 同 macOS job、其他表達式、runner group，同埋本身已經喺自架 runner 嘅 job，會保留原本嘅 runner，輸出會講原因。
 - GitHub 託管嘅 Windows 映像本身有 Node.js、Python、.NET 同 Java，新嘅實驗機冇，所以一個轉咗嘅 job 如果用到佢哋但冇設定，就會喺第一步加官方嘅 setup action（`actions/setup-node`、`setup-python`、`setup-dotnet`、`setup-java`、`setup-go`）。
-- 冇 setup action 嘅工具，例如 Visual Studio Build Tools、CMake、PowerShell 7 或者 Git Bash，會列喺「先喺實驗機裝好」；暫時未會幫你裝。
+- 冇 setup action 嘅工具，例如 Visual Studio Build Tools、CMake、PowerShell 7、Git Bash、WiX、NSIS、Inno Setup、7-Zip、GitHub CLI、Rust、Ruby 或者 PHP，會列出嚟。加 `--install-deps` 就會喺實驗機入面裝，每樣先試 winget 再試 Chocolatey，裝完搵到先算；每樣工具嘅結果（用咗邊條路，或者每條路嘅結束碼）會由客機讀返出嚟。Docker（要巢狀虛擬化）、vcpkg（係一個 Git checkout）同 Chocolatey 本身，會講清楚原因。
 - 副本淨係手動開始先會行（`workflow_dispatch`，保留原本有嘅 inputs），所以永遠唔會同原本嗰個一齊行兩次。`--triggers keep` 就會保留原本嘅觸發條件。
 
 再行一次指令就會更新副本；冇變嘅副本唔會再 commit。push 永遠唔會強制：俾人拒絕就會停低講原因，push 咗嘅 commit 會由 GitHub 讀返出嚟核對。`--run` 要副本喺預設分支，因為 GitHub 淨係由嗰度開始手動 workflow。轉換用 Node.js 行；冇嘅話會先下載鎖定咗、驗證過嘅版本。同 `mvl runner add` 一樣，淨係接受私人 repository。

@@ -5,6 +5,7 @@ Set-StrictMode -Version 2.0
 # runs only when started by hand unless -Triggers keep is chosen, so it never doubles the original's
 # runs. The conversion itself is src\workflow-convert\cli.mjs (Node.js, a pinned dependency that is
 # fetched automatically when missing). Pushing never forces: a rejected push stops with its reason.
+# --install-deps installs the listed guest tools inside the lab machine (Guest\install-runner-tools.ps1).
 
 function Get-MvlNodeExe {
     $node = Get-Command node.exe -ErrorAction SilentlyContinue
@@ -29,6 +30,33 @@ function Invoke-MvlGit {
     return Invoke-MvlNative -FilePath $git -ArgumentList (@('-C', $Dir) + $Arguments) -AllowFailure:$AllowFailure -Display ('git ' + $Arguments[0])
 }
 
+function Install-MvlRunnerGuestTools {
+    <# Installs the converted workflows' guest tools inside the lab machine (winget, then Chocolatey) and returns each tool's result. #>
+    param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][string[]]$Tools)
+    Start-MvlMachine $State.name
+    $guestScript = 'C:\MaterialVmLabs\install-runner-tools.ps1'
+    $guestResult = 'C:\MaterialVmLabs\runner-tools.json'
+    Invoke-MvlBackend $State ToGuest @{ HostPath = (Join-Path $script:MvlModuleRoot 'Guest\install-runner-tools.ps1'); GuestPath = $guestScript }
+    Write-MvlPhase ("Installing inside '{0}': {1}. Visual Studio Build Tools alone can take 20 minutes." -f $State.name, ($Tools -join ', '))
+    # The installer exits 1 when any tool is missing afterwards; its per-tool result is read back either way.
+    $runNote = ''
+    try {
+        $r = Invoke-MvlBackend $State Run @{ Program = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+            ProgramArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $guestScript, '-Tools', ($Tools -join ','), '-ResultPath', $guestResult) }
+        $runNote = "exit $($r.ExitCode)"
+    } catch { $runNote = $_.Exception.Message }
+    $hostResult = Join-Path (Join-Path (Get-MvlHome) 'runs') ("runner-tools-{0}-{1:yyyyMMdd-HHmmss}.json" -f $State.name, (Get-Date))
+    try { Invoke-MvlBackend $State FromGuest @{ GuestPath = $guestResult; HostPath = $hostResult } } catch { }
+    if (-not (Test-Path -LiteralPath $hostResult)) { throw "The guest installer wrote no result ($runNote)." }
+    $res = Get-Content -LiteralPath $hostResult -Raw | ConvertFrom-Json
+    foreach ($t in @($res.tools)) {
+        $ok = $t.state -in 'installed', 'already present'
+        $how = if ($t.route) { " with $($t.route)" } else { '' }
+        Write-MvlPhase ("{0}: {1}{2}{3}" -f $t.label, $t.state, $how, $(if ($t.detail) { " ($($t.detail))" } else { '' })) $(if ($ok) { 'ok' } else { 'warn' })
+    }
+    return @($res.tools)
+}
+
 function Convert-MvlRunnerWorkflows {
     param(
         [Parameter(Mandatory)][string]$Name,
@@ -36,7 +64,8 @@ function Convert-MvlRunnerWorkflows {
         [string]$Checkout,
         [ValidateSet('manual', 'keep')][string]$Triggers = 'manual',
         [ValidateSet('main', 'branch', 'none')][string]$Push = 'main',
-        [switch]$Run
+        [switch]$Run,
+        [switch]$InstallDeps
     )
     Assert-MvlPrivateRepo $Repo
     $state = Get-MvlState $Name
@@ -81,7 +110,9 @@ function Convert-MvlRunnerWorkflows {
 
     $copies = @(@($out.results) | Where-Object { $_.copy } | ForEach-Object { $_.copy })
     $changed = @(@($out.results) | Where-Object { $_.copy -and $_.state -ne 'unchanged' } | ForEach-Object { $_.copy })
-    $result = [ordered]@{ repo = $Repo; checkout = $Checkout; copies = $copies; changed = $changed; guestRequirements = @($out.guest); pushed = $null; pullRequest = $null; runs = @() }
+    $result = [ordered]@{ repo = $Repo; checkout = $Checkout; copies = $copies; changed = $changed; guestRequirements = @($out.guest); guestTools = @(); pushed = $null; pullRequest = $null; runs = @() }
+    if ($InstallDeps -and @($out.guestIds).Count) { $result.guestTools = Install-MvlRunnerGuestTools -State $state -Tools @($out.guestIds) }
+    elseif (@($out.guest).Count) { Write-MvlPhase 'Add --install-deps to install them inside the lab machine.' }
     if (-not $copies.Count) { Write-MvlPhase 'No workflow has a Windows job to move; nothing was written.' warn; return [pscustomobject]$result }
 
     if ($changed.Count -and $Push -ne 'none') {

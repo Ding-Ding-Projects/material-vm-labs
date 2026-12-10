@@ -34,7 +34,7 @@ export function convertCheckout(opts) {
     const rel = relative(root, src).replace(/\\/g, '/');
     const r = convertWorkflow(readFileSync(src, 'utf8'), { labels: opts.labels, triggers: opts.triggers, source: rel, workflowName: f.replace(/\.ya?ml$/i, '') });
     const copy = copyPathFor(src);
-    const entry = { file: rel, copy: r.changed ? relative(root, copy).replace(/\\/g, '/') : null, jobs: r.jobs, guest: r.guest, notes: r.notes };
+    const entry = { file: rel, copy: r.changed ? relative(root, copy).replace(/\\/g, '/') : null, jobs: r.jobs, guest: r.guest, guestIds: r.guestIds ?? [], notes: r.notes };
     if (r.changed) {
       const same = existsSync(copy) && readFileSync(copy, 'utf8') === r.text;
       entry.state = same ? 'unchanged' : existsSync(copy) ? 'updated' : 'created';
@@ -42,7 +42,7 @@ export function convertCheckout(opts) {
     } else entry.state = existsSync(copy) ? 'stale copy left in place' : 'skipped';
     results.push(entry);
   }
-  return { root, results, guest: [...new Set(results.flatMap((r) => r.guest))] };
+  return { root, results, guest: [...new Set(results.flatMap((r) => r.guest))], guestIds: [...new Set(results.flatMap((r) => r.guestIds))] };
 }
 
 function print(out) {

@@ -19,12 +19,21 @@ test('Windows jobs move to the lab machine runner labels', () => {
   assert.equal((r.text.match(/runs-on: \[self-hosted, windows, material-vm-labs, mvl-proof\]/g) || []).length, 2);
 });
 
-test('Linux, matrix and reusable-workflow jobs keep their runner with a reason', () => {
+test('Linux and reusable-workflow jobs keep their runner with a reason', () => {
   assert.match(job('docs').reason, /Linux/);
-  assert.match(job('matrix').reason, /expression/);
   assert.match(job('reuse').reason, /reusable/);
   assert.match(r.text, /runs-on: ubuntu-24\.04/);
+});
+
+test('Windows entries of a matrix move to the runner; other entries and runs-on stay', () => {
+  assert.equal(job('matrix').converted, true);
+  assert.match(r.text, /os: \[\[self-hosted, windows, material-vm-labs, mvl-proof\], ubuntu-latest\]/);
   assert.match(r.text, /runs-on: \$\{\{ matrix\.os \}\}/);
+  assert.match(r.text, /if: runner\.os == 'Windows'\n\s+uses: actions\/setup-python@v5/);
+  const block = convertWorkflow('on: push\njobs:\n  t:\n    strategy:\n      matrix:\n        os:\n          - windows-2025\n          - ubuntu-latest\n    runs-on: ${{ matrix.os }}\n    steps:\n      - run: echo\n');
+  assert.match(block.text, /- \[self-hosted, windows, material-vm-labs\]\n\s+- ubuntu-latest/);
+  const none = convertWorkflow('on: push\njobs:\n  t:\n    runs-on: ${{ inputs.runner }}\n    steps:\n      - run: echo\n');
+  assert.equal(none.changed, false);
 });
 
 test('the copy runs only by hand and keeps the original workflow_dispatch inputs', () => {
@@ -43,7 +52,8 @@ test('missing setup actions are added and existing ones are not duplicated', () 
 });
 
 test('tools with no setup action are named as guest requirements', () => {
-  assert.ok(r.guest.includes('Visual Studio Build Tools (msbuild)'));
+  assert.ok(r.guest.includes('Visual Studio Build Tools'));
+  assert.ok(r.guestIds.includes('vsbuildtools') && r.guestIds.includes('pwsh'));
   assert.ok(r.guest.includes('PowerShell 7 (pwsh)'), 'defaults: shell: pwsh needs PowerShell 7 in the guest');
 });
 
@@ -92,4 +102,12 @@ test('mvl runner convert is wired and never forces a push', () => {
   assert.doesNotMatch(ps, /--force|-f'/);
   assert.match(ps, /ls-remote/);
   assert.match(ps, /--run needs --push main/);
+});
+
+test('every guest tool id has an entry in the in-guest installer', async () => {
+  const { GUEST_TOOLS } = await import('../src/workflow-convert/convert.mjs');
+  const ps = readFileSync(new URL('../src/MaterialVmLabs/Guest/install-runner-tools.ps1', import.meta.url), 'utf8');
+  for (const id of Object.keys(GUEST_TOOLS)) assert.match(ps, new RegExp('^\\s+' + id + '\\s+= @\\{', 'm'), id);
+  assert.match(ps, /winget[\s\S]*Chocolatey/);
+  assert.match(ps, /runner-tools\.json/);
 });
