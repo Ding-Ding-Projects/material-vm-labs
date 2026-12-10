@@ -28,11 +28,12 @@ export const TOOLS_PAGE_SCRIPTS = [
   // The API running machine: the desktop engine (copied from companion/src/shared, see ENGINE_FILES)
   // with a browser stand-in for Buffer and crypto, and a fetch-based bridge in place of the main process.
   'tools/api-web-shim.js', 'tools/api-core.js', 'tools/api-pm.js', 'tools/api-run.js', 'tools/api-web-bridge.js', 'tools/api-runner-zh-hk.js', 'tools/api-runner.js',
+  'tools/web-builder-core.js', 'tools/web-builder-zh-hk.js', 'tools/web-builder.js',
 ];
 // Engine files shared with the desktop main process; they live in companion/src/shared.
 export const ENGINE_FILES = new Set(['tools/api-core.js', 'tools/api-pm.js', 'tools/api-run.js']);
 export const GLOBAL_STYLES = ['notify.css', 'voice.css', 'colour-picker.css', 'tools/personal.css', 'tools/safety-tools.css'];
-export const TOOLS_PAGE_STYLES = ['tools/data-tools.css', 'tools/manager-p1.css', 'tools/api-runner.css', 'panels.css'];
+export const TOOLS_PAGE_STYLES = ['tools/data-tools.css', 'tools/manager-p1.css', 'tools/api-runner.css', 'tools/web-builder.css', 'panels.css'];
 
 export const SHARED_FILES = [...new Set([...EARLY_SCRIPTS, ...GLOBAL_SCRIPTS, ...TOOLS_PAGE_SCRIPTS, ...GLOBAL_STYLES, ...TOOLS_PAGE_STYLES])];
 

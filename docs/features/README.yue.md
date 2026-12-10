@@ -473,6 +473,14 @@ OpenAPI、HAR、Insomnia 同 cURL import、十二種語言嘅 code snippet、app
 
 狀態：**進行中**。[全文](api-running-machine.yue.md)。
 
+### 網頁 app 砌建器
+
+拖放工作室，有六十幾個元素、九組嘅檢查器、斷點覆寫、狀態、頁面、主題值、資料集、動作、復原同
+重做，產生出嚟嘅專案有自己嘅 Dockerfile、Compose 檔同會存表格嘅 server。三個桌面 app 嘅工具同
+文件網站都有。一鍵部署、Git 版本比較、專案管理同 HTML 匯入仲未做。
+
+狀態：**進行中**。[全文](web-app-builder.yue.md)。
+
 ### 安裝程式工作室
 
 用一個專案砌 Inno Setup、NSIS、WiX MSI、Squirrel.Windows、自解壓檔同 zip 安裝程式，轉換現有嘅

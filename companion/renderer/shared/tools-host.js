@@ -25,7 +25,7 @@
     'virtual-disk-manager': 'hard_drive', 'ollama-suite': 'neurology', 'minecraft-server-manager': 'sports_esports', changelog: 'history_edu',
     'settings-history': 'manage_history', 'public-status': 'monitor_heart', 'external-editor': 'edit_note', 'personal-appearance': 'palette',
     'personal-name': 'badge', 'personal-school': 'school', 'personal-adhd': 'psychology', 'personal-color': 'colorize', 'personal-logo': 'image',
-    'personal-schedule': 'schedule', 'installer-studio': 'install_desktop'
+    'personal-schedule': 'schedule', 'installer-studio': 'install_desktop', 'web-app-builder': 'web'
   };
   const SHAPES = 5;
   const groupOf = (t) => t.group || 'Tools';
@@ -195,7 +195,11 @@
     { js: '../shared/tools/api-runner.js' },
     { css: '../shared/tools/installer-studio.css' },
     { js: '../shared/tools/installer-studio-zh-hk.js' },
-    { js: '../shared/tools/installer-studio.js' }
+    { js: '../shared/tools/installer-studio.js' },
+    { css: '../shared/tools/web-builder.css' },
+    { js: '../shared/tools/web-builder-core.js' },
+    { js: '../shared/tools/web-builder-zh-hk.js' },
+    { js: '../shared/tools/web-builder.js' }
   ];
   function loadFiles(list) {
     const next = list.shift(); if (!next) return;
