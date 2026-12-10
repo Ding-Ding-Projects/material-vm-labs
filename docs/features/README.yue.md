@@ -477,7 +477,7 @@ OpenAPI、HAR、Insomnia 同 cURL import、十二種語言嘅 code snippet、app
 
 拖放工作室，有六十幾個元素、九組嘅檢查器、斷點覆寫、狀態、頁面、主題值、資料集、動作、復原同
 重做，產生出嚟嘅專案有自己嘅 Dockerfile、Compose 檔同會存表格嘅 server。三個桌面 app 嘅工具同
-文件網站都有。桌面 app 可以一鍵部署去呢部電腦嘅 Docker，有版本、健康檢查同退版；其他目標、Git 版本比較、專案管理同 HTML 匯入仲未做。
+文件網站都有。桌面 app 可以一鍵部署去呢部電腦嘅 Docker，有版本、健康檢查同退版；版本比較同還原、Git repository 同專案管理用得；其他目標同 HTML 匯入仲未做。
 
 狀態：**進行中**。[全文](web-app-builder.yue.md)。
 

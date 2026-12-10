@@ -9,6 +9,9 @@
 //   webapp:rollback {slug, version}       run an earlier version's image again, health-checked
 //   webapp:stop {slug}                    stop and remove the running container this module made
 //   webapp:cancel                         stop the running deployment step
+//   webapp:git-save {project, message, tag?}  write the generated project into its own Git repository and commit
+//   webapp:git-log {slug}                 the repository's commits with tags
+//   webapp:git-show {slug, commit}        the project file at one commit, checked
 //   webapp:event                          (to the window) {slug, phase, line, at}
 const fs = require('fs');
 const path = require('path');
@@ -122,6 +125,55 @@ function register(ipcMain, app, opts = {}) {
     if (!ls.out.split(/\s+/).includes(name)) return { ok: true, removed: [] };
     const r = await exec(e, slug, 'stop', ['rm', '-f', name]);
     return r.code === 0 ? { ok: true, removed: [name] } : { ok: false, error: r.err.trim() };
+  });
+
+  // ---------- every project is a Git repository ----------
+  const git = opts.git || 'git';
+  const repoBase = opts.repoDir || path.join(app.getPath('userData'), 'web-projects');
+  const gitRun = (args, cwd) => new Promise((resolve) => {
+    let p; try { p = run(git, args, { cwd, windowsHide: true, shell: false }); } catch (err) { resolve({ code: -1, out: '', err: err.message }); return; }
+    let out = '', err = ''; if (p.stdout) p.stdout.on('data', (d) => { out += d; }); if (p.stderr) p.stderr.on('data', (d) => { err += d; });
+    p.on('error', (x) => resolve({ code: -1, out, err: x.code === 'ENOENT' ? 'Git is not installed or not on PATH' : x.message }));
+    p.on('close', (code) => resolve({ code, out, err }));
+  });
+  const ID = ['-c', 'user.name=Material VM Labs web app builder', '-c', 'user.email=web-app-builder@localhost', '-c', 'commit.gpgsign=false'];
+  ipcMain.handle('webapp:git-save', async (_e, a) => {
+    const errs = core.validateProject(a && a.project); if (errs.length) return { ok: false, error: errs[0] };
+    if (a.tag != null && a.tag !== '' && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$/.test(String(a.tag))) return { ok: false, error: 'A version name is letters, numbers, dot, - and _' };
+    const message = String((a && a.message) || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 200) || 'Save point';
+    const slug = core.slug(a.project.name); if (!SLUG.test(slug)) return { ok: false, error: 'The project name gives no usable name' };
+    const dir = path.join(repoBase, slug);
+    fs.mkdirSync(dir, { recursive: true });
+    if (!fs.existsSync(path.join(dir, '.git'))) { const i = await gitRun(['init', '-q', '-b', 'main'], dir); if (i.code !== 0) return { ok: false, error: i.err.trim() || 'git init failed' }; }
+    const files = core.generate(a.project);
+    // The working tree is exactly the generated project: files no longer generated are removed.
+    const keep = new Set(Object.keys(files).map((f) => path.join(dir, f)));
+    (function prune(d) { for (const ent of fs.readdirSync(d, { withFileTypes: true })) { if (ent.name === '.git' || ent.name === 'data') continue; const f = path.join(d, ent.name); if (ent.isDirectory()) { prune(f); if (!fs.readdirSync(f).length) fs.rmdirSync(f); } else if (!keep.has(f)) fs.unlinkSync(f); } })(dir);
+    for (const [f, body] of Object.entries(files)) { const fp = path.join(dir, f); if (!fp.startsWith(dir + path.sep)) return { ok: false, error: 'A generated path left the folder' }; fs.mkdirSync(path.dirname(fp), { recursive: true }); fs.writeFileSync(fp, body); }
+    if (!fs.existsSync(path.join(dir, '.gitignore'))) fs.writeFileSync(path.join(dir, '.gitignore'), 'data/\n');
+    await gitRun(['add', '-A'], dir);
+    const st = await gitRun(['status', '--porcelain'], dir);
+    if (!st.out.trim()) { const h = await gitRun(['rev-parse', '--short', 'HEAD'], dir); return { ok: true, unchanged: true, commit: h.out.trim(), dir }; }
+    const c = await gitRun([...ID, 'commit', '-q', '-m', message], dir);
+    if (c.code !== 0) return { ok: false, error: c.err.trim() || 'git commit failed' };
+    const h = await gitRun(['rev-parse', '--short', 'HEAD'], dir);
+    if (a.tag) { const t = String(a.tag); const tg = await gitRun([...ID, 'tag', t], dir); if (tg.code !== 0) return { ok: false, error: tg.err.trim(), commit: h.out.trim() }; }
+    return { ok: true, commit: h.out.trim(), dir };
+  });
+  ipcMain.handle('webapp:git-log', async (_e, a) => {
+    const slug = String((a && a.slug) || ''); if (!SLUG.test(slug)) return { ok: false, error: 'Bad name' };
+    const dir = path.join(repoBase, slug); if (!fs.existsSync(path.join(dir, '.git'))) return { ok: true, commits: [] };
+    const r = await gitRun(['log', '--format=%h%x09%aI%x09%D%x09%s', '-n', '200'], dir);
+    if (r.code !== 0) return { ok: false, error: r.err.trim() };
+    return { ok: true, dir, commits: r.out.split('\n').filter(Boolean).map((l) => { const [commit, at, refs, message] = l.split('\t'); return { commit, at, message, tags: (refs || '').split(', ').filter((x) => x.startsWith('tag: ')).map((x) => x.slice(5)) }; }) };
+  });
+  ipcMain.handle('webapp:git-show', async (_e, a) => {
+    const slug = String((a && a.slug) || ''); const commit = String((a && a.commit) || '');
+    if (!SLUG.test(slug) || !/^[0-9a-f]{7,40}$/.test(commit)) return { ok: false, error: 'Bad name or version' };
+    const dir = path.join(repoBase, slug);
+    const r = await gitRun(['show', `${commit}:${slug}.mvlweb.json`], dir);
+    if (r.code !== 0) return { ok: false, error: r.err.trim() || 'That version has no project file' };
+    try { const p = JSON.parse(r.out); const errs = core.validateProject(p); return errs.length ? { ok: false, error: errs[0] } : { ok: true, project: p }; } catch { return { ok: false, error: 'That version\'s project file is not JSON' }; }
   });
 
   ipcMain.handle('webapp:cancel', () => { if (current) { try { current.kill(); } catch { /* gone */ } return { ok: true }; } return { ok: false }; });

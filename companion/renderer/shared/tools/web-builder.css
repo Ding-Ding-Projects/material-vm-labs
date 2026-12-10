@@ -51,3 +51,14 @@
 .wbs-target[data-off="true"] { opacity: .65; }
 .wbs-ver { display: grid; grid-template-columns: minmax(90px, auto) 1fr auto auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line, rgba(127,127,127,.2)); }
 @media (max-width: 560px) { .wbs-ver { grid-template-columns: 1fr; } }
+.wbs-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wbs-cmp iframe { height: 50vh; border: 0; border-radius: 10px; background: #fff; max-width: 100%; }
+.wbs-changes { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.wbs-da { color: #74e3a6; } .wbs-dr { color: #ff9b8a; } .wbs-dc { opacity: .7; }
+.wbs-mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.wbs-mcard { border: 1px solid var(--line, rgba(127,127,127,.3)); border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.wbs-mprev { height: 170px; overflow: hidden; border-radius: 12px; background: #fff; position: relative; }
+.wbs-mprev iframe { width: 1200px; height: 680px; border: 0; transform: scale(.25); transform-origin: 0 0; pointer-events: none; }
+.wbs-msearch { flex: 1 1 240px; }
+.wbs-vlist { display: flex; flex-direction: column; }
+@media (max-width: 700px) { .wbs-cmp { grid-template-columns: 1fr; } }

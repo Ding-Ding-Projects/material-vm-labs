@@ -79,3 +79,25 @@ test('without Docker the reason is named, and every app exposes the bridge', asy
     assert.match(fs.readFileSync(path.join(root, 'companion/src', a, 'preload.js'), 'utf8'), /mvlWebApp/);
   }
 });
+
+test('every saved version is a Git commit with tags, and any commit reads back as a checked project', { timeout: 30000 }, async (t) => {
+  const probe = await new Promise((r) => { const p = spawn('git', ['--version']); p.on('error', () => r(false)); p.on('close', (c) => r(c === 0)); });
+  if (!probe) { t.skip('git is not installed here'); return; }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wbg-'));
+  const ipc = fakeIpc(); mod.register(ipc, { getPath: () => dir }, { repoDir: dir });
+  const project = C.createProject('Git site', 'landing');
+  const r1 = await ipc.h.get('webapp:git-save')(ev, { project, message: 'First\nline', tag: 'v1.0' });
+  assert.equal(r1.ok, true, r1.error); assert.match(r1.commit, /^[0-9a-f]{7,}$/);
+  assert.equal((await ipc.h.get('webapp:git-save')(ev, { project, message: 'Same' })).unchanged, true, 'no empty commits');
+  project.pages[0].root.children[1].props.title = 'Changed';
+  const r2 = await ipc.h.get('webapp:git-save')(ev, { project, message: 'Second' });
+  const log = await ipc.h.get('webapp:git-log')(ev, { slug: 'git-site' });
+  assert.deepEqual(log.commits.map((c) => c.message), ['Second', 'First line']);
+  assert.deepEqual(log.commits[1].tags, ['v1.0']);
+  const old = await ipc.h.get('webapp:git-show')(ev, { slug: 'git-site', commit: r1.commit });
+  assert.equal(old.ok, true); assert.equal(old.project.pages[0].root.children[1].props.title, 'Your lab, at a glance');
+  assert.equal((await ipc.h.get('webapp:git-show')(ev, { slug: 'git-site', commit: 'HEAD;rm' })).ok, false);
+  assert.equal((await ipc.h.get('webapp:git-save')(ev, { project, message: 'x', tag: 'bad tag!' })).ok, false);
+  assert.ok(fs.existsSync(path.join(dir, 'git-site', 'Dockerfile')));
+  assert.notEqual(r2.commit, r1.commit);
+});

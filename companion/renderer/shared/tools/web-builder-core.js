@@ -529,7 +529,39 @@ Pages: ${project.pages.map((p) => `${p.name} (${p.route})`).join(', ')}.
     return `<style>${projectCss(project, editing)}</style><div class="wb-root">${renderPageBody(project, page, editing)}</div>`;
   }
 
+  // Element-level changes from project a to project b, for the version compare.
+  function diffProjects(a, b) {
+    const index = (p) => { const m = new Map(); for (const pg of p.pages) walk(pg.root, (n, parent) => { if (n.type !== 'page') m.set(n.id, { n, parent: parent ? parent.id : null, at: parent ? parent.children.indexOf(n) : 0, page: pg.name }); }); return m; };
+    const A = index(a), B = index(b); const out = [];
+    const same = (x, y) => JSON.stringify(x == null ? null : x) === JSON.stringify(y == null ? null : y);
+    for (const [id, x] of B) {
+      const y = A.get(id);
+      if (!y) { out.push({ kind: 'added', id, label: label(x.n), page: x.page }); continue; }
+      if (x.parent !== y.parent || x.at !== y.at || x.page !== y.page) out.push({ kind: 'moved', id, label: label(x.n), page: x.page });
+      if (x.n.type !== y.n.type || !same(x.n.props, y.n.props)) out.push({ kind: 'content', id, label: label(x.n), page: x.page });
+      if (!same(x.n.style, y.n.style) || !same(x.n.states, y.n.states) || !same(x.n.hidden, y.n.hidden)) out.push({ kind: 'restyled', id, label: label(x.n), page: x.page });
+      if (!same(x.n.a11y, y.n.a11y) || !same(x.n.adv, y.n.adv) || !same(x.n.actions, y.n.actions) || !same(x.n.bind, y.n.bind) || !!x.n.locked !== !!y.n.locked) out.push({ kind: 'settings', id, label: label(x.n), page: x.page });
+    }
+    for (const [id, y] of A) if (!B.has(id)) out.push({ kind: 'removed', id, label: label(y.n), page: y.page });
+    if (!same(a.tokens, b.tokens)) out.push({ kind: 'theme', id: null, label: 'Theme', page: '' });
+    const pa = a.pages.map((p) => p.id + p.name + p.route).join(), pb = b.pages.map((p) => p.id + p.name + p.route).join();
+    if (pa !== pb) out.push({ kind: 'pages', id: null, label: 'Pages', page: '' });
+    if (!same(a.data, b.data)) out.push({ kind: 'data', id: null, label: 'Collections', page: '' });
+    return out;
+  }
+  // A line diff of two texts (longest common subsequence), for the generated source compare.
+  function lineDiff(x, y) {
+    const a = String(x).split('\n'), b = String(y).split('\n');
+    if (a.length * b.length > 4e6) return [{ op: 'note', text: 'These files are too large to compare line by line.' }];
+    const L = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
+    for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const out = []; let i = 0, j = 0;
+    while (i < a.length && j < b.length) { if (a[i] === b[j]) { out.push({ op: ' ', text: a[i] }); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) out.push({ op: '-', text: a[i++] }); else out.push({ op: '+', text: b[j++] }); }
+    while (i < a.length) out.push({ op: '-', text: a[i++] }); while (j < b.length) out.push({ op: '+', text: b[j++] });
+    return out;
+  }
+
   return { SCHEMA, BREAKPOINTS, STATES, ACTIONS, ELEMENTS, GROUP_ORDER, CSS_PROPS, ROLES, makeNode, createProject, validateProject, walk, find, isInside, accepts,
     insert, move, remove, duplicate, wrap, unwrap, convert, setValue, moveBy, addPage, label, History, renderNode, projectCss, renderPageBody, previewDocument, generate,
-    safeUrl, safeCssValue, safeCustomCss, sanitizeRich, slug, esc, PRESETS: Object.keys(PRESETS) };
+    diffProjects, lineDiff, safeUrl, safeCssValue, safeCustomCss, sanitizeRich, slug, esc, PRESETS: Object.keys(PRESETS) };
 });

@@ -10,6 +10,7 @@
   const toast = (t, kind) => { if (window.MVL && window.MVL.toast) window.MVL.toast(t, kind); };
   const INDEX = 'mvl.webBuilder.index.v1';
   const KEY = (id) => 'mvl.webBuilder.project.v1.' + id;
+  const VKEY = (id) => 'mvl.webBuilder.versions.v1.' + id;
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
@@ -35,6 +36,9 @@
   <button type="button" class="iconbtn" data-a="redo" aria-label="Redo (Ctrl+Y)" title="Redo (Ctrl+Y)">↷</button>
   <button type="button" class="btn" data-a="preview">Preview</button>
   <button type="button" class="btn" data-a="code">Generated source</button>
+  <button type="button" class="btn" data-a="manager">All projects</button>
+  <button type="button" class="btn" data-a="savever">Save a version</button>
+  <button type="button" class="btn" data-a="versions">Versions</button>
   <button type="button" class="btn filled" data-a="deploy">Deploy</button>
   <button type="button" class="btn" data-a="export">Download the project</button>
   <button type="button" class="btn" data-a="export-file">Save the project file</button>
@@ -67,6 +71,7 @@
       S.project.saved = new Date().toISOString();
       if (!store.set(KEY(S.id), S.project)) { toast('Could not save: this window\'s storage is full. Save the project file instead.', 'error'); return; }
       const idx = index().filter((x) => x.id !== S.id); idx.unshift({ id: S.id, name: S.project.name, saved: S.project.saved }); store.set(INDEX, idx.slice(0, 50));
+      if (S.managerOpen) drawManager();
     }
     function open(id) {
       const p = store.get(KEY(id), null);
@@ -279,7 +284,7 @@ ${field('page.name', 'Page name', pg.name)}${field('page.route', 'Route', pg.rou
     $('bps').addEventListener('click', (e) => { const b = e.target.closest('[data-bp]'); if (b) { S.bp = b.dataset.bp; drawBar(); drawCanvas(); drawInspector(); say('Editing ' + bpName(S.bp)); } });
 
     function overlay(html) { const o = $('over'); o.innerHTML = `<div class="wbs-dlg" role="dialog" aria-modal="true" aria-label="Builder">${html}<div class="wbs-actions"><button type="button" class="btn" data-a="close">Close</button></div></div>`; o.hidden = false; const f = o.querySelector('button, input, select, [tabindex]'); if (f) f.focus(); }
-    function closeOverlay() { $('over').hidden = true; $('over').innerHTML = ''; }
+    function closeOverlay() { $('over').hidden = true; $('over').innerHTML = ''; S.managerOpen = false; }
     $('over').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlay(); });
 
     async function download(name, data, mime) {
@@ -287,7 +292,7 @@ ${field('page.name', 'Page name', pg.name)}${field('page.route', 'Route', pg.rou
       const url = URL.createObjectURL(new Blob([data], { type: mime })); const a = document.createElement('a'); a.href = url; a.download = name; a.hidden = true; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
     }
     root.addEventListener('click', async (e) => {
-      const a = e.target.closest('[data-a]'); if (!a) return; const act = a.dataset.a;
+      const a = e.target.closest('[data-a],[data-restore],[data-restore-el],[data-mopen],[data-mdup],[data-mren],[data-mexp],[data-mdel],[data-rollback]'); if (!a) return; const act = a.dataset.a || '';
       if (act === 'undo') undo(); if (act === 'redo') redo();
       if (act === 'close') closeOverlay();
       if (act === 'new') overlay(`<p class="wbs-h">New project</p><label class="wbs-field"><span>Name</span><input data-x="nn" value="My web app"></label><label class="wbs-field"><span>Start from</span><select data-x="np">${C.PRESETS.map((p) => `<option value="${p}">${{ blank: 'A blank page', landing: 'A landing page', status: 'A status page', contact: 'A contact form' }[p]}</option>`).join('')}</select></label><div class="wbs-actions"><button type="button" class="btn filled" data-a="create">Create</button></div>`);
@@ -310,6 +315,18 @@ ${field('page.name', 'Page name', pg.name)}${field('page.route', 'Route', pg.rou
       if (act === 'export-file') { await download(C.slug(S.project.name) + '.mvlweb.json', JSON.stringify(S.project, null, 2), 'application/json'); toast('Project file saved. Open it here or in any Material VM Labs app.'); }
       if (act === 'import') $('file').click();
       if (act === 'deploy') openDeploy();
+      if (act === 'savever') overlay(`<p class="wbs-h">Save a version</p><label class="wbs-field"><span>What changed</span><input data-x="vmsg" value=""></label><label class="wbs-field"><span>Version name (optional)</span><input data-x="vtag" placeholder="for example v1.0"></label><div class="wbs-actions"><button type="button" class="btn filled" data-a="savever-go">Save the version</button></div>`);
+      if (act === 'savever-go') { await saveVersion(root.querySelector('[data-x="vmsg"]').value, root.querySelector('[data-x="vtag"]').value.trim()); closeOverlay(); }
+      if (act === 'versions') openVersions();
+      if (act === 'manager') openManager();
+      if (a.dataset.restore) restoreVersion(Number(a.dataset.restore));
+      if (act === 'cmp-go') drawCompare();
+      if (a.dataset.restoreEl) restoreElement(a.dataset.restoreEl);
+      if (a.dataset.mopen) { closeOverlay(); S.managerOpen = false; open(a.dataset.mopen); }
+      if (a.dataset.mdup) { const p = store.get(KEY(a.dataset.mdup), null); if (p) { const id = 'p' + Date.now().toString(36); const c = JSON.parse(JSON.stringify(p)); c.name = p.name + ' copy'; store.set(KEY(id), c); const idx = index(); idx.unshift({ id, name: c.name, saved: new Date().toISOString() }); store.set(INDEX, idx); drawManager(); toast('Duplicated as ' + c.name + '.'); } }
+      if (a.dataset.mren) { const p = store.get(KEY(a.dataset.mren), null); const inp = root.querySelector(`[data-mname="${CSS.escape(a.dataset.mren)}"]`); const nm = inp && inp.value.trim(); if (p && nm) { p.name = nm.slice(0, 80); store.set(KEY(a.dataset.mren), p); store.set(INDEX, index().map((x) => (x.id === a.dataset.mren ? Object.assign(x, { name: p.name }) : x))); if (a.dataset.mren === S.id) S.project.name = p.name; drawManager(); drawBar(); toast('Renamed.'); } }
+      if (a.dataset.mexp) { const p = store.get(KEY(a.dataset.mexp), null); if (p) await download(C.slug(p.name) + '.mvlweb.json', JSON.stringify(p, null, 2), 'application/json'); }
+      if (a.dataset.mdel) deleteProject(a.dataset.mdel, a);
       if (act === 'dep-go') deployNow();
       if (act === 'dep-cancel' && window.mvlWebApp) window.mvlWebApp.cancel();
       if (act === 'dep-stop' && window.mvlWebApp) { const r = await window.mvlWebApp.stop({ slug: C.slug(S.project.name) }); toast(r.ok ? (r.removed.length ? 'Stopped and removed ' + r.removed.join(', ') + '.' : 'Nothing was running.') : 'Could not stop it: ' + r.error, r.ok ? undefined : 'error'); drawVersions(); }
@@ -322,6 +339,99 @@ ${field('page.name', 'Page name', pg.name)}${field('page.route', 'Route', pg.rou
       const errs = C.validateProject(p); if (errs.length) { toast('Could not open it: ' + errs.slice(0, 2).join('; '), 'error'); return; }
       const id = 'p' + Date.now().toString(36); store.set(KEY(id), p); S.id = id; S.project = p; save(); open(id); toast('Opened ' + p.name + '.');
     });
+
+    // ---------- versions ----------
+    const versions = () => store.get(VKEY(S.id), []);
+    async function saveVersion(message, tag, quiet) {
+      const list = versions(); const n = (list[0] ? list[0].n : 0) + 1;
+      const v = { n, at: new Date().toISOString(), message: String(message || '').trim() || 'Save point ' + n, tag: tag || '', snap: JSON.parse(JSON.stringify(S.project)) };
+      if (window.mvlWebApp && window.mvlWebApp.gitSave) { const r = await window.mvlWebApp.gitSave({ project: S.project, message: v.message, tag: tag || undefined }); if (r.ok) v.commit = r.commit; else if (!quiet) toast('Kept in this window, but the Git commit failed: ' + r.error, 'error'); }
+      list.unshift(v); while (list.length > 100) list.pop();
+      if (!store.set(VKEY(S.id), list)) { toast('Could not keep the version: this window\'s storage is full. Save the project file instead.', 'error'); return null; }
+      if (!quiet) toast(`Version ${n} saved${v.commit ? ' as Git commit ' + v.commit : ''}.`);
+      return v;
+    }
+    function versionOptions(sel) { const vs = versions(); return `<option value="work"${sel === 'work' ? ' selected' : ''}>The working copy (unsaved)</option>` + vs.map((v) => `<option value="${v.n}"${String(sel) === String(v.n) ? ' selected' : ''}>Version ${v.n}${v.tag ? ' · ' + esc(v.tag) : ''} · ${esc(v.message)}</option>`).join(''); }
+    const projectOf = (key) => (key === 'work' ? S.project : (versions().find((v) => String(v.n) === String(key)) || {}).snap);
+    function openVersions() {
+      const vs = versions();
+      overlay(`<p class="wbs-h">Versions of ${esc(S.project.name)}</p>
+${vs.length ? `<div class="wbs-vlist">${vs.map((v) => `<div class="wbs-ver"><span>Version ${v.n}${v.tag ? ` <span class="wbs-ov">${esc(v.tag)}</span>` : ''}</span><span class="small">${esc(new Date(v.at).toLocaleString())} · ${esc(v.message)}${v.commit ? ` · Git ${esc(v.commit)}` : ''}</span><span></span><button type="button" class="btn" data-restore="${v.n}">Restore</button></div>`).join('')}</div>` : '<p class="small">No versions yet. Save a version to keep a point you can compare with and go back to.</p>'}
+<p class="wbs-g">Compare</p><div class="wbs-actions"><label class="wbs-f"><span>Left</span><select data-x="ca">${versionOptions(vs[0] ? vs[0].n : 'work')}</select></label><label class="wbs-f"><span>Right</span><select data-x="cb">${versionOptions('work')}</select></label><label class="wbs-f"><span>Page</span><select data-x="cpg">${S.project.pages.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label><label class="wbs-f"><span>Width</span><select data-x="cbp">${C.BREAKPOINTS.map(([b, l]) => `<option value="${b}">${l}</option>`).join('')}</select></label><button type="button" class="btn filled" data-a="cmp-go">Compare</button></div>
+<div data-x="cmp"></div>`);
+      if (vs.length) drawCompare();
+    }
+    function drawCompare() {
+      const ka = root.querySelector('[data-x="ca"]').value, kb = root.querySelector('[data-x="cb"]').value;
+      const A = projectOf(ka), B = projectOf(kb); if (!A || !B) return;
+      const pid = root.querySelector('[data-x="cpg"]').value; const bp = root.querySelector('[data-x="cbp"]').value;
+      const pa = A.pages.find((p) => p.id === pid) || A.pages[0], pb = B.pages.find((p) => p.id === pid) || B.pages[0];
+      const changes = C.diffProjects(A, B);
+      const fa = C.generate(A), fb = C.generate(B); const names = [...new Set([...Object.keys(fa), ...Object.keys(fb)])].filter((f) => fa[f] !== fb[f]);
+      const KIND = { added: 'Added', removed: 'Removed', moved: 'Moved', content: 'Content changed', restyled: 'Restyled', settings: 'Settings changed', theme: 'Theme changed', pages: 'Pages changed', data: 'Collections changed' };
+      root.querySelector('[data-x="cmp"]').innerHTML = `<div class="wbs-cmp"><div><p class="small">${ka === 'work' ? 'Working copy' : 'Version ' + esc(ka)}</p><iframe sandbox="allow-same-origin" title="Left version" data-x="fa"></iframe></div><div><p class="small">${kb === 'work' ? 'Working copy' : 'Version ' + esc(kb)}</p><iframe sandbox="allow-same-origin" title="Right version" data-x="fb"></iframe></div></div>
+<p class="wbs-g">${changes.length} element changes</p><ul class="wbs-changes">${changes.map((c) => `<li><strong>${KIND[c.kind]}</strong> ${esc(c.label)}${c.page ? ' · ' + esc(c.page) : ''}${c.id && ka !== 'work' && kb === 'work' && ['removed', 'content', 'restyled', 'settings', 'moved'].includes(c.kind) ? ` <button type="button" class="btn" data-restore-el="${esc(c.id)}">Restore this element from the left</button>` : ''}</li>`).join('') || '<li>No differences.</li>'}</ul>
+<p class="wbs-g">Generated files that differ</p>${names.length ? `<label class="wbs-field"><span>File</span><select data-x="cdf">${names.map((n) => `<option>${esc(n)}</option>`).join('')}</select></label><pre class="wbs-code" data-x="cdv" tabindex="0"></pre>` : '<p class="small">The generated files are the same.</p>'}`;
+      const w = { base: '100%', tablet: '820px', phone: '390px' }[bp];
+      const doc = (P, pg) => `<!doctype html><html><head><meta charset="utf-8"></head><body>${C.previewDocument(P, pg, false)}</body></html>`;
+      const ia = root.querySelector('[data-x="fa"]'), ib = root.querySelector('[data-x="fb"]');
+      for (const [f, P, pg] of [[ia, A, pa], [ib, B, pb]]) { f.style.width = w; f.srcdoc = doc(P, pg); }
+      // Scroll the two previews together.
+      let lock = false; const sync = (from, to) => () => { if (lock) return; lock = true; try { to.contentWindow.scrollTo(0, from.contentWindow.scrollY); } catch { /* not loaded */ } requestAnimationFrame(() => { lock = false; }); };
+      ia.addEventListener('load', () => ia.contentWindow.addEventListener('scroll', sync(ia, ib))); ib.addEventListener('load', () => ib.contentWindow.addEventListener('scroll', sync(ib, ia)));
+      const sel = root.querySelector('[data-x="cdf"]');
+      const showFile = () => { const d = C.lineDiff(fa[sel.value] || '', fb[sel.value] || ''); root.querySelector('[data-x="cdv"]').innerHTML = d.filter((l, i, arr) => l.op !== ' ' || (arr[i - 1] && arr[i - 1].op !== ' ') || (arr[i + 1] && arr[i + 1].op !== ' ')).map((l) => `<span class="wbs-d${l.op === '+' ? 'a' : l.op === '-' ? 'r' : 'c'}">${esc(l.op + ' ' + l.text)}</span>`).join('\n'); };
+      if (sel) { sel.addEventListener('change', showFile); showFile(); }
+    }
+    function restoreVersion(n) {
+      const v = versions().find((x) => x.n === n); if (!v) return;
+      change('Restore version ' + n, () => { S.project = JSON.parse(JSON.stringify(v.snap)); if (!S.project.pages.some((p) => p.id === S.page)) S.page = S.project.pages[0].id; S.sel = null; });
+      saveVersion('Restored version ' + n, '', true).then(() => { closeOverlay(); toast(`Version ${n} restored as a new version; nothing was deleted.`); });
+    }
+    function restoreElement(id) {
+      const ka = root.querySelector('[data-x="ca"]').value; const A = projectOf(ka); if (!A) return;
+      const old = C.find(A, id); if (!old) return;
+      change('Restore ' + C.label(old.node) + ' from version ' + ka, () => {
+        const cur = C.find(S.project, id);
+        if (cur && cur.parent) cur.parent.children.splice(cur.index, 1, JSON.parse(JSON.stringify(old.node)));
+        else { const pg = S.project.pages.find((p) => p.id === old.page.id) || S.project.pages[0]; const par = (old.parent && C.find(S.project, old.parent.id)) ? C.find(S.project, old.parent.id).node : pg.root; par.children.splice(Math.min(old.index, par.children.length), 0, JSON.parse(JSON.stringify(old.node))); }
+      });
+      drawCompare();
+    }
+
+    // ---------- project manager ----------
+    let mSearch = null;
+    function openManager() {
+      S.managerOpen = true;
+      overlay(`<p class="wbs-h">All projects</p><div class="wbs-actions"><div data-x="msearch" class="wbs-msearch"></div><label class="wbs-f"><span>Sort by</span><select data-x="msort"><option value="saved">Last saved</option><option value="name">Name</option></select></label><button type="button" class="btn" data-a="new">New project</button></div><div data-x="mlist" class="wbs-mgrid"></div>`);
+      mSearch = window.MVL && window.MVL.makeSearch ? window.MVL.makeSearch({ placeholder: 'Search projects', label: 'Search projects', snippetKey: 'web-builder-projects', onChange: () => drawManager() }) : null;
+      if (mSearch) root.querySelector('[data-x="msearch"]').append(mSearch.el);
+      root.querySelector('[data-x="msort"]').addEventListener('change', drawManager);
+      drawManager();
+    }
+    async function drawManager() {
+      const box = root.querySelector('[data-x="mlist"]'); if (!box) { S.managerOpen = false; return; }
+      const sort = root.querySelector('[data-x="msort"]').value;
+      let list = index().map((x) => Object.assign({}, x, { p: store.get(KEY(x.id), null) })).filter((x) => x.p);
+      if (mSearch && mSearch.active()) list = list.filter((x) => mSearch.test(x.p.name + ' ' + x.p.pages.map((p) => p.name + ' ' + p.route).join(' ')));
+      list.sort(sort === 'name' ? (a, b) => a.p.name.localeCompare(b.p.name) : (a, b) => String(b.p.saved || '').localeCompare(String(a.p.saved || '')));
+      const deps = {};
+      if (window.mvlWebApp) for (const x of list) { try { const r = await window.mvlWebApp.deployments({ slug: C.slug(x.p.name) }); deps[x.id] = r.ok && r.versions[0]; } catch { /* none */ } }
+      box.innerHTML = list.map((x) => { const vs = store.get(VKEY(x.id), []); const d = deps[x.id]; const unsaved = vs[0] && JSON.stringify(vs[0].snap) !== JSON.stringify(Object.assign({}, x.p, { saved: vs[0].snap.saved })); return `<article class="wbs-mcard"><div class="wbs-mprev"><iframe sandbox="" tabindex="-1" aria-hidden="true" srcdoc="${esc(`<!doctype html><html><body style="margin:0">${C.previewDocument(x.p, x.p.pages[0], false)}</body></html>`)}"></iframe></div>
+<label class="wbs-field"><span>Name</span><input data-mname="${esc(x.id)}" value="${esc(x.p.name)}"></label>
+<p class="small">${x.p.pages.length} ${x.p.pages.length === 1 ? "page" : "pages"} · saved ${esc(x.p.saved ? new Date(x.p.saved).toLocaleString() : 'never')} · ${vs.length} versions${unsaved ? ' · changes since the last version' : ''}${x.id === S.id ? ' · open now' : ''}</p>
+<p class="small">${d ? `Deployed: version ${d.version}, ${esc(d.state)}${d.url ? ' at ' + esc(d.url) : ''}` : 'Not deployed'}</p>
+<div class="wbs-actions"><button type="button" class="btn filled" data-mopen="${esc(x.id)}">Open</button><button type="button" class="btn" data-mren="${esc(x.id)}">Rename</button><button type="button" class="btn" data-mdup="${esc(x.id)}">Duplicate</button><button type="button" class="btn" data-mexp="${esc(x.id)}">Export</button><button type="button" class="btn" data-mdel="${esc(x.id)}">Delete</button></div></article>`; }).join('') || '<p class="small">No project matches.</p>';
+    }
+    async function deleteProject(id, anchor) {
+      const p = store.get(KEY(id), null); if (!p) return;
+      const vs = store.get(VKEY(id), []).length;
+      const ok = window.MVLSuperConfirm ? await window.MVLSuperConfirm.ask({ action: 'Delete the project ' + p.name, affected: `The project and its ${vs} versions kept in this window. A Git repository the desktop app made, deployments and downloaded files are not touched.`, anchor }) : false;
+      if (!ok) return;
+      store.del(KEY(id)); store.del(VKEY(id)); store.set(INDEX, index().filter((x) => x.id !== id));
+      if (id === S.id) { const idx = index(); if (!(idx[0] && open(idx[0].id))) create('My web app', 'blank'); S.managerOpen = true; }
+      drawManager(); toast('Deleted ' + p.name + '.');
+    }
 
     // ---------- deploy ----------
     const TARGETS = [

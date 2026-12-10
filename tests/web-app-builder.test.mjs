@@ -177,6 +177,32 @@ test('the studio screen: drag and drop, inspector, breakpoints, undo and the gen
     await host.locator('text=Needs the desktop app: a web page cannot run Docker').waitFor();
     assert.equal(await host.locator('.wbs-target[data-off="true"]').count(), 5);
     await host.locator('[data-a="close"]').click();
+    // Versions: save, change, compare with the working copy, restore an element, restore a version.
+    await host.locator('[data-a="savever"]').click();
+    await host.locator('[data-x="vmsg"]').fill('Before the hero change');
+    await host.locator('[data-a="savever-go"]').click();
+    await host.locator('.wbs-layer', { hasText: 'Hero' }).click();
+    await host.locator('[data-igroup="Content"]').click();
+    const tf = host.locator('input[data-path="props.title"]'); await tf.fill('A new hero'); await tf.dispatchEvent('change');
+    await host.locator('[data-a="versions"]').click();
+    await host.locator('.wbs-changes li', { hasText: 'Content changed' }).waitFor();
+    await p.waitForFunction(() => /A new hero/.test(document.querySelector('[data-x="fb"]').contentDocument?.body?.textContent || ''));
+    assert.match(await p.evaluate(() => document.querySelector('[data-x="fa"]').contentDocument.body.textContent), /Your lab, at a glance/);
+    assert.match(await host.locator('[data-x="cdv"]').textContent(), /\+ .*A new hero/);
+    await host.locator('[data-restore-el]').first().click();
+    await p.waitForFunction(() => /Your lab, at a glance/.test(document.querySelector('.wbs-canvas').shadowRoot.textContent));
+    await host.locator('[data-a="close"]').click();
+    // The project manager: live previews, rename, duplicate, and delete behind the two keys.
+    await host.locator('[data-a="manager"]').click();
+    await host.locator('.wbs-mcard').first().waitFor();
+    assert.equal(await host.locator('.wbs-mcard').count(), 1);
+    await host.locator('.wbs-mcard [data-mdup]').first().click();
+    await p.waitForFunction(() => document.querySelectorAll('.wbs-mcard').length === 2);
+    await host.locator('.wbs-mcard [data-mdel]').last().click();
+    await p.locator('.superconfirm').waitFor();
+    await p.keyboard.press('Escape');
+    assert.equal(await host.locator('.wbs-mcard').count(), 2, 'nothing is deleted without both keys');
+    await host.locator('[data-a="close"]').click();
     // Saved in this window: reopening the tool shows the same project.
     await p.evaluate(() => { window.MVLTools.close && window.MVLTools.close(); });
     await p.evaluate(() => window.MVLTools.open('web-app-builder'));
@@ -188,4 +214,13 @@ test('the studio screen: drag and drop, inspector, breakpoints, undo and the gen
     assert.ok(over <= 2, 'no sideways overflow at 390 px, got ' + over);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
+});
+
+test('version compare lists element changes and a line diff', () => {
+  const a = C.createProject('cmp', 'landing'); const b = JSON.parse(JSON.stringify(a));
+  const kids = b.pages[0].root.children; kids[1].props.title = 'New'; kids[2].style.base.color = 'red'; const gone = kids.pop();
+  C.insert(b, null, null, 'text'); b.tokens.seed = '#123456';
+  const d = C.diffProjects(a, b).map((x) => x.kind + ':' + x.label);
+  for (const want of ['content:Hero', 'restyled:Feature grid', 'removed:' + C.label(gone), 'added:Text', 'theme:Theme']) assert.ok(d.includes(want), want + ' in ' + d.join());
+  assert.deepEqual(C.lineDiff('a\nb\nc', 'a\nc\nd').map((x) => x.op + x.text), [' a', '-b', ' c', '+d']);
 });

@@ -49,6 +49,22 @@ answers `/healthz` and stores form submissions as JSON lines in `data/`, `packag
 **Save the project file** writes the `.mvlweb.json` project, which **Open a project file** reads in
 any of the apps or on the site, so a project moves between them unchanged.
 
+## Versions and projects
+
+**Save a version** keeps a save point with what changed and an optional version name. In the
+desktop apps each project is also its own Git repository in the app's data folder: every save
+point is a commit with that message, version names are tags, and the working tree is the generated
+project. **Versions** lists every save point and compares any two, or one with the unsaved working
+copy: side-by-side live previews at the width you pick that scroll together, the element changes
+(added, removed, moved, content, restyled, settings, theme, pages, collections) and a line diff of
+every generated file that differs. **Restore this element** brings one element back, and
+**Restore** brings a whole version back as a new save point, so nothing is ever rewritten or lost.
+
+**All projects** shows every project with a live preview of its home page that updates as you edit,
+search with the regex builder, sorting, pages, versions, whether there are changes since the last
+version and the last deployment. Open, rename, duplicate, export, and delete after the two-key
+confirmation.
+
 ## Deploy
 
 **Deploy** lists every target. In the desktop apps, **Web app on this computer** works: it checks
@@ -73,9 +89,10 @@ serves only files inside `public/`.
 - Done: the studio, every element, the inspector, breakpoints, states, pages, theme, collections,
   actions, undo and redo, the right-click menu, preview, the generated project, project files, in all
   three desktop apps and on the site. Tested in a browser and by running the generated server.
+- Done: versions with compare and restore, each project a Git repository in the desktop apps, and
+  the project manager with live previews.
 - Done: one-click deployment to Docker on this computer with versions, health check and rollback,
   tested with a stand-in for Docker that runs the generated server.
-- Not done: deployment to a hosting machine, the appliance image and the Amazon forms; versioned projects in Git with compare and restore, the project manager
-  with live previews, HTML import, reusable blocks, find and replace across pages, a workflow
+- Not done: deployment to a hosting machine, the appliance image and the Amazon forms; a remote for the Git repositories, HTML import, reusable blocks, find and replace across pages, a workflow
   editor and the infinite colour picker in the inspector (it uses the system colour picker for now).
   The image has not been built with a real Docker here, because this computer has no Docker.
