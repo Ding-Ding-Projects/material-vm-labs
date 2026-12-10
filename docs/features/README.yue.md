@@ -468,8 +468,8 @@ CLI 加 `--json` 會將每個清單印做 JSON，而收據本身就係 JSON 檔�
 
 同 Postman 相容嘅 collection、environment、常用嘅所有認證類型、喺受權限限制嘅 process 入面行嘅
 `pm` script、配 data file 嘅 collection runner、用 Newman 選項同報告嘅 `mvl api run`、由 Postman、
-OpenAPI、HAR、Insomnia 同 cURL import、十二種語言嘅 code snippet、本機 mock server、WebSocket 同
-server-sent events。App 入面嘅畫面、gRPC、MQTT 同 container 或 SSH 主機運行仲未做。
+OpenAPI、HAR、Insomnia 同 cURL import、十二種語言嘅 code snippet、整個 folder 都得嘅 code snippet 產生器、要用先整用完即清並寫 log 檔嘅 container 或 SSH 主機運行、
+本機 mock server、WebSocket 同 server-sent events。App 入面嘅畫面、gRPC 同 MQTT 仲未做。
 
 狀態：**進行中**。[全文](api-running-machine.yue.md)。
 

@@ -11,6 +11,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const core = require('./api-core');
 const engine = require('./api-engine');
+const remote = require('./api-remote');
 
 const MAX = { collections: 500, items: 5000, history: 300, text: 20 * 1024 * 1024, name: 200 };
 const id = (p) => p + crypto.randomBytes(6).toString('hex');
@@ -25,7 +26,7 @@ function register(ipcMain, app, opts = {}) {
   const sealedFile = () => path.join(dir(), 'api-secrets.json');
   const vaultOk = () => { try { return !!safeStorage && safeStorage.isEncryptionAvailable() && !(process.platform === 'linux' && typeof safeStorage.getSelectedStorageBackend === 'function' && safeStorage.getSelectedStorageBackend() === 'basic_text'); } catch { return false; } };
   const atomic = (f, v) => { fs.mkdirSync(path.dirname(f), { recursive: true }); const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v)); fs.renameSync(tmp, f); };
-  const blank = () => ({ version: 1, collections: [], environments: [], globals: [], history: [], activeEnvironment: null, settings: { verifyTls: true, followRedirects: true, timeoutMs: 30000, runScripts: true, trustedScripts: [] }, cookies: [] });
+  const blank = () => ({ version: 1, collections: [], environments: [], globals: [], history: [], activeEnvironment: null, settings: { verifyTls: true, followRedirects: true, timeoutMs: 30000, runScripts: true, trustedScripts: [], sshHosts: [] }, cookies: [] });
   let ws = null;
   const load = () => { if (ws) return ws; try { ws = Object.assign(blank(), JSON.parse(fs.readFileSync(file(), 'utf8'))); } catch { ws = blank(); } return ws; };
   const save = () => atomic(file(), ws);
@@ -48,7 +49,7 @@ function register(ipcMain, app, opts = {}) {
 
   handle('api:state', () => {
     const w = load();
-    return { collections: w.collections, environments: w.environments.map(publicEnv), globals: w.globals, history: w.history, activeEnvironment: w.activeEnvironment, settings: w.settings, vault: vaultOk(), cookies: w.cookies.map((c) => ({ name: c.name, domain: c.domain, path: c.path, secure: c.secure, expires: c.expires })), meta: { methods: core.METHODS, authTypes: core.AUTH_TYPES, authUnbuilt: core.AUTH_UNBUILT, snippets: core.SNIPPET_LANGS, unavailable: engine.UNAVAILABLE_PROTOCOLS } };
+    return { collections: w.collections, environments: w.environments.map(publicEnv), globals: w.globals, history: w.history, activeEnvironment: w.activeEnvironment, settings: w.settings, vault: vaultOk(), cookies: w.cookies.map((c) => ({ name: c.name, domain: c.domain, path: c.path, secure: c.secure, expires: c.expires })), meta: { methods: core.METHODS, authTypes: core.AUTH_TYPES, authUnbuilt: core.AUTH_UNBUILT, snippets: core.SNIPPET_LANGS, unavailable: engine.UNAVAILABLE_PROTOCOLS, baseImage: remote.BASE_IMAGE } };
   });
   handle('api:save-collection', (c) => {
     if (!c || typeof c !== 'object' || !c.info || !Array.isArray(c.item)) throw new Error('That is not a collection.');
@@ -197,16 +198,24 @@ function register(ipcMain, app, opts = {}) {
     });
   }
 
+  // The snippet generator: one request, a folder or the whole collection as one script.
   handle('api:snippet', (a) => {
-    const { item, parents, coll } = itemFrom(a || {});
-    const built = core.buildRequest(item, parents, scopeFor(coll, a.environmentId === undefined ? load().activeEnvironment : a.environmentId));
-    // Secrets in the snippet are replaced by their variable names.
-    const env = findEnv(a.environmentId === undefined ? load().activeEnvironment : a.environmentId);
-    let text = core.snippet(a.lang, built);
-    if (env) for (const v of env.values) if (v.type === 'secret') { const s = unseal(secretKey(env.id, v.key)); if (s && s.length >= 4) text = text.split(s).join('{{' + v.key + '}}'); }
-    return { text, missing: built.missing };
+    a = a || {};
+    const envId = a.environmentId === undefined ? load().activeEnvironment : a.environmentId;
+    const env = findEnv(envId);
+    let list, coll = null;
+    if (a.item) list = [{ item: a.item, parents: a.collectionId ? [findColl(a.collectionId)] : [] }];
+    else {
+      coll = findColl(a.collectionId);
+      if (a.itemId) { const f = core.findItem(coll, a.itemId); if (!f) throw new Error('That request no longer exists.'); list = [f]; }
+      else if (a.folderId) { list = [...core.walk(coll.item, [coll])].filter((x) => x.parents.some((p) => p.id === a.folderId)); if (!list.length) throw new Error('That folder has no requests.'); }
+      else list = [...core.walk(coll.item, [coll])];
+    }
+    if (list.length > 200) throw new Error('A script can hold at most 200 requests.');
+    const secretValues = env ? env.values.filter((v) => v.type === 'secret').map((v) => [v.key, unseal(secretKey(env.id, v.key))]).filter((x) => x[1]) : [];
+    const text = core.generateSnippets(list, String(a.lang || 'curl'), scopeFor(coll || (a.collectionId ? findColl(a.collectionId) : null), envId), { keepVariables: !!a.keepVariables, comments: a.comments !== false, secretValues });
+    return { text, requests: list.length };
   });
-
   handle('api:import', (a) => {
     if (!a || typeof a.text !== 'string' || a.text.length > MAX.text) throw new Error('Paste or open the file to import (20 MB at most).');
     const kind = a.kind || core.sniff(a.text);
@@ -301,6 +310,51 @@ function register(ipcMain, app, opts = {}) {
   });
   handle('api:socket-send', (a) => { const s = sockets.get(a && a.sid); if (!s || !s.send) throw new Error('That connection is closed.'); if (typeof a.data !== 'string' || a.data.length > 1024 * 1024) throw new Error('A message is text of 1 MB at most.'); s.send(a.data); return {}; });
   handle('api:socket-close', (sid) => { const s = sockets.get(sid); if (s) { s.close(); sockets.delete(sid); } return {}; });
+
+  // Disposable container and SSH host runs. Saved hosts keep only user@host, port and an identity
+  // file path (never a key or a passphrase). Logs go to <userData>/api-runs/<id>.log.
+  const remoteRuns = new Map();
+  const sharedDir = __dirname;
+  const cliFile = () => { const c = [path.join(__dirname, '..', '..', '..', 'src', 'api-cli', 'run.mjs'), path.join(process.resourcesPath || '', 'app.asar.unpacked', 'src', 'api-cli', 'run.mjs'), path.join(process.resourcesPath || '', 'api-cli', 'run.mjs')].find((f) => { try { return fs.existsSync(f); } catch { return false; } }); if (!c) throw new Error('The command-line runner is missing from this build, so remote runs are unavailable.'); return c; };
+  const logFor = (rid) => path.join(dir(), 'api-runs', rid + '.log');
+  handle('api:hosts-save', (list) => { if (!Array.isArray(list)) throw new Error('Hosts must be a list.'); const clean = list.slice(0, 50).map((h) => { remote.checkTarget(Object.assign({ kind: 'ssh' }, h)); return { name: String(h.name || h.host).slice(0, 80), host: h.host, port: h.port ? Number(h.port) : null, identity: h.identity || null, network: h.network || 'bridge' }; }); load().settings.sshHosts = clean; save(); return { hosts: clean }; });
+  handle('api:pick-identity', async (a, e) => { if (!dialog) throw new Error('No file dialog is available here.'); const r = await dialog.showOpenDialog(undefined, { properties: ['openFile', 'showHiddenFiles'] }); return r.canceled ? { cancelled: true } : { path: r.filePaths[0] }; });
+  handle('api:remote-run', async (a, e) => {
+    a = a || {};
+    const c = findColl(a.collectionId); const w = load();
+    const target = remote.checkTarget(a.target);
+    const scriptsOk = w.settings.runScripts !== false && (w.settings.trustedScripts || []).includes(c.id);
+    const coll = scriptsOk ? c : stripScripts(c);
+    let sub = coll;
+    if (a.folderId) { const f = [...core.walk(coll.item, [coll])].find((x) => x.parents.some((p) => p.id === a.folderId)); if (!f) throw new Error('That folder has no requests.'); }
+    const envObj = findEnv(a.environmentId === undefined ? w.activeEnvironment : a.environmentId);
+    const env = fullEnv(envObj);
+    const secrets = env.values.filter((v) => v.type === 'secret').map((v) => v.value);
+    const rid = id('x'); const ac = new AbortController(); remoteRuns.set(rid, ac);
+    const ping = (ev) => { try { e.sender.send('api:remote-event', Object.assign({ runId: rid }, ev)); } catch { /* window closed */ } };
+    const runArgs = [];
+    if (a.iterations) runArgs.push('-n', String(Math.max(1, Math.min(10000, Number(a.iterations) || 1))));
+    if (a.delayMs) runArgs.push('--delay-request', String(Math.max(0, Math.min(600000, Number(a.delayMs) || 0))));
+    if (a.bail) runArgs.push('--bail');
+    if (a.folderId) { const f = [...core.walk(coll.item, [coll])].flatMap((x) => x.parents).find((p) => p.id === a.folderId); runArgs.push('--folder', f.name); }
+    if (w.settings.verifyTls === false) runArgs.push('-k');
+    ping({ type: 'start', logFile: logFor(rid), scriptsSkipped: !scriptsOk });
+    try {
+      const r = await remote.remoteRun({ target, sharedDir, cliFile: cliFile(), logFile: logFor(rid), onLine: (line) => ping({ type: 'line', line }), signal: ac.signal, collection: core.toPostman(sub), environment: env, globals: w.globals, data: a.dataText || null, dataName: a.dataName, runArgs, secrets, dispose: a.keepImage ? 'keep' : 'after' });
+      ping({ type: 'done', ok: !!(r.summary && r.summary.ok), exitCode: r.exitCode });
+      return { runId: rid, result: r };
+    } finally { remoteRuns.delete(rid); }
+  });
+  handle('api:remote-build', async (a, e) => {
+    const rid = id('b'); const ac = new AbortController(); remoteRuns.set(rid, ac);
+    try { return Object.assign({ runId: rid }, await remote.buildOnly({ target: remote.checkTarget(a && a.target), sharedDir, cliFile: cliFile(), logFile: logFor(rid), signal: ac.signal, onLine: (line) => { try { e.sender.send('api:remote-event', { runId: rid, type: 'line', line }); } catch { /* closed */ } } })); }
+    finally { remoteRuns.delete(rid); }
+  });
+  handle('api:remote-dispose-all', async (a, e) => { const rid = id('d'); return Object.assign({ runId: rid }, await remote.disposeAll({ target: remote.checkTarget(a && a.target), logFile: logFor(rid), onLine: (line) => { try { e.sender.send('api:remote-event', { runId: rid, type: 'line', line }); } catch { /* closed */ } } })); });
+  handle('api:remote-cancel', (rid) => { const ac = rid ? remoteRuns.get(rid) : null; if (ac) ac.abort(); else for (const x of remoteRuns.values()) x.abort(); return {}; });
+  handle('api:remote-logs', () => { const d = path.join(dir(), 'api-runs'); let files = []; try { files = fs.readdirSync(d).filter((f) => /\.log$/.test(f)).map((f) => { const st = fs.statSync(path.join(d, f)); return { id: f.slice(0, -4), size: st.size, at: st.mtime.toISOString() }; }).sort((x, y) => (x.at < y.at ? 1 : -1)).slice(0, 100); } catch { /* none yet */ } return { logs: files }; });
+  handle('api:remote-log', (rid) => { if (!/^[a-z][0-9a-f]{12}$/.test(String(rid))) throw new Error('That is not a run log.'); const f = logFor(rid); if (!fs.existsSync(f)) throw new Error('That log no longer exists.'); return { text: fs.readFileSync(f, 'utf8').slice(-2e6), name: rid + '.log' }; });
+  handle('api:remote-open-log', (rid) => { if (!/^[a-z][0-9a-f]{12}$/.test(String(rid))) throw new Error('That is not a run log.'); if (!shell) throw new Error('Opening files is not available here.'); shell.showItemInFolder(logFor(rid)); return {}; });
 
   if (app && app.on) app.on('before-quit', () => { if (sandbox) sandbox.stop(); for (const m of mocks.values()) m.stop(); for (const s of sockets.values()) try { s.close(); } catch { /* gone */ } });
   return { _ws: () => load(), _reset: () => { ws = null; }, stop: () => { if (sandbox) sandbox.stop(); sandbox = null; for (const m of mocks.values()) m.stop(); mocks.clear(); } };

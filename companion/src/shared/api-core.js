@@ -42,6 +42,7 @@ function resolve(text, scope, missing) {
     const before = s;
     s = s.replace(/\{\{([^{}]+)\}\}/g, (all, raw) => {
       const name = raw.trim();
+      if (scope.keep) return 'MVLVAR' + Buffer.from(name).toString('hex') + 'MVLEND';
       if (DYNAMIC[name]) return DYNAMIC[name]();
       const v = scope.get(name);
       if (v === undefined) { if (missing) missing.add(name); return all; }
@@ -209,7 +210,7 @@ function applyAuth(req, auth, scope, opts = {}) {
   switch (auth.type) {
     case 'noauth': case 'inherit': break;
     case 'apikey': {
-      if ((p.in || 'header') === 'query') { const u = new URL(req.url); u.searchParams.append(p.key || 'api_key', p.value || ''); out.url = u.href; }
+      if ((p.in || 'header') === 'query') { try { const u = new URL(req.url); u.searchParams.append(p.key || 'api_key', p.value || ''); out.url = u.href; } catch { out.url = req.url + (req.url.includes('?') ? '&' : '?') + encodeURIComponent(p.key || 'api_key') + '=' + encodeURIComponent(p.value || ''); } }
       else out.headers[p.key || 'X-API-Key'] = p.value || '';
       break;
     }
@@ -250,12 +251,15 @@ function buildRequest(item, parents, scope, opts = {}) {
   const missing = new Set();
   const method = String(resolve(r.method || 'GET', scope, missing)).toUpperCase();
   let url = resolve(applyPathVars(urlRaw(r.url), r.url && r.url.variable, scope), scope, missing).trim();
-  if (url && !/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = 'http://' + url;
-  try { url = new URL(url).href; } catch { throw new Error(`The address "${url}" is not a valid URL.`); }
+  if (!scope.keep) {
+    if (url && !/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = 'http://' + url;
+    try { url = new URL(url).href; } catch { throw new Error(`The address "${url}" is not a valid URL.`); }
+  }
   const headers = (r.header || []).filter((h) => !h.disabled && h.key).map((h) => ({ key: resolve(h.key, scope, missing), value: resolve(h.value || '', scope, missing) }));
   const body = encodeBody(r.body, scope, headers);
   const bodyText = body && body.kind === 'text' ? body.text : null;
   const auth = effectiveAuth(item, parents);
+  if (scope.keep && !['noauth', 'inherit', 'bearer', 'basic', 'apikey'].includes(effectiveAuth(item, parents).type)) throw new Error('This request is signed (' + effectiveAuth(item, parents).type + '), so the snippet needs resolved variables; turn "Keep variables" off.');
   const a = applyAuth({ method, url, bodyText, formParams: r.body && r.body.mode === 'urlencoded' ? (r.body.urlencoded || []).filter((x) => !x.disabled).map((x) => [resolve(x.key, scope), resolve(x.value || '', scope)]) : null }, auth, scope, opts);
   for (const [k, v] of Object.entries(a.headers)) { const i = headers.findIndex((h) => h.key.toLowerCase() === k.toLowerCase()); if (i >= 0) headers[i].value = v; else headers.push({ key: k, value: v, auto: true }); }
   if (!headers.some((h) => h.key.toLowerCase() === 'user-agent')) headers.push({ key: 'User-Agent', value: 'MaterialVmLabs-API/1.0', auto: true });
@@ -465,7 +469,7 @@ const SNIPPETS = {
   curl: (r) => ['curl --request ' + r.method + ' \\', '  --url ' + sq(r.url) + (r.headers.length || r.bodyText != null ? ' \\' : '')].concat(r.headers.map((h, i) => '  --header ' + sq(h.key + ': ' + h.value) + (i < r.headers.length - 1 || r.bodyText != null ? ' \\' : ''))).concat(r.bodyText != null ? ['  --data ' + sq(r.bodyText)] : []).join('\n'),
   powershell: (r) => `$headers = @{\n${r.headers.map((h) => `    ${dq(h.key)} = ${dq(h.value)}`).join('\n')}\n}\n$response = Invoke-RestMethod -Uri ${dq(r.url)} -Method ${r.method} -Headers $headers${r.bodyText != null ? ` -Body ${dq(r.bodyText)}` : ''}\n$response | ConvertTo-Json -Depth 10`,
   fetch: (r) => `const response = await fetch(${dq(r.url)}, {\n  method: ${dq(r.method)},\n  headers: {\n${r.headers.map((h) => `    ${dq(h.key)}: ${dq(h.value)}`).join(',\n')}\n  }${r.bodyText != null ? `,\n  body: ${dq(r.bodyText)}` : ''}\n});\nconsole.log(response.status, await response.text());`,
-  node: (r) => `const https = require(${dq(new URL(r.url).protocol === 'http:' ? 'http' : 'https')});\nconst req = https.request(${dq(r.url)}, {\n  method: ${dq(r.method)},\n  headers: {\n${r.headers.map((h) => `    ${dq(h.key)}: ${dq(h.value)}`).join(',\n')}\n  }\n}, (res) => {\n  let body = '';\n  res.on('data', (c) => { body += c; });\n  res.on('end', () => console.log(res.statusCode, body));\n});\n${r.bodyText != null ? `req.write(${dq(r.bodyText)});\n` : ''}req.end();`,
+  node: (r) => `const https = require(${dq(/^http:/i.test(r.url) ? 'http' : 'https')});\nconst req = https.request(${dq(r.url)}, {\n  method: ${dq(r.method)},\n  headers: {\n${r.headers.map((h) => `    ${dq(h.key)}: ${dq(h.value)}`).join(',\n')}\n  }\n}, (res) => {\n  let body = '';\n  res.on('data', (c) => { body += c; });\n  res.on('end', () => console.log(res.statusCode, body));\n});\n${r.bodyText != null ? `req.write(${dq(r.bodyText)});\n` : ''}req.end();`,
   python: (r) => `import requests\n\nresponse = requests.request(\n    ${dq(r.method)},\n    ${dq(r.url)},\n    headers={\n${r.headers.map((h) => `        ${dq(h.key)}: ${dq(h.value)},`).join('\n')}\n    },${r.bodyText != null ? `\n    data=${dq(r.bodyText)},` : ''}\n)\nprint(response.status_code, response.text)`,
   csharp: (r) => `using var client = new HttpClient();\nvar request = new HttpRequestMessage(new HttpMethod(${dq(r.method)}), ${dq(r.url)});\n${r.headers.filter((h) => !/^content-type$/i.test(h.key)).map((h) => `request.Headers.TryAddWithoutValidation(${dq(h.key)}, ${dq(h.value)});`).join('\n')}${r.bodyText != null ? `\nrequest.Content = new StringContent(${dq(r.bodyText)}, System.Text.Encoding.UTF8, ${dq((r.headers.find((h) => /^content-type$/i.test(h.key)) || { value: 'text/plain' }).value.split(';')[0])});` : ''}\nvar response = await client.SendAsync(request);\nConsole.WriteLine($"{(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");`,
   go: (r) => `package main\n\nimport (\n\t"fmt"\n\t"io"\n\t"net/http"\n\t"strings"\n)\n\nfunc main() {\n\treq, _ := http.NewRequest(${dq(r.method)}, ${dq(r.url)}, ${r.bodyText != null ? `strings.NewReader(${dq(r.bodyText)})` : 'nil'})\n${r.headers.map((h) => `\treq.Header.Set(${dq(h.key)}, ${dq(h.value)})`).join('\n')}\n\tres, err := http.DefaultClient.Do(req)\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdefer res.Body.Close()\n\tbody, _ := io.ReadAll(res.Body)\n\tfmt.Println(res.StatusCode, string(body))\n\t_ = strings.NewReader\n}`,
@@ -476,6 +480,31 @@ const SNIPPETS = {
   ruby: (r) => `require 'net/http'\nrequire 'uri'\n\nuri = URI(${dq(r.url)})\nhttp = Net::HTTP.new(uri.host, uri.port)\nhttp.use_ssl = uri.scheme == 'https'\nrequest = Net::HTTPGenericRequest.new(${dq(r.method)}, ${r.bodyText != null}, true, uri.request_uri)\n${r.headers.map((h) => `request[${dq(h.key)}] = ${dq(h.value)}`).join('\n')}${r.bodyText != null ? `\nrequest.body = ${dq(r.bodyText)}` : ''}\nresponse = http.request(request)\nputs "#{response.code} #{response.body}"`
 };
 const SNIPPET_LANGS = [['curl', 'cURL'], ['powershell', 'PowerShell'], ['fetch', 'JavaScript fetch'], ['node', 'Node.js'], ['python', 'Python requests'], ['csharp', 'C# HttpClient'], ['go', 'Go'], ['java', 'Java HttpClient'], ['kotlin', 'Kotlin OkHttp'], ['swift', 'Swift URLSession'], ['php', 'PHP cURL'], ['ruby', 'Ruby Net::HTTP']];
+// The snippet generator: one request or a whole folder or collection as one script.
+// opts: { keepVariables, comments, secretValues: [values to swap back to their names, by name] }
+const COMMENT = { curl: '#', powershell: '#', python: '#', ruby: '#' };
+const WRAP = { fetch: ['{', '}'], node: ['{', '}'], csharp: ['{', '}'], java: ['{', '}'], kotlin: ['run {', '}'], swift: ['do {', '}'] };
+const keepScope = () => ({ keep: true, get: () => '' });
+function restoreVars(text) { return text.replace(/MVLVAR([0-9a-f]+)MVLEND/g, (_, h) => '{{' + Buffer.from(h, 'hex').toString() + '}}').replace(/MVLVAR([0-9a-f]+)MVLEND/gi, (_, h) => '{{' + Buffer.from(h, 'hex').toString() + '}}'); }
+function generateSnippets(list, lang, scope, opts = {}) {
+  if (!SNIPPETS[lang]) throw new Error('Unknown snippet language ' + lang);
+  if (list.length > 1 && lang === 'go') throw new Error('Go needs one main function per program; pick one request, or choose another language for a whole folder.');
+  const c = COMMENT[lang] || '//';
+  const parts = list.map(({ item, parents }, i) => {
+    let built;
+    try { built = buildRequest(item, parents, opts.keepVariables ? keepScope() : scope); }
+    catch (e) { return `${c} ${item.name}: ${e.message}`; }
+    let text = snippet(lang, built);
+    // Percent-encoding by URL parsing can turn the marker into upper-case hex; both are restored.
+    text = restoreVars(text.replace(/MVLVAR([0-9A-Fa-f]+)MVLEND/g, (m) => m));
+    for (const [name, value] of opts.secretValues || []) if (value && value.length >= 4) text = text.split(value).join('{{' + name + '}}');
+    if (lang === 'php' && i > 0) text = text.replace(/^<\?php\n/, '');
+    if (list.length > 1 && WRAP[lang]) text = WRAP[lang][0] + '\n' + text.split('\n').map((l) => (l ? '    ' + l : l)).join('\n') + '\n' + WRAP[lang][1];
+    const head = opts.comments === false ? '' : `${c} ${parents.slice(1).map((p) => p.name).concat(item.name).join(' / ')}\n${built.missing && built.missing.length && !opts.keepVariables ? `${c} Not defined: ${built.missing.join(', ')}\n` : ''}`;
+    return head + text;
+  });
+  return parts.join('\n\n') + '\n';
+}
 function snippet(lang, built) { const f = SNIPPETS[lang]; if (!f) throw new Error('Unknown snippet language ' + lang); return f(Object.assign({}, built, { headers: built.headers.filter((h) => !/^(user-agent|accept)$/i.test(h.key) || !h.auto) })); }
 
 // ---------- data files ----------
@@ -541,6 +570,6 @@ module.exports = {
   METHODS, AUTH_TYPES, AUTH_UNBUILT, SCHEMA_V21, SNIPPET_LANGS,
   makeScope, resolve, walk, findItem, isFolder, effectiveAuth, authParams, urlRaw, buildRequest, applyAuth, digestAnswer,
   fromCurl, fromOpenApi, fromHar, fromInsomnia, normalizeCollection, normalizeEnvironment, sniff,
-  toPostman, toEnvironmentExport, toOpenApi, snippet, parseCsv, parseDataFile, toMarkdownDocs, mockMatch,
+  toPostman, toEnvironmentExport, toOpenApi, snippet, generateSnippets, parseCsv, parseDataFile, toMarkdownDocs, mockMatch,
   _internal: { awsV4, oauth1, hawk, edgegrid, jwt, shellSplit, sampleFromSchema }
 };

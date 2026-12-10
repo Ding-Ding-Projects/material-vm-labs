@@ -62,8 +62,36 @@ Import Postman collection（v2.0 同 v2.1）、Postman environment、OpenAPI 3 �
 HAR 檔、Insomnia export 同 cURL 命令。讀唔到嘅嘢會逐個列名。Export Postman v2.1 collection 同
 environment、OpenAPI 3 同 Markdown 文件。
 
-Code snippet：cURL、PowerShell、JavaScript fetch、Node.js、Python requests、C# HttpClient、Go、
-Java HttpClient、Kotlin OkHttp、Swift URLSession、PHP cURL 同 Ruby Net::HTTP。
+## Code snippet 產生器
+
+產生器可以將一個 request、一個 folder 或者成個 collection 變做 cURL、PowerShell、JavaScript fetch、
+Node.js、Python requests、C# HttpClient、Go、Java HttpClient、Kotlin OkHttp、Swift URLSession、
+PHP cURL 或 Ruby Net::HTTP 嘅 code。
+
+- **保留變數**：request 用變數嘅地方寫 `{{name}}`，唔寫佢而家個值。要簽名嘅認證（Digest、
+  OAuth 1.0、Hawk、AWS、EdgeGrid、JWT）需要真值，所以嗰啲 request 會講明。
+- 秘密值永遠寫做佢嘅變數名。
+- **註解**：每個 request 嘅 code 上面寫佢嘅 folder 路徑，並列出未定義嘅變數。
+- Folder 或 collection 會變做一個 script。JavaScript、Node.js、C#、Java、Kotlin 同 Swift 入面每個
+  request 放喺自己嘅 block，名唔會撞；Go 每個 request 要一個程式。
+
+## 喺即用即棄 container 或 SSH 主機上面行
+
+Collection 或 folder 可以唔喺 app 入面行：
+
+- **呢部電腦嘅 container。** App 要用嗰陣先由 `node:22.23.5-alpine` 整一個細 image，入面有同一個
+  engine 同 runner，將 base image 嘅 digest 寫入 log，喺 container 入面行個 collection（冇加任何
+  capability、`no-new-privileges`、1 GB 記憶體、256 個 process、停咗就刪），之後清走個 image。
+  **保留 image** 會留低俾下次用；engine 冇改就會再用。**全部清走** 會刪晒 app 標咗
+  `material-vm-labs.api-runner` 嘅 container 同 image。要 Docker Desktop 或 Docker 服務開咗先得。
+- **SSH 主機。** 用 `ssh` 同 `scp` 連去嘅 Linux 或 macOS 主機，用你自己嘅 key，開咗 `BatchMode` 同
+  嚴格 known-hosts 檢查（未喺 `known_hosts` 嘅主機會被拒絕）。主機有 Docker 就喺嗰度整同一個
+  image；冇就將 runner 抄去一個臨時 folder，用主機嘅 Node.js 22 或以上行。之後會刪走臨時 folder、
+  container，同埋嗰次整嘅 image。儲低嘅主機只記 `user@host`、port 同 identity 檔嘅路徑。
+
+秘密環境值經標準輸入交俾 runner，永遠唔會寫入檔案或者參數。每個檢查、整、抄、行同清走嘅步驟都會
+寫有時間嘅行入 log 檔，喺 app 入面即時顯示，跟住嗰次運行保存（可以開、儲存、喺 folder 顯示），
+秘密值會遮住。清走嗰陣會講清楚刪咗乜、點解有嘢留低。每一步都可以取消。
 
 ## Mock server、WebSocket 同 server-sent events
 
@@ -77,5 +105,6 @@ WebSocket 同 server-sent events 嘅 session 會顯示一條收發訊息嘅時�
 - App 入面嘅畫面（engine、runner、命令同 main process 嗰邊做好咗，亦測試咗）。
 - gRPC、MQTT 同 Socket.IO：顯示做未能用，講明原因。
 - HTTP/2、畫面入面嘅 client certificate、proxy 設定、capture proxy、排程運行同比較兩次運行。
-- 喺即用即棄嘅 container image 或者 SSH 主機上面行，並寫 log 檔。
+- Container 同 SSH 主機運行仲未喺真嘅 Docker engine 或 SSH 主機上試過；測試用替身檢查佢哋送出嘅
+  每一個命令。
 - 喺真正 Windows 主機嘅打包版本上檢查：未做。

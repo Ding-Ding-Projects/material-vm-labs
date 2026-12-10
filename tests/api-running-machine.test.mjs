@@ -233,3 +233,92 @@ test('main-process handlers keep secrets sealed and gate scripts behind trust', 
   assert.equal((await call('api:delete-collection', c.id)).ok, true);
   reg.stop();
 });
+
+test('the snippet generator keeps variables, hides secrets and writes a folder as one script', () => {
+  const col = { info: { name: 'C' }, item: [{ name: 'F', item: [{ name: 'a', request: { method: 'POST', url: '{{base}}/u/{{id}}', header: [{ key: 'Authorization', value: 'Bearer {{tok}}' }], body: { mode: 'raw', raw: '{"x":"{{id}}"}' } } }, { name: 'b', request: { url: 'https://h.test/b' } }] }] };
+  const list = [...core.walk(col.item, [col])];
+  const kept = core.generateSnippets(list, 'python', core.makeScope({}), { keepVariables: true });
+  assert.match(kept, /"\{\{base\}\}\/u\/\{\{id\}\}"/); assert.match(kept, /Bearer \{\{tok\}\}/); assert.match(kept, /^# F \/ a$/m); assert.match(kept, /^# F \/ b$/m);
+  const resolved = core.generateSnippets(list, 'curl', core.makeScope({ environment: { base: 'https://x.test', id: '1', tok: 'TOPSECRET1' } }), { secretValues: [['tok', 'TOPSECRET1']], comments: false });
+  assert.ok(!resolved.includes('TOPSECRET1')); assert.match(resolved, /--url 'https:\/\/x\.test\/u\/1'/); assert.ok(!resolved.includes('# F'));
+  // A folder in a block-scoped language is wrapped so the declarations do not clash.
+  const node = core.generateSnippets(list, 'node', core.makeScope({}), { keepVariables: true });
+  assert.equal((node.match(/^\{$/gm) || []).length, 2);
+  assert.throws(() => core.generateSnippets(list, 'go', core.makeScope({})), /Go needs one main/);
+  const signed = { info: { name: 's' }, auth: { type: 'awsv4', awsv4: [] }, item: [{ name: 'x', request: { url: '{{h}}/x' } }] };
+  assert.match(core.generateSnippets([...core.walk(signed.item, [signed])], 'curl', core.makeScope({}), { keepVariables: true }), /signed \(awsv4\)/);
+});
+
+test('remote runs: a disposable container and an SSH host, built and disposed of on demand with a log', async () => {
+  const remote = require(path.join(root, 'companion/src/shared/api-remote.js'));
+  assert.throws(() => remote.checkTarget({ kind: 'ssh', host: '-oProxyCommand=x' }), /SSH host/);
+  assert.throws(() => remote.checkTarget({ kind: 'ssh', host: 'a.test; rm -rf /' }), /SSH host/);
+  assert.equal(remote._q("it's"), "'it'\\''s'");
+  const shared = path.join(root, 'companion/src/shared'); const cli = path.join(root, 'src/api-cli/run.mjs');
+  const ctx = remote.buildContext(shared, cli);
+  assert.match(ctx.tag, /^mvl-api-runner:[0-9a-f]{16}$/);
+  assert.match(ctx.files.Dockerfile.toString(), /^FROM node:22\.23\.5-alpine\nLABEL material-vm-labs\.api-runner=1\n[\s\S]*USER runner/);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-api-remote-'));
+  const calls = [];
+  // A stand-in for docker, ssh and scp that records each argument array and plays the runner.
+  const fake = (mode) => async (cmd, args, o) => {
+    calls.push([cmd, args, o.input || null]);
+    const line = args.join(' ');
+    if (cmd === 'docker' && args[0] === 'version') return { code: mode.docker ? 0 : 1, out: '29.0' };
+    if (cmd === 'docker' && args[0] === 'image' && args[1] === 'inspect' && args[4] && args[4].startsWith('mvl-api-runner')) return { code: 1, out: '' };
+    if (cmd === 'docker' && args[0] === 'run') {
+      const work = args[args.indexOf('-v') + 1].split(':/work')[0];
+      o.log.line('run', 'runner output with the secret TOPSECRET9 in it');
+      fs.writeFileSync(path.join(work, 'out', 'run.json'), JSON.stringify({ ok: true, tests: { total: 1, failed: 0 } }));
+      return { code: 0, out: '' };
+    }
+    if (cmd === 'ssh' && /uname -s/.test(line)) return { code: 0, out: mode.sshOut };
+    if (cmd === 'ssh' && /mktemp/.test(line)) return { code: 0, out: '/tmp/mvl-api-Ab12Cd34\n' };
+    if (cmd === 'scp' && args.some((x) => /:\/tmp\/mvl-api-Ab12Cd34\/out\/\.$/.test(x))) { fs.writeFileSync(path.join(args[args.length - 1], 'run.json'), JSON.stringify({ ok: false })); return { code: 0, out: '' }; }
+    return { code: 0, out: '' };
+  };
+  const base = { sharedDir: shared, cliFile: cli, collection: collection(), environment: { name: 'e', values: [{ key: 'pw', value: 'TOPSECRET9', type: 'secret' }] }, secrets: ['TOPSECRET9'], dispose: 'after' };
+  const lines = [];
+  const r = await remote.remoteRun(Object.assign({ target: { kind: 'container' }, exec: fake({ docker: true }), logFile: path.join(dir, 'c.log'), onLine: (l) => lines.push(l) }, base));
+  assert.equal(r.exitCode, 0); assert.equal(r.summary.ok, true);
+  assert.deepEqual(r.phases.map((p) => [p.name, p.ok]), [['check', true], ['build', true], ['run', true]]);
+  const runCall = calls.find((c) => c[0] === 'docker' && c[1][0] === 'run');
+  for (const flag of ['--rm', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--label', 'material-vm-labs.api-runner=1']) assert.ok(runCall[1].includes(flag), flag);
+  assert.ok(runCall[1].includes('-e') && runCall[1][runCall[1].indexOf('-e') + 1] === '-', 'the environment comes on standard input');
+  assert.ok(!runCall[1].join(' ').includes('TOPSECRET9')); assert.match(runCall[2], /TOPSECRET9/);
+  assert.ok(calls.some((c) => c[0] === 'docker' && c[1][0] === 'rmi'), 'the image the run built is disposed of');
+  assert.ok(r.disposed.some((x) => /^image mvl-api-runner/.test(x)) && r.disposed.includes('the local run folder'));
+  const log = fs.readFileSync(path.join(dir, 'c.log'), 'utf8');
+  assert.match(log, /^\d{4}-\d\d-\d\dT[^ ]+ \[build\] Started\./m); assert.match(log, /\[dispose\] Removed: /);
+  assert.ok(!log.includes('TOPSECRET9') && log.includes('••••')); assert.ok(lines.length > 5);
+  // No Docker engine: the run stops at the check with the reason, and the local folder still goes.
+  const nd = remote.remoteRun(Object.assign({ target: { kind: 'container' }, exec: fake({ docker: false }), logFile: path.join(dir, 'n.log') }, base));
+  await assert.rejects(nd, /Docker engine is not running/);
+  // SSH host with Docker: build there, run there, fetch the reports, remove the folder and image.
+  calls.length = 0;
+  const s = await remote.remoteRun(Object.assign({ target: { kind: 'ssh', host: 'lab@build.test', port: 2222 }, exec: fake({ sshOut: 'Linux\ndocker 27.1.0\nv20.1.0\n' }), logFile: path.join(dir, 's.log') }, base));
+  assert.equal(s.summary.ok, false);
+  assert.ok(calls.every((c) => c[0] !== 'ssh' || (c[1].includes('BatchMode=yes') && c[1].includes('StrictHostKeyChecking=yes') && c[1].includes('2222'))));
+  assert.ok(calls.some((c) => c[0] === 'ssh' && /docker build --pull/.test(c[1].join(' '))));
+  assert.ok(calls.some((c) => c[0] === 'ssh' && /rm -rf -- '\/tmp\/mvl-api-Ab12Cd34'/.test(c[1].join(' '))));
+  assert.ok(s.disposed.includes('folder lab@build.test:/tmp/mvl-api-Ab12Cd34'));
+  // SSH host without Docker but with Node.js 22: the runner is copied and run with node.
+  calls.length = 0;
+  await remote.remoteRun(Object.assign({ target: { kind: 'ssh', host: 'build.test' }, exec: fake({ sshOut: 'Darwin\nv22.4.0\n' }), logFile: path.join(dir, 'm.log') }, base));
+  assert.ok(calls.some((c) => c[0] === 'ssh' && /&& node '\/tmp\/mvl-api-Ab12Cd34\/context\/run\.mjs' run/.test(c[1].join(' '))));
+  assert.ok(!calls.some((c) => /docker build/.test(c[1].join(' '))));
+  await assert.rejects(remote.remoteRun(Object.assign({ target: { kind: 'ssh', host: 'win.test' }, exec: fake({ sshOut: 'MINGW64_NT\n' }), logFile: path.join(dir, 'w.log') }, base)), /only Linux and macOS/);
+  await assert.rejects(remote.remoteRun(Object.assign({ target: { kind: 'ssh', host: 'old.test' }, exec: fake({ sshOut: 'Linux\nv18.0.0\n' }), logFile: path.join(dir, 'o.log') }, base)), /neither a running Docker engine nor Node\.js 22/);
+  // Dispose everything this app built, on demand.
+  const all = await remote.disposeAll({ target: { kind: 'container' }, logFile: path.join(dir, 'd.log'), exec: async (cmd, args) => (args[0] === 'ps' ? { code: 0, out: 'abc123def456\n' } : args[0] === 'images' ? { code: 0, out: '0123456789ab\n0123456789ab\n' } : { code: 0, out: '' }) });
+  assert.deepEqual(all.removed, ['container abc123def456', 'image 0123456789ab']);
+});
+
+test('mvl api run reads the environment from standard input with -e -', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mvl-api-stdin-'));
+  fs.writeFileSync(path.join(dir, 'c.json'), JSON.stringify({ info: { name: 'S' }, item: [{ name: 'e', event: [{ listen: 'test', script: { exec: ["pm.test('env', () => pm.expect(pm.environment.get('k')).to.equal('v'));"] } }], request: { url: base + '/echo' } }] }));
+  // Asynchronous, because the test server answering the runner lives in this process.
+  const { spawn } = await import('node:child_process');
+  const r = await new Promise((resolve) => { const ch = spawn(process.execPath, [path.join(root, 'src/api-cli/run.mjs'), 'run', path.join(dir, 'c.json'), '-e', '-']); let stdout = '', stderr = ''; ch.stdout.on('data', (c) => { stdout += c; }); ch.stderr.on('data', (c) => { stderr += c; }); ch.on('close', (status) => resolve({ status, stdout, stderr })); ch.stdin.end(JSON.stringify({ name: 'in', values: [{ key: 'k', value: 'v' }] })); });
+  assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /✓ env/);
+});

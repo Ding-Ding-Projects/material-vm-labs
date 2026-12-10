@@ -68,8 +68,42 @@ Import Postman collections (v2.0 and v2.1), Postman environments, OpenAPI 3 and 
 HAR files, Insomnia exports and cURL commands. Anything that could not be read is listed by name.
 Export Postman v2.1 collections and environments, OpenAPI 3 and Markdown documentation.
 
-Code snippets: cURL, PowerShell, JavaScript fetch, Node.js, Python requests, C# HttpClient, Go,
-Java HttpClient, Kotlin OkHttp, Swift URLSession, PHP cURL and Ruby Net::HTTP.
+## Code snippet generator
+
+The generator turns one request, a folder or a whole collection into code in cURL, PowerShell,
+JavaScript fetch, Node.js, Python requests, C# HttpClient, Go, Java HttpClient, Kotlin OkHttp, Swift
+URLSession, PHP cURL or Ruby Net::HTTP.
+
+- **Keep variables** writes `{{name}}` where the request uses a variable, instead of its current
+  value. Signed authorization (Digest, OAuth 1.0, Hawk, AWS, EdgeGrid, JWT) needs real values, so
+  those requests say so instead.
+- Secret values are always written as their variable name.
+- **Comments** puts the folder path of each request above its code, and lists variables that are
+  not defined.
+- A folder or collection becomes one script. In JavaScript, Node.js, C#, Java, Kotlin and Swift each
+  request sits in its own block so the names do not clash; Go needs one program per request.
+
+## Running in a disposable container or on an SSH host
+
+A collection or folder can run away from the app:
+
+- **Container on this computer.** The app builds a small image on demand from `node:22.23.5-alpine`
+  with the same engine and runner, writes the base image's digest to the log, runs the collection in
+  a container (no added capabilities, `no-new-privileges`, 1 GB memory, 256 processes, removed when
+  it stops), and disposes of the image afterwards. **Keep image** keeps it for the next run; an
+  unchanged engine reuses it. **Dispose of everything** removes every container and image the app
+  labelled `material-vm-labs.api-runner`. It needs Docker Desktop or the Docker service running.
+- **SSH host.** A Linux or macOS host reached with `ssh` and `scp`, using your own keys, with
+  `BatchMode` and strict known-hosts checking (a host not already in `known_hosts` is refused). When
+  the host has Docker, the same image is built there; otherwise the runner is copied to a temporary
+  folder and run with the host's Node.js 22 or newer. The temporary folder, the container and the
+  image the run built are removed afterwards. Saved hosts keep only `user@host`, the port and the
+  path of an identity file.
+
+Secret environment values reach the runner on standard input, never in a file or an argument.
+Every check, build, copy, run and disposal writes timestamped lines to a log file that streams in
+the app, stays with the run (open it, save it, show it in its folder) and has secret values masked.
+Disposal says exactly what it removed and why anything stayed. Each step can be cancelled.
 
 ## Mock server, WebSocket and server-sent events
 
@@ -86,5 +120,6 @@ WebSocket and server-sent events sessions show a timeline of sent and received m
 - gRPC, MQTT and Socket.IO: shown as unavailable with their reasons.
 - HTTP/2, client certificates in the screen, a proxy setting, a capture proxy, scheduled runs and
   comparing two runs.
-- Running in a disposable container image or on an SSH host, with a log file.
+- Container and SSH host runs have not been run against a real Docker engine or SSH host yet; the
+  tests check every command they send with a stand-in.
 - Checked on a real Windows host in a packaged build: not yet.

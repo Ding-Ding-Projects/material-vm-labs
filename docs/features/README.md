@@ -688,8 +688,9 @@ Status: **Shipped**. [Full article](type-generator.md).
 Postman-compatible collections, environments, every common authorization type, `pm` scripts in a
 permission-limited process, a collection runner with data files, `mvl api run` with Newman's options
 and reports, imports from Postman, OpenAPI, HAR, Insomnia and cURL, twelve code snippet languages,
-a local mock server, WebSocket and server-sent events. The screen in the apps, gRPC, MQTT and
-container or SSH host runs are not built yet.
+a code snippet generator for whole folders, runs in a disposable container or on an SSH host that
+are built and disposed of on demand with a log file, a local mock server, WebSocket and server-sent
+events. The screen in the apps, gRPC and MQTT are not built yet.
 
 Status: **In progress**. [Full article](api-running-machine.md).
 

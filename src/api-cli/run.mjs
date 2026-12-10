@@ -67,7 +67,8 @@ export async function main(argv, io = { out: process.stdout, err: process.stderr
   try {
     let collection = core.normalizeCollection(readJson(o.collection, 'collection')).collection;
     if (!o.scripts) { const strip = (x) => { delete x.event; (x.item || []).forEach(strip); }; strip(collection); }
-    const env = o.environment ? core.normalizeEnvironment(readJson(o.environment, 'environment')) : { name: '', values: [] };
+    // -e - reads the environment from standard input, so secret values never land in a file.
+    const env = o.environment === '-' ? core.normalizeEnvironment(fs.readFileSync(0, 'utf8') || '{"values":[]}') : o.environment ? core.normalizeEnvironment(readJson(o.environment, 'environment')) : { name: '', values: [] };
     for (const s of o.envVars) { const v = kv(s); env.values = env.values.filter((x) => x.key !== v.key).concat(v); }
     let globals = o.globals ? (readJson(o.globals, 'globals').values || []) : [];
     for (const s of o.globalVars) { const v = kv(s); globals = globals.filter((x) => x.key !== v.key).concat(v); }

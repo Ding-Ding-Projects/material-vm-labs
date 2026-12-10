@@ -27,6 +27,9 @@ First public release of Material VM Labs.
   CSV and JSON data, JSON, JUnit and HTML reports, `mvl api run` with Newman's options, imports from
   OpenAPI, Swagger, HAR, Insomnia and cURL, twelve code snippet languages, a mock server on 127.0.0.1,
   and WebSocket and server-sent events sessions. Secret values are sealed by the operating system.
+- The API code snippet generator writes a request, folder or collection as one script with variables
+  kept or resolved and secrets as variable names. Collections can run in a disposable container or on
+  an SSH host, built and disposed of on demand, with a timestamped log file for every step.
 - The Ollama tool installs Ollama on Windows in six checked steps: the official OllamaSetup.exe from
   Ollama's latest GitHub release runs only when its SHA-256 matches the published digest and its
   signature is Ollama's; it installs per user, starts Ollama and checks its API.
