@@ -196,7 +196,9 @@ function ConvertTo-MvlGuestWording {
     $entries = $(if ($data.ContainsKey('entries')) { $data['entries'] } else { $null })
     if (-not ($entries -is [System.Collections.Generic.IDictionary[string, object]])) { throw 'The wording needs an "entries" object.' }
     if ($entries.Count -eq 0) { throw 'The wording "entries" object is empty.' }
-    $clean = New-Object 'System.Collections.Generic.Dictionary[string,object]' ([StringComparer]::Ordinal)
+    # Use the .NET constructor rather than New-Object: New-Object's wrapper makes JavaScriptSerializer
+    # walk the PowerShell adapter and report a circular reference.
+    $clean = [System.Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     foreach ($k in $entries.Keys) {
         $v = $entries[$k]
         if (-not ($v -is [string])) { throw 'Every wording value must be text.' }
@@ -204,7 +206,7 @@ function ConvertTo-MvlGuestWording {
         if (($k + $v) -match '[\x00-\x1f]') { throw 'A wording entry contains a control character.' }
         $clean[$k] = $v
     }
-    $out = New-Object 'System.Collections.Generic.Dictionary[string,object]' ([StringComparer]::Ordinal)
+    $out = [System.Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     $out['schemaVersion'] = 1
     $out['entries'] = $clean
     return $ser.Serialize($out)

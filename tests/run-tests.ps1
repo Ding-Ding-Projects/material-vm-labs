@@ -1454,7 +1454,8 @@ Check 'the golden image runner stops on a failure or a stall instead of waiting 
 }
 
 Check 'every PowerShell script carries a UTF-8 BOM so Windows PowerShell 5.1 reads it correctly' {
-    $missing = Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|out)\\' } | Where-Object {
+    # Vendored third-party copies stay byte-exact to their pin (pack.ps1 is ASCII-only, so 5.1 reads it fine).
+    $missing = Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|out|vendor)\\' } | Where-Object {
         $b = [IO.File]::ReadAllBytes($_.FullName)
         -not ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF)
     }

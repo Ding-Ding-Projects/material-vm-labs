@@ -50,8 +50,7 @@
             <!-- ============ the colour field: soft colour shapes behind the glass ============
                  Pure decoration: no hit testing, hidden from assistive technology. It drifts slowly only
                  when Windows animations are on (see MainWindow.xaml.cs); otherwise it stays still. -->
-            <Grid x:Name="ColorField" IsHitTestVisible="False" ClipToBounds="True" Opacity="0.58"
-                  AutomationProperties.AccessibilityView="Raw">
+            <Grid x:Name="ColorField" IsHitTestVisible="False" ClipToBounds="True" Opacity="0.58">
                 <Ellipse Width="760" Height="760" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-260,-280,0,0">
                     <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#CC0B7DA3" Offset="0"/><GradientStop Color="#000B7DA3" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
                     <Ellipse.RenderTransform><TranslateTransform x:Name="DriftA"/></Ellipse.RenderTransform>
@@ -112,7 +111,7 @@
                                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding Created}" Foreground="{StaticResource OnSurfaceVariant}" FontSize="12" Margin="16,4,16,0"/>
 
-                                <Border Style="{StaticResource GlassCard}" Padding="16" Margin="4,16,4,16">
+                                <Border Style="{StaticResource GlassCardStyle}" Padding="16" Margin="4,16,4,16">
                                     <Grid>
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                         <Grid Width="88" Height="88" AutomationProperties.Name="{Binding OverallLabel}">
@@ -216,7 +215,7 @@
                                 </Grid>
 
                                 <!-- Filled card holding the step's list. -->
-                                <Border Style="{StaticResource GlassCard}" Padding="20,8" Margin="0,24,0,0">
+                                <Border Style="{StaticResource GlassCardStyle}" Padding="20,8" Margin="0,24,0,0">
                                     <StackPanel>
                                         <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
                                             <ItemsControl.ItemTemplate>
@@ -320,7 +319,7 @@
                             <TextBlock Text="{Binding Takeover.Headline}" FontFamily="{StaticResource DisplayFont}" FontSize="32"
                                        TextAlignment="Center" Margin="0,4,0,20"/>
 
-                            <Border Style="{StaticResource GlassCard}" Padding="16,4">
+                            <Border Style="{StaticResource GlassCardStyle}" Padding="16,4">
                                 <StackPanel>
                                     <Grid MinHeight="40" Visibility="{Binding Takeover.HasVersion, Converter={StaticResource B2V}}">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

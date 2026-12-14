@@ -1,4 +1,4 @@
-# Runs inside a lab machine that hosts a runner: installs the tools a converted workflow needs that
+﻿# Runs inside a lab machine that hosts a runner: installs the tools a converted workflow needs that
 # have no setup action (mvl runner convert --install-deps). Each tool is tried with winget, then
 # Chocolatey, and counts as installed only when it is found afterwards. Tools that cannot run in a
 # lab machine say why instead of being attempted. The result for every tool, with the route used or

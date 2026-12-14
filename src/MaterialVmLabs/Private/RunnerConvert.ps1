@@ -1,4 +1,4 @@
-Set-StrictMode -Version 2.0
+﻿Set-StrictMode -Version 2.0
 
 # Moves a private repository's Windows workflow jobs onto its lab machine runner by writing a COPY of
 # each workflow beside the original (name.lab-runner.yml). The originals are never edited. The copy

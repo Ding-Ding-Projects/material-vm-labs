@@ -1,4 +1,4 @@
-Set-StrictMode -Version 2.0
+﻿Set-StrictMode -Version 2.0
 
 # The .NET SDK dependency that builds the guest Setup app (guest-setup\). When no usable SDK is found it
 # is installed automatically, per user and without administrator rights, with Microsoft's official
