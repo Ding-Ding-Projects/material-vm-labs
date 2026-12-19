@@ -178,7 +178,7 @@ class Component extends DCLogic {
       machs: [['debian-ci', 'Debian 13 · VMware · running', T.ok], ['win11-lab', 'Windows 11 · Hyper-V · running', T.ok], ['ubuntu-runner', 'Ubuntu 24.04 · creating', s]].map(([name, sub, dot]) => ({ name, sub, dot, p: String(st.mach === name), bg: st.mach === name ? T.tonal : 'transparent', pick: () => this.setState({ mach: name }) })),
       repos: [['material-vm-labs', 'Private check'], ['map-editor', 'Private check'], ['material-asus-router', 'Not checked']].map(([n, check]) => ({ name: 'Ding-Ding-Projects/' + n, check, p: String(st.repo === n), bg: st.repo === n ? T.tonal : 'transparent', pick: () => this.setState({ repo: n }) })),
       runnerName: st.mach + '-1', empty: stage === 'empty', loaded: stage !== 'empty',
-      accts: [['S', 'swiftie-lab', 'Active · used for runners', 'Sign out', s], ['D', 'ding-ding-bot', 'Signed in', 'Set active', '#7b68ff']].map(([init, name, sub, act, bg]) => ({ init, name, sub, act, bg }))
+      accts: [['S', 'sample-lab', 'Active · used for runners', 'Sign out', s], ['D', 'ding-ding-bot', 'Signed in', 'Set active', '#7b68ff']].map(([init, name, sub, act, bg]) => ({ init, name, sub, act, bg }))
     };
     return Object.assign(T, R);
   }

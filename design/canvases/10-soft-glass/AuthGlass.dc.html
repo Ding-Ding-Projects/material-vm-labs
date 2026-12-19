@@ -118,7 +118,7 @@ class Component extends DCLogic {
       bA: s, bB: '#ff6fa3', bC: '#ffc24a', bD: '#7b68ff', bE: '#2fd59a', bo: d ? '.58' : '.5'
     };
     const st = this.state;
-    const C = [['GitHub · swiftie-lab', '482 913', '207 554', 18, s], ['corp.lab.test · Administrator', '090 116', '731 402', 7, '#ff6fa3'], ['Settings lock', '655 280', '118 937', 25, '#7b68ff']];
+    const C = [['GitHub · sample-lab', '482 913', '207 554', 18, s], ['corp.lab.test · Administrator', '090 116', '731 402', 7, '#ff6fa3'], ['Settings lock', '655 280', '118 937', 25, '#7b68ff']];
     const R = {
       codes: C.map(([issuer, code, next, secs, col], i) => ({ issuer, code, next, secs, col, lag: '-' + (30 - secs) + 's', delay: (i * 0.06) + 's', copy: () => this.setState({ copied: i }), copyText: st.copied === i ? 'Copied' : 'Copy', copyLabel: 'Copy the code for ' + issuer })),
       reveal: st.reveal, revealStr: String(st.reveal), toggle: () => this.setState({ reveal: !st.reveal }), revealText: st.reveal ? 'Hide secret' : 'Reveal secret'
