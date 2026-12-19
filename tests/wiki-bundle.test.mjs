@@ -13,7 +13,8 @@ test('wiki source reaches the website and print inventories in both languages', 
   const print = loadDocs({ mode: 'pdf' });
   const html = printHtml(print, '', '');
   const expected = ['wiki/index.html', 'wiki/pending/Home.html',
-    'wiki/pending/Prepare-a-disposable-lab.html', 'wiki/pending/Verify-a-build.html'];
+    'wiki/pending/Prepare-a-disposable-lab.html', 'wiki/pending/Verify-a-build.html',
+    'wiki/pending/When-a-job-is-busy-or-fails.html'];
   assert.deepEqual(web.filter(doc => doc.category === 'wiki').map(doc => doc.out), expected);
   for (const doc of web.filter(doc => doc.category === 'wiki')) {
     assert.ok(doc.yueHtml, doc.out);
@@ -40,6 +41,7 @@ test('wiki bundle is reproducible and preserves the existing illustration', asyn
     assert.deepEqual(manifest.files.map(file => file.path), [
       'Home-zh-HK.md', 'Home.md', 'Prepare-a-disposable-lab-zh-HK.md',
       'Prepare-a-disposable-lab.md', 'Verify-a-build-zh-HK.md', 'Verify-a-build.md',
+      'When-a-job-is-busy-or-fails-zh-HK.md', 'When-a-job-is-busy-or-fails.md',
       'images/manager-machines.png',
     ]);
     for (const item of manifest.files) {

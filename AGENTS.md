@@ -41,8 +41,10 @@ On Linux or macOS: `./download-dependencies.sh`, then `node --test tests/*.test.
   argument arrays, never a shell string built from input.
 - Every visible string is plain English with a Hong Kong Cantonese translation, works with the
   keyboard and a screen reader, fits a 390 px wide window, and works with motion turned off.
-- Update the matching article in `docs/`, `docs/features/README.md` and `ROADMAP.md` in the same
-  change as the behaviour.
+- Update the matching article in `docs/`, `docs/features/README.md`, `ROADMAP.md` and, when the
+  change touches what a wiki page describes, the wiki source in `docs/wiki/pending/`, in the same
+  change as the behaviour. The site is rebuilt from `docs/` by its own workflow, which never pushes
+  back to this repository, so publishing never loops.
 - Dependencies are pinned with a digest in `dependencies.json`; fetched files never go into the
   repository.
 

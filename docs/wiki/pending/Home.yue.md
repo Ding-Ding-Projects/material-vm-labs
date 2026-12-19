@@ -8,6 +8,7 @@
 | --- | --- |
 | 揀客體、網絡或者基準狀態 | 睇[準備即棄實驗環境](Prepare-a-disposable-lab.md)。 |
 | 報告結果前核實建置證據 | 睇[用收據核實建置](Verify-a-build.md)。 |
+| 工作忙緊、排緊隊或者失敗咗 | [工作忙緊或者失敗嘅時候](When-a-job-is-busy-or-fails.md)。 |
 | 搵指令或者確實參數 | 睇[指令參考](../../reference/cli.md)。 |
 
 ## 安全分享證據

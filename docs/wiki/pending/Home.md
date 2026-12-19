@@ -8,6 +8,7 @@ Use the wiki for decisions you make before running a lab and when deciding wheth
 | --- | --- |
 | Choosing a guest, network, or baseline | [Prepare a disposable lab](Prepare-a-disposable-lab.md). |
 | Checking build evidence before reporting a result | [Verify a build from its receipt](Verify-a-build.md). |
+| A job is busy, queued or failed | [When a job is busy or fails](When-a-job-is-busy-or-fails.md). |
 | Looking for a command or exact flag | Open the [command reference](../../reference/cli.md). |
 
 ## Share evidence safely
