@@ -1,0 +1,29 @@
+/* Shiny highlight on the one important button of a view, sheet, wizard step or card (class mvl-shine).
+   A soft accent glow breathes around it and a bright sheen sweeps across it on a slow loop. It is its own
+   kind, "Button shine", in the animation editor (motion.js sets data-motion-shine). Reduced motion, Low
+   stimulation, motion Off and the kind switched off all stop it; a still ring keeps the button reading as
+   the main action. Disabled buttons never shine. */
+.mvl-shine { position: relative; isolation: isolate; overflow: hidden; }
+.mvl-shine::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+  background: linear-gradient(110deg, transparent 32%, color-mix(in srgb, #fff 42%, transparent) 50%, transparent 68%);
+  background-size: 240% 100%; background-repeat: no-repeat; background-position: -170% 0; opacity: 0;
+}
+.mvl-shine:not(:disabled) { box-shadow: 0 0 0 0 color-mix(in srgb, var(--md-sys-color-primary) 36%, transparent), var(--e2, 0 4px 12px rgb(0 0 0 / .18)); }
+:root[data-motion-shine="on"]:not([data-motion="off"]):not([data-reduce-motion="true"]):not([data-adhd-low-stimulation="on"]) .mvl-shine:not(:disabled) {
+  animation: mvl-shine-breathe calc(var(--mv-shine-dur, 320ms) * 10) ease-in-out infinite;
+}
+:root[data-motion-shine="on"]:not([data-motion="off"]):not([data-reduce-motion="true"]):not([data-adhd-low-stimulation="on"]) .mvl-shine:not(:disabled)::after {
+  opacity: 1; animation: mvl-shine-sweep calc(var(--mv-shine-dur, 320ms) * 10) ease-in-out infinite;
+}
+/* Motion stopped: a still ring in the primary colour, so the button still reads as the main action. */
+:root:is([data-motion-shine="off"], [data-motion="off"], [data-reduce-motion="true"], [data-adhd-low-stimulation="on"]) .mvl-shine:not(:disabled) {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent), var(--e2, 0 4px 12px rgb(0 0 0 / .18));
+}
+@keyframes mvl-shine-sweep { from { background-position: -170% 0; } to { background-position: 270% 0; } }
+@keyframes mvl-shine-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--md-sys-color-primary) 34%, transparent), var(--e2, 0 4px 12px rgb(0 0 0 / .18)); }
+  50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent), var(--e3, 0 8px 22px rgb(0 0 0 / .22)); }
+}
+@media (prefers-reduced-motion: reduce) { .mvl-shine, .mvl-shine::after { animation: none !important; } }
+@media (forced-colors: active) { .mvl-shine::after { display: none; } .mvl-shine { outline: 2px solid ButtonText; } }

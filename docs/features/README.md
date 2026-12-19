@@ -377,6 +377,14 @@ uses is still to come.
 
 Status: **In progress**.
 
+### Shine on the important button
+
+The one important button of a view, sheet or wizard step glows and carries a slow sheen, so the
+next step is easy to find. It is its own kind in the animation editor and stops with reduced
+motion, Low stimulation and motion off, keeping a still ring. Built in the three desktop apps.
+
+Status: **In progress**. [Full article](button-shine.md).
+
 ### Soft glass look
 
 Glass panels over a drifting colour field in every app, with raised glass behind text, menus and

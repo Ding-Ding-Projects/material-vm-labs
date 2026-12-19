@@ -728,6 +728,7 @@
     'Charts': '圖表',
     'List stagger': '清單錯開',
     'Hover lift': '懸停浮起',
+    'Button shine': '按鈕閃光',
     'Live pulses': '即時脈動',
     'Install takeovers': '安裝全螢幕畫面',
     'Duration': '時長',

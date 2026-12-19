@@ -22,7 +22,7 @@
     <span class="over" data-eyebrow></span>
     <h1 data-title></h1>
     <p class="sub" data-sub></p>
-    <div class="bbtns"><button type="button" class="btn primary xl" data-go>Start</button><button type="button" class="btn danger" data-cancel disabled>Cancel</button><button type="button" class="btn sm" data-folder>Open dist folder</button></div>
+    <div class="bbtns"><button type="button" class="btn primary xl mvl-shine" data-go>Start</button><button type="button" class="btn danger" data-cancel disabled>Cancel</button><button type="button" class="btn sm" data-folder>Open dist folder</button></div>
     <p class="small" data-help></p>
   </header>
   <div class="bcols">
@@ -36,7 +36,7 @@
     root.innerHTML = rail ? standalone : `<div class="bbay">
   <section class="left" aria-label="Actions and phases">
     <div class="seg" role="group" aria-label="Build action">${ACTIONS.map(([id, l]) => `<button type="button" data-act="${id}" aria-pressed="${id === action}">${l}</button>`).join('')}</div>
-    <button type="button" class="btn primary xl" data-go>Start</button>
+    <button type="button" class="btn primary xl mvl-shine" data-go>Start</button>
     <p class="small" data-help></p>
     <ol class="phases" aria-label="Build phases"><li class="empty-note">Phases appear here as the build reports them.</li></ol>
     <div class="row"><button type="button" class="btn sm" data-folder>Open dist folder</button></div>

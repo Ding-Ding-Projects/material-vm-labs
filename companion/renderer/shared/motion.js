@@ -7,7 +7,7 @@
   const KINDS = [
     ['page', 'Page entry'], ['list', 'List stagger'], ['card', 'Cards'], ['dialog', 'Dialogs'], ['menu', 'Menus'],
     ['sheet', 'Sheets'], ['tooltip', 'Tooltips'], ['toast', 'Toasts'], ['switch', 'Switches'], ['chart', 'Charts'],
-    ['progress', 'Progress'], ['pulse', 'Live pulses'], ['tab', 'Tab changes'], ['hover', 'Hover lift'], ['takeover', 'Install takeovers']
+    ['progress', 'Progress'], ['pulse', 'Live pulses'], ['tab', 'Tab changes'], ['hover', 'Hover lift'], ['takeover', 'Install takeovers'], ['shine', 'Button shine']
   ];
   const EASINGS = {
     standard: 'cubic-bezier(.2, 0, 0, 1)',
@@ -62,6 +62,7 @@
       root.setProperty(`--mv-${k}-scale`, on ? String(c.scale) : '1');
     }
     document.documentElement.dataset.motion = off ? 'off' : 'on';
+    document.documentElement.dataset.motionShine = state.kinds.shine && state.kinds.shine.on && !off ? 'on' : 'off';
     for (const f of listeners) { try { f(); } catch { /* ignore */ } }
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage may be unavailable */ } apply(); }

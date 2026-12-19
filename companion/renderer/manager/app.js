@@ -56,7 +56,7 @@
   const heads = {};
   function pageHead(id, eyebrow, title, searchEl, onExport) {
     const h = document.createElement('div'); h.className = 'phead';
-    h.innerHTML = `<div class="ttl"><span class="eyebrow"></span><h1></h1></div>${searchEl ? '<div class="srch"></div>' : ''}<button type="button" class="palbtn" data-palette aria-keyshortcuts="Control+Shift+F" title="Command palette (Ctrl+Shift+F)">${icon(PAL_ICON)}<span class="lbl">Commands</span><kbd>Ctrl+Shift+F</kbd></button>${onExport ? `<button type="button" class="btn p1-exbtn" data-export title="Export this page in JSON, CSV, YAML, Markdown and more">${icon(EXPORT_ICON)}Export</button>` : ''}<button type="button" class="btn primary" data-create>Create machine</button>`;
+    h.innerHTML = `<div class="ttl"><span class="eyebrow"></span><h1></h1></div>${searchEl ? '<div class="srch"></div>' : ''}<button type="button" class="palbtn" data-palette aria-keyshortcuts="Control+Shift+F" title="Command palette (Ctrl+Shift+F)">${icon(PAL_ICON)}<span class="lbl">Commands</span><kbd>Ctrl+Shift+F</kbd></button>${onExport ? `<button type="button" class="btn p1-exbtn" data-export title="Export this page in JSON, CSV, YAML, Markdown and more">${icon(EXPORT_ICON)}Export</button>` : ''}<button type="button" class="btn primary mvl-shine" data-create>Create machine</button>`;
     if (onExport) $('[data-export]', h).addEventListener('click', () => onExport());
     $('.eyebrow', h).textContent = eyebrow; $('h1', h).textContent = title;
     if (searchEl) $('.srch', h).append(searchEl);
@@ -621,7 +621,7 @@ ${working}${failBox}
 <label class="row" style="gap:8px"><input type="checkbox" data-f="rand"> Make a random password (saved encrypted for this PC)</label>
 <label class="row" style="gap:8px" data-winonly><input type="checkbox" data-f="tpm"> Require a TPM</label>
 <div class="errbox" data-err hidden></div>
-<div class="row cs-foot"><button type="button" class="btn light" data-no>Cancel</button><button type="button" class="btn primary" data-go>Create</button></div><button type="button" class="iconbtn cs-x" data-x aria-label="Close" title="Close (Escape)">${icon('close')}</button>`, (el, close) => {
+<div class="row cs-foot"><button type="button" class="btn light" data-no>Cancel</button><button type="button" class="btn primary mvl-shine" data-go>Create</button></div><button type="button" class="iconbtn cs-x" data-x aria-label="Close" title="Close (Escape)">${icon('close')}</button>`, (el, close) => {
       const f = (n) => $(`[data-f="${n}"]`, el);
       const sync = () => {
         for (const b of el.querySelectorAll('[data-hv]')) b.setAttribute('aria-pressed', String(b.dataset.hv === form.hv));

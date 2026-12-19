@@ -44,7 +44,7 @@
       { id: 'first', label: 'First build', optional: true, title: 'Run a first build',
         intro: 'Runs build.bat /s in the confirmed checkout. It can take several minutes; you can finish setup while it runs and watch it in the build view.',
         render(body, ctx) {
-          body.innerHTML = '<div class="row"><button type="button" class="btn primary" data-go>Start the build</button></div>';
+          body.innerHTML = '<div class="row"><button type="button" class="btn primary mvl-shine" data-go>Start the build</button></div>';
           const go = body.querySelector('[data-go]');
           const r = ctx.result;
           if (r && r.status === 'run') go.disabled = true;
