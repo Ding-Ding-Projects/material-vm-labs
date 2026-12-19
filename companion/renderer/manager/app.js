@@ -10,11 +10,11 @@
     settings: null, machines: null, metas: {}, receipts: [], media: null, hv: null, vbox: null,
     tab: 'machines', machineTabs: [], jobs: new Map(), filter: 'all', loadError: '', busy: new Set(), recovered: []
   };
-  const SECTIONS = [['machines', 'Machines'], ['runner', 'Runners'], ['receipts', 'Receipts'], ['media', 'Media'], ['build', 'Build'], ['docs', 'Docs'], ['now', '🐤'], ['settings', 'Settings']];
+  const SECTIONS = [['machines', 'Machines'], ['runner', 'Runners'], ['receipts', 'Receipts'], ['media', 'Media'], ['build', 'Build'], ['docs', 'Docs'], ['now', 'Activity'], ['settings', 'Settings']];
   // Material Symbols names (shared/icons.css), as on the IconSet design board.
-  const ICONS = { machines: 'computer', runner: 'directions_run', receipts: 'receipt_long', media: 'album', build: 'construction', docs: 'menu_book', settings: 'settings', machine: 'computer', now: '' };
-  // Tab tooltips where the label alone is not words (the 🐤 page's label is only the emoji).
-  const TAB_TITLE = { now: '🐤 What the app is doing right now' };
+  const ICONS = { machines: 'computer', runner: 'directions_run', receipts: 'receipt_long', media: 'album', build: 'construction', docs: 'menu_book', settings: 'settings', machine: 'computer', now: 'monitoring' };
+  // Tab tooltips that say more than the label.
+  const TAB_TITLE = { now: 'Activity: what the app is doing right now' };
   const PAL_ICON = 'keyboard_command_key';
   // System badges: shapes, never vendor logos.
   const OS_ICON = { windows: 'grid_view', linux: 'terminal', duty: 'bolt', dc: 'dns', ubuntu: 'terminal', desktop: 'desktop_mac', debian: 'deployed_code' };
@@ -51,7 +51,7 @@
   let gh = null; // the self-hosted runner assist, created below once the helpers exist
   let p1 = null; // exports, bulk actions and settings history (shared/tools/manager-p1-*.js), created below
   let queue = null; // queue it instead of making you wait (shared/queue.js), created below
-  let nowReady = false; // the 🐤 page (now.js), set up below
+  let nowReady = false; // the Activity page (now.js), set up below
   const panels = $('#panels');
   const mk = (id, cls) => { const d = document.createElement('section'); d.id = 'panel-' + id; d.className = 'page'; d.setAttribute('role', 'tabpanel'); d.hidden = true; if (cls) d.classList.add(cls); panels.append(d); return d; };
   const P = {};
@@ -289,7 +289,7 @@
     const items = tabItems();
     if (!items.some((t) => t.id === state.tab)) state.tab = items.length ? items[0].id : '';
     tabsEl.setAttribute('aria-orientation', narrow.matches ? 'horizontal' : 'vertical');
-    tabsEl.innerHTML = items.map((t) => `<button type="button" class="tab" role="tab" id="tab-${esc(t.id)}" data-tab="${esc(t.id)}" aria-controls="panel-${esc(t.id.startsWith('m:') ? 'm-' + key(t.id.slice(2)) : t.id)}" title="${esc(TAB_TITLE[t.id] || t.label)}" aria-selected="${state.tab === t.id}" ${state.tab === t.id ? 'aria-current="page"' : ''} tabindex="${state.tab === t.id ? 0 : -1}"${t.id === 'now' ? ' data-emoji-tab' : ''}>${t.ic ? icon(t.ic) : ''}<span class="lbl">${esc(t.label)}</span><span class="x" data-close-tab="${esc(t.id)}" role="button" aria-label="Close the ${esc(t.label)} tab" title="Close tab (Delete)" tabindex="-1">${window.MVLIcon.html('close')}</span></button>`).join('');
+    tabsEl.innerHTML = items.map((t) => `<button type="button" class="tab" role="tab" id="tab-${esc(t.id)}" data-tab="${esc(t.id)}" aria-controls="panel-${esc(t.id.startsWith('m:') ? 'm-' + key(t.id.slice(2)) : t.id)}" title="${esc(TAB_TITLE[t.id] || t.label)}" aria-selected="${state.tab === t.id}" ${state.tab === t.id ? 'aria-current="page"' : ''} tabindex="${state.tab === t.id ? 0 : -1}">${t.ic ? icon(t.ic) : ''}<span class="lbl">${esc(t.label)}</span><span class="x" data-close-tab="${esc(t.id)}" role="button" aria-label="Close the ${esc(t.label)} tab" title="Close tab (Delete)" tabindex="-1">${window.MVLIcon.html('close')}</span></button>`).join('');
     if (workspace) {
       noTabs.hidden = !!workspace.api.panels.length;
     } else {
@@ -615,7 +615,7 @@ ${working}${queuedBox(m.Name)}${failBox}
     } catch (e) { toast(String(e && e.message || e), 'error'); }
   }
 
-  // ---------- 🐤: what the app is doing right now ----------
+  // ---------- Activity: what the app is doing right now ----------
   state.problems = [];
   const problemRetry = new Map();
   function addProblem(activity, r, card) {
@@ -627,7 +627,7 @@ ${working}${queuedBox(m.Name)}${failBox}
     if (activity.op !== 'dc') problemRetry.set(id, () => startJob(activity.title, activity.op, activity.params, activity.opts));
     while (state.problems.length > 10) problemRetry.delete(state.problems.pop().id);
   }
-  pageHead('now', 'What the app is doing right now', '🐤', null, null);
+  pageHead('now', 'What the app is doing right now', 'Activity', null, null);
   P.now.insertAdjacentHTML('beforeend', '<div id="nowBody"></div>');
   let nowLast = '';
   function nowData() {
@@ -667,7 +667,7 @@ ${working}${queuedBox(m.Name)}${failBox}
   });
   nowReady = true;
   renderNow(true);
-  if (window.MVLPalette) window.MVLPalette.register({ title: '🐤 What the app is doing right now', hint: 'Running jobs, the queue, problems and quick help', keywords: ['now', 'running', 'queue', 'problems', 'help', 'status'], run: () => selectTab('now') });
+  if (window.MVLPalette) window.MVLPalette.register({ title: 'Activity: what the app is doing right now', hint: 'Running jobs, the queue, problems and quick help', keywords: ['now', 'running', 'queue', 'problems', 'help', 'status'], run: () => selectTab('now') });
 
   function isLinux(m) { return !!(m && m.OS && m.OS !== 'windows'); }
   async function machineAction(act, name) {

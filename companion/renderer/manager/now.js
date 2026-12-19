@@ -1,5 +1,6 @@
 'use strict';
-// The 🐤 page: what the app is doing right now, on one page. Its tab label is only 🐤.
+// The Activity page: what the app is doing right now, on one page. Its tab is labelled Activity;
+// a personal vocabulary file can rename that word like any other.
 //
 // Four sections, every value read from the app's own state, never invented:
 //   Running now   each running job with where it runs, its elapsed time and its steps, each with the

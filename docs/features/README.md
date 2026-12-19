@@ -477,9 +477,9 @@ Status: **In progress**. [Full article](live-charts.md).
 
 ## Navigation, search and commands
 
-### The 🐤 page
+### The Activity page
 
-A manager page, labelled only 🐤, that shows every running job with its steps and their times, the
+A manager page, labelled Activity, that shows every running job with its steps and their times, the
 queue, the last failed jobs in plain words and quick help. Built in the manager.
 
 Status: **In progress**. [Full article](now-page.md).

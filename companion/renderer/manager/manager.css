@@ -251,7 +251,7 @@ html[data-reduce-motion="true"] .mtree-kids::before, html[data-motion="off"] .mt
 .dcw-adv summary::before { content: '▸'; display: inline-block; margin-right: 8px; transition: transform var(--fade); }
 .dcw-adv[open] summary::before { transform: rotate(90deg); }
 
-/* ---------- 🐤: what the app is doing right now (now.js) ---------- */
+/* ---------- Activity: what the app is doing right now (now.js) ---------- */
 #panel-now .now-sum { margin: 0 0 16px; }
 .now-grid { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .now-col { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }

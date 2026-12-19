@@ -1,7 +1,9 @@
-# The 🐤 page: what the app is doing right now
+# The Activity page: what the app is doing right now
 
-One page in the manager answers "what is it doing right now?". Its tab is labelled only 🐤; the
-tooltip, the New tab catalog and the command palette call it "What the app is doing right now".
+One page in the manager answers "what is it doing right now?". Its tab is labelled **Activity**,
+and the tooltip, the New tab catalog and the command palette call it "Activity: what the app is doing
+right now". Like every other word in the apps, a [personal vocabulary](language-modes.md) file
+can rename it.
 
 Status: **In progress**. Built in the manager; not yet in the build and documentation apps, and not
 checked in a packaged build.
@@ -25,6 +27,6 @@ When nothing runs, waits or failed, each section says so; nothing is ever invent
 ## How it is built
 
 `companion/renderer/manager/now.js` builds the page from the manager's own job list, the queue and
-the failed jobs. `tests/now-tab.test.mjs` checks the emoji-only label, the idle text, that a running
+the failed jobs. `tests/now-tab.test.mjs` checks the label, the idle text, that a running
 job, a job without steps, a queued action, a paused action and a failed job each land in their own
 section, escaping, and the Cantonese phrases.
