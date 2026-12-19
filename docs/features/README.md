@@ -758,6 +758,15 @@ VM Labs on Windows yet.
 
 Status: **In progress**. [Full article](installer-studio.md).
 
+### Public builder
+
+Build a private repository on a public repository's free GitHub runners from Tools: sign in, pick
+the repository, convert its workflows, add the secrets, then build and download the output. Build
+steps, logs and output stay private; the output comes back as a hidden draft release. A real build
+through a packaged app on Windows has not been run yet.
+
+Status: **In progress**. [Full article](public-builder.md).
+
 ### Ollama manager
 
 A local model manager over Ollama's local API: install state, pull with progress, chat, unload and

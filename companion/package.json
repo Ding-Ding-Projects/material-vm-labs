@@ -16,7 +16,8 @@
     "dist:installer": "node tools/prepare.mjs && node tools/run-builder.mjs installer"
   },
   "dependencies": {
-    "marked": "18.2.1"
+    "marked": "18.2.1",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "electron": "45.3.4",
