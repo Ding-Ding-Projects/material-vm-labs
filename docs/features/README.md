@@ -616,6 +616,14 @@ Status: **Shipped**. [Full article](no-paywalls.md).
 
 ## Records, history and messages
 
+### Private problem log repository
+
+An opt-in, grouped log of the manager's failures, cleaned of paths, addresses, tokens and passwords,
+sent at most once an hour to a private GitHub repository you created or checked, after checking the
+account, repository identity, private visibility and write access every time. Built in the manager.
+
+Status: **In progress**. [Full article](private-problem-log.md).
+
 ### Notifications and notification centre
 
 Messages appear as small toasts that do not block work. A notification centre that keeps dismissed

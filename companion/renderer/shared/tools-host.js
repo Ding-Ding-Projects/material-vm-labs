@@ -25,7 +25,7 @@
     'virtual-disk-manager': 'hard_drive', 'ollama-suite': 'neurology', 'minecraft-server-manager': 'sports_esports', changelog: 'history_edu',
     'settings-history': 'manage_history', 'public-status': 'monitor_heart', 'external-editor': 'edit_note', 'personal-appearance': 'palette',
     'personal-name': 'badge', 'personal-school': 'school', 'personal-adhd': 'psychology', 'personal-color': 'colorize', 'personal-logo': 'image',
-    'personal-schedule': 'schedule', 'installer-studio': 'install_desktop', 'web-app-builder': 'web', 'public-builder': 'shield_lock'
+    'personal-schedule': 'schedule', 'installer-studio': 'install_desktop', 'web-app-builder': 'web', 'public-builder': 'shield_lock', 'problem-log': 'error'
   };
   const SHAPES = 5;
   const groupOf = (t) => t.group || 'Tools';
@@ -200,6 +200,7 @@
     { css: '../shared/tools/public-builder.css' },
     { js: '../shared/tools/public-builder-zh-hk.js' },
     { js: '../shared/tools/public-builder.js' },
+    { js: '../shared/tools/problem-log.js', only: ['manager'] },
     { css: '../shared/tools/web-builder.css' },
     { js: '../shared/tools/web-builder-core.js' },
     { js: '../shared/tools/web-builder-zh-hk.js' },
