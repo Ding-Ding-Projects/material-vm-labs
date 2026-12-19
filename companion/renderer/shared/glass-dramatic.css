@@ -1,0 +1,35 @@
+/* Dramatic glass: the soft glass look (glass.css) turned up. A brighter, more saturated colour field,
+   clearer glass with a deeper blur, a crisp light edge and deeper shadows, so surfaces read as layered
+   panes over colour. Text-dense surfaces (raised glass) keep their opacity, so text keeps at least
+   4.5:1 contrast. Loaded last in every app. Motion rules stay with glass.css. */
+:root, :root[data-theme="light"] {
+  --glass-field-opacity: .86;
+  --glass: rgb(255 255 255 / .5);
+  --glass-card: rgb(255 255 255 / .66);
+  --glass-blur: blur(36px) saturate(2.1);
+  --glass-edge: rgb(255 255 255 / 1);
+  --glass-shadow: 0 30px 80px color-mix(in srgb, var(--md-sys-color-primary) 22%, rgb(20 24 60 / .18)), 0 2px 8px rgb(20 24 60 / .08);
+  --glass-shadow-raised: 0 40px 110px color-mix(in srgb, var(--md-sys-color-primary) 30%, rgb(20 24 60 / .22)), 0 6px 16px rgb(20 24 60 / .1);
+  --glass-glow: color-mix(in srgb, var(--md-sys-color-primary) 55%, transparent);
+  --glass-hue-a: color-mix(in srgb, var(--md-sys-color-primary) 80%, #8a6bff);
+  --glass-hue-b: color-mix(in srgb, var(--md-sys-color-tertiary) 25%, #ff5c9a);
+  --glass-hue-c: color-mix(in srgb, var(--md-sys-color-secondary) 15%, #ffb020);
+  --glass-hue-d: color-mix(in srgb, var(--md-sys-color-tertiary) 25%, #5b8cff);
+  --glass-hue-e: color-mix(in srgb, var(--md-sys-color-primary) 20%, #12d6a0);
+}
+:root[data-theme="dark"] {
+  --glass-field-opacity: .74;
+  --glass: color-mix(in srgb, color-mix(in srgb, var(--md-sys-color-primary) 8%, #0f1730) 58%, transparent);
+  --glass-card: color-mix(in srgb, color-mix(in srgb, var(--md-sys-color-primary) 10%, #18213d) 70%, transparent);
+  --glass-edge: rgb(255 255 255 / .24);
+  --glass-shadow: 0 30px 90px rgb(0 0 0 / .55), 0 0 0 1px rgb(255 255 255 / .04);
+}
+/* A light rim and a soft inner glow on the big panes: the rail, cards, sections and sheets. */
+.rail, .mcard, .card, .now-sec, .tools-panel, .scrim > .sheet {
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-edge-soft), inset 0 -24px 48px -32px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent), var(--glass-shadow);
+}
+.mcard { border-radius: 28px; }
+:root:not([data-motion="off"]):not([data-reduce-motion="true"]):not([data-adhd-low-stimulation="on"]) .mcard:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-edge-soft), var(--glass-shadow-raised); }
+.phead h1 { letter-spacing: -.025em; font-weight: 800; }
+@media (forced-colors: active) { .rail, .mcard, .card, .now-sec { box-shadow: none; border: 1px solid CanvasText; } }
+@media (prefers-reduced-transparency: reduce) { :root { --glass: var(--glass-raised); --glass-card: var(--glass-raised); --glass-blur: none; } }

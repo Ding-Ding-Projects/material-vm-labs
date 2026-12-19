@@ -397,7 +397,7 @@ section index that follows the scroll position, named 40 px colour swatches and 
 page search hides from an icon button at the end of its field; the GitHub sign-in chip and the
 Receipts toolbar state real facts with icons; wizard steps have icons, checks and a progress bar;
 and the first-run welcome shows coloured icon tiles in a card that fits its content. See
-[The soft glass look](soft-glass-look.md).
+[The soft glass look](soft-glass-look.md). Since December 19 the glass is turned up in all three desktop apps: a brighter colour field, clearer panes with a deeper blur, a crisp light edge and deeper shadows; text-dense surfaces keep their opacity, and a "reduce transparency" system setting makes every pane solid.
 
 Status: **In progress**.
 
