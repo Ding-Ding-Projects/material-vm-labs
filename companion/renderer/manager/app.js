@@ -10,11 +10,11 @@
     settings: null, machines: null, metas: {}, receipts: [], media: null, hv: null, vbox: null,
     tab: 'machines', machineTabs: [], jobs: new Map(), filter: 'all', loadError: '', busy: new Set(), recovered: []
   };
-  const SECTIONS = [['machines', 'Machines'], ['runner', 'Runners'], ['receipts', 'Receipts'], ['media', 'Media'], ['build', 'Build'], ['docs', 'Docs'], ['now', 'Activity'], ['settings', 'Settings']];
+  const SECTIONS = [['machines', 'Machines'], ['runner', 'Runners'], ['receipts', 'Receipts'], ['media', 'Media'], ['build', 'Build'], ['docs', 'Docs'], ['now', 'Confusion'], ['settings', 'Settings']];
   // Material Symbols names (shared/icons.css), as on the IconSet design board.
   const ICONS = { machines: 'computer', runner: 'directions_run', receipts: 'receipt_long', media: 'album', build: 'construction', docs: 'menu_book', settings: 'settings', machine: 'computer', now: 'monitoring' };
   // Tab tooltips that say more than the label.
-  const TAB_TITLE = { now: 'Activity: what the app is doing right now' };
+  const TAB_TITLE = { now: 'Confusion: what the app is doing right now' };
   const PAL_ICON = 'keyboard_command_key';
   // System badges: shapes, never vendor logos.
   const OS_ICON = { windows: 'grid_view', linux: 'terminal', duty: 'bolt', dc: 'dns', ubuntu: 'terminal', desktop: 'desktop_mac', debian: 'deployed_code' };
@@ -51,7 +51,7 @@
   let gh = null; // the self-hosted runner assist, created below once the helpers exist
   let p1 = null; // exports, bulk actions and settings history (shared/tools/manager-p1-*.js), created below
   let queue = null; // queue it instead of making you wait (shared/queue.js), created below
-  let nowReady = false; // the Activity page (now.js), set up below
+  let nowReady = false; // the Confusion page (now.js), set up below
   const panels = $('#panels');
   const mk = (id, cls) => { const d = document.createElement('section'); d.id = 'panel-' + id; d.className = 'page'; d.setAttribute('role', 'tabpanel'); d.hidden = true; if (cls) d.classList.add(cls); panels.append(d); return d; };
   const P = {};
@@ -615,7 +615,7 @@ ${working}${queuedBox(m.Name)}${failBox}
     } catch (e) { toast(String(e && e.message || e), 'error'); }
   }
 
-  // ---------- Activity: what the app is doing right now ----------
+  // ---------- Confusion: what the app is doing right now ----------
   state.problems = [];
   const problemRetry = new Map();
   function addProblem(activity, r, card) {
@@ -627,7 +627,7 @@ ${working}${queuedBox(m.Name)}${failBox}
     if (activity.op !== 'dc') problemRetry.set(id, () => startJob(activity.title, activity.op, activity.params, activity.opts));
     while (state.problems.length > 10) problemRetry.delete(state.problems.pop().id);
   }
-  pageHead('now', 'What the app is doing right now', 'Activity', null, null);
+  pageHead('now', 'What the app is doing right now', 'Confusion', null, null);
   P.now.insertAdjacentHTML('beforeend', '<div id="nowBody"></div>');
   let nowLast = '';
   function nowData() {
@@ -667,7 +667,7 @@ ${working}${queuedBox(m.Name)}${failBox}
   });
   nowReady = true;
   renderNow(true);
-  if (window.MVLPalette) window.MVLPalette.register({ title: 'Activity: what the app is doing right now', hint: 'Running jobs, the queue, problems and quick help', keywords: ['now', 'running', 'queue', 'problems', 'help', 'status'], run: () => selectTab('now') });
+  if (window.MVLPalette) window.MVLPalette.register({ title: 'Confusion: what the app is doing right now', hint: 'Running jobs, the queue, problems and quick help', keywords: ['now', 'running', 'queue', 'problems', 'help', 'status'], run: () => selectTab('now') });
 
   function isLinux(m) { return !!(m && m.OS && m.OS !== 'windows'); }
   async function machineAction(act, name) {

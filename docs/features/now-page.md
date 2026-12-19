@@ -1,7 +1,7 @@
-# The Activity page: what the app is doing right now
+# The Confusion page: what the app is doing right now
 
-One page in the manager answers "what is it doing right now?". Its tab is labelled **Activity**,
-and the tooltip, the New tab catalog and the command palette call it "Activity: what the app is doing
+One page in the manager answers "what is it doing right now?". Its tab is labelled **Confusion**,
+and the tooltip, the New tab catalog and the command palette call it "Confusion: what the app is doing
 right now". Like every other word in the apps, a [personal vocabulary](language-modes.md) file
 can rename it.
 

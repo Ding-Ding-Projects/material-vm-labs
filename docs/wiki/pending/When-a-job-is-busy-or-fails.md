@@ -4,9 +4,9 @@ Use this guide when the manager is busy, a button says Queue, or a job has faile
 
 ## See what is happening
 
-Open the Activity tab. It lists every running job with its steps and the time each step was
+Open the Confusion tab. It lists every running job with its steps and the time each step was
 reached, the actions waiting in the queue, the last failed jobs with the step that failed, and short
-answers to common questions. See [the Activity page](../../features/now-page.md).
+answers to common questions. See [the Confusion page](../../features/now-page.md).
 
 ## Queue instead of waiting
 

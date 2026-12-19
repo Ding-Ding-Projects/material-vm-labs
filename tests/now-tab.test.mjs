@@ -8,10 +8,10 @@ const require = createRequire(import.meta.url);
 const N = require('../companion/renderer/manager/now.js');
 const app = readFileSync(new URL('../companion/renderer/manager/app.js', import.meta.url), 'utf8');
 
-test('the tab has a plain-word label, Activity, with the full name in its tooltip', () => {
-  assert.match(app, /\['now', 'Activity'\]/, 'the section label is a plain word');
-  assert.match(app, /pageHead\('now', 'What the app is doing right now', 'Activity'/);
-  assert.match(app, /now: 'Activity: what the app is doing right now'/);
+test('the tab has a plain-word label, Confusion, with the full name in its tooltip', () => {
+  assert.match(app, /\['now', 'Confusion'\]/, 'the section label is a plain word');
+  assert.match(app, /pageHead\('now', 'What the app is doing right now', 'Confusion'/);
+  assert.match(app, /now: 'Confusion: what the app is doing right now'/);
   assert.match(app, /now: 'monitoring'/, 'it has an icon like every other page');
   assert.match(readFileSync(new URL('../companion/renderer/manager/index.html', import.meta.url), 'utf8'), /<script src="now\.js"><\/script>/);
 });
@@ -55,7 +55,7 @@ test('every new visible phrase has a Hong Kong Cantonese translation', () => {
   const ctx = { window: {} };
   vm.runInNewContext(readFileSync(new URL('../companion/renderer/shared/i18n-zh-hk.js', import.meta.url), 'utf8'), ctx);
   const P = ctx.window.MVLI18nZhHK.phrases;
-  const phrases = ['Activity', 'Activity: what the app is doing right now', 'Running now', 'Waiting', 'Problems', 'Quick help', 'Run now', 'Try again', 'Open the output', 'Made by you', 'Made by an agent', 'Queue start', 'Queue stop', 'Queue reset', 'See the queue', 'State unknown: the hypervisor did not answer', 'Notices', 'Tools', 'New tab', 'Create', ...N.HELP.flat()];
+  const phrases = ['Confusion', 'Confusion: what the app is doing right now', 'Running now', 'Waiting', 'Problems', 'Quick help', 'Run now', 'Try again', 'Open the output', 'Made by you', 'Made by an agent', 'Queue start', 'Queue stop', 'Queue reset', 'See the queue', 'State unknown: the hypervisor did not answer', 'Notices', 'Tools', 'New tab', 'Create', ...N.HELP.flat()];
   const missing = phrases.filter((p) => !P[p]);
   assert.deepEqual(missing, []);
 });
