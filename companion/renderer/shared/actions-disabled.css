@@ -1,0 +1,30 @@
+/* GitHub Actions disabled: a drumroll that speeds up into a cymbal crash, then a glass card with the
+   account that stays until dismissed (actions-disabled.js). With motion stopped the card shows at once
+   beside a still drum. */
+.ad-scrim { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, #0b0820 78%, transparent); backdrop-filter: blur(14px) saturate(1.4); }
+.ad-roll { display: flex; flex-direction: column; align-items: center; gap: 18px; color: #fff; }
+.ad-drum { width: 132px; height: 132px; border-radius: 66px; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--md-sys-color-primary) 70%, #fff), var(--md-sys-color-primary)); box-shadow: 0 0 0 10px color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent), 0 30px 80px rgb(0 0 0 / .5); }
+.ad-drum .ms { font-size: 64px; color: #fff; }
+.ad-sticks { display: flex; gap: 48px; margin-top: -150px; height: 40px; }
+.ad-sticks i { width: 10px; height: 64px; border-radius: 5px; background: #f4e7c8; transform-origin: bottom center; }
+.ad-wait { margin: 0; font: 700 24px/1.3 var(--body, system-ui); }
+.ad-card { display: none; width: min(720px, 100%); box-sizing: border-box; padding: 32px; border-radius: 32px; flex-direction: column; gap: 16px; color: var(--ink, #1d1b20); background: var(--glass-raised, var(--md-sys-color-surface)); backdrop-filter: var(--glass-blur, blur(28px)); box-shadow: inset 0 1px 0 var(--glass-edge, #fff), 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent), 0 40px 120px rgb(0 0 0 / .45); outline: none; }
+.ad-revealed .ad-card { display: flex; }
+.ad-revealed .ad-roll { display: none; }
+.ad-still .ad-roll { display: none; }
+.ad-eyebrow { font: 700 13px/1 var(--body, system-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--md-sys-color-error); }
+.ad-card h2 { margin: 0; font: 800 40px/1.1 var(--body, system-ui); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.ad-facts { display: flex; flex-wrap: wrap; gap: 12px; }
+.ad-facts > div { flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 18px; background: var(--glass-off, var(--md-sys-color-surface-container)); }
+.ad-msg { margin: 0; padding: 14px 16px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--md-sys-color-surface-container-highest); }
+.ad-acts { flex-wrap: wrap; gap: 10px; }
+:root:not([data-motion="off"]):not([data-reduce-motion="true"]):not([data-adhd-low-stimulation="on"]) .ad-scrim:not(.ad-revealed) .ad-sticks i:first-child { animation: ad-hit 2.4s cubic-bezier(.5, 0, 1, .5) forwards; }
+:root:not([data-motion="off"]):not([data-reduce-motion="true"]):not([data-adhd-low-stimulation="on"]) .ad-scrim:not(.ad-revealed) .ad-sticks i:last-child { animation: ad-hit 2.4s cubic-bezier(.5, 0, 1, .5) .06s forwards; }
+:root:not([data-motion="off"]):not([data-reduce-motion="true"]):not([data-adhd-low-stimulation="on"]) .ad-scrim:not(.ad-revealed) .ad-drum { animation: ad-shake 2.4s ease-in forwards; }
+:root:not([data-motion="off"]):not([data-reduce-motion="true"]):not([data-adhd-low-stimulation="on"]) .ad-revealed .ad-card { animation: ad-crash .5s cubic-bezier(.05, .7, .1, 1); }
+/* The hits speed up: twelve strikes whose spacing shrinks toward the crash. */
+@keyframes ad-hit { 0%, 16%, 30%, 42%, 52%, 61%, 69%, 76%, 82%, 87%, 91%, 95% { transform: rotate(-28deg); } 8%, 23%, 36%, 47%, 57%, 65%, 73%, 79%, 85%, 89%, 93%, 97% { transform: rotate(6deg); } 100% { transform: rotate(-40deg); } }
+@keyframes ad-shake { 0% { transform: scale(1); } 85% { transform: scale(1.06) rotate(-1deg); } 92% { transform: scale(1.3); filter: brightness(1.8); } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes ad-crash { from { transform: scale(.82); opacity: 0; box-shadow: 0 0 0 40px color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .ad-scrim *, .ad-card { animation: none !important; } }
+@media (forced-colors: active) { .ad-card { border: 2px solid CanvasText; } }

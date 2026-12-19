@@ -561,6 +561,14 @@ Status: **In progress**.
 
 ## Safety and confirmation
 
+### GitHub Actions disabled reveal
+
+When GitHub answers that Actions is disabled for a user, organization or repository, every desktop
+app plays a drumroll into a cymbal crash and reveals the account, scope, GitHub's message and how to
+fix it on a card that stays until dismissed. Tokens never reach it; motion off skips the drumroll.
+
+Status: **In progress**. [Full article](actions-disabled-reveal.md).
+
 ### Safe confirmation for destructive actions
 
 Every action that loses work asks for two keys. In the apps, destroy, reset, stop, a fresh build

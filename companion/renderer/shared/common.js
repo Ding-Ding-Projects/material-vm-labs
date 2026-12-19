@@ -168,6 +168,7 @@
 
   let toastTimer = null;
   function toast(msg, category) {
+    if (category === 'error' && window.MVLActionsDisabled) window.MVLActionsDisabled.check(String(msg), '', { doing: String(msg).split(':')[0] });
     let t = document.getElementById('toast');
     if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); }
     // A modal dialog sits in the top layer, so the toast goes inside the topmost open one to stay visible.

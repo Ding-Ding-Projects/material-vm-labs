@@ -57,6 +57,8 @@
 
   // ---------- centre ----------
   function push(n) {
+    // GitHub Actions switched off for an account gets its own reveal (actions-disabled.js), as well as this entry.
+    if (n && n.kind === 'error' && window.MVLActionsDisabled) window.MVLActionsDisabled.check(String(n.title || '') + '\n' + String(n.body || ''), '', { doing: n.title });
     const item = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: n.kind || 'info', title: String(n.title || ''), body: String(n.body || ''), at: new Date().toISOString(), read: false };
     if (n.housekeeping) {
       item.housekeeping = true;
@@ -116,6 +118,7 @@ ${items.length ? `<ul class="notify-list">${items.map((i) => `<li class="notify-
     if (lastFocus && lastFocus.isConnected) lastFocus.focus();
   }
   function takeover(kind, d) {
+    if (kind === 'failure' && d && window.MVLActionsDisabled) window.MVLActionsDisabled.check([d.title, d.error, ...(Array.isArray(d.lines) ? d.lines : [])].filter(Boolean).join('\n'), [d.command, d.where].filter(Boolean).join(' '), { doing: d.what || d.title, onRetry: d.onRetry });
     if (!prefs.takeovers) return push({ kind: kind === 'success' ? 'success' : 'error', title: d.title, body: [d.command, d.code != null ? 'exit code ' + d.code : '', d.ms != null ? fmtTime(d.ms) : ''].filter(Boolean).join(' · ') });
     lastFocus = document.activeElement;
     const el = document.createElement('div');
