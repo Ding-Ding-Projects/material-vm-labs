@@ -115,7 +115,7 @@
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'iconbtn tools-rail'; b.setAttribute('aria-label', 'Tools'); b.title = 'Tools (Ctrl+Shift+T)';
     b.setAttribute('aria-keyshortcuts', 'Control+Shift+T');
-    b.innerHTML = ic('handyman');
+    b.innerHTML = ic('handyman') + '<span class="rail-lbl" aria-hidden="true">Tools</span>';
     b.addEventListener('click', () => open());
     return b;
   }

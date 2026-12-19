@@ -36,9 +36,11 @@
 <div class="shell">
   <nav class="rail" aria-label="Material VM Labs" data-layout-floating="phone">
     <button type="button" class="mark" id="railCreate" aria-label="Create machine" title="Create machine"><span class="ms lg" data-icon="add" aria-hidden="true"></span></button>
+    <span class="rail-lbl mark-lbl" aria-hidden="true">Create</span>
     <div class="gauge" id="gauge" role="img" aria-label="Machines: loading"></div>
+    <span class="rail-lbl gauge-lbl" id="gaugeLbl" aria-hidden="true"></span>
     <div class="cells" role="tablist" aria-orientation="vertical" aria-label="Sections" id="tabs"></div>
-    <button type="button" class="tabnew" id="tabNew" aria-label="New tab" title="New tab: every page and machine (Ctrl+T)"><span class="ms" data-icon="add" aria-hidden="true"></span></button>
+    <button type="button" class="tabnew" id="tabNew" aria-label="New tab" title="New tab: every page and machine (Ctrl+T)"><span class="ms" data-icon="tab" aria-hidden="true"></span><span class="rail-lbl" aria-hidden="true">New tab</span></button>
     <span class="rail-grow"></span>
     <span class="hvchip" id="hvchip" role="status">Checking the hypervisor&hellip;</span>
   </nav>
@@ -95,6 +97,8 @@
 <script src="dc-wizard.js"></script>
 <script src="domain-lab.js"></script>
 <script src="operations.js"></script>
+<script src="../shared/queue.js"></script>
+<script src="now.js"></script>
 <script src="media-view.js"></script>
 <script src="app.js"></script>
 <script src="../shared/tour.js" data-app="manager"></script>

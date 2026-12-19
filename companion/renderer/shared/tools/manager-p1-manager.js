@@ -83,9 +83,12 @@
       let row = d.P.machines.querySelector('.p1-selrow');
       if (!row) {
         row = root.document.createElement('div'); row.className = 'p1-selrow';
-        row.innerHTML = '<button type="button" class="btn sm light" data-p1sel="shown"></button><span class="small">Tick machines to act on several at once. Shift-click selects a range; Ctrl+A selects every shown machine; Escape clears.</span>';
+        row.innerHTML = '<button type="button" class="btn sm light" data-p1sel="shown"></button><button type="button" class="iconbtn p1-selhelp" aria-expanded="false" aria-controls="p1SelHelp" aria-label="How selecting works" title="How selecting works">' + (root.MVLIcon ? root.MVLIcon.html('info') : 'i') + '</button><span class="small" id="p1SelHelp" hidden>Tick machines to act on several at once. Shift-click selects a range; Ctrl+A selects every shown machine; Escape clears.</span>';
         const cards = d.P.machines.querySelector('#gCards'); cards.before(row);
         row.querySelector('[data-p1sel]').addEventListener('click', () => sel.add(order()));
+        // The selection help stays one press away instead of sitting above the cards all the time.
+        const help = row.querySelector('.p1-selhelp'), helpText = row.querySelector('#p1SelHelp');
+        help.addEventListener('click', () => { const open = helpText.hidden; helpText.hidden = !open; help.setAttribute('aria-expanded', String(open)); });
       }
       syncCards();
     }

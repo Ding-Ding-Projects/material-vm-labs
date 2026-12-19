@@ -18,3 +18,15 @@
 @media (max-width: 720px) {
   .rail .tabnew { width: 48px; height: 48px; }
 }
+
+/* Words under every rail control that is not a page tab (Create, New tab, Notices, Tools and the
+   machine dots), so no rail icon has to be guessed. Screen readers already get the button's own
+   name, so these words are aria-hidden. At phone width the rail is a bottom bar and they hide. */
+.rail-lbl { display: none; }
+.rail .rail-lbl { display: block; font: 600 11px/14px var(--body, system-ui); color: var(--ink2, currentColor); text-align: center; max-width: 88px; overflow-wrap: anywhere; pointer-events: none; }
+.rail .mark-lbl { margin-top: -4px; }
+.rail .gauge-lbl { margin-top: -4px; color: var(--mute, currentColor); }
+.rail :is(.tabnew, .notify-bell, .tools-rail):has(.rail-lbl) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: auto; min-height: 48px; padding: 6px 4px; }
+.rail .tabnew:has(.rail-lbl) { width: 72px; }
+.rail .tab[data-emoji-tab] .lbl { font-size: 26px; line-height: 36px; height: 36px; font-weight: 400; }
+@media (max-width: 720px) { .rail .rail-lbl { display: none; } .rail .tab[data-emoji-tab] .lbl { font-size: 22px; } }

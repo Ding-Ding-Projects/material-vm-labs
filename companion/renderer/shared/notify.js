@@ -72,7 +72,7 @@
   function bell() {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'iconbtn notify-bell'; b.setAttribute('aria-haspopup', 'dialog');
-    const draw = () => { const n = unread(); b.setAttribute('aria-label', n ? `Notifications, ${n} unread` : 'Notifications'); b.title = b.getAttribute('aria-label'); b.innerHTML = window.MVLIcon.html('notifications') + (n ? `<span class="notify-badge" aria-hidden="true">${n > 99 ? '99+' : n}</span>` : ''); };
+    const draw = () => { const n = unread(); b.setAttribute('aria-label', n ? `Notifications, ${n} unread` : 'Notifications'); b.title = b.getAttribute('aria-label'); b.innerHTML = window.MVLIcon.html('notifications') + '<span class="rail-lbl" aria-hidden="true">Notices</span>' + (n ? `<span class="notify-badge" aria-hidden="true">${n > 99 ? '99+' : n}</span>` : ''); };
     listeners.add(draw); draw();
     b.addEventListener('click', openCentre);
     return b;

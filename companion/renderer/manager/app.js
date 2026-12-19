@@ -10,9 +10,11 @@
     settings: null, machines: null, metas: {}, receipts: [], media: null, hv: null, vbox: null,
     tab: 'machines', machineTabs: [], jobs: new Map(), filter: 'all', loadError: '', busy: new Set(), recovered: []
   };
-  const SECTIONS = [['machines', 'Machines'], ['runner', 'Runners'], ['receipts', 'Receipts'], ['media', 'Media'], ['build', 'Build'], ['docs', 'Docs'], ['settings', 'Settings']];
+  const SECTIONS = [['machines', 'Machines'], ['runner', 'Runners'], ['receipts', 'Receipts'], ['media', 'Media'], ['build', 'Build'], ['docs', 'Docs'], ['now', '🐤'], ['settings', 'Settings']];
   // Material Symbols names (shared/icons.css), as on the IconSet design board.
-  const ICONS = { machines: 'computer', runner: 'directions_run', receipts: 'receipt_long', media: 'album', build: 'construction', docs: 'menu_book', settings: 'settings', machine: 'computer' };
+  const ICONS = { machines: 'computer', runner: 'directions_run', receipts: 'receipt_long', media: 'album', build: 'construction', docs: 'menu_book', settings: 'settings', machine: 'computer', now: '' };
+  // Tab tooltips where the label alone is not words (the 🐤 page's label is only the emoji).
+  const TAB_TITLE = { now: '🐤 What the app is doing right now' };
   const PAL_ICON = 'keyboard_command_key';
   // System badges: shapes, never vendor logos.
   const OS_ICON = { windows: 'grid_view', linux: 'terminal', duty: 'bolt', dc: 'dns', ubuntu: 'terminal', desktop: 'desktop_mac', debian: 'deployed_code' };
@@ -31,7 +33,7 @@
   const RDP_ICON = 'desktop_windows';
   const EXPORT_ICON = 'download';
   const icon = (name, opts) => window.MVLIcon.html(name, opts);
-  const OWNERS = { you: 'You', agent: 'Claude' };
+  const OWNERS = { you: 'Made by you', agent: 'Made by an agent' };
   const WHO_NOTE = {
     you: 'Setup and the sign-in assist open at your first sign-in. You type your own password; nothing is stored by the tooling.',
     agent: 'No Setup and no sign-in at first logon. Tools and sharing are off unless you switch them on.'
@@ -48,6 +50,8 @@
 
   let gh = null; // the self-hosted runner assist, created below once the helpers exist
   let p1 = null; // exports, bulk actions and settings history (shared/tools/manager-p1-*.js), created below
+  let queue = null; // queue it instead of making you wait (shared/queue.js), created below
+  let nowReady = false; // the 🐤 page (now.js), set up below
   const panels = $('#panels');
   const mk = (id, cls) => { const d = document.createElement('section'); d.id = 'panel-' + id; d.className = 'page'; d.setAttribute('role', 'tabpanel'); d.hidden = true; if (cls) d.classList.add(cls); panels.append(d); return d; };
   const P = {};
@@ -173,13 +177,13 @@
     const log = $('.log', card), st = $('[data-st]', card), bar = $('.bar', card), tm = $('[data-tm]', card);
     const t0 = Date.now();
     const timer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); tm.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 500);
-    const activity = { log, card, view, count: 0, op, serverJob: null, hold: opts.hold || null };
+    const activity = { log, card, view, count: 0, op, title, params, opts, serverJob: null, hold: opts.hold || null };
     state.jobs.set(id, activity);
     $('[data-cancel]', card).addEventListener('click', () => { api.cancel(id); st.textContent = 'Cancelling'; st.className = 'chipst amber'; });
     $('[data-close]', card).addEventListener('click', () => card.remove());
     const holdKey = opts.hold || null;
     if (holdKey) state.busy.add(holdKey);
-    renderAll(true);
+    renderAll(true); renderNow();
     return cli(op, params, id, title).then(async (r) => {
       clearInterval(timer);
       state.jobs.delete(id); actSync();
@@ -207,6 +211,9 @@
       if (lifecycle) await lifecycle.beforeRefresh(op, params);
       await refreshMachines();
       if (lifecycle) lifecycle.afterRefresh(op, params);
+      if (!r.ok && !r.cancelled) addProblem(activity, r, card);
+      if (holdKey && queue) await Promise.resolve(queue.release(holdKey, !!r.ok)).catch((e) => toast('A queued action could not start: ' + (e && e.message || e), 'error'));
+      renderNow();
       if (op === 'dc' && !r.ok && !r.cancelled) await addServerRecovery(activity, params.name);
       // Wait for the follow-up refresh, so whoever awaits the job redraws from fresh state.
       if (opts.after) { try { await opts.after(r); } catch { /* a failed refresh never changes the job's result */ } }
@@ -282,7 +289,7 @@
     const items = tabItems();
     if (!items.some((t) => t.id === state.tab)) state.tab = items.length ? items[0].id : '';
     tabsEl.setAttribute('aria-orientation', narrow.matches ? 'horizontal' : 'vertical');
-    tabsEl.innerHTML = items.map((t) => `<button type="button" class="tab" role="tab" id="tab-${esc(t.id)}" data-tab="${esc(t.id)}" aria-controls="panel-${esc(t.id.startsWith('m:') ? 'm-' + key(t.id.slice(2)) : t.id)}" title="${esc(t.label)}" aria-selected="${state.tab === t.id}" ${state.tab === t.id ? 'aria-current="page"' : ''} tabindex="${state.tab === t.id ? 0 : -1}">${icon(t.ic)}<span class="lbl">${esc(t.label)}</span><span class="x" data-close-tab="${esc(t.id)}" role="button" aria-label="Close the ${esc(t.label)} tab" title="Close tab (Delete)" tabindex="-1">${window.MVLIcon.html('close')}</span></button>`).join('');
+    tabsEl.innerHTML = items.map((t) => `<button type="button" class="tab" role="tab" id="tab-${esc(t.id)}" data-tab="${esc(t.id)}" aria-controls="panel-${esc(t.id.startsWith('m:') ? 'm-' + key(t.id.slice(2)) : t.id)}" title="${esc(TAB_TITLE[t.id] || t.label)}" aria-selected="${state.tab === t.id}" ${state.tab === t.id ? 'aria-current="page"' : ''} tabindex="${state.tab === t.id ? 0 : -1}"${t.id === 'now' ? ' data-emoji-tab' : ''}>${t.ic ? icon(t.ic) : ''}<span class="lbl">${esc(t.label)}</span><span class="x" data-close-tab="${esc(t.id)}" role="button" aria-label="Close the ${esc(t.label)} tab" title="Close tab (Delete)" tabindex="-1">${window.MVLIcon.html('close')}</span></button>`).join('');
     if (workspace) {
       noTabs.hidden = !!workspace.api.panels.length;
     } else {
@@ -321,6 +328,7 @@
     const t = $('#tab-' + CSS.escape(id)); if (t && t.scrollIntoView) t.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     if (id === 'receipts') refreshReceipts(); if (id === 'media') refreshMedia();
     if (id === 'runner' && gh) gh.show();
+    if (id === 'now') renderNow(true);
   }
   function closeTab(id, keepFocus) {
     if (workspace?.dock.locks.isLocked(id)) return;
@@ -343,7 +351,7 @@
     window.MVLTabs.catalog({
       title: 'New tab',
       items: () => [
-        ...SECTIONS.map(([id, l]) => ({ id, label: l, group: 'Pages', icon: icon(ICONS[id]), closed: !tabStore.isOpen(id), state: tabStore.isOpen(id) ? 'Open' : 'Closed' })),
+        ...SECTIONS.map(([id, l]) => ({ id, label: TAB_TITLE[id] || l, group: 'Pages', icon: ICONS[id] ? icon(ICONS[id]) : '', closed: !tabStore.isOpen(id), state: tabStore.isOpen(id) ? 'Open' : 'Closed' })),
         ...extra,
         ...(state.machines || []).map((m) => { const open = state.machineTabs.some((n) => key(n) === key(m.Name)); return { id: 'm:' + m.Name, label: m.Name, group: 'Machines', icon: icon(ICONS.machine), state: open ? 'Open' : 'No tab' }; })
       ],
@@ -437,7 +445,7 @@
   // Machine summary in the navigation rail: one cell per machine, running, idle, or on runner duty.
   function updateGauge() {
     const g = $('#gauge'), ms = state.machines;
-    if (ms === null) { g.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i>'; g.setAttribute('aria-label', 'Machines: loading'); return; }
+    if (ms === null) { g.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i>'; g.setAttribute('aria-label', 'Machines: loading'); const gl = $('#gaugeLbl'); if (gl) gl.textContent = 'Loading'; return; }
     const kind = (m) => (Number(m.Runners) > 0 ? 'duty' : m.Power === 'running' ? 'run' : 'idle');
     const order = { run: 0, idle: 1, duty: 2 };
     const ks = ms.map(kind).sort((a, b) => order[a] - order[b]).slice(0, 12);
@@ -445,6 +453,8 @@
     g.innerHTML = cells.map((c) => `<i class="${c}"></i>`).join('');
     const n = (k) => ms.filter((m) => kind(m) === k).length;
     g.setAttribute('aria-label', ms.length ? `Machines: ${n('run')} running, ${n('idle')} idle, ${n('duty')} hosting a runner` : 'Machines: none yet');
+    // The dots get words under them: how many machines are on, so the gauge never needs guessing.
+    const gl = $('#gaugeLbl'); if (gl) gl.textContent = ms.length ? `${n('run')} of ${ms.length} on` : 'No machines';
   }
   function renderRecovered() {
     const box = $('#gRecov', P.machines), list = state.recovered;
@@ -489,7 +499,7 @@
     err.innerHTML = state.loadError ? `<div class="errbox" role="alert">${esc(state.loadError)}</div>` : '';
     if (ms === null) { lastEl.textContent = ''; cards.innerHTML = '<div class="empty" data-glyph="load"><h2>Loading machines</h2><p>' + emptyText('Asking the CLI for every lab machine...') + '</p></div>'; return; }
     const last = state.receipts.find((x) => x.kind !== 'install' && x.verdict);
-    lastEl.innerHTML = last ? '<span>Last fresh build</span>: <span>' + esc(last.verdict) + '</span>' : '<span>No fresh build yet</span>';
+    lastEl.innerHTML = last ? '<span>Last fresh build</span>: <span>' + esc(last.verdict) + '</span>' : '';
     lastEl.className = 'mnote' + (last ? (last.verdict === 'passed' ? ' ok' : ' bad') : '');
     if (machineSearch.invalid()) { cards.innerHTML = '<div class="errbox">That regex pattern is not valid, so nothing was filtered.</div>'; return; }
     const list = visibleMachines();
@@ -505,12 +515,12 @@
       const ready = m.Status === 'ready'; const on = m.Power === 'running';
       const os = p.duty ? 'duty' : isLinux(m) ? 'linux' : 'windows'; const osv = p.duty ? '' : osVariant(m, role);
       const nm = esc(m.Name);
-      const ip = on && m.IP ? `<span class="ip mono">${esc(m.IP)}</span><button type="button" class="iconbtn" data-act="copy" data-n="${nm}" aria-label="Copy the IP address of ${nm}" title="Copy the IP address">${icon(COPY_ICON)}</button>` : `<span class="ip off">${on ? 'Waiting for an address' : 'Off, no address'}</span>`;
+      const ip = on && m.IP ? `<span class="ip mono">${esc(m.IP)}</span><button type="button" class="iconbtn" data-act="copy" data-n="${nm}" aria-label="Copy the IP address of ${nm}" title="Copy the IP address">${icon(COPY_ICON)}</button>` : `<span class="ip off">${on ? 'Waiting for an address' : /^(unavailable|unknown)$/.test(String(m.Power)) ? 'State unknown: the hypervisor did not answer' : 'Off, no address'}</span>`;
       const net = m.Network ? `<span class="tag">${esc(m.Network === 'hostonly' ? 'Host-only' : m.Network === 'nat' ? 'NAT' : m.Network.replace(/^./, (c) => c.toUpperCase()))}</span>` : '';
       const rdp = on && m.IP ? `<span class="split mc-main"><button type="button" class="btn primary sm" data-act="rdp" data-n="${nm}">${icon(isLinux(m) ? 'terminal' : RDP_ICON)}${isLinux(m) ? 'SSH' : 'Remote Desktop'}</button><button type="button" class="btn primary sm" data-act="more" data-n="${nm}" aria-haspopup="menu" aria-label="More actions for ${nm}" title="More actions">${icon(CHEV_ICON)}</button></span>` : '';
       // One action bar: every secondary action is the same text button; the single filled action
       // (Remote Desktop or SSH when running, Start when off) sits at the end.
-      const power = `<button type="button" class="${on ? 'btn t' : 'btn primary sm mc-main'}" data-act="power" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>${icon(on ? 'stop' : 'play_arrow')}${on ? 'Stop' : 'Start'}</button>`;
+      const power = busy && ready ? `<button type="button" class="btn sm mc-main mc-queue" data-act="queue-power" data-n="${nm}" title="Runs after ${esc(busyTitle(m.Name))}">${icon('hourglass_empty')}${on ? 'Queue stop' : 'Queue start'}</button>` : `<button type="button" class="${on ? 'btn t' : 'btn primary sm mc-main'}" data-act="power" data-n="${nm}" ${!ready ? 'disabled' : ''}>${icon(on ? 'stop' : 'play_arrow')}${on ? 'Stop' : 'Start'}</button>`;
       const site = role === 'child' && m.Joined && !m.ConfigMgrClient && (state.machines || []).some((d) => key(d.Name) === key(m.Parent) && (d.Roles || []).includes('configmgr'));
       const treeActs = site ? `<button type="button" class="btn t" data-act="client" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>Install client</button>` : role === 'parent' ? `<button type="button" class="btn t" data-act="member" data-n="${nm}" ${!ready ? 'disabled' : ''}>Add sub machine</button><button type="button" class="btn t" data-act="users" data-n="${nm}" ${!ready ? 'disabled' : ''}>Users</button><button type="button" class="btn t" data-act="roles" data-n="${nm}" ${!ready ? 'disabled' : ''}>Roles</button>` : '';
       const roleChips = role === 'parent' ? (m.Roles || []).map((r) => `<span class="chip"><i class="on"></i>${r === 'configmgr' ? 'Configuration Manager' : r === 'exchange' ? 'Exchange Server' : esc(r)}</span>`).join('') : '';
@@ -525,10 +535,10 @@
       const failBox = failed ? `<div class="mc-fail" role="status">${icon('error')}<span>This machine stopped before it was ready. Open it for its details; Scrap removes it.</span></div>` : '';
       return `<article class="mcard is-${kind}${role ? ' mt-' + role : ''}" aria-label="${nm}"${seen.has(key(m.Name)) ? ' data-seen' : ''}><div class="mc-top">${p1 ? p1.cardCheck(m.Name) : ''}<span class="osb ${os} ${osv}" aria-hidden="true">${icon(OS_ICON[osv] || OS_ICON[os])}<i class="osb-dot${busy || creating ? ' busy' : failed ? ' bad' : on ? ' on' : ''}"></i></span><div class="mc-id"><button type="button" class="mname" data-act="open" data-n="${nm}" title="Open ${nm}">${nm}</button><span class="mc-sub"><span class="small" title="${esc(sub)}">${esc(sub)}</span></span></div><span class="pill ${p.pill[1]}">${on || busy ? '<i class="dot" aria-hidden="true"></i>' : ''}${esc(p.pill[0])}</span></div>
 <div class="ipbox">${ip}${net}</div>
-${working}${failBox}
+${working}${queuedBox(m.Name)}${failBox}
 <div class="mc-facts"><span class="mc-last ${lc}">${esc(ll)}</span>${spec ? `<span class="spec">${esc(spec)}</span>` : ''}${hv && (meta.hypervisorVersion || meta.secureBoot) ? `<span class="mc-hv">${esc(hv)}</span>` : ''}</div>
 <div class="chips" aria-label="Owner and shared folder">${chipsFor(m)}${roleChips}${kidChips}</div>
-<div class="mc-acts"><button type="button" class="btn t" data-act="open" data-n="${nm}">${icon('open_in_new')}Open</button>${on ? power : ''}<button type="button" class="btn t" data-act="reset" data-n="${nm}" ${!ready || busy ? 'disabled' : ''}>${icon('restart_alt')}Reset</button>${shareOf(m) ? `<button type="button" class="btn t" data-act="share" data-n="${nm}">Shared folder</button>` : ''}${isLinux(m) ? '' : `<button type="button" class="btn t" data-act="fresh" data-n="${nm}">${icon('rocket_launch')}Fresh build</button>`}${treeActs}<span class="grow"></span><span class="mc-end">${on ? rdp : power}<button type="button" class="iconbtn mc-more" data-act="more" data-n="${nm}" aria-haspopup="menu" aria-label="More options for ${nm}" title="More options">${icon(MORE_ICON)}</button></span></div></article>`;
+<div class="mc-acts"><button type="button" class="btn t" data-act="open" data-n="${nm}">${icon('open_in_new')}Open</button>${on ? power : ''}${busy && ready ? `<button type="button" class="btn t" data-act="queue-reset" data-n="${nm}" title="Runs after ${esc(busyTitle(m.Name))}">${icon('hourglass_empty')}Queue reset</button>` : `<button type="button" class="btn t" data-act="reset" data-n="${nm}" ${!ready ? 'disabled' : ''}>${icon('restart_alt')}Reset</button>`}${shareOf(m) ? `<button type="button" class="btn t" data-act="share" data-n="${nm}">Shared folder</button>` : ''}${isLinux(m) ? '' : `<button type="button" class="btn t" data-act="fresh" data-n="${nm}">${icon('rocket_launch')}Fresh build</button>`}${treeActs}<span class="grow"></span><span class="mc-end">${on ? rdp : power}<button type="button" class="iconbtn mc-more" data-act="more" data-n="${nm}" aria-haspopup="menu" aria-label="More options for ${nm}" title="More options">${icon(MORE_ICON)}</button></span></div></article>`;
     };
     const dcs = list.filter((m) => m.Role === 'domain-controller');
     const kidsOf = (dc) => (state.machines || []).filter((k) => k.Parent && key(k.Parent) === key(dc.Name) && list.includes(k));
@@ -561,13 +571,108 @@ ${working}${failBox}
       return b.dataset.act === 'member' ? window.MVLDomainLab.openMember(ctx, n) : window.MVLDomainLab.openUsers(ctx, n);
     }
     if (b.dataset.act === 'client') { startJob(`Install the Configuration Manager client on ${n} (about 20 minutes)`, 'client', { name: n }, { okText: `${n} is managed by Configuration Manager, with Software Center.` }); return; }
+    if (b.dataset.act === 'queue-power' || b.dataset.act === 'queue-reset') return queueAction(b.dataset.act.slice(6), n);
+    if (b.dataset.act === 'open-now') return selectTab('now');
+    if (b.dataset.act === 'unqueue') { if (queue && queue.cancel(b.dataset.q)) toast('Removed from the queue'); return; }
     if (b.dataset.act === 'fresh') { openMachine(n); const el = machineUI[key(n)]; if (el) el.repo.focus(); return; }
     return machineAction(b.dataset.act, n);
   });
 
+
+  // ---------- Queue it instead of making you wait ----------
+  // A machine busy with one job keeps its Start, Stop and Reset: they become Queue buttons that name the
+  // job they wait for. Risky actions are confirmed when they are queued; the queued job starts by itself.
+  const busyJob = (name) => [...state.jobs.values()].find((j) => j.hold === key(name));
+  const busyTitle = (name) => { const j = busyJob(name); return j ? j.title : 'the job running on ' + name; };
+  const QUEUE_RUN = {
+    start: (name) => startJob(`Start ${name}`, 'start', { name }, { hold: key(name) }),
+    stop: (name) => startJob(`Stop ${name}`, 'stop', { name }, { hold: key(name) }),
+    reset: (name) => startJob(`Reset ${name}`, 'reset', { name }, { hold: key(name) })
+  };
+  if (window.MVLQueue) {
+    queue = window.MVLQueue.create({ storageKey: 'mvl.manager.queue', resolve: (a) => (a && QUEUE_RUN[a.op] && NAME_RE.test(a.name) ? () => QUEUE_RUN[a.op](a.name) : null) });
+    queue.onChange(() => { renderMachines(); renderNow(); });
+  }
+  function queuedBox(name) {
+    if (!queue) return '';
+    const items = queue.forHold(key(name)); if (!items.length) return '';
+    return items.map((q, i) => `<div class="mc-queued${q.state === 'paused' ? ' paused' : ''}" role="status"><span><strong>${q.state === 'paused' ? 'Paused' : 'Queued'}:</strong> ${esc(q.title)} ${q.state === 'paused' ? '· ' + esc(q.reason) : 'runs after ' + esc(q.blockerTitle) + ' · ' + window.MVLQueue.ordinal(i + 1)}</span><button type="button" class="btn light sm" data-act="open-now" data-n="${esc(name)}">See the queue</button><button type="button" class="btn light sm" data-act="unqueue" data-q="${esc(q.id)}" data-n="${esc(name)}">Cancel</button></div>`).join('');
+  }
+  async function queueAction(act, name) {
+    const m = (state.machines || []).find((x) => key(x.Name) === key(name)); if (!m || !queue) return;
+    const blocker = busyJob(name);
+    const blockerTitle = blocker ? blocker.title : 'the job running on ' + name;
+    let op = act;
+    if (act === 'power') op = m.Power === 'running' ? 'stop' : 'start';
+    // Confirmation is asked now, at queue time, so the queued action never stops to ask later.
+    if (op === 'stop' && !(await superConfirm({ action: `Queue: stop ${name}`, affected: `After ${blockerTitle} ends, ${name} is asked to shut down; after 5 minutes it is powered off. Anything not saved inside it is lost.` }))) return;
+    if (op === 'reset' && !(await superConfirm({ action: `Queue: reset ${name} to its clean baseline`, affected: `After ${blockerTitle} ends, everything done inside ${name} since the clean baseline is discarded. This cannot be undone.` }))) return;
+    const title = `${op === 'start' ? 'Start' : op === 'stop' ? 'Stop' : 'Reset'} ${name}`;
+    const blockerAction = blocker && QUEUE_RUN[blocker.op] ? { op: blocker.op, name } : null;
+    try {
+      queue.add({ title, hold: key(name), blockerTitle, action: { op, name }, blocker: blockerAction });
+      toast(`${title} is queued. It runs after ${blockerTitle}.`);
+    } catch (e) { toast(String(e && e.message || e), 'error'); }
+  }
+
+  // ---------- 🐤: what the app is doing right now ----------
+  state.problems = [];
+  const problemRetry = new Map();
+  function addProblem(activity, r, card) {
+    const v = activity.view || {};
+    const failed = (v.steps || []).find((x) => x.state === 'bad') || (v.steps || []).filter((x) => x.state === 'run').pop();
+    const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const lines = (r.tail && r.tail.length ? r.tail : [...activity.log.querySelectorAll('div')].slice(-6).map((d) => d.textContent)).slice(-6).map((x) => String(x).slice(0, 300));
+    state.problems.unshift({ id, title: activity.title + ' failed', step: failed ? (v.total ? failed.n + '. ' : '') + failed.name : '', error: String(r.error || '').slice(0, 400), when: new Date().toLocaleString([], { hour12: false, month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }), lines, cardId: card.id });
+    if (activity.op !== 'dc') problemRetry.set(id, () => startJob(activity.title, activity.op, activity.params, activity.opts));
+    while (state.problems.length > 10) problemRetry.delete(state.problems.pop().id);
+  }
+  pageHead('now', 'What the app is doing right now', '🐤', null, null);
+  P.now.insertAdjacentHTML('beforeend', '<div id="nowBody"></div>');
+  let nowLast = '';
+  function nowData() {
+    const clock = window.MVLNow.clock;
+    const jobs = [...state.jobs.entries()].map(([id, j]) => {
+      const v = j.view || {};
+      return { id, title: j.title, where: (j.card.querySelector('[data-sub]') || {}).textContent || '',
+        steps: (v.steps || []).map((x) => ({ name: (v.total ? x.n + '. ' : '') + x.name, state: x.state, at: clock(x.start != null ? x.start : x.end) })) };
+    });
+    const problems = state.problems.map((p) => Object.assign({}, p, { canRetry: problemRetry.has(p.id), hasLog: !!document.getElementById(p.cardId) }));
+    return { jobs, queue: queue ? queue.list() : [], problems };
+  }
+  function renderNow(force) {
+    if (!nowReady || !window.MVLNow) return;
+    const body = $('#nowBody', P.now);
+    const html = window.MVLNow.html(nowData());
+    if (force || html !== nowLast) {
+      const open = [...body.querySelectorAll('details.now-help')].map((d) => d.open);
+      body.innerHTML = html; nowLast = html;
+      body.querySelectorAll('details.now-help').forEach((d, i) => { d.open = !!open[i]; });
+    }
+    for (const [id, j] of state.jobs) { const el = body.querySelector(`[data-now-job="${CSS.escape(id)}"] .now-el`); const tm = j.card.querySelector('[data-tm]'); if (el && tm) el.textContent = tm.textContent; }
+  }
+  setInterval(() => { if (!document.hidden && state.tab === 'now') renderNow(); }, 1000);
+  const showCard = (card) => { if (!card) return; opsHead.expand(); card.scrollIntoView({ block: 'center' }); const log = card.querySelector('.log'); if (log) log.focus(); };
+  P.now.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-now]'); if (!b) return;
+    const id = b.dataset.id, what = b.dataset.now;
+    if (what === 'log') { const j = state.jobs.get(id); if (j) showCard(j.card); return; }
+    if (what === 'stop') { const j = state.jobs.get(id); const c = j && j.card.querySelector('[data-cancel]'); if (c) c.click(); return; }
+    if (what === 'run' && queue) { const r = queue.runNow(id); if (r && r.catch) r.catch((err) => toast(String(err && err.message || err), 'error')); return; }
+    if (what === 'retry' && queue) { const r = queue.retry(id); if (r && r.catch) r.catch((err) => toast(String(err && err.message || err), 'error')); return; }
+    if (what === 'cancel' && queue) { queue.cancel(id); toast('Removed from the queue'); return; }
+    if (what === 'again') { const f = problemRetry.get(id); if (f) { state.problems = state.problems.filter((p) => p.id !== id); problemRetry.delete(id); f(); renderNow(); } return; }
+    if (what === 'plog') { const p = state.problems.find((x) => x.id === id); if (p) showCard(document.getElementById(p.cardId)); return; }
+    if (what === 'forget') { state.problems = state.problems.filter((p) => p.id !== id); problemRetry.delete(id); renderNow(); }
+  });
+  nowReady = true;
+  renderNow(true);
+  if (window.MVLPalette) window.MVLPalette.register({ title: '🐤 What the app is doing right now', hint: 'Running jobs, the queue, problems and quick help', keywords: ['now', 'running', 'queue', 'problems', 'help', 'status'], run: () => selectTab('now') });
+
   function isLinux(m) { return !!(m && m.OS && m.OS !== 'windows'); }
   async function machineAction(act, name) {
     const m = (state.machines || []).find((x) => key(x.Name) === key(name)); if (!m) return;
+    if ((act === 'power' || act === 'reset') && state.busy.has(key(name))) return queueAction(act, name);
     if (act === 'power') {
       if (m.Power === 'running') { if (!(await superConfirm({ action: `Stop ${name}`, affected: `${name} is asked to shut down; after 5 minutes it is powered off. Anything not saved inside it is lost.` }))) return; return startJob(`Stop ${name}`, 'stop', { name }, { hold: key(name) }); }
       return startJob(`Start ${name}`, 'start', { name }, { hold: key(name) });
@@ -796,8 +901,9 @@ ${working}${failBox}
     $('[data-d=share]', el).hidden = !shareOf(m);
     $('[data-ip]', el).textContent = on && m.IP ? m.IP : (on ? 'waiting for an address…' : 'off, no address');
     el.classList.toggle('is-run', on && !!m.IP); el.classList.toggle('is-off', !on);
-    const pw = $('[data-d=power]', el); pw.innerHTML = icon(on ? 'stop' : 'play_arrow') + (on ? 'Stop' : 'Start'); pw.disabled = !ready || busy;
-    $('[data-d=reset]', el).disabled = !ready || busy; $('[data-d=shot]', el).disabled = !on; $('[data-d=scrap]', el).disabled = busy;
+    const pw = $('[data-d=power]', el); pw.innerHTML = busy && ready ? icon('hourglass_empty') + (on ? 'Queue stop' : 'Queue start') : icon(on ? 'stop' : 'play_arrow') + (on ? 'Stop' : 'Start'); pw.disabled = !ready;
+    pw.title = busy && ready ? 'Runs after ' + busyTitle(name) : '';
+    const rsb = $('[data-d=reset]', el); rsb.disabled = !ready; rsb.innerHTML = icon(busy && ready ? 'hourglass_empty' : 'restart_alt') + (busy && ready ? 'Queue reset to baseline' : 'Reset to baseline'); rsb.title = busy && ready ? 'Runs after ' + busyTitle(name) : ''; $('[data-d=shot]', el).disabled = !on; $('[data-d=scrap]', el).disabled = busy;
     $('[data-d=rdp]', el).disabled = !(on && m.IP); $('[data-d=copy]', el).disabled = !(on && m.IP); $('[data-d=ip]', el).disabled = !on;
     $('[data-d="rdp"]', el).innerHTML = icon(isLinux(m) ? 'terminal' : 'desktop_windows') + (isLinux(m) ? 'SSH' : 'Remote Desktop');
     $('[data-rdphint]', el).textContent = isLinux(m) ? (on && m.IP ? 'Opens an SSH session with the key made for this machine.' : 'Start the machine to get an address.') : on && m.IP ? 'Opens Remote Desktop signed in with the credential saved for this address.' : 'Start the machine to get an address.';

@@ -477,6 +477,21 @@ Status: **In progress**. [Full article](live-charts.md).
 
 ## Navigation, search and commands
 
+### The 🐤 page
+
+A manager page, labelled only 🐤, that shows every running job with its steps and their times, the
+queue, the last failed jobs in plain words and quick help. Built in the manager.
+
+Status: **In progress**. [Full article](now-page.md).
+
+### Queue instead of wait
+
+A busy machine's Start, Stop and Reset become Queue buttons that name the job they wait for, are
+confirmed when queued and start by themselves; a failed blocker pauses them with Try again, Run now
+and Cancel. Built for manager machines.
+
+Status: **In progress**. [Full article](queue-instead-of-wait.md).
+
 ### Tabs
 
 The site opens every page as a tab on first visit, keeps closed tabs closed, and has "Open every

@@ -250,3 +250,42 @@ html[data-reduce-motion="true"] .mtree-kids::before, html[data-motion="off"] .mt
 .dcw .chipbtn:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
 .dcw-adv summary::before { content: '▸'; display: inline-block; margin-right: 8px; transition: transform var(--fade); }
 .dcw-adv[open] summary::before { transform: rotate(90deg); }
+
+/* ---------- 🐤: what the app is doing right now (now.js) ---------- */
+#panel-now .now-sum { margin: 0 0 16px; }
+.now-grid { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.now-col { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.now-col:first-child { flex: 999 1 520px; }
+.now-sec { display: flex; flex-direction: column; gap: 12px; border-radius: 28px; background: var(--glass-card, var(--md-sys-color-surface-container-low)); backdrop-filter: var(--glass-blur, none); box-shadow: inset 0 1px 0 var(--glass-edge, transparent), var(--glass-shadow, none); }
+.now-sec h2 { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 22px/28px var(--body, system-ui); }
+.now-count { margin-left: auto; min-width: 32px; height: 28px; padding: 0 10px; border-radius: 14px; display: inline-grid; place-items: center; font: 700 14px/1 var(--body, system-ui); background: var(--glass-tonal, var(--md-sys-color-secondary-container)); color: var(--glass-on-tonal, var(--md-sys-color-on-secondary-container)); }
+.now-empty { margin: 0; padding: 16px; border-radius: 20px; background: var(--glass-off, transparent); }
+.now-job { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border-radius: 22px; background: var(--glass-raised, var(--md-sys-color-surface)); box-shadow: inset 0 1px 0 var(--glass-edge-soft, transparent); }
+.now-jtop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.now-jt { flex: 1 1 200px; font-size: 17px; }
+.now-el { color: var(--mute, inherit); }
+.now-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.now-step { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; min-height: 32px; font-size: 14px; }
+.now-step .now-sw { color: var(--mute, inherit); font-size: 12px; }
+.now-step .now-st { color: var(--mute, inherit); font-size: 12px; }
+.now-step.st-ok > .ms { color: var(--ok, var(--md-sys-color-primary)); }
+.now-step.st-run > .ms { color: var(--busy, var(--md-sys-color-primary)); }
+.now-step.st-bad > .ms { color: var(--bad, var(--md-sys-color-error)); }
+.now-queue, .now-plist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.now-q { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px; background: var(--glass-raised, var(--md-sys-color-surface)); }
+.now-q.paused { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--md-sys-color-error) 45%, transparent); }
+.now-qn { width: 32px; height: 32px; border-radius: 16px; display: grid; place-items: center; font-weight: 700; background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); flex: none; }
+.now-qt { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.now-probs { background: color-mix(in srgb, var(--md-sys-color-error-container) 55%, var(--glass-card, var(--md-sys-color-surface))); }
+.now-p { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 20px; background: var(--glass-raised, var(--md-sys-color-surface)); }
+.now-tail { max-height: 140px; overflow: auto; margin: 0; font-size: 12px; white-space: pre-wrap; }
+.now-help { border-radius: 18px; padding: 12px 16px; background: var(--glass-raised, var(--md-sys-color-surface)); }
+.now-help summary { cursor: pointer; font-weight: 650; min-height: 28px; display: flex; align-items: center; }
+.now-help summary:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; border-radius: 8px; }
+.now-help p { margin: 8px 0 0; }
+
+/* ---------- Queue it instead of making you wait ---------- */
+.mc-queued { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 16px; font-size: 14px; background: color-mix(in srgb, var(--md-sys-color-tertiary-container) 80%, transparent); color: var(--md-sys-color-on-tertiary-container); backdrop-filter: var(--glass-blur, none); }
+.mc-queued > span { flex: 1 1 200px; min-width: 0; }
+.mc-queued.paused { background: color-mix(in srgb, var(--md-sys-color-error-container) 85%, transparent); color: var(--md-sys-color-on-error-container); }
+.mc-queue { border: 1.5px solid var(--md-sys-color-primary); background: var(--glass-raised, transparent); color: var(--md-sys-color-primary); }
