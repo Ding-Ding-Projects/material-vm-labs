@@ -10,12 +10,13 @@
 (function () {
   const api = () => window.mvlPathDrop || null;
   const T = (s) => (window.MVLI18n && window.MVLI18n.t ? window.MVLI18n.t(s) : s);
-  const CSS = `.pd-wrap{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}.pd-wrap>input{flex:1 1 220px;min-width:0}
-.pd-zone{flex:0 0 auto;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:2px dashed color-mix(in srgb,currentColor 35%,transparent);border-radius:12px;font-size:13px;cursor:copy;user-select:none;transition:transform .15s,background .15s,border-color .15s}
+  const CSS = `.pd-wrap{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}.pd-wrap>input,.pd-wrap>.gd-clearwrap{flex:1 1 220px;min-width:0}
+.pd-zone{flex:0 0 auto;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:2px dashed color-mix(in srgb,currentColor 35%,transparent);border-radius:12px;font-size:13px;cursor:copy;user-select:none;max-width:100%;min-width:0;box-sizing:border-box;transition:transform .15s,background .15s,border-color .15s}
 .pd-zone[data-state=over]{border-style:solid;border-color:var(--md-sys-color-primary,#0B7DA3);background:color-mix(in srgb,var(--md-sys-color-primary,#0B7DA3) 14%,transparent);transform:translateY(-2px)}
 .pd-zone[data-state=ok]{border-style:solid;border-color:#0f7f5a;background:rgba(15,127,90,.12)}
 .pd-zone[data-state=bad]{border-style:solid;border-color:#c2410c;background:rgba(194,65,12,.12)}
-.pd-zone .pd-ic{font-family:'Material Symbols Rounded';font-size:20px;line-height:1}
+.pd-zone .pd-ic{--ms-size:20px;flex:none;width:20px;height:20px;overflow:hidden}
+.pd-zone .pd-t{min-width:0;overflow-wrap:anywhere}
 @media (max-width:560px){.pd-zone{flex-basis:100%}}
 @media (prefers-reduced-motion: reduce){.pd-zone{transition:none}.pd-zone[data-state=over]{transform:none}}
 :root.reduce-motion .pd-zone,[data-motion=reduce] .pd-zone{transition:none;transform:none}`;
@@ -59,14 +60,17 @@
     zone.className = 'pd-zone';
     zone.setAttribute('data-path-drop-for', input.id || '');
     const idle = kind === 'file' ? 'Drop a file' : 'Drop a folder';
-    zone.innerHTML = `<span class="pd-ic" aria-hidden="true">${kind === 'file' ? 'upload_file' : 'drive_folder_upload'}</span><span class="pd-t"></span><span class="pd-live" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></span>`;
+    zone.innerHTML = `<span class="ms pd-ic" aria-hidden="true" data-icon="${kind === 'file' ? 'upload' : 'folder_open'}"></span><span class="pd-t"></span><span class="pd-live" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></span>`;
     const label = zone.querySelector('.pd-t'), live = zone.querySelector('.pd-live');
     const show = (state, text, say) => { zone.dataset.state = state; label.textContent = T(text); if (say) live.textContent = T(say); };
     show('idle', idle);
     zone.title = T(kind === 'file' ? 'Drop one file here to fill the box. Browse and typing still work.' : 'Drop one folder here to fill the box. Browse and typing still work.');
     // The helper sits right beside the box; a narrow window stacks it under the box.
+    // When the clear-button helper already wrapped the box, wrap that wrapper instead, so the clear
+    // button stays centred on the box and never on the box plus the drop target.
+    const host = input.parentElement && input.parentElement.classList.contains('gd-clearwrap') ? input.parentElement : input;
     const wrap = document.createElement('span'); wrap.className = 'pd-wrap';
-    input.parentNode.insertBefore(wrap, input); wrap.append(input, zone);
+    host.parentNode.insertBefore(wrap, host); wrap.append(host, zone);
     let timer = null;
     const isFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
     zone.addEventListener('dragenter', (e) => { if (!isFiles(e)) return; e.preventDefault(); e.stopPropagation(); show('over', kind === 'file' ? 'Let go to use this file' : 'Let go to use this folder'); });
