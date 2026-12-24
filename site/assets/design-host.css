@@ -1,0 +1,34 @@
+/* The bar above a design board hosted live on the documentation site (designs/<canvas>/<Board>.html).
+   Frosted glass, Material 3 shapes. The board below keeps its own styles exactly as designed. */
+.dh { margin: 0; }
+.dh-bar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem;
+  padding: .75rem 1.25rem;
+  font: 500 14px/1.35 'Roboto Flex', system-ui, sans-serif; color: #1D1B20;
+  background: rgba(255, 255, 255, .62);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: inset 0 -1px 0 rgba(101, 85, 143, .18), 0 10px 30px rgba(49, 35, 90, .12);
+}
+.dh-what { display: grid; gap: .1rem; flex: 1 1 22rem; min-width: 0; }
+.dh-what strong { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.dh-what span { color: #49454F; font-size: 13px; }
+.dh-what code { font: 500 12px 'Roboto Mono', ui-monospace, monospace; }
+.dh-back, .dh-btn, .dh-page {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; padding: 0 1rem;
+  border-radius: 999px; text-decoration: none; color: #4F378A; font-weight: 600;
+  background: rgba(255, 255, 255, .55); box-shadow: inset 0 0 0 1px rgba(101, 85, 143, .28);
+  transition: background .2s, box-shadow .2s, transform .2s;
+}
+.dh-back:hover, .dh-btn:hover, .dh-page:hover { background: rgba(232, 222, 248, .9); transform: translateY(-1px); }
+.dh-btn.filled, .dh-page.on { background: #65558F; color: #fff; box-shadow: 0 6px 18px rgba(101, 85, 143, .35); }
+.dh-step { color: #49454F; font-variant-numeric: tabular-nums; }
+.dh-pages { display: flex; flex-wrap: wrap; gap: .4rem; flex-basis: 100%; }
+.dh-page { min-height: 34px; padding: 0 .85rem; font-size: 13px; }
+a:focus-visible { outline: 3px solid #0B57D0; outline-offset: 2px; }
+.dh-board { min-width: var(--dh-w, 1440px); }
+.dh-error { margin: 2rem; padding: 1rem 1.25rem; border-radius: 16px; background: #F9DEDC; color: #410E0B; font: 500 15px 'Roboto Flex', system-ui, sans-serif; }
+/* A preview inside the Design canvas page draws the board only. */
+html:has(body.dh) { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { .dh-back, .dh-btn, .dh-page { transition: none; } .dh-back:hover, .dh-btn:hover, .dh-page:hover { transform: none; } }
+.dh-preview .dh-bar { display: none; }

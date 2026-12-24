@@ -443,3 +443,8 @@ fieldset { min-inline-size: 0; }
   .topbar-row .brand { flex: 1 1 100%; white-space: normal; min-width: 0; line-height: 1.15; }
   .topbar-row { justify-content: flex-end; }
 }
+
+/* Live design boards on the Design canvas page: the actual board, shrunk to the card by design-previews.js. */
+.cv-pic.hosted { position: relative; }
+.cv-pic.hosted .cv-live { position: absolute; inset: 0 auto auto 0; width: var(--cv-w, 1440px); height: var(--cv-h, 960px); border: 0; transform-origin: 0 0; pointer-events: none; background: #fff; }
+.cv-livebadge { justify-self: start; margin-top: .3rem; padding: .15rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 600; color: var(--md-sys-color-on-primary-container); background: var(--md-sys-color-primary-container); }

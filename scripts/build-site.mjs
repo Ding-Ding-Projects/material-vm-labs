@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import { publicSnapshot } from './public-status.mjs';
 import { BOARD_PAGES, boardPage, boardCss } from './site-boards.mjs';
 import { canvasPage } from './site-canvases.mjs';
+import { hostedBoards, writeHostedBoards } from './site-designs.mjs';
 import { copySharedFiles, toolTags, changelogData } from './site-tools.mjs';
 import { readVerifiedRelease } from './release-manifest.mjs';
 
@@ -768,9 +769,11 @@ export function build() {
   const write = (out, html) => { const f = path.join(DIST, out); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, html); };
   const hrefs = new Map();
   const frames = [];
+  // Design boards hosted live on this site (canvas.json "hosted": true), keyed by board file.
+  const hosted = new Map(hostedBoards(CANVASES).map((b) => [b.file, b]));
 
   for (const p of HAND_PAGES) {
-    const body = p.out === 'changelog.html' ? changelogBody() : p.canvas ? canvasPage(CANVASES, links, (from, to) => frames.push([from, to])) : p.boards ? boardPage(BOARDS, p.boards) : fs.readFileSync(path.join(SITE, 'pages', p.file), 'utf8')
+    const body = p.out === 'changelog.html' ? changelogBody() : p.canvas ? canvasPage(CANVASES, links, (from, to) => frames.push([from, to]), hosted) : p.boards ? boardPage(BOARDS, p.boards) : fs.readFileSync(path.join(SITE, 'pages', p.file), 'utf8')
       .replaceAll('{{pdf}}', PDF_FILE).replaceAll('{{version}}', esc(version))
       .replaceAll('{{dlHero}}', downloadButton(links, 'filled xl glow')).replaceAll('{{dlBand}}', downloadButton(links, 'xl on-band filled')).replace('{{dlFacts}}', () => downloadFacts(links))
       .replaceAll('{{download}}', esc(links.download)).replaceAll('{{repo}}', esc(links.repo))
@@ -795,6 +798,7 @@ export function build() {
   // Check every link in hand-written pages too (relative to the page).
   const errors = [];
   const allIds = new Map([...hrefs].map(([out, html]) => [out, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]));
+  for (const b of hosted.values()) allIds.set(b.href, new Set()); // live design pages, written below
   for (const [out, html] of hrefs) {
     for (const m of html.matchAll(/href="([^"]+)"/g)) {
       const href = m[1];
@@ -841,6 +845,8 @@ export function build() {
   // Checked-in board renderings shown on the Design canvas page, byte for byte.
   for (const [from, to] of frames) { fs.mkdirSync(path.dirname(path.join(DIST, to)), { recursive: true }); fs.copyFileSync(from, path.join(DIST, to)); }
   fs.writeFileSync(path.join(DIST, 'assets', 'board-pages.css'), boardCss(BOARDS));
+  // One live page per hosted design board, drawn from the board file (never a screenshot).
+  writeHostedBoards(CANVASES, DIST, version);
   // Images and other non-Markdown files under docs/ keep their relative paths, so an article's
   // relative image links work unchanged (pages mirror the docs/ folder layout).
   (function copyDocFiles(dir) {

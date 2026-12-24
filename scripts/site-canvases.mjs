@@ -69,7 +69,7 @@ export function loadCanvases(root) {
 }
 
 // The page body. `copyFrame(absPath, servedPath)` is called for every rendering that is shown.
-export function canvasPage(root, links, copyFrame) {
+export function canvasPage(root, links, copyFrame, hosted = new Map()) {
   const canvases = loadCanvases(root).reverse(); // newest design first
   const total = canvases.reduce((n, c) => n + c.boards, 0);
   const tree = `${links.repo}/tree/main/design/canvases`;
@@ -81,15 +81,20 @@ export function canvasPage(root, links, copyFrame) {
     const shown = c.pages.reduce((n, p) => n + p.boards.filter((b) => b.frame).length, 0);
     const pages = c.pages.map((p, pi) => {
       const cards = p.boards.map((b) => {
-        const href = `${links.repo}/blob/main/design/canvases/${b.file.split('/').map(encodeURIComponent).join('/')}`;
+        const live = hosted.get(b.file);
+        const href = live ? live.href : `${links.repo}/blob/main/design/canvases/${b.file.split('/').map(encodeURIComponent).join('/')}`;
         let pic = `<p class="cv-none">No checked-in rendering for this board. Open the board file to see it.</p>`;
-        if (b.frame) {
+        if (live) {
+          // The actual board, drawn live on this site and shrunk to fit the card. It takes no clicks here;
+          // the title opens it full size.
+          pic = `<iframe class="cv-live" src="${esc(live.href)}#preview" title="Live design: ${esc(b.title)}" loading="lazy" tabindex="-1" aria-hidden="true" style="--cv-w:${live.w}px;--cv-h:${live.h}px" width="${live.w}" height="${live.h}"></iframe>`;
+        } else if (b.frame) {
           const served = `assets/canvas-frames/${c.dir}/${path.basename(b.frame)}`;
           copyFrame(b.frame, served);
           const size = pngSize(b.frame) || { width: b.w || 1440, height: b.h || 960 };
           pic = `<img src="${served}" width="${size.width}" height="${size.height}" loading="lazy" decoding="async" alt="Rendering of the board ${esc(b.title)}, from the checked-in file ${esc(path.basename(b.frame))}.">`;
         }
-        return `<li class="cv-card glass-card arrive" style="--i:${(i++) % 12}"><div class="cv-pic${b.frame ? '' : ' empty'}">${pic}</div><div class="cv-text"><a class="cv-title" href="${esc(href)}">${esc(b.title)}</a><span class="cv-file">${esc(b.file)}</span></div></li>`;
+        return `<li class="cv-card glass-card arrive" style="--i:${(i++) % 12}"><div class="cv-pic${b.frame || live ? '' : ' empty'}${live ? ' hosted' : ''}">${pic}</div><div class="cv-text"><a class="cv-title" href="${esc(href)}">${esc(b.title)}</a><span class="cv-file">${esc(b.file)}</span>${live ? `<span class="cv-livebadge">Live design on this site</span>` : ''}</div></li>`;
       }).join('');
       const pid = `${id}-page-${pi + 1}`;
       return `<section class="cv-page" aria-labelledby="${pid}"><h3 id="${pid}">${esc(p.name)} <span class="cv-count">${pair(`${p.boards.length} board${p.boards.length === 1 ? '' : 's'}`, `${p.boards.length} 塊設計板`)}</span></h3><ul class="cv-grid">${cards}</ul></section>`;
@@ -103,7 +108,7 @@ export function canvasPage(root, links, copyFrame) {
 <p class="cv-actions"><a class="m3-btn filled" href="${esc(tree)}">Browse the boards on GitHub</a><a class="m3-btn outlined" href="${esc(links.repo)}/blob/main/design/canvases/10-soft-glass/HANDOFF.md">Read the soft glass handoff</a></p>
 </header>
 <div class="cv-filter" role="group" aria-label="Show one canvas">${chips}</div>
-<p class="cv-note" role="note">These are design boards, not screenshots of the built apps. A picture appears only where the repository has a checked-in rendering of that board; the built screens have not yet been compared with these boards.</p>
+<p class="cv-note" role="note">These are design boards, not screenshots of the built apps. Boards marked Live design are drawn on this site from their board files; elsewhere a picture appears only where the repository has a checked-in rendering of that board; the built screens have not yet been compared with these boards.</p>
 <p class="cv-status" role="status" aria-live="polite"></p>
-${sections}`;
+${sections}${hosted.size ? '\n<script src="assets/design-previews.js" defer></script>' : ''}`;
 }
