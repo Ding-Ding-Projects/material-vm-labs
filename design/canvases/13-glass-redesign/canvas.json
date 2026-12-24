@@ -1,0 +1,206 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-19T17:30:00Z"
+ },
+ "title": "Material VM Labs glass redesign",
+ "launch": {
+  "view": "canvas",
+  "page": "map"
+ },
+ "pages": [
+  {
+   "id": "map",
+   "name": "Confusing and ugly spots map"
+  },
+  {
+   "id": "machines",
+   "name": "Machines"
+  },
+  {
+   "id": "phone",
+   "name": "Phone"
+  },
+  {
+   "id": "chick",
+   "name": "Confusion tab"
+  },
+  {
+   "id": "queue",
+   "name": "Queue instead of wait"
+  },
+  {
+   "id": "shine",
+   "name": "Shine"
+  },
+  {
+   "id": "drumroll",
+   "name": "GitHub Actions disabled reveal"
+  },
+  {
+   "id": "problemlog",
+   "name": "Private problem log"
+  },
+  {
+   "id": "encbuilder",
+   "name": "Encrypted builder"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1500,
+   "title": "Confusion and ugly map: before and after",
+   "page": "map",
+   "expand": "fill"
+  },
+  "Machines.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1060,
+   "title": "Machines, Material 3 glass redesign",
+   "page": "machines",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "MachinesPhone.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Machines on phone (390 px)",
+   "page": "phone"
+  },
+  "Confusion.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1240,
+   "title": "Confusion tab: what the app is doing right now",
+   "page": "chick",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Queue.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 980,
+   "title": "Queue instead of wait",
+   "page": "queue",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Shine.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1200,
+   "h": 760,
+   "title": "Shine on the one important button",
+   "page": "shine"
+  },
+  "Drumroll.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "GitHub Actions disabled: drumroll, then reveal",
+   "page": "drumroll",
+   "is_interactive": true
+  },
+  "ProblemLog.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 860,
+   "title": "Private problem log repository",
+   "page": "problemlog",
+   "expand": "fill"
+  },
+  "EncryptedBuilder.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Encrypted builder: the GUI sets it up",
+   "page": "encbuilder",
+   "expand": "fill",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Machines.dc.html",
+  "MachinesPhone.dc.html",
+  "Confusion.dc.html",
+  "Queue.dc.html",
+  "Shine.dc.html",
+  "Drumroll.dc.html",
+  "ProblemLog.dc.html",
+  "EncryptedBuilder.dc.html"
+ ],
+ "notes": {
+  "n_map": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "fill": "purple",
+   "page": "map",
+   "text": "Notes: every confusing or ugly spot here was found on the real Machines screen of the app (docs screenshot from Nov 25 and the renderer code at e22208d). Each row says what changed in the repository. No feature was removed: confusing controls were relabelled or regrouped. Look: dramatic modern glass Material 3."
+  },
+  "n_chick": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "fill": "teal",
+   "page": "chick",
+   "text": "Feature: confusion-tab. The tab label is only Confusion. Sections: Running now, Waiting, Recent problems, Quick help. Every number comes from real jobs; idle shows a calm empty state, never invented work."
+  },
+  "n_queue": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "fill": "orange",
+   "page": "queue",
+   "text": "Feature: queue-instead-of-wait. Busy buttons never grey out with no reason: they say Queue, name the job they wait for, ask the two-key super confirmation at queue time, and run by themselves after."
+  },
+  "n_shine": {
+   "x": 1280,
+   "y": 0,
+   "w": 360,
+   "fill": "blue",
+   "page": "shine",
+   "text": "Feature: important-button-shine. Only the main action of a view, sheet or card glows. Stops with reduced motion, Low stimulation and motion Off, and is its own kind in the motion editor."
+  },
+  "n_drum": {
+   "x": 1360,
+   "y": 0,
+   "w": 360,
+   "fill": "red",
+   "page": "drumroll",
+   "text": "Feature: actions-disabled-reveal. Only a 422 that says GitHub Actions is disabled plays it. No secret or token ever reaches the card."
+  },
+  "n_plog": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "fill": "green",
+   "page": "problemlog",
+   "text": "Feature: private-problem-log. Built in the app's Tools. Off by default; pushing is a separate switch. Pauses with the reason on any account, repository or visibility change and never makes an repository public."
+  },
+  "n_enc": {
+   "x": 1520,
+   "y": 0,
+   "w": 360,
+   "fill": "purple",
+   "page": "encbuilder",
+   "text": "the owner asked that the GUI sets up the encrypted builder. The public builder tool in Tools does it in these five steps; this board is its glass layout."
+  }
+ },
+ "designSystems": [],
+ "hosted": true
+}

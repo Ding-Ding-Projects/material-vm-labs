@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shine on the important button</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,600;8..144,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#65558F}a:hover{color:#4F378A}
+@keyframes sheen{from{background-position:-160% 0}to{background-position:260% 0}}
+@keyframes breathe{0%,100%{box-shadow:0 0 0 0 rgba(101,85,143,.35),0 6px 18px rgba(101,85,143,.28)}50%{box-shadow:0 0 0 7px rgba(101,85,143,.12),0 10px 26px rgba(101,85,143,.4)}}
+.shine{background-image:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);background-size:220% 100%;background-repeat:no-repeat;animation:sheen 3.2s ease-in-out infinite,breathe 3.2s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.shine{animation:none}}
+</style>
+</helmet>
+<div style="width: 1200px; height: 760px; box-sizing: border-box; padding: 56px; font-family: 'Roboto Flex', system-ui, sans-serif; color: #1D1B20; background: radial-gradient(55% 45% at 8% 6%, #C7B2FF 0%, rgba(199,178,255,0) 70%), radial-gradient(45% 40% at 92% 12%, #FFB0D0 0%, rgba(255,176,208,0) 70%), radial-gradient(55% 50% at 75% 95%, #8EDCFF 0%, rgba(142,220,255,0) 70%), radial-gradient(40% 40% at 20% 85%, #9BF0C8 0%, rgba(155,240,200,0) 70%), #ECEBFF; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #65558F">Important button shine</span>
+<h1 style="margin: 0; font-size: 44px; font-weight: 700; letter-spacing: -0.02em">One main action glows. Nothing else does.</h1>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+<div style="background: rgba(255,255,255,.5); backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7); border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 24px 64px rgba(58,36,140,.18); border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start">
+<strong style="font-size: 18px">Shines</strong>
+<button type="button" class="shine" style="height: 56px; padding: 0 24px; border-radius: 18px; border: 0; background-color: #65558F; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 700">Create machine</button>
+<span style="font-size: 14px; color: #49454F; line-height: 1.45">The page's main action, a sheet's submit, a wizard's Next and a card's own Start.</span>
+</div>
+<div style="background: rgba(255,255,255,.5); backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7); border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 24px 64px rgba(58,36,140,.18); border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start">
+<strong style="font-size: 18px">Never shines</strong>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" style="height: 48px; padding: 0 18px; border-radius: 24px; border: 1px solid #79747E; background: transparent; font: inherit; font-weight: 600">Export</button><button type="button" style="height: 48px; padding: 0 18px; border-radius: 24px; border: 0; background: #E8DEF8; font: inherit; font-weight: 600">Reset</button><button type="button" disabled style="height: 48px; padding: 0 18px; border-radius: 24px; border: 0; background: #E6E0E9; color: #79747E; font: inherit; font-weight: 600">Start</button></div>
+<span style="font-size: 14px; color: #49454F; line-height: 1.45">Ordinary, secondary and disabled buttons stay calm.</span>
+</div>
+<div style="background: rgba(255,255,255,.5); backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7); border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 24px 64px rgba(58,36,140,.18); border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start">
+<strong style="font-size: 18px">Motion off</strong>
+<button type="button" style="height: 56px; padding: 0 24px; border-radius: 18px; border: 0; background: #65558F; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 700; box-shadow: 0 0 0 3px #D0BCFF">Create machine</button>
+<span style="font-size: 14px; color: #49454F; line-height: 1.45">Reduced motion, Low stimulation and motion Off stop the sheen. A still ring keeps it reading as the main action.</span>
+</div>
+</div>
+<div style="background: rgba(232,222,248,.6); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px); border: 1px solid rgba(255,255,255,.7); border-radius: 24px; padding: 20px 24px; font-size: 15px; line-height: 1.5">The glow and the sheen are their own kind, Button shine, in the animation editor in Settings, with speed and on or off like every other kind. A destructive button shines only while its two-key super confirmation is held.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

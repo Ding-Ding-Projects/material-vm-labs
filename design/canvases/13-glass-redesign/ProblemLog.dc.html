@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Private problem log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,600;8..144,700;8..144,800&amp;family=Roboto+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEBFF}
+a{color:#65558F}a:hover{color:#4F378A}
+</style>
+</helmet>
+<div style="font-family: 'Roboto Flex', system-ui, sans-serif; color: #1D1B20; padding: 40px; box-sizing: border-box; background: radial-gradient(55% 45% at 8% 6%, #C7B2FF 0%, rgba(199,178,255,0) 70%), radial-gradient(45% 40% at 92% 12%, #FFB0D0 0%, rgba(255,176,208,0) 70%), radial-gradient(55% 50% at 75% 95%, #8EDCFF 0%, rgba(142,220,255,0) 70%), #ECEBFF">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #65558F">Tools · Private problem log</span>
+<h1 style="margin: 0; font-size: 46px; font-weight: 800; letter-spacing: -0.02em">Problems, grouped and private</h1>
+<p style="margin: 0; font-size: 16px; color: #49454F; max-width: 820px">Off until you turn it on. Pushing to the private repository is a second, separate switch.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<sc-for list="{{cards}}" as="c" hint-placeholder-count="3">
+<section style="background: rgba(255,255,255,.5); backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7); border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 24px 64px rgba(58,36,140,.16); border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 800">{{c.t}}</h2>
+<p style="margin: 0; font-size: 15px; color: #49454F; line-height: 1.45">{{c.b}}</p>
+<span style="align-self: flex-start; height: 32px; padding: 0 14px; border-radius: 16px; background: rgba(232,222,248,.9); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center">{{c.s}}</span>
+</section>
+</sc-for>
+</div>
+<section style="flex: 999 1 560px; min-width: 0; background: rgba(255,255,255,.5); backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7); border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 24px 64px rgba(58,36,140,.16); border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 800">Waiting to push: 53 problems in 3 groups</h2>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<div style="background: rgba(255,255,255,.78); box-shadow: inset 0 1px 0 #FFFFFF; border-radius: 18px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline"><strong style="font-size: 15px; flex: 1 1 220px">{{g.k}}</strong><span style="font-size: 13px; color: #49454F">{{g.n}}</span><span style="font-family: 'Roboto Mono', monospace; font-size: 13px; flex-basis: 100%; color: #1D1B20">{{g.e}}</span></div>
+</sc-for>
+<p style="margin: 0; font-size: 13px; color: #49454F">Paths, addresses, e-mails, tokens and passwords are taken out before anything is kept. Last push 11:02, read back from GitHub. Next push after 12:02.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><button type="button" style="height: 48px; padding: 0 20px; border-radius: 24px; border: 0; background: #65558F; color: #FFFFFF; font: inherit; font-weight: 700">Show exactly what would be sent</button><button type="button" style="height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid rgba(121,116,126,.6); background: rgba(255,255,255,.5); font: inherit; font-weight: 600">Send now</button><button type="button" style="height: 48px; padding: 0 20px; border-radius: 24px; border: 0; background: rgba(249,222,220,.9); color: #8C1D18; font: inherit; font-weight: 600">Clear the queue</button></div>
+</section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      cards: [
+        { t: '1. Keep a log on this PC', b: 'Failed jobs and error notices are grouped by kind and code, with a count, first and last time and version.', s: 'On' },
+        { t: '2. Sign in with GitHub', b: 'GitHub CLI device sign-in on GitHub\u2019s own page. Create a private repository here, or check one you own.', s: 'me/mvl-problem-log, private' },
+        { t: '3. Push automatically', b: 'At most once an hour, one commit per batch. Every push checks the account, the repository identity, private visibility and write access first.', s: 'Hourly' }
+      ],
+      groups: [
+        { k: 'reset · exit 1', n: '41 times · first 09:12 · last 10:58', e: 'Reset stopped at step 2 of 4: baseline [path] missing' },
+        { k: 'create · exit 3', n: '9 times · first 10:02 · last 10:40', e: 'Guest tools did not answer in 10 minutes' },
+        { k: 'runner · 422', n: '3 times · today 10:30', e: 'HTTP 422: Actions is disabled for this repository' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

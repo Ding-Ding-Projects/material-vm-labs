@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Machines</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEBFF}
+a{color:#65558F}a:hover{color:#4F378A}
+@keyframes sheen{from{background-position:-160% 0}to{background-position:260% 0}}
+@keyframes breathe{0%,100%{box-shadow:0 0 0 0 rgba(101,85,143,.35),0 6px 18px rgba(101,85,143,.28)}50%{box-shadow:0 0 0 6px rgba(101,85,143,.12),0 10px 26px rgba(101,85,143,.38)}}
+.shine{background-image:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);background-size:220% 100%;background-repeat:no-repeat;animation:sheen 3.2s ease-in-out infinite,breathe 3.2s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.shine{animation:none}}
+</style>
+</helmet>
+<div style="font-family: 'Roboto Flex', system-ui, sans-serif; color: #1D1B20; background: radial-gradient(55% 45% at 8% 6%, #C7B2FF 0%, rgba(199,178,255,0) 70%), radial-gradient(45% 40% at 92% 12%, #FFB0D0 0%, rgba(255,176,208,0) 70%), radial-gradient(55% 50% at 75% 95%, #8EDCFF 0%, rgba(142,220,255,0) 70%), radial-gradient(40% 40% at 20% 85%, #9BF0C8 0%, rgba(155,240,200,0) 70%), #ECEBFF; min-height: 1060px; display: flex; flex-wrap: wrap">
+<nav aria-label="Material VM Labs" style="flex: 0 0 104px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 0; background: rgba(255,255,255,.38); backdrop-filter: blur(30px) saturate(1.8); -webkit-backdrop-filter: blur(30px) saturate(1.8); border-right: 1px solid rgba(255,255,255,.6)">
+<sc-for list="{{rail}}" as="r" hint-placeholder-count="8">
+<button type="button" aria-current="{{r.current}}" style="{{r.style}}"><span style="{{r.pill}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.d}}"></path></svg></span><span style="font-size: 12px; font-weight: 600">{{r.label}}</span></button>
+</sc-for>
+<span style="flex: 1"></span>
+<span style="font-size: 11px; color: #49454F; text-align: center; padding: 0 8px">VMware 26.0.1 ready</span>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #49454F">
+<span style="font-family: 'Roboto Mono', monospace">v0.1.0 · a2a8070</span><span>· updated 19 Dec 2026, 12:05</span>
+</div>
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 320px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #65558F">Lab machines on this PC</span>
+<h1 style="margin: 0; font-size: 48px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em">Machines</h1>
+<p style="margin: 0; font-size: 16px; color: #49454F">0 running · 5 idle · 1 hosting a runner</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<label style="display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px; border-radius: 26px; background: rgba(255,255,255,.62); box-shadow: inset 0 1px 0 #FFFFFF; min-width: 300px; box-sizing: border-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#49454F" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Search machines" aria-label="Search machines" style="border: 0; background: transparent; font: inherit; font-size: 16px; flex: 1; outline: none; color: #1D1B20"><span style="font-family: 'Roboto Mono', monospace; font-size: 13px; color: #49454F; background: rgba(255,255,255,.78); box-shadow: inset 0 1px 0 #FFFFFF, 0 6px 18px rgba(58,36,140,.08); padding: 4px 8px; border-radius: 8px">.* regex</span></label>
+<button type="button" style="height: 52px; padding: 0 20px; border-radius: 26px; border: 1px solid #79747E; background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: #1D1B20">Commands <span style="font-family: 'Roboto Mono', monospace; font-size: 12px; color: #49454F">Ctrl+Shift+F</span></button>
+<button type="button" class="shine" style="height: 56px; padding: 0 24px; border-radius: 18px; border: 0; background-color: #65558F; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Create machine</button>
+</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}} <strong>{{c.n}}</strong></button>
+</sc-for>
+<span style="flex: 1"></span>
+<button type="button" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #79747E; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #1D1B20">Select</button>
+<button type="button" aria-label="How selecting works" style="width: 40px; height: 40px; border-radius: 20px; border: 0; background: rgba(255,255,255,.62); box-shadow: inset 0 1px 0 #FFFFFF; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#49454F" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg></button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{cards}}" as="m" hint-placeholder-count="5">
+<article aria-label="{{m.name}}" style="background: rgba(255,255,255,.5); backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7); border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 24px 64px rgba(58,36,140,.18); border-radius: 28px; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="{{m.tile}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="{{m.icon}}"></path></svg></span>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1">
+<strong style="font-size: 20px; font-weight: 700">{{m.name}}</strong>
+<span style="font-size: 13px; color: #49454F">{{m.sub}}</span>
+</div>
+<span style="{{m.pill}}">{{m.state}}</span>
+</div>
+<div style="background: rgba(255,255,255,.78); box-shadow: inset 0 1px 0 #FFFFFF, 0 6px 18px rgba(58,36,140,.08); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 15px; font-weight: 600">{{m.line}}</span>
+<span style="font-size: 13px; color: #49454F">{{m.facts}}</span>
+</div>
+<span style="font-size: 13px; color: #49454F">{{m.owner}}</span>
+<sc-if value="{{m.queued}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #FFD8E4; color: #31111D; border-radius: 14px; padding: 10px 12px; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><strong>Queued:</strong> Start runs after Reset proof-1 · 1st in line <button type="button" onClick="{{m.unqueue}}" style="margin-left: auto; height: 36px; padding: 0 12px; border-radius: 18px; border: 0; background: rgba(255,255,255,.78); box-shadow: inset 0 1px 0 #FFFFFF, 0 6px 18px rgba(58,36,140,.08); font: inherit; font-weight: 600">Cancel</button></div>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px; border-top: 1px solid #CAC4D0; padding-top: 12px">
+<button type="button" style="height: 44px; padding: 0 12px; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #65558F">Open</button>
+<button type="button" style="height: 44px; padding: 0 12px; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #65558F">Reset</button>
+<span style="flex: 1"></span>
+<button type="button" onClick="{{m.main}}" style="{{m.mainStyle}}">{{m.mainLabel}}</button>
+</div>
+</article>
+</sc-for>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { filter: 'all', queued: false }; }
+  renderVals() {
+    const P = { home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', run: 'M13 4a2 2 0 1 0 0 .1M8 21l3-7 3 3v5M6 12l4-3 4 1 3 3', rec: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', disc: 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0', build: 'M14 6l4 4-9 9H5v-4zM12 8l4 4', doc: 'M6 3h9l4 4v14H6zM14 3v5h5', chick: 'M12 4a4 4 0 0 1 4 4v1h3l-3 2v2a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4M9 8h.01', set: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 12h2M18 12h2M12 4v2M12 18v2', bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4', tool: 'M14 6a4 4 0 0 0 5 5L11 19l-4 1 1-4z' };
+    const railItems = [['Machines', P.home, true], ['Runners', P.run], ['Receipts', P.rec], ['Media', P.disc], ['Build', P.build], ['Docs', P.doc], ['Confusion', P.chick], ['Settings', P.set], ['Notices', P.bell], ['Tools', P.tool]];
+    const rail = railItems.map(([label, d, cur]) => ({ label, d, current: cur ? 'page' : 'false',
+      style: 'border: 0; background: transparent; font: inherit; color: ' + (cur ? '#1D1B20' : '#49454F') + '; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; min-height: 56px; width: 88px',
+      pill: 'width: 56px; height: 32px; border-radius: 16px; display: grid; place-items: center; background: ' + (cur ? '#E8DEF8' : 'transparent') }));
+    const f = this.state.filter;
+    const chips = [['all', 'All', 5], ['running', 'Running', 0], ['runner', 'Runners', 1]].map(([id, label, n]) => ({ label, n, on: String(f === id), pick: () => this.setState({ filter: id }),
+      style: 'height: 40px; padding: 0 16px; border-radius: 12px; font: inherit; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; ' + (f === id ? 'border: 0; background: #E8DEF8; color: #1D192B' : 'border: 1px solid #79747E; background: transparent; color: #1D1B20') }));
+    const win = 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', term = 'M4 5h16v14H4zM8 10l3 2-3 2M13 15h3';
+    const tone = { off: ['#E7E0EC', '#1D1B20'], warn: ['#FFE08A', '#3A2E00'], bad: ['#F9DEDC', '#8C1D18'], duty: ['#D7F0E4', '#0B3D2C'], busy: ['#D3E3FD', '#0B2E5C'] };
+    const all = [
+      { name: 'installer-check', sub: 'owner/my-app · Windows 11', state: 'Hypervisor not reachable', t: 'warn', line: 'Cannot read its state right now', facts: 'VMware 17.6.4 · 8 GB, 4 vCPU · NAT', owner: 'Made by an agent', icon: win },
+      { name: 'proof-1', sub: 'owner/my-app · Windows 11', state: 'Resetting', t: 'busy', line: 'Reset step 2 of 4: restoring the baseline', facts: 'VMware 17.6.4 · 8 GB, 4 vCPU · shared folder on', owner: 'Made by you', icon: win, busyCard: true },
+      { name: 'proof-2', sub: 'general · Windows 11', state: 'Being created', t: 'busy', line: 'Installing Windows, step 3 of 7', facts: 'VMware · 8 GB, 4 vCPU · NAT', owner: 'Made by you', icon: win },
+      { name: 'runner-1', sub: 'owner/my-api · Windows 11', state: 'Runner on duty', t: 'duty', line: 'Off · Host-only network', facts: 'VirtualBox 7.1.6 · 16 GB, 8 vCPU', owner: 'Made by an agent', icon: 'M5 12h4l2-5 2 10 2-5h4', run: true },
+      { name: 'ubu-agent', sub: 'owner/my-cli · Ubuntu 24.04', state: 'Failed', t: 'bad', line: 'Setup stopped at step 5: guest tools', facts: 'VirtualBox · 8 GB, 4 vCPU · NAT', owner: 'Made by an agent', icon: term }
+    ].filter((m) => f === 'all' || (f === 'runner' && m.run));
+    const cards = all.map((m) => {
+      const [bg, fg] = tone[m.t];
+      const q = this.state.queued && m.busyCard;
+      const label = m.busyCard ? (q ? 'Queued' : 'Queue start') : m.t === 'bad' ? 'Try again' : 'Start';
+      return Object.assign({}, m, { queued: q, unqueue: () => this.setState({ queued: false }),
+        pill: 'flex: none; height: 28px; padding: 0 12px; border-radius: 14px; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; background: ' + bg + '; color: ' + fg,
+        tile: 'width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none; background: ' + bg + '; color: ' + fg,
+        mainLabel: label, main: () => { if (m.busyCard) this.setState({ queued: true }); },
+        mainStyle: 'height: 44px; padding: 0 20px; border-radius: 22px; font: inherit; font-size: 15px; font-weight: 700; ' + (m.busyCard ? 'border: 1px solid #65558F; background: rgba(255,255,255,.78); box-shadow: inset 0 1px 0 #FFFFFF, 0 6px 18px rgba(58,36,140,.08); color: #65558F' : 'border: 0; background: #65558F; color: #FFFFFF') });
+    });
+    return { rail, chips, cards };
+  }
+}
+</script>
+</body>
+</html>

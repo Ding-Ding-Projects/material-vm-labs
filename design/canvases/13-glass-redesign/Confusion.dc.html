@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What the app is doing right now</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,600;8..144,700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEBFF}
+a{color:#65558F}a:hover{color:#4F378A}
+</style>
+</helmet>
+<div style="font-family: 'Roboto Flex', system-ui, sans-serif; color: #1D1B20; background: radial-gradient(55% 45% at 8% 6%, #C7B2FF 0%, rgba(199,178,255,0) 70%), radial-gradient(45% 40% at 92% 12%, #FFB0D0 0%, rgba(255,176,208,0) 70%), radial-gradient(55% 50% at 75% 95%, #8EDCFF 0%, rgba(142,220,255,0) 70%), radial-gradient(40% 40% at 20% 85%, #9BF0C8 0%, rgba(155,240,200,0) 70%), #ECEBFF; padding: 32px 40px 56px; box-sizing: border-box">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 360px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #65558F">Tab label: Confusion</span>
+<h1 style="margin: 0; font-size: 44px; font-weight: 700; letter-spacing: -0.02em">What the app is doing right now</h1>
+<p style="margin: 0; font-size: 16px; color: #49454F">{{summary}}</p>
+</div>
+<div role="group" aria-label="Show" style="display: inline-flex; border: 1px solid #79747E; border-radius: 20px; overflow: hidden">
+<button type="button" aria-pressed="{{busyOn}}" onClick="{{showBusy}}" style="{{busyStyle}}">Busy</button>
+<button type="button" aria-pressed="{{idleOn}}" onClick="{{showIdle}}" style="{{idleStyle}}">Idle</button>
+</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<section aria-labelledby="h-run" style="background: rgba(255,255,255,.5); backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7); border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 24px 64px rgba(58,36,140,.18); border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+<h2 id="h-run" style="margin: 0; font-size: 22px; font-weight: 700">Running now <span style="font-size: 15px; color: #49454F; font-weight: 500">{{runCount}}</span></h2>
+<sc-if value="{{busy}}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{jobs}}" as="j" hint-placeholder-count="2">
+<article style="background: rgba(255,255,255,.78); box-shadow: inset 0 1px 0 #FFFFFF, 0 6px 18px rgba(58,36,140,.08); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<strong style="font-size: 17px; flex: 1">{{j.title}}</strong>
+<span style="font-family: 'Roboto Mono', monospace; font-size: 13px; color: #49454F">{{j.elapsed}}</span>
+<span style="height: 26px; padding: 0 10px; border-radius: 13px; background: #D3E3FD; color: #0B2E5C; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center">Running</span>
+</div>
+<span style="font-size: 13px; color: #49454F">{{j.where}}</span>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{j.steps}}" as="s" hint-placeholder-count="3">
+<li style="display: flex; gap: 10px; align-items: baseline; font-size: 14px"><span style="{{s.dot}}"></span><span style="flex: 1">{{s.name}}</span><span style="font-family: 'Roboto Mono', monospace; font-size: 12px; color: #49454F">{{s.at}}</span></li>
+</sc-for>
+</ol>
+</article>
+</sc-for>
+</sc-if>
+<sc-if value="{{idle}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 15px; color: #49454F; background: rgba(255,255,255,.78); box-shadow: inset 0 1px 0 #FFFFFF, 0 6px 18px rgba(58,36,140,.08); border-radius: 20px; padding: 18px">Nothing is running. Start, reset or create a machine and it shows here with every step and the time it was reached.</p>
+</sc-if>
+</section>
+<section aria-labelledby="h-wait" style="background: rgba(255,255,255,.5); backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7); border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 24px 64px rgba(58,36,140,.18); border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="h-wait" style="margin: 0; font-size: 22px; font-weight: 700">Waiting in the queue</h2>
+<sc-if value="{{busy}}" hint-placeholder-val="{{ true }}">
+<div style="background: rgba(255,255,255,.78); box-shadow: inset 0 1px 0 #FFFFFF, 0 6px 18px rgba(58,36,140,.08); border-radius: 18px; padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 14px; background: #FFD8E4; display: grid; place-items: center; font-weight: 700; font-size: 13px">1</span><span style="flex: 1; font-size: 15px"><strong>Start proof-1</strong> runs after Reset proof-1</span><button type="button" style="height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #79747E; background: transparent; font: inherit; font-weight: 600">Run now</button><button type="button" style="height: 40px; padding: 0 14px; border-radius: 20px; border: 0; background: rgba(255,255,255,.62); box-shadow: inset 0 1px 0 #FFFFFF; font: inherit; font-weight: 600">Cancel</button></div>
+</sc-if>
+<sc-if value="{{idle}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 15px; color: #49454F">The queue is empty.</p>
+</sc-if>
+</section>
+</div>
+<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<section aria-labelledby="h-poke" style="background: rgba(255,222,226,.55); backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7); border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 24px 64px rgba(140,36,60,.16); border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="h-poke" style="margin: 0; font-size: 22px; font-weight: 700">Recent problems</h2>
+<div style="background: rgba(255,255,255,.78); box-shadow: inset 0 1px 0 #FFFFFF, 0 6px 18px rgba(58,36,140,.08); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
+<strong style="font-size: 15px">Create ubu-agent failed</strong>
+<span style="font-size: 14px; color: #49454F">Stopped at step 5 of 7: install guest tools. The guest did not answer in 10 minutes.</span>
+<pre style="margin: 0; font-family: 'Roboto Mono', monospace; font-size: 12px; background: rgba(255,255,255,.5); backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7); border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 24px 64px rgba(58,36,140,.18); border-radius: 10px; padding: 10px; white-space: pre-wrap">17:02:41 [xx] Step 5 of 7: guest tools timed out</pre>
+<div style="display: flex; gap: 8px"><button type="button" style="height: 40px; padding: 0 14px; border-radius: 20px; border: 0; background: #65558F; color: #FFFFFF; font: inherit; font-weight: 700">Try again</button><button type="button" style="height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #79747E; background: transparent; font: inherit; font-weight: 600">Open the full log</button></div>
+</div>
+</section>
+<section aria-labelledby="h-help" style="background: rgba(255,255,255,.5); backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7); border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 24px 64px rgba(58,36,140,.18); border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+<h2 id="h-help" style="margin: 0; font-size: 22px; font-weight: 700">Quick help</h2>
+<sc-for list="{{help}}" as="h" hint-placeholder-count="4">
+<details style="background: rgba(255,255,255,.78); box-shadow: inset 0 1px 0 #FFFFFF, 0 6px 18px rgba(58,36,140,.08); border-radius: 16px; padding: 12px 14px"><summary style="font-size: 15px; font-weight: 600; cursor: pointer; min-height: 24px">{{h.q}}</summary><p style="margin: 8px 0 0; font-size: 14px; color: #49454F; line-height: 1.45">{{h.a}}</p></details>
+</sc-for>
+</section>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { busy: true }; }
+  renderVals() {
+    const busy = this.state.busy;
+    const seg = (on) => 'height: 40px; padding: 0 18px; border: 0; font: inherit; font-size: 14px; font-weight: 600; background: ' + (on ? '#E8DEF8' : 'transparent') + '; color: #1D1B20';
+    const dot = (c) => 'width: 10px; height: 10px; border-radius: 5px; flex: none; background: ' + c;
+    const step = (name, at, st) => ({ name, at, dot: dot(st === 'ok' ? '#0B6E4F' : st === 'run' ? '#0B57D0' : '#CAC4D0') });
+    const jobs = [
+      { title: 'Reset proof-1', elapsed: '2:14', where: 'Lab machine proof-1', steps: [step('1. Stop the machine', '17:10:02', 'ok'), step('2. Restore the clean baseline', '17:10:31', 'run'), step('2 more steps', 'waiting', 'wait')] },
+      { title: 'Create proof-2', elapsed: '11:48', where: 'Lab machine proof-2', steps: [step('1. Check the media', '16:59:40', 'ok'), step('2. Make the disk', '17:00:12', 'ok'), step('3. Install Windows', '17:01:05', 'run')] }
+    ];
+    return { busy, idle: !busy, jobs, runCount: busy ? '2' : '0',
+      summary: busy ? '2 jobs running, 1 waiting, 1 problem in the last hour.' : 'Nothing is running and nothing is waiting.',
+      busyOn: String(busy), idleOn: String(!busy), busyStyle: seg(busy), idleStyle: seg(!busy),
+      showBusy: () => this.setState({ busy: true }), showIdle: () => this.setState({ busy: false }),
+      help: [
+        { q: 'Why does a machine say Hypervisor not reachable?', a: 'VMware or VirtualBox did not answer when the app asked. Open Settings, Hypervisor, to see which one is in use and check it again.' },
+        { q: 'Why is a button called Queue start?', a: 'Another job is using that machine. Queue it and it starts by itself when that job ends.' },
+        { q: 'Where is the live output?', a: 'Every running job above has its steps here and its full output in the running operations panel.' },
+        { q: 'I closed a tab. Where did it go?', a: 'Press Ctrl+T, or the New tab button, to open any page again.' }
+      ] };
+  }
+}
+</script>
+</body>
+</html>

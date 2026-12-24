@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Queue instead of wait</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,600;8..144,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEBFF}
+a{color:#65558F}a:hover{color:#4F378A}
+</style>
+</helmet>
+<div style="font-family: 'Roboto Flex', system-ui, sans-serif; color: #1D1B20; background: radial-gradient(55% 45% at 8% 6%, #C7B2FF 0%, rgba(199,178,255,0) 70%), radial-gradient(45% 40% at 92% 12%, #FFB0D0 0%, rgba(255,176,208,0) 70%), radial-gradient(55% 50% at 75% 95%, #8EDCFF 0%, rgba(142,220,255,0) 70%), radial-gradient(40% 40% at 20% 85%, #9BF0C8 0%, rgba(155,240,200,0) 70%), #ECEBFF; padding: 36px 40px 56px; box-sizing: border-box">
+<div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #65558F">Queue instead of wait</span>
+<h1 style="margin: 0; font-size: 44px; font-weight: 700; letter-spacing: -0.02em">Busy never means grey</h1>
+<p style="margin: 0; font-size: 16px; color: #49454F; max-width: 760px">Press through the three stages: the button offers Queue, the card says what it waits for, and a failed blocker pauses the queued action with three clear choices.</p>
+</div>
+<div role="group" aria-label="Stage" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{stages}}" as="s" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{s.on}}" onClick="{{s.pick}}" style="{{s.style}}">{{s.label}}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<article aria-label="proof-1" style="flex: 1 1 420px; min-width: 0; background: rgba(255,255,255,.5); backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7); border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 24px 64px rgba(58,36,140,.18); border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px"><strong style="font-size: 22px; flex: 1">proof-1</strong><span style="{{pill}}">{{pillText}}</span></div>
+<span style="font-size: 15px">{{line}}</span>
+<sc-if value="{{showQueued}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #FFD8E4; color: #31111D; border-radius: 16px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px"><strong>Queued:</strong> Start runs after Reset proof-1 · 1st in line <a href="Confusion.dc.html" style="margin-left: auto; font-weight: 600">Open the queue</a></div>
+</sc-if>
+<sc-if value="{{showFailed}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="background: #F9DEDC; color: #410E0B; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 15px"><span><strong>Paused:</strong> Reset proof-1 failed, so Start did not run.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: #65558F; color: #FFFFFF; font: inherit; font-weight: 700">Try again</button><button type="button" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #79747E; background: transparent; font: inherit; font-weight: 600">Run now</button><button type="button" onClick="{{reset}}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: rgba(255,255,255,.62); box-shadow: inset 0 1px 0 #FFFFFF; font: inherit; font-weight: 600">Cancel</button></div></div>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-top: 1px solid #CAC4D0; padding-top: 12px">
+<button type="button" style="height: 44px; padding: 0 12px; border: 0; background: transparent; font: inherit; font-weight: 600; color: #65558F">Open</button>
+<span style="flex: 1"></span>
+<button type="button" onClick="{{press}}" style="{{mainStyle}}">{{mainLabel}}</button>
+</div>
+</article>
+<section style="flex: 1 1 420px; min-width: 0; background: rgba(255,255,255,.5); backdrop-filter: blur(26px) saturate(1.7); -webkit-backdrop-filter: blur(26px) saturate(1.7); border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 24px 64px rgba(58,36,140,.18); border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 700">Rules the app keeps</h2>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="5">
+<div style="background: rgba(255,255,255,.78); box-shadow: inset 0 1px 0 #FFFFFF, 0 6px 18px rgba(58,36,140,.08); border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 1.45">{{r.t}}</div>
+</sc-for>
+</section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { stage: 0 }; }
+  renderVals() {
+    const st = this.state.stage;
+    const labels = ['1. Busy: Queue offered', '2. Queued', '3. Blocker failed'];
+    const stages = labels.map((label, i) => ({ label, on: String(st === i), pick: () => this.setState({ stage: i }),
+      style: 'height: 40px; padding: 0 16px; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 600; ' + (st === i ? 'border: 0; background: #E8DEF8' : 'border: 1px solid #79747E; background: transparent') }));
+    const failed = st === 2;
+    return { stages, showQueued: st === 1, showFailed: failed,
+      pillText: failed ? 'Reset failed' : 'Resetting',
+      pill: 'height: 28px; padding: 0 12px; border-radius: 14px; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; ' + (failed ? 'background: #F9DEDC; color: #8C1D18' : 'background: #D3E3FD; color: #0B2E5C'),
+      line: failed ? 'Reset stopped at step 2 of 4: the baseline snapshot is missing.' : 'Reset step 2 of 4: restoring the baseline',
+      mainLabel: st === 0 ? 'Queue start' : st === 1 ? 'Queued' : 'Start',
+      mainStyle: 'height: 48px; padding: 0 22px; border-radius: 24px; font: inherit; font-size: 15px; font-weight: 700; ' + (st === 0 ? 'border: 0; background: #65558F; color: #FFFFFF' : 'border: 1px solid #65558F; background: rgba(255,255,255,.78); box-shadow: inset 0 1px 0 #FFFFFF, 0 6px 18px rgba(58,36,140,.08); color: #65558F'),
+      press: () => this.setState({ stage: st === 0 ? 1 : st }), reset: () => this.setState({ stage: 0 }),
+      rules: [
+        { t: 'A busy action never greys out with no reason. It says Queue and names the job it waits for.' },
+        { t: 'Risky actions ask the two-key super confirmation when they are queued, not later.' },
+        { t: 'A queued action shows Runs after, its place in line and Cancel, and starts by itself.' },
+        { t: 'If the blocker fails, the queued action pauses with Try again, Run now and Cancel.' },
+        { t: 'The queue survives a reload. After a restart a waiting action comes back paused, never run behind your back.' }
+      ] };
+  }
+}
+</script>
+</body>
+</html>

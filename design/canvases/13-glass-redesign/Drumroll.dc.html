@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Actions disabled reveal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,600;8..144,700&amp;family=Roboto+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#D0BCFF}a:hover{color:#EADDFF}
+@keyframes roll{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.drum{animation:roll .18s linear infinite}
+@media (prefers-reduced-motion: reduce){.drum{animation:none}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; font-family: 'Roboto Flex', system-ui, sans-serif; background: #141218; color: #E6E0E9; display: flex; align-items: center; justify-content: center; padding: 48px">
+<sc-if value="{{rolling}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 24px">
+<svg class="drum" width="160" height="120" viewBox="0 0 160 120" fill="none" stroke="#D0BCFF" stroke-width="4" aria-hidden="true"><ellipse cx="80" cy="40" rx="60" ry="18"></ellipse><path d="M20 40v40c0 10 27 18 60 18s60-8 60-18V40"></path><path d="M40 8l20 26M120 8l-20 26"></path></svg>
+<p style="margin: 0; font-size: 28px; font-weight: 700">Checking what GitHub said...</p>
+<button type="button" onClick="{{reveal}}" style="height: 48px; padding: 0 22px; border-radius: 24px; border: 0; background: #D0BCFF; color: #381E72; font: inherit; font-weight: 700">Skip to the answer</button>
+</div>
+</sc-if>
+<sc-if value="{{shown}}" hint-placeholder-val="{{ true }}">
+<section role="alertdialog" aria-labelledby="dr-h" style="width: 720px; background: rgba(43,41,48,.92); border-radius: 32px; padding: 36px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 0 0 1px rgba(208,188,255,.25), 0 30px 80px rgba(0,0,0,.5)">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #D0BCFF">GitHub Actions is disabled</span>
+<h1 id="dr-h" style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.02em">Ding-Ding-Projects</h1>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="background: #36343B; border-radius: 16px; padding: 14px"><span style="font-size: 12px; color: #CAC4D0">Scope</span><br><strong style="font-size: 16px">Organization</strong></div>
+<div style="background: #36343B; border-radius: 16px; padding: 14px"><span style="font-size: 12px; color: #CAC4D0">What was being done</span><br><strong style="font-size: 16px">Register runner on runner-1</strong></div>
+</div>
+<pre style="margin: 0; font-family: 'Roboto Mono', monospace; font-size: 14px; background: #1D1B20; border-radius: 14px; padding: 14px; white-space: pre-wrap; color: #E6E0E9">HTTP 422: Actions is disabled for this organization.</pre>
+<p style="margin: 0; font-size: 15px; color: #CAC4D0; line-height: 1.5">An owner of the organization can turn Actions back on in its settings. Nothing was changed on runner-1.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<a href="https://github.com/organizations/Ding-Ding-Projects/settings/actions" style="height: 48px; padding: 0 22px; border-radius: 24px; background: #D0BCFF; color: #381E72; font-weight: 700; display: inline-flex; align-items: center; text-decoration: none">Open Actions settings</a>
+<button type="button" onClick="{{again}}" style="height: 48px; padding: 0 22px; border-radius: 24px; border: 1px solid #938F99; background: transparent; color: #E6E0E9; font: inherit; font-weight: 600">Play it again</button>
+<button type="button" style="height: 48px; padding: 0 22px; border-radius: 24px; border: 0; background: #36343B; color: #E6E0E9; font: inherit; font-weight: 600">Dismiss</button>
+</div>
+</section>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { rolling: false }; }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const r = this.state.rolling;
+    return { rolling: r, shown: !r, reveal: () => this.setState({ rolling: false }),
+      again: () => { this.setState({ rolling: true }); clearTimeout(this.t); const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; this.t = setTimeout(() => this.setState({ rolling: false }), reduce ? 0 : 2400); } };
+  }
+}
+</script>
+</body>
+</html>
